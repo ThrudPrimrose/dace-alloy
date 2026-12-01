@@ -134,8 +134,9 @@ def call(name: str, args: dict, out: pathlib.Path, task: str = "") -> tuple[str,
     return f"error: no tool {name}", False
 
 
-#: Seconds before resending a refused request: doubling from the first to the last.
-RETRY_WAITS = (30.0, 600.0)
+#: Seconds before resending a refused request: doubling from the first to the last. The ETH proxy refuses in bursts
+#: of minutes (tunnel 503, 12-01): a 600 s cap left oss120b episodes idle long after it recovered.
+RETRY_WAITS = (30.0, 240.0)
 #: HTTP statuses a request is resent after: throttled, or the service failing.
 RETRY_STATUSES = {408, 429, 500, 502, 503, 504}
 
