@@ -43,6 +43,8 @@ bad = [{"id": "1", "function": {"name": "write_file", "arguments": "{not json"}}
 answers: list[dict] = []
 assert r.answer_calls(bad, answers, out, "e3_gemm") is False
 assert [a["content"].startswith("error:") for a in answers] == [True] * 4, answers
+# Reproducer: `docs fetch` cloned the tt-metal tree from inside an episode, and a failed clone ended it.
+assert r.call("docs", {"args": "fetch"}, out)[0].startswith("docs grep PATTERN"), "only the launcher fetches the tree"
 
 # E3: the SoftHier study's four kernels are readable and briefed as eval tasks.
 assert "e3_graupel" in r.call("read_file", {"path": "e3/tasks.json"}, out)[0]

@@ -89,10 +89,8 @@ def inside(path: str) -> pathlib.Path:
 
 
 def docs(args: list[str]) -> tuple[str, int]:
-    if not args or args[0] not in ("grep", "read", "ls", "fetch"):
+    if not args or args[0] not in ("grep", "read", "ls"):  # no fetch: an agent's clone would end its episode
         return "docs grep PATTERN [DIR] | docs read PATH [FROM [TO]] | docs ls [DIR]", 64
-    if args[0] == "fetch":
-        return fetch(), 0
     if args[0] == "grep" and len(args) in (2, 3):
         where = inside(args[2] if len(args) == 3 else ".")
         done = subprocess.run(["grep", "-rnI", "--exclude-dir=.git", "-E", "--", args[1], str(where)], capture_output=True, text=True,
@@ -112,7 +110,7 @@ def docs(args: list[str]) -> tuple[str, int]:
 def main() -> int:
     tool, args = sys.argv[1], sys.argv[2:]  # the launchers ask and docs pass their name
     try:
-        answer, code = ask(args) if tool == "ask" else docs(args)
+        answer, code = ask(args) if tool == "ask" else (fetch(), 0) if args == ["fetch"] else docs(args)
     except (ValueError, OSError) as err:  # a path outside the tree, a missing file: an answer, not a crash
         answer, code = f"error: {err}", 2
     answer = capped(answer)
