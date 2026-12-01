@@ -53,6 +53,7 @@ episode() {
   fi
   # Only a finished episode is graded: a verdict of a crashed one would count as progress and resubmit e3.sh's job forever.
   if [ "$STUDY" = softhier ] && [ "$GRADE" = 1 ] && [ -s "$out/run.json" ] && [ ! -s "$out.verdict" ]; then
+    rm -f "$out/verdict.json"  # the agent's own `run` calls leave one: only this grade's may count
     singularity exec -B "$RUN" -B /scratch/ybudanaz "$SOFTHIER_IMAGE" python3 "$ALLOY/agents/softhier/host.py" grade \
       "$1" "$out" > "$out.verdict.part" 2>&1 || true
     # Move only when host.py wrote verdict.json so a killed/OOM container is retried rather than marked graded.
