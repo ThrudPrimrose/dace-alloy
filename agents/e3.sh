@@ -35,16 +35,19 @@ JOBS=${JOBS:-20}
 # ault's amdrtx limit is one day: the job stops its episodes 30 min before and submits itself again while it made
 # progress or waited on the service, so a throttled service (HTTP 429, waited out without limit) delays the run
 # but never ends it.
-SBATCH="sbatch --parsable -A g34 -p amdrtx -c 64 --mem=128G -t 1-00:00:00 -J e3-$STUDY-$MODEL"
+SBATCH="sbatch --parsable -A g34 -p amdrtx -t 1-00:00:00 -J e3-$STUDY-$MODEL"
+# Agent jobs only wait on the service and compile (build_check): 8 cores, 15G fit beside other jobs; grading
+# simulates one episode per core.
+AGENT_SBATCH="$SBATCH -c 8 --mem=15G"; GRADE_SBATCH="$SBATCH -c 64 --mem=128G"
 # On ault itself the commands run here, so sbatch passes this shell's keys to the job; elsewhere through ssh.
 on_ault() { if [[ $(hostname) == ault* ]]; then bash -c "$1"; else ssh ault "$1"; fi; }
 if [[ -n ${GRADE_RUN:-} ]]; then  # GRADE_RUN=<run folder>: its grading job, after every episode is in
-  on_ault "$SBATCH -o $GRADE_RUN/grade-%j.out $GRADE_RUN/grade.sh"
+  on_ault "$GRADE_SBATCH -o $GRADE_RUN/grade-%j.out $GRADE_RUN/grade.sh"
   echo "$GRADE_RUN"
   exit
 fi
 if [[ -n ${RESUME:-} ]]; then  # RESUME=<run folder>: submit its job again, keeping every finished episode
-  on_ault "$SBATCH -o $RESUME/e3-%j.out $RESUME/job.sh"
+  on_ault "$AGENT_SBATCH -o $RESUME/e3-%j.out $RESUME/job.sh"
   echo "$RESUME"
   exit
 fi
@@ -81,7 +84,7 @@ left=0; while read -r task config rep; do [ -s submissions/\$task-$MODEL-\$confi
 waited=\$(find submissions -name '*.log' -newer .job-start -exec grep -l '^retry:' {} + | wc -l)
 echo "episodes left: \$left, finished or graded this job: \$((\$(done_files) - before)), episodes that waited on the service: \$waited"
 # Again while episodes are left and the job finished one or only waited on the service; a job that did neither crashed.
-(( left == 0 || (\$(done_files) == before && waited == 0) )) || $SBATCH -o $RUN/e3-%j.out $RUN/job.sh
+(( left == 0 || (\$(done_files) == before && waited == 0) )) || $AGENT_SBATCH -o $RUN/e3-%j.out $RUN/job.sh
 EOF
 # The grading job: no keys, no service; every finished episode's kernel.c on GVSoC, one per core. A rerun grades only
 # what is still ungraded.
@@ -95,5 +98,5 @@ PYTHON=$RUN/venv/bin/python GRADE=only SOFTHIER_IMAGE=${SOFTHIER_IMAGE:-/scratch
   MODEL=$MODEL JOBS=\${SLURM_CPUS_PER_TASK:-64} bash alloy/agents/e3_episodes.sh $STUDY $RUN none
 echo "graded: \$(ls submissions/*.verdict 2>/dev/null | wc -l)"
 EOF
-on_ault "$SBATCH -o $RUN/e3-%j.out $RUN/job.sh"
+on_ault "$AGENT_SBATCH -o $RUN/e3-%j.out $RUN/job.sh"
 echo "$RUN"
