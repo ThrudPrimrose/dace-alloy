@@ -1620,6 +1620,20 @@ def test_ask_all_enforces_fifo_depth_on_group_waits() -> None:
     assert isinstance(pipelined, Combined), pipelined
 
 
+def test_retired_by_weights_younger_counter_increments() -> None:
+    from alloy.isa.ask import Check, Completion, Feasible, retired_by
+
+    req = Request("gfx942", "copy")
+    wait_d2 = Request("gfx942", "wait", on="lgkmcnt", depth=2)
+    wait_d3 = Request("gfx942", "wait", on="lgkmcnt", depth=3)
+    prod0 = Feasible(req, "lds", (), {}, "", Check("unverified"), completion=Completion("lgkmcnt", "wait on=lgkmcnt", count=1))
+    prod1 = Feasible(req, "lds", (), {}, "", Check("unverified"), completion=Completion("lgkmcnt", "wait on=lgkmcnt", count=2))
+    wait_ans = Feasible(wait_d2, "thread", (), {}, "", Check("unverified"))
+
+    assert retired_by((prod0, prod1, wait_ans), (req, req, wait_d2), 0, 2, "lgkmcnt") is True
+    assert retired_by((prod0, prod1, wait_ans), (req, req, wait_d3), 0, 2, "lgkmcnt") is False
+
+
 def test_ask_all_unifies_equivalent_swizzle_index_maps_across_copy_and_mma() -> None:
     # xor:8 and b128 define the same bijective index map on 128-byte rows, so copy->mma composes cleanly.
     xor_copy = "copy src=global:f16:64x256 dst=shared:f16:64x64:row_major:xor:8"

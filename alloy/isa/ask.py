@@ -229,12 +229,13 @@ class Check:
 @dataclass(config=STRICT)
 class Completion:
     """How asynchronous work completes (design 2.9): the token its issue signals, the ``wait`` request that completes
-    it, and the ``fence`` requests that must come before its issue. Reading the work's result before the wait is a
-    race; issuing it without the fences reads stale data."""
+    it, the ``fence`` requests that must come before its issue, and its static hardware wait-counter weight ``count``
+    (1 for PTX committed groups; hardware op count on homogeneous CDNA counter sequences)."""
 
     token: str
     wait: str
     fences: tuple[str, ...] = ()
+    count: int = 1
 
 
 @dataclass(config=STRICT)
@@ -2094,13 +2095,14 @@ def combined_basis(requests: Sequence[Request], answers: list[Feasible], fed: di
 def retired_by(
     answers: Sequence[Feasible], requests: Sequence[Request], producer: int, wait_at: int, token: str
 ) -> bool:
-    """Whether wait ``wait_at`` on ``token`` retires ``producer``: FIFO depth leaves the newest ``depth`` in flight."""
-    pending = 0
-    for k in range(producer, wait_at):
+    """Whether wait ``wait_at`` on ``token`` retires ``producer``: at least ``depth`` younger counter increments lie
+    strictly between ``producer`` and ``wait_at`` (so leaving at most ``depth`` younger ops in flight retires it)."""
+    younger = 0
+    for k in range(producer + 1, wait_at):
         comp = answers[k].completion
         if comp is not None and comp.token == token:
-            pending += 1
-    return pending > requests[wait_at].depth
+            younger += comp.count
+    return younger >= requests[wait_at].depth
 
 
 def async_readers(requests: Sequence[Request], fed: dict[int, str], mmas: Sequence[int], producer: int) -> list[int]:
