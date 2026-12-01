@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- isa time: every repetition kept (21 per point, `Timed.samples`) and the median reported, for confidence intervals; SLEEF's vector calls timed at u1.0 and u3.5 beside libm and libmvec (`ALLOY_SLEEF_PREFIX`)
+
 ## 0.1.5 (2026-11-27)
 
 - Pin the newest releases of our packages (456922c)

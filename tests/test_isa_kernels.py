@@ -31,7 +31,7 @@ from alloy.isa.mathkernels import (
     render,
     spelled,
 )
-from alloy.isa.mathtime import time_function
+from alloy.isa.mathtime import REPS, sleef_prefix, time_function
 from alloy.isa.validate import HEADERS, c_compiler, c_flags, emulated, host_can_run
 from helpers import sample
 
@@ -496,6 +496,22 @@ def test_a_function_is_timed_rung_by_rung_next_to_its_library_calls() -> None:
     assert all(0.0 < row.ns < 1000.0 for row in sut)
     by_name = {row.name: row.ns for row in sut}
     assert by_name["fast"] < by_name["libm (scalar)"]
+    assert all(len(row.samples) == REPS for row in sut), "every repetition is kept, for a confidence interval"
+    assert all(row.ns == sorted(row.samples)[REPS // 2] for row in sut), "the reported time is the median"
+
+
+@pytest.mark.avx2
+@pytest.mark.sleef
+def test_sleef_is_timed_at_each_accuracy_class_it_exports() -> None:
+    assert sleef_prefix() is not None, (
+        "SLEEF not found: install it (helpers/install-sleef.sh) or set ALLOY_SLEEF_PREFIX"
+    )
+    sin = {row.name: row for row in time_function("sin", "f32", "avx2")}
+    exp = {row.name for row in time_function("exp", "f32", "avx2")}
+
+    assert {"SLEEF u1.0", "SLEEF u3.5"} <= set(sin), "sin has a 1.0- and a 3.5-ulp vector call"
+    assert sin["SLEEF u3.5"].ns < sin["libm (scalar)"].ns
+    assert "SLEEF u1.0" in exp and "SLEEF u3.5" not in exp, "exp has only the 1.0-ulp call: one point, not two"
 
 
 @pytest.mark.avx2
