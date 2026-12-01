@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The docs-md pages of the agent-study ablation (none, docs-md, tool): each tool target's vendor documentation as
 markdown skill pages, one packet per target.
 
@@ -234,6 +235,11 @@ def chapter_level(levels: list[int]) -> int | None:
     return next((lv for lv in sorted(set(levels)) if levels.count(lv) > 1), None)
 
 
+#: A ligature the PDF's font maps to no character (U+FFFD) inside a word: every one in the packets is "fi" ("vfirst",
+#: "field", "specified"); one beside no letter (a line-continuation arrow in PTX listings) stays.
+LOST_LIGATURE = re.compile(r"(?<=[A-Za-z])\ufffd|\ufffd(?=[a-z])")
+
+
 def pdf_chapters(path: pathlib.Path) -> list[tuple[str, str]]:
     """``(title, markdown)`` per outline entry at :func:`chapter_level`; the whole PDF when it has no outline."""
     import pymupdf  # type: ignore[import-not-found,unused-ignore]
@@ -243,13 +249,15 @@ def pdf_chapters(path: pathlib.Path) -> list[tuple[str, str]]:
     toc = doc.get_toc(simple=True)
     level = chapter_level([entry[0] for entry in toc])
     if level is None:
-        return [("", pymupdf4llm.to_markdown(doc, show_progress=False))]
+        return [("", LOST_LIGATURE.sub("fi", pymupdf4llm.to_markdown(doc, show_progress=False)))]
     starts = [(title, page - 1) for lv, title, page in toc if lv == level and page > 0]
     ends = [start for _, start in starts[1:]] + [doc.page_count]
     return [
         (
             title.strip(),
-            pymupdf4llm.to_markdown(doc, pages=list(range(start, max(end, start + 1))), show_progress=False),
+            LOST_LIGATURE.sub(
+                "fi", pymupdf4llm.to_markdown(doc, pages=list(range(start, max(end, start + 1))), show_progress=False)
+            ),
         )
         for (title, start), end in zip(starts, ends, strict=True)
     ]

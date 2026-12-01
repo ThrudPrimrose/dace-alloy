@@ -10,9 +10,9 @@ Version 1.0
 
 |Changes from v1.0-rc2|6|
 |---|---|
-|Clari�ed that this it the frozen version for public review.||
+|Clarified that this it the frozen version for public review.||
 |1. Introduction|7|
-|2. Implementation-de�ned Constant Parameters|8|
+|2. Implementation-defined Constant Parameters|8|
 |3. Vector Extension Programmer’s Model|9|
 |3.1. Vector Registers||
 |3.2. Vector Context Status in<br>`mstatus`||
@@ -35,8 +35,8 @@ Version 1.0
 |5.1. Scalar Operands||
 |5.2. Vector Operands||
 |<br>5.3. Vector Masking||
-|5.4. Prestart, Active, Inactive, Body, and Tail Element De�nitions||
-|6. Con�guration-Setting Instructions (<br>`vsetvli`<br>/<br>`vsetivli`<br>/<br>`vsetvl`<br>)|25|
+|5.4. Prestart, Active, Inactive, Body, and Tail Element Definitions||
+|6. Configuration-Setting Instructions (<br>`vsetvli`<br>/<br>`vsetivli`<br>/<br>`vsetvl`<br>)|25|
 |6.1.<br>`vtype`<br>encoding||
 |6.2. AVL encoding||
 |6.3. Constraints on Setting<br>`vl`||
@@ -68,10 +68,10 @@ Version 1.0
 
 |15.2. Vector count population in mask<br>`vcpop.m`||
 |---|---|
-|15.3.<br>`vfirst`<br>�nd-�rst-set mask bit||
-|15.4.<br>`vmsbf.m`<br>set-before-�rst mask bit||
-|15.5.<br>`vmsif.m`<br>set-including-�rst mask bit||
-|15.6.<br>`vmsof.m`<br>set-only-�rst mask bit||
+|15.3.<br>`vfirst`<br>find-first-set mask bit||
+|15.4.<br>`vmsbf.m`<br>set-before-first mask bit||
+|15.5.<br>`vmsif.m`<br>set-including-first mask bit||
+|15.6.<br>`vmsof.m`<br>set-only-first mask bit||
 |15.7. Example using vector mask instructions||
 |15.8. Vector Iota Instruction||
 |15.9. Vector Element Index Instruction||
@@ -116,29 +116,29 @@ Contributors include: Alon Amid, Krste Asanovic, Allen Baum, Alex Bradbury, Tony
 
 
 <!-- Start of picture text -->
-Changes from v1.0 - rc2<br>Clari�ed that this it the frozen version for public review.<br><!-- End of picture text -->
+Changes from v1.0 - rc2<br>Clarified that this it the frozen version for public review.<br><!-- End of picture text -->
 
 6
 
 This document is version 1.0 of the RISC-V vector extension for public review.
 
-This version 1.0 is considered frozen for public review as part of the RISC-V International rati�cation process. Version 1.0 is considered stable enough to begin developing toolchains, functional simulators, and implementations, including in upstream software Note projects, and is not expected to have incompatible changes except if serious issues are discovered during rati�cation. Once rati�ed, the spec will be given version 2.0.
+This version 1.0 is considered frozen for public review as part of the RISC-V International ratification process. Version 1.0 is considered stable enough to begin developing toolchains, functional simulators, and implementations, including in upstream software Note projects, and is not expected to have incompatible changes except if serious issues are discovered during ratification. Once ratified, the spec will be given version 2.0.
 
-This spec includes the complete set of currently frozen vector instructions. Other instructions that have been considered during development but are not present in this document are not included in the review and rati�cation process, and may be completely revised or abandoned. Section <u>Standard Vector Extensions lists the standard vector extensions and which</u> instructions and element widths are supported by each extension.
+This spec includes the complete set of currently frozen vector instructions. Other instructions that have been considered during development but are not present in this document are not included in the review and ratification process, and may be completely revised or abandoned. Section <u>Standard Vector Extensions lists the standard vector extensions and which</u> instructions and element widths are supported by each extension.
 
 7
 
-Each hart supporting a vector extension de�nes two parameters:
+Each hart supporting a vector extension defines two parameters:
 
 1. The maximum size in bits of a vector element that any operation can produce or consume, ELEN ≥ 8, which must be a power of 2.
 
 2. The number of bits in a single vector register, VLEN ≥ ELEN, which must be a power of 2, and must be no greater than 2<sup>16</sup> .
 
-Standard vector extensions (Section <u>Standard Vector Extensions) and architecture pro�les may set further constraints on</u> ELEN and VLEN.
+Standard vector extensions (Section <u>Standard Vector Extensions) and architecture profiles may set further constraints on</u> ELEN and VLEN.
 
 Future extensions may allow ELEN > VLEN by holding one element using bits from multiple vector registers, but this current proposal Note does not include this option.
 
-The upper limit on VLEN allows software to know that indices will �t into 16 bits (largest VLMAX of 65,536 occurs for LMUL=8 and Note SEW=8 with VLEN=65,536). Any future extension beyond 64Kib per vector register will require new con�guration instructions such that software using the old con�guration instructions does not see greater vector lengths.
+The upper limit on VLEN allows software to know that indices will fit into 16 bits (largest VLMAX of 65,536 occurs for LMUL=8 and Note SEW=8 with VLEN=65,536). Any future extension beyond 64Kib per vector register will require new configuration instructions such that software using the old configuration instructions does not see greater vector lengths.
 
 The vector extension supports writing binary code that under certain constraints will execute portably on harts with different values for the VLEN parameter, provided the harts support the required element types and instructions.
 
@@ -170,9 +170,9 @@ Note The four CSR numbers `0x00B` - `0x00E` are tentatively reserved for future 
 
 The vector extension adds 32 architectural vector registers, `v0` - `v31` to the base scalar RISC-V ISA.
 
-Each vector register has a �xed VLEN bits of state.
+Each vector register has a fixed VLEN bits of state.
 
-A vector context status �eld, `VS` , is added to `mstatus[10:9]` and shadowed in `sstatus[10:9]` . It is de�ned analogously to the floating-point context status �eld, `FS` .
+A vector context status field, `VS` , is added to `mstatus[10:9]` and shadowed in `sstatus[10:9]` . It is defined analogously to the floating-point context status field, `FS` .
 
 Attempts to execute any vector instruction, or to access the vector CSRs, raise an illegal-instruction exception when `mstatus.VS` is set to Off.
 
@@ -180,31 +180,31 @@ When `mstatus.VS` is set to Initial or Clean, executing any instruction that cha
 
 Note Accurate setting of `mstatus.VS` is an optimization. Software will typically use VS to reduce context-swap overhead.
 
-If `mstatus.VS` is Dirty, `mstatus.SD` is 1; otherwise, `mstatus.SD` is set in accordance with existing speci�cations.
+If `mstatus.VS` is Dirty, `mstatus.SD` is 1; otherwise, `mstatus.SD` is set in accordance with existing specifications.
 
-Implementations may have a writable `misa.V` �eld. Analogous to the way in which the floating-point unit is handled, the `mstatus.VS` �eld may exist even if `misa.V` is clear.
+Implementations may have a writable `misa.V` field. Analogous to the way in which the floating-point unit is handled, the `mstatus.VS` field may exist even if `misa.V` is clear.
 
-Allowing `mstatus.VS` to exist when `misa.V` is clear, enables vector emulation and simpli�es handling of `mstatus.VS` in systems Note with writable `misa.V` .
+Allowing `mstatus.VS` to exist when `misa.V` is clear, enables vector emulation and simplifies handling of `mstatus.VS` in systems Note with writable `misa.V` .
 
-When the hypervisor extension is present, a vector context status �eld, `VS` , is added to `vsstatus[10:9]` . It is de�ned analogously to the floating-point context status �eld, `FS` .
+When the hypervisor extension is present, a vector context status field, `VS` , is added to `vsstatus[10:9]` . It is defined analogously to the floating-point context status field, `FS` .
 
-When V=1, both `vsstatus.VS` and `mstatus.VS` are in effect: attempts to execute any vector instruction, or to access the vector CSRs, raise an illegal-instruction exception when either �eld is set to Off.
+When V=1, both `vsstatus.VS` and `mstatus.VS` are in effect: attempts to execute any vector instruction, or to access the vector CSRs, raise an illegal-instruction exception when either field is set to Off.
 
 When V=1 and neither `vsstatus.VS` nor `mstatus.VS` is set to Off, executing any instruction that changes vector state, including the vector CSRs, will change both `mstatus.VS` and `vsstatus.VS` to Dirty. Implementations may also change `mstatus.VS` or `vsstatus.VS` from Initial or Clean to Dirty at any time, even when there is no change in vector state.
 
 9
 
-If `vsstatus.VS` is Dirty, `vsstatus.SD` is 1; otherwise, `vsstatus.SD` is set in accordance with existing speci�cations.
+If `vsstatus.VS` is Dirty, `vsstatus.SD` is 1; otherwise, `vsstatus.SD` is set in accordance with existing specifications.
 
-If `mstatus.VS` is Dirty, `mstatus.SD` is 1; otherwise, `mstatus.SD` is set in accordance with existing speci�cations.
+If `mstatus.VS` is Dirty, `mstatus.SD` is 1; otherwise, `mstatus.SD` is set in accordance with existing specifications.
 
-For implementations with a writable `misa.V` �eld, the `vsstatus.VS` �eld may exist even if `misa.V` is clear.
+For implementations with a writable `misa.V` field, the `vsstatus.VS` field may exist even if `misa.V` is clear.
 
-The read-only XLEN-wide vector type CSR, `vtype` provides the default type used to interpret the contents of the vector register �le, and can only be updated by `vset{i}vl{i}` instructions. The vector type determines the organization of elements in each vector register, and how multiple vector registers are grouped. The `vtype` register also indicates how masked-off elements and elements past the current vector length in a vector result are handled.
+The read-only XLEN-wide vector type CSR, `vtype` provides the default type used to interpret the contents of the vector register file, and can only be updated by `vset{i}vl{i}` instructions. The vector type determines the organization of elements in each vector register, and how multiple vector registers are grouped. The `vtype` register also indicates how masked-off elements and elements past the current vector length in a vector result are handled.
 
-Note Allowing updates only via the `vset{i}vl{i}` instructions simpli�es maintenance of the `vtype` register state.
+Note Allowing updates only via the `vset{i}vl{i}` instructions simplifies maintenance of the `vtype` register state.
 
-The `vtype` register has �ve �elds, `vill` , `vma` , `vta` , `vsew[2:0]` , and `vlmul[2:0]` . Bits `vtype[XLEN-2:8]` should be written with zero, and non-zero values in this �eld are reserved.
+The `vtype` register has five fields, `vill` , `vma` , `vta` , `vsew[2:0]` , and `vlmul[2:0]` . Bits `vtype[XLEN-2:8]` should be written with zero, and non-zero values in this field are reserved.
 
 
 
@@ -225,9 +225,9 @@ Table 2. `vtype` register layout
 
 A small implementation supporting ELEN=32 requires only seven bits of state in `vtype` : two bits for `ma` and `ta` , two bits for Note `vsew[1:0]` and three bits for `vlmul[2:0]` . The illegal value represented by `vill` can be internally encoded using the illegal 64-bit combination in `vsew[1:0]` without requiring an additional storage bit to hold `vill` .
 
-Note Further standard and custom vector extensions may extend these �elds to support a greater variety of data types.
+Note Further standard and custom vector extensions may extend these fields to support a greater variety of data types.
 
-The primary motivation for the `vtype` CSR is to allow the vector instruction set to �t into a 32-bit instruction encoding space. A separate `vset{i}vl{i}` instruction can be used to set `vl` and/or `vtype` �elds before execution of a vector instruction, and implementations may choose to fuse these two instructions into a single internal vector microop. In many cases, the `vl` and `vtype` Note values can be reused across multiple instructions, reducing the static and dynamic instruction overhead from the `vset{i}vl{i}` instructions. It is anticipated that a future extended 64-bit instruction encoding would allow these �elds to be speci�ed statically in the instruction encoding.
+The primary motivation for the `vtype` CSR is to allow the vector instruction set to fit into a 32-bit instruction encoding space. A separate `vset{i}vl{i}` instruction can be used to set `vl` and/or `vtype` fields before execution of a vector instruction, and implementations may choose to fuse these two instructions into a single internal vector microop. In many cases, the `vl` and `vtype` Note values can be reused across multiple instructions, reducing the static and dynamic instruction overhead from the `vset{i}vl{i}` instructions. It is anticipated that a future extended 64-bit instruction encoding would allow these fields to be specified statically in the instruction encoding.
 
 The value in `vsew` sets the dynamic selected element width (SEW). By default, a vector register is viewed as being divided into VLEN/SEW elements.
 
@@ -258,15 +258,15 @@ Table 4. Example VLEN = 128 bits
 
 The supported element width may vary with LMUL.
 
-The current set of standard vector extensions do not vary supported element width with LMUL. Some future extensions may support larger SEWs only when bits from multiple vector registers are combined using LMUL. In this case, software that relies on large SEW Note should attempt to use the largest LMUL, and hence the fewest vector register groups, to increase the number of implementations on which the code will run. The `vill` bit in `vtype` should be checked after setting `vtype` to see if the con�guration is supported, and an alternate code path should be provided if it is not. Alternatively, a pro�le can mandate the minimum SEW at each LMUL setting.
+The current set of standard vector extensions do not vary supported element width with LMUL. Some future extensions may support larger SEWs only when bits from multiple vector registers are combined using LMUL. In this case, software that relies on large SEW Note should attempt to use the largest LMUL, and hence the fewest vector register groups, to increase the number of implementations on which the code will run. The `vill` bit in `vtype` should be checked after setting `vtype` to see if the configuration is supported, and an alternate code path should be provided if it is not. Alternatively, a profile can mandate the minimum SEW at each LMUL setting.
 
-Multiple vector registers can be grouped together, so that a single vector instruction can operate on multiple vector registers. The term vector register group is used herein to refer to one or more vector registers used as a single operand to a vector instruction. Vector register groups can be used to provide greater execution ef�ciency for longer application vectors, but the main reason for their inclusion is to allow double-width or larger elements to be operated on with the same vector length as single-width elements. The vector length multiplier, LMUL, when greater than 1, represents the default number of vector registers that are combined to form a vector register group. Implementations must support LMUL integer values of 1, 2, 4, and 8.
+Multiple vector registers can be grouped together, so that a single vector instruction can operate on multiple vector registers. The term vector register group is used herein to refer to one or more vector registers used as a single operand to a vector instruction. Vector register groups can be used to provide greater execution efficiency for longer application vectors, but the main reason for their inclusion is to allow double-width or larger elements to be operated on with the same vector length as single-width elements. The vector length multiplier, LMUL, when greater than 1, represents the default number of vector registers that are combined to form a vector register group. Implementations must support LMUL integer values of 1, 2, 4, and 8.
 
 The vector architecture includes instructions that take multiple source and destination vector operands with different element widths, but the same number of elements. The effective LMUL (EMUL) of each vector operand is determined by the number of registers Note required to hold the elements. For example, for a widening add operation, such as add 32-bit values to produce 64-bit results, a double-width result requires twice the LMUL of the single-width inputs.
 
 LMUL can also be a fractional value, reducing the number of bits used in a single vector register. Fractional LMUL is used to increase the number of effective usable vector register groups when operating on mixed-width values.
 
-With only integer LMUL values, a loop operating on a range of sizes would have to allocate at least one whole vector register (LMUL=1) for the narrowest data type and then would consume multiple vector registers (LMUL>1) to form a vector register group for each wider vector operand. This can limit the number of vector register groups available. With fractional LMUL, the widest values need occupy Note only a single vector register while narrower values can occupy a fraction of a single vector register, allowing all 32 architectural vector register names to be used for different values in a vector loop even when handling mixed-width values. Fractional LMUL implies portions of vector registers are unused, but in some cases, having more shorter register-resident vectors improves ef�ciency relative to fewer longer register-resident vectors.
+With only integer LMUL values, a loop operating on a range of sizes would have to allocate at least one whole vector register (LMUL=1) for the narrowest data type and then would consume multiple vector registers (LMUL>1) to form a vector register group for each wider vector operand. This can limit the number of vector register groups available. With fractional LMUL, the widest values need occupy Note only a single vector register while narrower values can occupy a fraction of a single vector register, allowing all 32 architectural vector register names to be used for different values in a vector loop even when handling mixed-width values. Fractional LMUL implies portions of vector registers are unused, but in some cases, having more shorter register-resident vectors improves efficiency relative to fewer longer register-resident vectors.
 
 Implementations must provide fractional LMUL settings that allow the narrowest supported type to occupy a fraction of a vector register corresponding to the ratio of the narrowest supported type’s width to that of the largest supported type’s width. In general, the requirement is to support LMUL ≥ SEWMIN/ELEN, where SEWMIN is the narrowest supported SEW value and ELEN is the widest supported SEW value. In the standard extensions, SEWMIN=8. For standard vector extensions with ELEN=32, fractional LMULs of 1/2 and 1/4 must be supported. For standard vector extensions with ELEN=64, fractional LMULs of 1/2, 1/4, and 1/8 must be supported.
 
@@ -274,17 +274,17 @@ When LMUL < SEWMIN/ELEN, there is no guarantee an implementation would have enou
 
 For a given supported fractional LMUL setting, implementations must support SEW settings between SEWMIN and LMUL * ELEN, inclusive.
 
-An attempt to set an unsupported SEW and LMUL con�guration sets the `vill` bit in `vtype` .
+An attempt to set an unsupported SEW and LMUL configuration sets the `vill` bit in `vtype` .
 
-The use of `vtype` encodings with LMUL < SEWMIN/ELEN is reserved, but implementations can set `vill` if they do not support these con�gurations.
+The use of `vtype` encodings with LMUL < SEWMIN/ELEN is reserved, but implementations can set `vill` if they do not support these configurations.
 
 11
 
-Requiring all implementations to set `vill` in this case would prohibit future use of this case in an extension, so to allow for a future Note de�nition of LMUL<SEWMIN/ELEN behavior, we consider the use of this case to be reserved.
+Requiring all implementations to set `vill` in this case would prohibit future use of this case in an extension, so to allow for a future Note definition of LMUL<SEWMIN/ELEN behavior, we consider the use of this case to be reserved.
 
 It is recommended that assemblers provide a warning (not an error) if a `vsetvli` instruction attempts to write an LMUL < Note SEWMIN/ELEN.
 
-LMUL is set by the signed `vlmul` �eld in `vtype` (i.e., LMUL = 2 `vlmul[2:0]` ).
+LMUL is set by the signed `vlmul` field in `vtype` (i.e., LMUL = 2 `vlmul[2:0]` ).
 
 The derived value VLMAX = LMUL*VLEN/SEW represents the maximum number of elements that can be operated on with a single vector instruction given the current SEW and LMUL settings as shown in the table below.
 
@@ -308,7 +308,7 @@ When LMUL=8, the vector register group contains eight vector registers, and inst
 
 Mask registers are always contained in a single vector register, regardless of LMUL.
 
-These two bits modify the behavior of destination tail elements and destination inactive masked-off elements respectively during the execution of vector instructions. The tail and inactive sets contain element positions that are not receiving new results during a vector operation, as de�ned in Section <u>Prestart, Active, Inactive, Body, and Tail Element De�nitions.</u>
+These two bits modify the behavior of destination tail elements and destination inactive masked-off elements respectively during the execution of vector instructions. The tail and inactive sets contain element positions that are not receiving new results during a vector operation, as defined in Section <u>Prestart, Active, Inactive, Body, and Tail Element Definitions.</u>
 
 All systems must support all four options:
 
@@ -326,13 +326,13 @@ When a set is marked undisturbed, the corresponding set of destination elements 
 
 When a set is marked agnostic, the corresponding set of destination elements in any vector destination operand can either retain the value they previously held, or are overwritten with 1s. Within a single vector instruction, each destination element can be either left undisturbed or overwritten with 1s, in any combination, and the pattern of undisturbed or overwritten with 1s is not required to be deterministic when the instruction is executed with the same inputs.
 
-> The agnostic policy was added to accommodate machines with vector register renaming. With an undisturbed policy, all elements Note would have to be read from the old physical destination vector register to be copied into the new physical destination vector register. This causes an inef�ciency when these inactive or tail values are not required for subsequent calculations.
+> The agnostic policy was added to accommodate machines with vector register renaming. With an undisturbed policy, all elements Note would have to be read from the old physical destination vector register to be copied into the new physical destination vector register. This causes an inefficiency when these inactive or tail values are not required for subsequent calculations.
 
 12
 
 The value of all 1s instead of all 0s was chosen for the overwrite value to discourage software developers from depending on the value Note written. A simple in-order implementation can ignore the settings and simply execute all vector instructions using the undisturbed policy. The Note `vta` and `vma` state bits must still be provided in `vtype` for compatibility and to support thread migration. An out-of-order implementation can choose to implement tail-agnostic + mask-agnostic using tail-agnostic + mask-undisturbed to Note reduce implementation complexity.
 
-The de�nition of agnostic result policy is left loose to accommodate migrating application threads between harts on a small in-order core (which probably leaves agnostic regions undisturbed) and harts on a larger out-of-order core with register renaming (which probably overwrites agnostic elements with 1s). As it might be necessary to restart in the middle, we allow arbitrary mixing of agnostic Note policies within a single vector instruction. This allowed mixing of policies also enables implementations that might change policies for different granules of a vector register, for example, using undisturbed within a granule that is actively operated on but renaming to all 1s for granules in the tail.
+The definition of agnostic result policy is left loose to accommodate migrating application threads between harts on a small in-order core (which probably leaves agnostic regions undisturbed) and harts on a larger out-of-order core with register renaming (which probably overwrites agnostic elements with 1s). As it might be necessary to restart in the middle, we allow arbitrary mixing of agnostic Note policies within a single vector instruction. This allowed mixing of policies also enables implementations that might change policies for different granules of a vector register, for example, using undisturbed within a granule that is actively operated on but renaming to all 1s for granules in the tail.
 
 In addition, except for mask load instructions, any element in the tail of a mask result can also be written with the value the mask-producing operation would have calculated with `vl` =VLMAX. Furthermore, for mask-logical instructions and `vmsbf.m` , `vmsif.m` , `vmsof.m` mask-manipulation instructions, any element in the tail of the result can be written with the value the mask-producing operation would have calculated with `vl` =VLEN, SEW=8, and LMUL=8 (i.e., all bits of the mask register can be overwritten).
 
@@ -351,7 +351,7 @@ The assembly syntax adds two mandatory flags to the `vsetvli` instruction:
  vsetvli t0, a0, e32, m4, tu, mu   # Tail undisturbed, mask undisturbed
 ```
 
-Prior to v0.9, when these flags were not speci�ed on a `vsetvli` , they defaulted to mask-undisturbed/tail-undisturbed. The use of `vsetvli` without these flags is deprecated, however, and specifying a flag setting is now mandatory. The default should perhaps be Note tail-agnostic/mask-agnostic, so software has to specify when it cares about the non-participating elements, but given the historical meaning of the instruction prior to introduction of these flags, it was decided to always require them in future assembly code.
+Prior to v0.9, when these flags were not specified on a `vsetvli` , they defaulted to mask-undisturbed/tail-undisturbed. The use of `vsetvli` without these flags is deprecated, however, and specifying a flag setting is now mandatory. The default should perhaps be Note tail-agnostic/mask-agnostic, so software has to specify when it cares about the non-participating elements, but given the historical meaning of the instruction prior to introduction of these flags, it was decided to always require them in future assembly code.
 
 The `vill` bit is used to encode that a previous `vset{i}vl{i}` instruction attempted to write an unsupported value to `vtype` .
 
@@ -371,9 +371,9 @@ When the `vill` bit is set, the other XLEN-1 bits in `vtype` shall be zero.
 
 13
 
-The XLEN-bit-wide read-only `vl` CSR can only be updated by the `vset{i}vl{i}` instructions, and the fault-only-�rst vector load instruction variants.
+The XLEN-bit-wide read-only `vl` CSR can only be updated by the `vset{i}vl{i}` instructions, and the fault-only-first vector load instruction variants.
 
-The `vl` register holds an unsigned integer specifying the number of elements to be updated with results from a vector instruction, as further detailed in Section <u>Prestart, Active, Inactive, Body, and Tail Element De�nitions.</u>
+The `vl` register holds an unsigned integer specifying the number of elements to be updated with results from a vector instruction, as further detailed in Section <u>Prestart, Active, Inactive, Body, and Tail Element Definitions.</u>
 
 The number of bits implemented in `vl` depends on the implementation’s maximum vector length of the smallest supported type. The Note smallest vector implementation with VLEN=32 and supporting SEW=8 would need at least six bits in `vl` to hold the values 0-32 (VLEN=32, with LMUL=8 and SEW=8, yields VLMAX=32).
 
@@ -383,17 +383,17 @@ Note The value in `vlenb` is a design-time constant in any implementation.
 
 Without this CSR, several instructions are needed to calculate VLEN in bytes, and the code has to disturb current `vl` and `vtype` Note settings which require them to be saved and restored.
 
-The `vstart` read-write CSR speci�es the index of the �rst element to be executed by a vector instruction, as described in Section <u>Prestart, Active, Inactive, Body, and Tail Element De�nitions.</u>
+The `vstart` read-write CSR specifies the index of the first element to be executed by a vector instruction, as described in Section <u>Prestart, Active, Inactive, Body, and Tail Element Definitions.</u>
 
 Normally, `vstart` is only written by hardware on a trap on a vector instruction, with the `vstart` value representing the element on which the trap was taken (either a synchronous exception or an asynchronous interrupt), and at which execution should resume after a resumable trap is handled.
 
-All vector instructions are de�ned to begin execution with the element number given in the `vstart` CSR, leaving earlier elements in the destination vector undisturbed, and to reset the `vstart` CSR to zero at the end of execution.
+All vector instructions are defined to begin execution with the element number given in the `vstart` CSR, leaving earlier elements in the destination vector undisturbed, and to reset the `vstart` CSR to zero at the end of execution.
 
 Note All vector instructions, including `vset{i}vl{i}` , reset the `vstart` CSR to zero.
 
-`vstart` is not modi�ed by vector instructions that raise illegal-instruction exceptions.
+`vstart` is not modified by vector instructions that raise illegal-instruction exceptions.
 
-The `vstart` CSR is de�ned to have only enough writable bits to hold the largest element index (one less than the maximum VLMAX).
+The `vstart` CSR is defined to have only enough writable bits to hold the largest element index (one less than the maximum VLMAX).
 
 The maximum vector length is obtained with the largest LMUL setting (8) and the smallest SEW setting (8), so VLMAX_max = Note 8*VLEN/8 = VLEN. For example, for VLEN=256, `vstart` would have 8 bits to represent indices from 0 through 255.
 
@@ -401,7 +401,7 @@ The use of `vstart` values greater than the largest element index for the curren
 
 It is recommended that implementations trap if `vstart` is out of bounds. It is not required to trap, as a possible future use of upper Note `vstart` bits is to store imprecise trap information.
 
-The `vstart` CSR is writable by unprivileged code, but non-zero `vstart` values may cause vector instructions to run substantially slower on some implementations, so `vstart` should not be used by application programmers. A few vector instructions cannot be executed with a non-zero `vstart` value and will raise an illegal instruction exception as de�ned below.
+The `vstart` CSR is writable by unprivileged code, but non-zero `vstart` values may cause vector instructions to run substantially slower on some implementations, so `vstart` should not be used by application programmers. A few vector instructions cannot be executed with a non-zero `vstart` value and will raise an illegal instruction exception as defined below.
 
 Note Making `vstart` visible to unprivileged code supports user-level threading libraries.
 
@@ -413,13 +413,13 @@ For example, some implementations will never take interrupts during execution of
 
 When migrating a software thread between two harts with different microarchitectures, the `vstart` value might not be supported by the new hart microarchitecture. The runtime on the receiving hart might then have to emulate instruction execution up to the next Note supported `vstart` element position. Alternatively, migration events can be constrained to only occur at mutually supported `vstart` locations.
 
-The vector �xed-point rounding-mode register holds a two-bit read-write rounding-mode �eld in the least-signi�cant bits ( `vxrm[1:0]` ). The upper bits, `vxrm[XLEN-1:2]` , should be written as zeros.
+The vector fixed-point rounding-mode register holds a two-bit read-write rounding-mode field in the least-significant bits ( `vxrm[1:0]` ). The upper bits, `vxrm[XLEN-1:2]` , should be written as zeros.
 
-The vector �xed-point rounding-mode is given a separate CSR address to allow independent access, but is also reflected as a �eld in `vcsr` .
+The vector fixed-point rounding-mode is given a separate CSR address to allow independent access, but is also reflected as a field in `vcsr` .
 
 Note A new rounding mode can be set while saving the original rounding mode using a single `csrwi` instruction.
 
-The �xed-point rounding algorithm is speci�ed as follows. Suppose the pre-rounding result is `v` , and `d` bits of that result are to be rounded off. Then the rounded result is `(v >> d) + r` , where `r` depends on the rounding mode as speci�ed in the following table.
+The fixed-point rounding algorithm is specified as follows. Suppose the pre-rounding result is `v` , and `d` bits of that result are to be rounded off. Then the rounded result is `(v >> d) + r` , where `r` depends on the rounding mode as specified in the following table.
 
 |`vxrm[`|`1:0]`|Abbreviation|Table 5. vxrm encoding<br>RoundingMode|Roundingincrement,<br>`r`|
 |---|---|---|---|---|
@@ -439,11 +439,11 @@ roundoff_signed(v, d) = (signed(v) >> d) + r
 
 are used to represent this operation in the instruction descriptions below.
 
-The `vxsat` CSR has a single read-write least-signi�cant bit ( `vxsat[0]` ) that indicates if a �xed-point instruction has had to saturate an output value to �t into a destination format. Bits `vxsat[XLEN-1:1]` should be written as zeros.
+The `vxsat` CSR has a single read-write least-significant bit ( `vxsat[0]` ) that indicates if a fixed-point instruction has had to saturate an output value to fit into a destination format. Bits `vxsat[XLEN-1:1]` should be written as zeros.
 
 The `vxsat` bit is mirrored in `vcsr` .
 
-The `vxrm` and `vxsat` separate CSRs can also be accessed via �elds in the vector control and status CSR, `vcsr` .
+The `vxrm` and `vxsat` separate CSRs can also be accessed via fields in the vector control and status CSR, `vcsr` .
 
 |||Table 6. vcsr layout|
 |---|---|---|
@@ -460,19 +460,19 @@ The `vstart` , `vxrm` , `vxsat` CSRs can have arbitrary values at reset.
 
 15
 
-Most uses of the vector unit will require an initial `vset{i}vl{i}` , which will reset `vstart` . The `vxrm` and `vxsat` �elds should be Note reset explicitly in software before use.
+Most uses of the vector unit will require an initial `vset{i}vl{i}` , which will reset `vstart` . The `vxrm` and `vxsat` fields should be Note reset explicitly in software before use.
 
 The vector registers can have arbitrary values at reset.
 
 16
 
-The following diagrams illustrate how different width elements are packed into the bytes of a vector register depending on the current SEW and LMUL settings, as well as implementation VLEN. Elements are packed into each vector register with the least-signi�cant byte in the lowest-numbered bits.
+The following diagrams illustrate how different width elements are packed into the bytes of a vector register depending on the current SEW and LMUL settings, as well as implementation VLEN. Elements are packed into each vector register with the least-significant byte in the lowest-numbered bits.
 
 The mapping was chosen to provide the simplest and most portable model for software, but might appear to incur large wiring cost for wider vector datapaths on certain operations. The vector instruction set was expressly designed to support implementations that internally rearrange vector data for different SEW to reduce datapath wiring costs, while externally preserving the simple software model.
 
 For example, microarchitectures can track the EEW with which a vector register was written, and then insert additional scrambling Note operations to rearrange data if the register is accessed with a different EEW.
 
-When LMUL=1, elements are simply packed in order from the least-signi�cant to most-signi�cant bits of the vector register.
+When LMUL=1, elements are simply packed in order from the least-significant to most-significant bits of the vector register.
 
 To increase readability, vector register layouts are drawn with bytes ordered from right to left with increasing byte address. Bits within Note an element are numbered in a little-endian format with increasing bit index from right to left corresponding to increasing magnitude.
 
@@ -513,7 +513,7 @@ least-significant byte of the stored element.
  SEW=64b                 3               2               1               0
 ```
 
-When LMUL < 1, only the �rst LMUL*VLEN/SEW elements in the vector register are used. The remaining space in the vector register is treated as part of the tail, and hence must obey the vta setting.
+When LMUL < 1, only the first LMUL*VLEN/SEW elements in the vector register are used. The remaining space in the vector register is treated as part of the tail, and hence must obey the vta setting.
 
 ```
  Example, VLEN=128b, LMUL=1/4
@@ -526,7 +526,7 @@ When LMUL < 1, only the �rst LMUL*VLEN/SEW elements in the vector register are
  SEW=32b           -       -       -       0
 ```
 
-When vector registers are grouped, the elements of the vector register group are packed contiguously in element order beginning with the lowest-numbered vector register and moving to the next-highest-numbered vector register in the group once each vector register is �lled.
+When vector registers are grouped, the elements of the vector register group are packed contiguously in element order beginning with the lowest-numbered vector register and moving to the next-highest-numbered vector register in the group once each vector register is filled.
 
 18
 
@@ -622,9 +622,9 @@ Each element is allocated a single mask bit in a mask vector register. The mask 
 
 20
 
-The instructions in the vector extension �t under two existing major opcodes (LOAD-FP and STORE-FP) and one new major opcode (OP-V).
+The instructions in the vector extension fit under two existing major opcodes (LOAD-FP and STORE-FP) and one new major opcode (OP-V).
 
-Vector loads and stores are encoded within the scalar floating-point load and store major opcodes (LOAD-FP/STORE-FP). The vector load and store encodings repurpose a portion of the standard scalar floating-point load/store 12-bit immediate �eld to provide further vector instruction encoding, with bit 25 holding the standard vector mask bit (see <u>Mask Encoding).</u>
+Vector loads and stores are encoded within the scalar floating-point load and store major opcodes (LOAD-FP/STORE-FP). The vector load and store encodings repurpose a portion of the standard scalar floating-point load/store 12-bit immediate field to provide further vector instruction encoding, with bit 25 holding the standard vector mask bit (see <u>Mask Encoding).</u>
 
 Format for Vector Load Instructions under LOAD-FP major opcode
 
@@ -680,7 +680,7 @@ Formats for Vector Arithmetic Instructions under OP-V major opcode
 
 
 
-# Formats for Vector Con�guration Instructions under OP-V major opcode
+# Formats for Vector Configuration Instructions under OP-V major opcode
 
 |30<br>31||20|15<br>19|12<br>14|7<br>11|6|||0|
 |---|---|---|---|---|---|---|---|---|---|
@@ -705,19 +705,19 @@ Vector loads and stores move bit patterns between vector register elements and m
 
 Scalar operands can be immediates, or taken from the `x` registers, the `f` registers, or element 0 of a vector register. Scalar results are written to an `x` or `f` register or to element 0 of a vector register. Any vector register can be used to hold a scalar regardless of the current LMUL setting.
 
-- Z�nx ("F in X") is a proposed new ISA extension where floating-point instructions take their arguments from the integer register �le.
+- Zfinx ("F in X") is a proposed new ISA extension where floating-point instructions take their arguments from the integer register file.
 
-- Note The vector extension is also compatible with Z�nx, where the Z�nx vector extension has vector-scalar floating-point instructions taking their scalar argument from the `x` registers.
+- Note The vector extension is also compatible with Zfinx, where the Zfinx vector extension has vector-scalar floating-point instructions taking their scalar argument from the `x` registers.
 
-- We considered but did not pursue overlaying the `f` registers on `v` registers. The adopted approach reduces vector register pressure, avoids interactions with the standard calling convention, simpli�es high-performance scalar floating-point design, and provides
+- We considered but did not pursue overlaying the `f` registers on `v` registers. The adopted approach reduces vector register pressure, avoids interactions with the standard calling convention, simplifies high-performance scalar floating-point design, and provides
 
-- Note compatibility with the Z�nx ISA option. Overlaying `f` with `v` would provide the advantage of lowering the number of state bits in some implementations, but complicates high-performance designs and would prevent compatibility with the proposed Z�nx ISA option.
+- Note compatibility with the Zfinx ISA option. Overlaying `f` with `v` would provide the advantage of lowering the number of state bits in some implementations, but complicates high-performance designs and would prevent compatibility with the proposed Zfinx ISA option.
 
 Each vector operand has an effective element width (EEW) and an effective LMUL (EMUL) that is used to determine the size and location of all the elements within a vector register group. By default, for most operands of most instructions, EEW=SEW and EMUL=LMUL.
 
 Some vector instructions have source and destination vector operands with the same number of elements but different widths, so that EEW and EMUL differ from SEW and LMUL respectively but EEW/EMUL = SEW/LMUL. For example, most widening arithmetic instructions have a source group with EEW=SEW and EMUL=LMUL but have a destination group with EEW=2*SEW and EMUL=2*LMUL. Narrowing instructions have a source operand that has EEW=2*SEW and EMUL=2*LMUL but with a destination where EEW=SEW and EMUL=LMUL.
 
-Vector operands or results may occupy one or more vector registers depending on EMUL, but are always speci�ed using the lowest-numbered vector register in the group. Using other than the lowest-numbered vector register to specify a vector register group is a reserved encoding.
+Vector operands or results may occupy one or more vector registers depending on EMUL, but are always specified using the lowest-numbered vector register in the group. Using other than the lowest-numbered vector register to specify a vector register group is a reserved encoding.
 
 A destination vector register group can overlap a source vector register group only if one of the following holds:
 
@@ -737,13 +737,13 @@ The largest vector register group used by an instruction can not be greater than
 
 22
 
-Widened scalar values, e.g., input and output to a widening reduction operation, are held in the �rst element of a vector register and have EMUL=1.
+Widened scalar values, e.g., input and output to a widening reduction operation, are held in the first element of a vector register and have EMUL=1.
 
 Masking is supported on many vector instructions. Element operations that are masked off (inactive) never generate exceptions. The destination vector register elements corresponding to masked-off elements are handled with either a maskundisturbed or mask-agnostic policy depending on the setting of the `vma` bit in `vtype` (Section <u>Vector Tail Agnostic and Vector Mask Agnostic</u> <u>`vta` and</u> <u>`vma` ).</u>
 
 The mask value used to control execution of a masked vector instruction is always supplied by vector register `v0` .
 
-Note Future vector extensions may provide longer instruction encodings with space for a full mask register speci�er.
+Note Future vector extensions may provide longer instruction encodings with space for a full mask register specifier.
 
 The destination vector register group for a masked vector instruction cannot overlap the source mask register ( `v0` ), unless the destination vector register is being written with a mask value (e.g., compares) or the scalar result of a reduction. These instruction encodings are reserved.
 
@@ -751,9 +751,9 @@ Note This constraint supports restart with a non-zero `vstart` value.
 
 Other vector registers can be used to hold working mask values, and mask vector logical operations are provided to perform predicate calculations.
 
-As speci�ed in Section <u>Vector Tail Agnostic and Vector Mask Agnostic</u> <u>`vta` and</u> <u>`vma` , mask destination values are always</u> treated as tail-agnostic, regardless of the setting of `vta` .
+As specified in Section <u>Vector Tail Agnostic and Vector Mask Agnostic</u> <u>`vta` and</u> <u>`vma` , mask destination values are always</u> treated as tail-agnostic, regardless of the setting of `vta` .
 
-Where available, masking is encoded in a single-bit `vm` �eld in the instruction ( `inst[25]` ).
+Where available, masking is encoded in a single-bit `vm` field in the instruction ( `inst[25]` ).
 
 |0|vector result, onlywhere v0.mask[i] = 1|
 |---|---|
@@ -761,14 +761,14 @@ Where available, masking is encoded in a single-bit `vm` �eld in the instructi
 
 
 
-Vector masking is represented in assembler code as another vector operand, with `.t` indicating that the operation occurs when `v0.mask[i]` is `1` ( `t` for "true"). If no masking operand is speci�ed, unmasked vector execution ( `vm=1` ) is assumed.
+Vector masking is represented in assembler code as another vector operand, with `.t` indicating that the operation occurs when `v0.mask[i]` is `1` ( `t` for "true"). If no masking operand is specified, unmasked vector execution ( `vm=1` ) is assumed.
 
 ```
     vop.v*    v1, v2, v3, v0.t  # enabled where v0.mask[i]=1, vm=0
     vop.v*    v1, v2, v3        # unmasked vector operation, vm=1
 ```
 
-Even though the current vector extensions only support one vector mask register `v0` and only the true form of predication, the Note assembly syntax writes it out in full to be compatible with future extensions that might add a mask register speci�er and support both true and complement mask values. The `.t` suf�x on the masking operand also helps to visually encode the use of a mask. The `.mask` suf�x is not part of the assembly syntax. We only append it in contexts where a mask vector is subscripted, e.g., Note `v0.mask[i]` .
+Even though the current vector extensions only support one vector mask register `v0` and only the true form of predication, the Note assembly syntax writes it out in full to be compatible with future extensions that might add a mask register specifier and support both true and complement mask values. The `.t` suffix on the masking operand also helps to visually encode the use of a mask. The `.mask` suffix is not part of the assembly syntax. We only append it in contexts where a mask vector is subscripted, e.g., Note `v0.mask[i]` .
 
 The destination element indices operated on during a vector instruction’s execution can be divided into three disjoint subsets.
 
@@ -782,9 +782,9 @@ The destination element indices operated on during a vector instruction’s exec
 
 destination vector register group.
 
-   - The inactive elements are the elements within the body but where the current mask is disabled at that element position. The inactive elements do not raise exceptions and do not update any destination vector register group unless masked agnostic is speci�ed ( `vtype.vma` =1), in which case inactive elements may be overwritten with 1s.
+   - The inactive elements are the elements within the body but where the current mask is disabled at that element position. The inactive elements do not raise exceptions and do not update any destination vector register group unless masked agnostic is specified ( `vtype.vma` =1), in which case inactive elements may be overwritten with 1s.
 
-- The tail elements during a vector instruction’s execution are the elements past the current vector length setting speci�ed in `vl` . The tail elements do not raise exceptions, and do not update any destination vector register group unless tail agnostic is speci�ed ( `vtype.vta` =1), in which case tail elements may be overwritten with 1s, or with the result of the instruction in the case of mask-producing instructions except for mask loads. When LMUL < 1, the tail includes the elements past VLMAX that are held in the same vector register.
+- The tail elements during a vector instruction’s execution are the elements past the current vector length setting specified in `vl` . The tail elements do not raise exceptions, and do not update any destination vector register group unless tail agnostic is specified ( `vtype.vta` =1), in which case tail elements may be overwritten with 1s, or with the result of the instruction in the case of mask-producing instructions except for mask loads. When LMUL < 1, the tail includes the elements past VLMAX that are held in the same vector register.
 
 ```
     for element index x
@@ -806,9 +806,9 @@ Some instructions such as `vslidedown` and `vrgather` may read indices past `vl`
 
 24
 
-One of the common approaches to handling a large number of elements is "stripmining" where each iteration of a loop handles some number of elements, and the iterations continue until all elements have been processed. The RISC-V vector speci�cation provides direct, portable support for this approach. The application speci�es the total number of elements to be processed (the application vector length or AVL) as a candidate value for `vl` , and the hardware responds via a generalpurpose register with the (frequently smaller) number of elements that the hardware will handle per iteration (stored in `vl` ), based on the microarchitectural implementation and the `vtype` setting. A straightforward loop structure, shown in <u>Example of stripmining and changes to SEW, depicts the ease with which the code keeps track of the remaining number of elements</u> and the amount per iteration handled by hardware.
+One of the common approaches to handling a large number of elements is "stripmining" where each iteration of a loop handles some number of elements, and the iterations continue until all elements have been processed. The RISC-V vector specification provides direct, portable support for this approach. The application specifies the total number of elements to be processed (the application vector length or AVL) as a candidate value for `vl` , and the hardware responds via a generalpurpose register with the (frequently smaller) number of elements that the hardware will handle per iteration (stored in `vl` ), based on the microarchitectural implementation and the `vtype` setting. A straightforward loop structure, shown in <u>Example of stripmining and changes to SEW, depicts the ease with which the code keeps track of the remaining number of elements</u> and the amount per iteration handled by hardware.
 
-A set of instructions is provided to allow rapid con�guration of the values in `vl` and `vtype` to match application needs. The `vset{i}vl{i}` instructions set the `vtype` and `vl` CSRs based on their arguments, and write the new value of `vl` into `rd` .
+A set of instructions is provided to allow rapid configuration of the values in `vl` and `vtype` to match application needs. The `vset{i}vl{i}` instructions set the `vtype` and `vl` CSRs based on their arguments, and write the new value of `vl` into `rd` .
 
 ```
  vsetvli rd, rs1, vtypei   # rd = new vl, rs1 = AVL, vtypei = new vtype setting
@@ -816,7 +816,7 @@ A set of instructions is provided to allow rapid con�guration of the values in
  vsetvl  rd, rs1, rs2      # rd = new vl, rs1 = AVL, rs2 = new vtype value
 ```
 
-Formats for Vector Con�guration Instructions under OP-V major opcode
+Formats for Vector Configuration Instructions under OP-V major opcode
 
 |30<br>31<br>0|zimm[10:0]|20|15<br>19<br>rs1|12<br>14<br>1<br>1<br>1|7<br>11<br>rd|6<br>1|0|0<br>1|1|0<br>1<br>1|
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -849,7 +849,7 @@ Table 7. `vtype` register layout
 
 
 
-The new `vtype` setting is encoded in the immediate �elds of `vsetvli` and `vsetivli` , and in the `rs2` register for `vsetvl` .
+The new `vtype` setting is encoded in the immediate fields of `vsetvli` and `vsetivli` , and in the `rs2` register for `vsetvl` .
 
 25
 
@@ -885,9 +885,9 @@ The `vsetvl` variant operates similarly to `vsetvli` except that it takes a `vty
 
 If the `vtype` setting is not supported by the implementation, then the `vill` bit is set in `vtype` , the remaining bits in `vtype` are set to zero, and the `vl` register is also set to zero.
 
-Earlier drafts required a trap when setting `vtype` to an illegal value. However, this would have added the �rst data-dependent trap on a CSR write to the ISA. Implementations could choose to trap when illegal values are written to `vtype` instead of setting `vill` , to Note allow emulation to support new con�gurations for forward-compatibility. The current scheme supports light-weight runtime interrogation of the supported vector unit con�gurations by checking if `vill` is clear for a given setting.
+Earlier drafts required a trap when setting `vtype` to an illegal value. However, this would have added the first data-dependent trap on a CSR write to the ISA. Implementations could choose to trap when illegal values are written to `vtype` instead of setting `vill` , to Note allow emulation to support new configurations for forward-compatibility. The current scheme supports light-weight runtime interrogation of the supported vector unit configurations by checking if `vill` is clear for a given setting.
 
-The new vector length setting is based on AVL, which for `vsetvli` and `vsetvl` is encoded in the `rs1` and `rd` �elds as follows:
+The new vector length setting is based on AVL, which for `vsetvli` and `vsetvl` is encoded in the `rs1` and `rd` fields as follows:
 
 Table 8. AVL used in `vsetvli` and `vsetvl` instructions
 
@@ -899,23 +899,23 @@ Table 8. AVL used in `vsetvli` and `vsetvl` instructions
 
 
 
-When `rs1` is not `x0` , the AVL is an unsigned integer held in the `x` register speci�ed by `rs1` , and the new `vl` value is also written to the `x` register speci�ed by `rd` .
+When `rs1` is not `x0` , the AVL is an unsigned integer held in the `x` register specified by `rs1` , and the new `vl` value is also written to the `x` register specified by `rd` .
 
-When `rs1=x0` but `rd!=x0` , the maximum unsigned integer value ( `~0` ) is used as the AVL, and the resulting VLMAX is written to `vl` and also to the `x` register speci�ed by `rd` .
+When `rs1=x0` but `rd!=x0` , the maximum unsigned integer value ( `~0` ) is used as the AVL, and the resulting VLMAX is written to `vl` and also to the `x` register specified by `rd` .
 
 When `rs1=x0` and `rd=x0` , the instruction operates as if the current vector length in `vl` is used as the AVL, and the resulting value is written to `vl` , but not to a destination register. This form can only be used when VLMAX and hence `vl` is not actually changed by the new SEW/LMUL ratio. Use of the instruction with a new SEW/LMUL ratio that would result in a change of VLMAX is reserved. Implementations may set `vill` in this case.
 
 This last form of the instructions allows the `vtype` register to be changed while maintaining the current `vl` , provided VLMAX is not reduced. This design was chosen to ensure `vl` would always hold a legal value for current `vtype` setting. The current `vl` value can be Note read from the `vl` CSR. The `vl` value could be reduced by this instruction if the new SEW/LMUL ratio causes VLMAX to shrink, and so this case has been reserved as it is not clear this is a generally useful operation, and implementations can otherwise assume `vl` is not changed by this instruction to optimize their microarchitecture.
 
-For the `vsetivli` instruction, the AVL is encoded as a 5-bit zero-extended immediate (0— 31) in the `rs1` �eld.
+For the `vsetivli` instruction, the AVL is encoded as a 5-bit zero-extended immediate (0— 31) in the `rs1` field.
 
 26
 
 Note The encoding of AVL for `vsetivli` is the same as for regular CSR immediate values.
 
-The `vsetivli` instruction provides more compact code when the dimensions of vectors are small and known to �t inside the vector Note registers, in which case there is no stripmining overhead.
+The `vsetivli` instruction provides more compact code when the dimensions of vectors are small and known to fit inside the vector Note registers, in which case there is no stripmining overhead.
 
-The `vset{i}vl{i}` instructions �rst set VLMAX according to their `vtype` argument, then set `vl` obeying the following constraints:
+The `vset{i}vl{i}` instructions first set VLMAX according to their `vtype` argument, then set `vl` obeying the following constraints:
 
 1. `vl = AVL` if `AVL` ≤ `VLMAX`
 
@@ -925,7 +925,7 @@ The `vset{i}vl{i}` instructions �rst set VLMAX according to their `vtype` argu
 
 4. Deterministic on any given implementation for same input AVL and VLMAX values
 
-5. These speci�c properties follow from the prior rules:
+5. These specific properties follow from the prior rules:
 
    - a. `vl = 0` if `AVL = 0`
 
@@ -937,11 +937,11 @@ The `vset{i}vl{i}` instructions �rst set VLMAX according to their `vtype` argu
 
    - e. a value read from `vl` when used as the AVL argument to `vset{i}vl{i}` results in the same value in `vl` , provided the resultant VLMAX equals the value of VLMAX at the time that `vl` was read
 
-The `vl` setting rules are designed to be suf�ciently strict to preserve `vl` behavior across register spills and context swaps for `AVL` ≤ `VLMAX` , yet flexible enough to enable implementations to improve vector lane utilization for `AVL > VLMAX` .
+The `vl` setting rules are designed to be sufficiently strict to preserve `vl` behavior across register spills and context swaps for `AVL` ≤ `VLMAX` , yet flexible enough to enable implementations to improve vector lane utilization for `AVL > VLMAX` .
 
 - For example, this permits an implementation to set `vl = ceil(AVL / 2)` for `VLMAX < AVL < 2*VLMAX` in order to evenly
 
-- Note distribute work over the last two iterations of a stripmine loop. Requirement 2 ensures that the �rst stripmine iteration of reduction loops uses the largest vector length of all iterations, even in the case of `AVL < 2*VLMAX` . This allows software to avoid needing to explicitly calculate a running maximum of vector lengths observed during a stripmined loop. Requirement 2 also allows an implementation to set vl to VLMAX for `VLMAX < AVL < 2*VLMAX`
+- Note distribute work over the last two iterations of a stripmine loop. Requirement 2 ensures that the first stripmine iteration of reduction loops uses the largest vector length of all iterations, even in the case of `AVL < 2*VLMAX` . This allows software to avoid needing to explicitly calculate a running maximum of vector lengths observed during a stripmined loop. Requirement 2 also allows an implementation to set vl to VLMAX for `VLMAX < AVL < 2*VLMAX`
 
 The SEW and LMUL settings can be changed dynamically to provide high throughput on mixed-width operations in a single loop.
 
@@ -972,9 +972,9 @@ loop:
 
 28
 
-Vector loads and stores move values between vector registers and memory. Vector loads and stores are masked and do not raise exceptions on inactive elements. Masked vector loads do not update inactive elements in the destination vector register group, unless masked agnostic is speci�ed ( `vtype.vma` =1). Masked vector stores only update active memory elements. All vector loads and stores may generate and accept a non-zero `vstart` value.
+Vector loads and stores move values between vector registers and memory. Vector loads and stores are masked and do not raise exceptions on inactive elements. Masked vector loads do not update inactive elements in the destination vector register group, unless masked agnostic is specified ( `vtype.vma` =1). Masked vector stores only update active memory elements. All vector loads and stores may generate and accept a non-zero `vstart` value.
 
-Vector loads and stores are encoded within the scalar floating-point load and store major opcodes (LOAD-FP/STORE-FP). The vector load and store encodings repurpose a portion of the standard scalar floating-point load/store 12-bit immediate �eld to provide further vector instruction encoding, with bit 25 holding the standard vector mask bit (see <u>Mask Encoding).</u>
+Vector loads and stores are encoded within the scalar floating-point load and store major opcodes (LOAD-FP/STORE-FP). The vector load and store encodings repurpose a portion of the standard scalar floating-point load/store 12-bit immediate field to provide further vector instruction encoding, with bit 25 holding the standard vector mask bit (see <u>Mask Encoding).</u>
 
 Format for Vector Load Instructions under LOAD-FP major opcode
 
@@ -995,17 +995,17 @@ Format for Vector Store Instructions under STORE-FP major opcode
 |29<br>31|24<br>25<br>26<br>27<br>28<br>|20|15<br>19|12<br>14|6<br>7<br>11||0|
 |nf|vm<br>mop<br>mew|vs2|rs1|width|1<br>0<br>vs3|1<br>0<br>0|1<br>1|
 |||address offsets|base address||<br>store data|VSX* indexed||
-|Field<br>rs1[4:0]||Description<br>speci�es x reg|ister holdingbase ad|dress||||
-|rs2[4:0]||speci�es x reg|ister holdingstride|||||
-|vs2[4:0]||speci�es v reg|ister holdingaddress|offsets||||
-|vs3[4:0]||speci�es v reg|ister holdingstore da|ta||||
-|vd[4:0]||speci�es v reg|ister destination of lo|ad||||
-|vm||speci�es whet|her vector maskingi|s enabled (|0 = mask enabled, 1 = mask|disabled)||
-|width[2:0|]|speci�es size|of memoryelements,|and disting|uishes from FP scalar|||
+|Field<br>rs1[4:0]||Description<br>specifies x reg|ister holdingbase ad|dress||||
+|rs2[4:0]||specifies x reg|ister holdingstride|||||
+|vs2[4:0]||specifies v reg|ister holdingaddress|offsets||||
+|vs3[4:0]||specifies v reg|ister holdingstore da|ta||||
+|vd[4:0]||specifies v reg|ister destination of lo|ad||||
+|vm||specifies whet|her vector maskingi|s enabled (|0 = mask enabled, 1 = mask|disabled)||
+|width[2:0|]|specifies size|of memoryelements,|and disting|uishes from FP scalar|||
 |mew||extended mem|oryelement width.|See<br>Vector|Load/Store Width Encoding|||
-|mop[1:0]||speci�es mem|oryaddressingmode|||||
-|nf[2:0]||speci�es the n|umber of �elds in ea|ch segment|, for segment load/stores|||
-|lumop[4:0|]/sumop[4:0]|are additional|�elds encodingvaria|nts of unit-|stride instructions|||
+|mop[1:0]||specifies mem|oryaddressingmode|||||
+|nf[2:0]||specifies the n|umber of fields in ea|ch segment|, for segment load/stores|||
+|lumop[4:0|]/sumop[4:0]|are additional|fields encodingvaria|nts of unit-|stride instructions|||
 
 
 
@@ -1019,19 +1019,19 @@ The base effective address for all vector accesses is given by the contents of t
 
 Vector unit-stride operations access elements stored contiguously in memory starting from the base effective address.
 
-Vector constant-strided operations access the �rst memory element at the base effective address, and then access subsequent elements at address increments given by the byte offset contained in the `x` register speci�ed by `rs2` .
+Vector constant-strided operations access the first memory element at the base effective address, and then access subsequent elements at address increments given by the byte offset contained in the `x` register specified by `rs2` .
 
-Vector indexed operations add the contents of each element of the vector offset operand speci�ed by `vs2` to the base effective address to give the effective address of each element. The data vector register group has EEW=SEW, EMUL=LMUL, while the offset vector register group has EEW encoded in the instruction and EMUL=(EEW/SEW)*LMUL.
+Vector indexed operations add the contents of each element of the vector offset operand specified by `vs2` to the base effective address to give the effective address of each element. The data vector register group has EEW=SEW, EMUL=LMUL, while the offset vector register group has EEW encoded in the instruction and EMUL=(EEW/SEW)*LMUL.
 
 The vector offset operand is treated as a vector of byte-address offsets.
 
-The indexed operations can also be used to access �elds within a vector of objects, where the `vs2` vector holds pointers to the base of Note the objects and the scalar `x` register holds the offset of the member �eld in each object. Supporting this case is why the indexed operations were not de�ned to scale the element indices by the data EEW.
+The indexed operations can also be used to access fields within a vector of objects, where the `vs2` vector holds pointers to the base of Note the objects and the scalar `x` register holds the offset of the member field in each object. Supporting this case is why the indexed operations were not defined to scale the element indices by the data EEW.
 
-If the vector offset elements are narrower than XLEN, they are zero-extended to XLEN before adding to the base effective address. If the vector offset elements are wider than XLEN, the least-signi�cant XLEN bits are used in the address calculation. An implementation must raise an illegal instruction exception if the EEW is not supported for offset elements.
+If the vector offset elements are narrower than XLEN, they are zero-extended to XLEN before adding to the base effective address. If the vector offset elements are wider than XLEN, the least-significant XLEN bits are used in the address calculation. An implementation must raise an illegal instruction exception if the EEW is not supported for offset elements.
 
-Note A pro�le may place an upper limit on the maximum supported index EEW (e.g., only up to XLEN) smaller than ELEN.
+Note A profile may place an upper limit on the maximum supported index EEW (e.g., only up to XLEN) smaller than ELEN.
 
-The vector addressing modes are encoded using the 2-bit `mop[1:0]` �eld.
+The vector addressing modes are encoded using the 2-bit `mop[1:0]` field.
 
 Table 9. encoding for loads
 
@@ -1061,7 +1061,7 @@ Note To provide ordered vector accesses to a strongly ordered IO region, the ord
 
 For implementations with precise vector traps, exceptions on indexed-unordered stores must also be precise.
 
-Additional unit-stride vector addressing modes are encoded using the 5-bit `lumop` and `sumop` �elds in the unit-stride load and store instruction encodings respectively.
+Additional unit-stride vector addressing modes are encoded using the 5-bit `lumop` and `sumop` fields in the unit-stride load and store instruction encodings respectively.
 
 30
 
@@ -1070,7 +1070,7 @@ Additional unit-stride vector addressing modes are encoded using the 5-bit `lumo
 |0|0|0|0|0|unit-stride load|
 |0|1|0|0|0|unit-stride, whole register load|
 |0|1|0|1|1|unit-stride, mask load, EEW=8|
-|1|0|0|0|0|unit-stride fault-only-�rst|
+|1|0|0|0|0|unit-stride fault-only-first|
 |x|x|x|x|x|other encodings reserved|
 |sumo|p[4:0]||||Table 12. sumop<br>Description|
 |0|0|0|0|0|unit-stride store|
@@ -1080,11 +1080,11 @@ Additional unit-stride vector addressing modes are encoded using the 5-bit `lumo
 
 
 
-The `nf[2:0]` �eld encodes the number of �elds in each segment. For regular vector loads and stores, `nf` =0, indicating that a single value is moved between a vector register group and memory at each element position. Larger values in the `nf` �eld are used to access multiple contiguous �elds within a segment as described below in Section <u>Vector Load/Store Segment Instructions.</u>
+The `nf[2:0]` field encodes the number of fields in each segment. For regular vector loads and stores, `nf` =0, indicating that a single value is moved between a vector register group and memory at each element position. Larger values in the `nf` field are used to access multiple contiguous fields within a segment as described below in Section <u>Vector Load/Store Segment Instructions.</u>
 
-The `nf[2:0]` �eld also encodes the number of whole vector registers to transfer for the whole vector register load/store instructions.
+The `nf[2:0]` field also encodes the number of whole vector registers to transfer for the whole vector register load/store instructions.
 
-Vector loads and stores have an EEW encoded directly in the instruction. The corresponding EMUL is calculated as EMUL = (EEW/SEW)*LMUL. If the EMUL would be out of range (EMUL>8 or EMUL<1/8), the instruction encoding is reserved. The vector register groups must have legal register speci�ers for the selected EMUL, otherwise the instruction encoding is reserved.
+Vector loads and stores have an EEW encoded directly in the instruction. The corresponding EMUL is calculated as EMUL = (EEW/SEW)*LMUL. If the EMUL would be out of range (EMUL>8 or EMUL<1/8), the instruction encoding is reserved. The vector register groups must have legal register specifiers for the selected EMUL, otherwise the instruction encoding is reserved.
 
 Vector unit-stride and constant-stride use the EEW/EMUL encoded in the instruction for the data values, while vector indexed loads and stores use the EEW/EMUL encoded in the instruction for the index values and the SEW/LMUL encoded in `vtype` for the data values.
 
@@ -1147,7 +1147,7 @@ Additional unit-stride mask load and store instructions are provided to transfer
 
 32
 
-The previous assembler mnemonics `vle1.v` and `vse1.v` were confusing as length was handled differently for these instructions Note versus other element load/store instructions. To avoid software churn, these older assembly mnemonics are being retained as aliases. The primary motivation to provide mask load and store is to support machines that internally rearrange data to reduce cross-datapath Note wiring. However, these instructions also provide a convenient mechanism to use packed bit vectors in memory as mask values, and also reduce the cost of mask spill/�ll by reducing need to change `vl` .
+The previous assembler mnemonics `vle1.v` and `vse1.v` were confusing as length was handled differently for these instructions Note versus other element load/store instructions. To avoid software churn, these older assembly mnemonics are being retained as aliases. The primary motivation to provide mask load and store is to support machines that internally rearrange data to reduce cross-datapath Note wiring. However, these instructions also provide a convenient mechanism to use packed bit vectors in memory as mask values, and also reduce the cost of mask spill/fill by reducing need to change `vl` .
 
 ```
     # Vector strided loads and stores
@@ -1176,7 +1176,7 @@ Compilers must be aware to not use the `x0` form for rs2 when the immediate stri
 
 When `rs2!=x0` and the value of `x[rs2]=0` , the implementation must perform one memory access for each active element (but these accesses will not be ordered).
 
-As with other architectural mandates, implementations must appear to perform each memory access. Microarchitectures are free to optimize away accesses that would not be observed by another agent, for example, in idempotent memory regions obeying RVWMO. Note For non-idempotent memory regions, where by de�nition each access can be observed by a device, the optimization would not be possible.
+As with other architectural mandates, implementations must appear to perform each memory access. Microarchitectures are free to optimize away accesses that would not be observed by another agent, for example, in idempotent memory regions obeying RVWMO. Note For non-idempotent memory regions, where by definition each access can be observed by a device, the optimization would not be possible.
 
 Note When repeating ordered vector accesses to the same memory address are required, then an ordered indexed operation can be used.
 
@@ -1217,9 +1217,9 @@ The assembler syntax for indexed loads and stores uses `ei` x instead of `e` x t
 
 The indexed operations mnemonics have a "U" or "O" to distinguish between unordered and ordered, while the other vector addressing modes have no character. While this is perhaps a little less consistent, this approach minimizes disruption to existing Note software, as VSXEI previously meant "ordered" - and the opcode can be retained as an alias during transition to help reduce software churn.
 
-The unit-stride fault-only-�rst load instructions are used to vectorize loops with data-dependent exit conditions ("while" loops). These instructions execute as a regular load except that they will only take a trap caused by a synchronous exception on element 0. If element 0 raises an exception, `vl` is not modi�ed, and the trap is taken. If an element > 0 raises an exception, the corresponding trap is not taken, and the vector length `vl` is reduced to the index of the element that would have raised an exception.
+The unit-stride fault-only-first load instructions are used to vectorize loops with data-dependent exit conditions ("while" loops). These instructions execute as a regular load except that they will only take a trap caused by a synchronous exception on element 0. If element 0 raises an exception, `vl` is not modified, and the trap is taken. If an element > 0 raises an exception, the corresponding trap is not taken, and the vector length `vl` is reduced to the index of the element that would have raised an exception.
 
-Load instructions may overwrite active destination vector register group elements past the element index at which the trap is reported. Similarly, fault-only-�rst load instructions may update active destination elements past the element that causes trimming of the vector length (but not past the original vector length). The values of these spurious updates do not have to correspond to the values in memory at the addressed memory locations. Non-idempotent memory locations can only be accessed when it is known the corresponding element load operation will not be restarted due to a trap or vector-length trimming.
+Load instructions may overwrite active destination vector register group elements past the element index at which the trap is reported. Similarly, fault-only-first load instructions may update active destination elements past the element that causes trimming of the vector length (but not past the original vector length). The values of these spurious updates do not have to correspond to the values in memory at the addressed memory locations. Non-idempotent memory locations can only be accessed when it is known the corresponding element load operation will not be restarted due to a trap or vector-length trimming.
 
 ```
     # Vector unit-stride fault-only-first loads
@@ -1258,21 +1258,21 @@ loop:
     ret
 ```
 
-There is a security concern with fault-on-�rst loads, as they can be used to probe for valid effective addresses. The unit-stride versions only allow probing a region immediately contiguous to a known region, and so reduce the security impact when used in unprivileged code. However, code running in S-mode can establish arbitrary page translations that allow probing of random guest physical Note addresses provided by a hypervisor. Strided and scatter/gather fault-only-�rst instructions are not provided due to lack of encoding space, but they can also represent a larger security hole, allowing even unprivileged software to easily check multiple random pages for accessibility without experiencing a trap. This standard does not address possible security mitigations for fault-only-�rst instructions.
+There is a security concern with fault-on-first loads, as they can be used to probe for valid effective addresses. The unit-stride versions only allow probing a region immediately contiguous to a known region, and so reduce the security impact when used in unprivileged code. However, code running in S-mode can establish arbitrary page translations that allow probing of random guest physical Note addresses provided by a hypervisor. Strided and scatter/gather fault-only-first instructions are not provided due to lack of encoding space, but they can also represent a larger security hole, allowing even unprivileged software to easily check multiple random pages for accessibility without experiencing a trap. This standard does not address possible security mitigations for fault-only-first instructions.
 
 Even when an exception is not raised, implementations are permitted to process fewer than `vl` elements and reduce `vl` accordingly, but if `vstart` =0 and `vl` >0, then at least one element must be processed.
 
-When the fault-only-�rst instruction takes a trap due to an interrupt, implementations should not reduce `vl` and should instead set a `vstart` value.
+When the fault-only-first instruction takes a trap due to an interrupt, implementations should not reduce `vl` and should instead set a `vstart` value.
 
 Note
 
-When the fault-only-�rst instruction would trigger a debug data-watchpoint trap on an element after the �rst, implementations should not reduce `vl` but instead should trigger the debug trap as otherwise the event might be lost.
+When the fault-only-first instruction would trigger a debug data-watchpoint trap on an element after the first, implementations should not reduce `vl` but instead should trigger the debug trap as otherwise the event might be lost.
 
-The vector load/store segment instructions move multiple contiguous �elds in memory to and from consecutively numbered vector registers.
+The vector load/store segment instructions move multiple contiguous fields in memory to and from consecutively numbered vector registers.
 
-The name "segment" reflects that the items moved are subarrays with homogeneous elements. These operations can be used to Note transpose arrays between memory and registers, and can support operations on "array-of-structures" datatypes by unpacking each �eld in a structure into a separate vector register.
+The name "segment" reflects that the items moved are subarrays with homogeneous elements. These operations can be used to Note transpose arrays between memory and registers, and can support operations on "array-of-structures" datatypes by unpacking each field in a structure into a separate vector register.
 
-The three-bit `nf` �eld in the vector instruction encoding is an unsigned integer that contains one less than the number of �elds per segment, NFIELDS.
+The three-bit `nf` field in the vector instruction encoding is an unsigned integer that contains one less than the number of fields per segment, NFIELDS.
 
 35
 
@@ -1292,9 +1292,9 @@ Table 14. NFIELDS Encoding
 
 The EMUL setting must be such that EMUL * NFIELDS ≤ 8, otherwise the instruction encoding is reserved.
 
-The product EMUL * NFIELDS represents the number of underlying vector registers that will be touched by a segmented load or store Note instruction. This constraint makes this total no larger than 1/4 of the architectural register �le, and the same as for regular operations with EMUL=8.
+The product EMUL * NFIELDS represents the number of underlying vector registers that will be touched by a segmented load or store Note instruction. This constraint makes this total no larger than 1/4 of the architectural register file, and the same as for regular operations with EMUL=8.
 
-Each �eld will be held in successively numbered vector register groups. When EMUL>1, each �eld will occupy a vector register group held in multiple successively numbered vector registers, and the vector register group for each �eld must follow the usual vector register alignment constraints (e.g., when EMUL=2 and NFIELDS=4, each �eld’s vector register group must start at an even vector register, but does not have to start at a multiple of 8 vector register number).
+Each field will be held in successively numbered vector register groups. When EMUL>1, each field will occupy a vector register group held in multiple successively numbered vector registers, and the vector register group for each field must follow the usual vector register alignment constraints (e.g., when EMUL=2 and NFIELDS=4, each field’s vector register group must start at an even vector register, but does not have to start at a multiple of 8 vector register number).
 
 If the vector register numbers accessed by the segment load or store would increment past 31, then the instruction encoding is reserved.
 
@@ -1302,17 +1302,17 @@ This constraint is to help allow for forward-compatibility with a possible futur
 
 The `vl` register gives the number of segments to move, which is equal to the number of elements transferred to each vector register group. Masking is also applied at the level of whole segments.
 
-For segment loads and stores, the individual memory accesses used to access �elds within each segment are unordered with respect to each other even for ordered indexed segment loads and stores.
+For segment loads and stores, the individual memory accesses used to access fields within each segment are unordered with respect to each other even for ordered indexed segment loads and stores.
 
-The `vstart` value is in units of whole segments. If a trap occurs during access to a segment, it is implementation-de�ned whether a subset of the faulting segment’s accesses are performed before the trap is taken.
+The `vstart` value is in units of whole segments. If a trap occurs during access to a segment, it is implementation-defined whether a subset of the faulting segment’s accesses are performed before the trap is taken.
 
 The vector unit-stride load and store segment instructions move packed contiguous segments into multiple destination vector register groups.
 
 Note
 
-Where the segments hold structures with heterogeneous-sized �elds, software can later unpack individual structure �elds using additional instructions after the segment load brings data into the vector registers.
+Where the segments hold structures with heterogeneous-sized fields, software can later unpack individual structure fields using additional instructions after the segment load brings data into the vector registers.
 
-The assembler pre�xes `vlseg` / `vsseg` are used for unit-stride segment loads and stores respectively.
+The assembler prefixes `vlseg` / `vsseg` are used for unit-stride segment loads and stores respectively.
 
 ```
     # Format
@@ -1329,7 +1329,7 @@ The assembler pre�xes `vlseg` / `vsseg` are used for unit-stride segment loads
     vsseg3e32.v vs3, (rs1), vm  # Store packed vector of 3*4-byte segments from vs3,vs3+1,vs3+2 to mem
 ```
 
-For loads, the `vd` register will hold the �rst �eld loaded from the segment. For stores, the `vs3` register is read to provide the �rst �eld to be stored to each segment.
+For loads, the `vd` register will hold the first field loaded from the segment. For stores, the `vs3` register is read to provide the first field to be stored to each segment.
 
 36
 
@@ -1349,14 +1349,14 @@ For loads, the `vd` register will hold the �rst �eld loaded from the segment
     # v9 holds imaginary
 ```
 
-There are also fault-only-�rst versions of the unit-stride instructions.
+There are also fault-only-first versions of the unit-stride instructions.
 
 ```
     # Template for vector fault-only-first unit-stride segment loads.
     vlseg<nf>e<eew>ff.v vd, (rs1),  vm    # Unit-stride fault-only-first segment loads
 ```
 
-For fault-only-�rst segment loads, if an exception is detected partway through accessing a segment, regardless of whether the element index is zero, it is implementation-de�ned whether a subset of the segment is loaded.
+For fault-only-first segment loads, if an exception is detected partway through accessing a segment, regardless of whether the element index is zero, it is implementation-defined whether a subset of the segment is loaded.
 
 These instructions may overwrite destination vector register group elements past the point at which a trap is reported or past the point at which vector length is trimmed.
 
@@ -1379,9 +1379,9 @@ Note Negative and zero strides are supported.
                                 #   and words from v3[i] to address x5+i*x6+4
 ```
 
-Accesses to the �elds within each segment can occur in any order, including the case where the byte stride is such that segments overlap in memory.
+Accesses to the fields within each segment can occur in any order, including the case where the byte stride is such that segments overlap in memory.
 
-Vector indexed segment loads and stores move contiguous segments where each segment is located at an address given by adding the scalar base address in the `rs1` �eld to byte offsets in vector register `vs2` . Both ordered and unordered forms are provided, where the ordered forms access segments in element order. However, even for the ordered form, accesses to the �elds within an individual segment are not ordered with respect to each other.
+Vector indexed segment loads and stores move contiguous segments where each segment is located at an address given by adding the scalar base address in the `rs1` field to byte offsets in vector register `vs2` . Both ordered and unordered forms are provided, where the ordered forms access segments in element order. However, even for the ordered form, accesses to the fields within an individual segment are not ordered with respect to each other.
 
 37
 
@@ -1407,7 +1407,7 @@ The data vector register group has EEW=SEW, EMUL=LMUL, while the index vector re
                               #   and words from v3[i] to address x5+v5[i]+4
 ```
 
-For vector indexed segment loads, the destination vector register groups cannot overlap the source vector register group (speci�ed by `vs2` ), else the instruction encoding is reserved.
+For vector indexed segment loads, the destination vector register groups cannot overlap the source vector register group (specified by `vs2` ), else the instruction encoding is reserved.
 
 Note This constraint supports restart of indexed segment loads that raise exceptions partway through loading a structure.
 
@@ -1424,23 +1424,23 @@ These instructions load and store whole vector register groups.
 
 These instructions are intended to be used to save and restore vector registers when the type or length of the current contents of the vector register is not known, or where modifying `vl` and `vtype` would be costly. Examples include compiler register spills, vector Note function calls where values are passed in vector registers, interrupt handlers, and OS context switches. Software can determine the number of bytes transferred by reading the `vlenb` register.
 
-The load instructions have an EEW encoded in the `mew` and `width` �elds following the pattern of regular unit-stride loads.
+The load instructions have an EEW encoded in the `mew` and `width` fields following the pattern of regular unit-stride loads.
 
-Because in-register byte layouts are identical to in-memory byte layouts, the same data is written to the destination register group regardless of EEW. Hence, it would have suf�ced to provide only EEW=8 variants. The full set of EEW variants is provided so that the Note encoded EEW can be used as a hint to indicate the destination register group will next be accessed with this EEW, which aids implementations that rearrange data internally.
+Because in-register byte layouts are identical to in-memory byte layouts, the same data is written to the destination register group regardless of EEW. Hence, it would have sufficed to provide only EEW=8 variants. The full set of EEW variants is provided so that the Note encoded EEW can be used as a hint to indicate the destination register group will next be accessed with this EEW, which aids implementations that rearrange data internally.
 
 The vector whole register store instructions are encoded similar to unmasked unit-stride store of elements with EEW=8.
 
-The `nf` �eld encodes how many vector registers to load and store using the NFIELDS encoding (Figure <u>NFIELDS Encoding).</u> The encoded number of registers must be a power of 2 and the vector register numbers must be aligned as with a vector register group, otherwise the instruction encoding is reserved. NFIELDS indicates the number of vector registers to transfer, numbered successively after the base. Only NFIELDS values of 1, 2, 4, 8 are supported, with other values reserved. When multiple registers are transferred, the lowest-numbered vector register is held in the lowest-numbered memory addresses and successive vector register numbers are placed contiguously in memory.
+The `nf` field encodes how many vector registers to load and store using the NFIELDS encoding (Figure <u>NFIELDS Encoding).</u> The encoded number of registers must be a power of 2 and the vector register numbers must be aligned as with a vector register group, otherwise the instruction encoding is reserved. NFIELDS indicates the number of vector registers to transfer, numbered successively after the base. Only NFIELDS values of 1, 2, 4, 8 are supported, with other values reserved. When multiple registers are transferred, the lowest-numbered vector register is held in the lowest-numbered memory addresses and successive vector register numbers are placed contiguously in memory.
 
 38
 
 The instructions operate with an effective vector length, `evl` =NFIELDS*VLEN/EEW, regardless of current settings in `vtype` and `vl` . The usual property that no elements are written if `vstart` ≥ `vl` does not apply to these instructions. Instead, no elements are written if `vstart` ≥ `evl` .
 
-The instructions operate similarly to unmasked unit-stride load and store instructions, with the base address passed in the scalar `x` register speci�ed by `rs1` .
+The instructions operate similarly to unmasked unit-stride load and store instructions, with the base address passed in the scalar `x` register specified by `rs1` .
 
 Implementations are allowed to raise a misaligned address exception on whole register loads and stores if the base address is not naturally aligned to the larger of the size of the encoded EEW in bytes (EEW/8) or the implementation’s smallest supported SEW size in bytes (SEWMIN/8).
 
-Allowing misaligned exceptions to be raised based on non-alignment to the encoded EEW simpli�es the implementation of these instructions. Some subset implementations might not support smaller SEW widths, so are allowed to report misaligned exceptions for Note the smallest supported SEW even if larger than encoded EEW. An extreme non-standard implementation might have SEWMIN>XLEN for example. Software environments can mandate the minimum alignment requirements to support an ABI.
+Allowing misaligned exceptions to be raised based on non-alignment to the encoded EEW simplifies the implementation of these instructions. Some subset implementations might not support smaller SEW widths, so are allowed to report misaligned exceptions for Note the smallest supported SEW even if larger than encoded EEW. An extreme non-standard implementation might have SEWMIN>XLEN for example. Software environments can mandate the minimum alignment requirements to support an ABI.
 
 ```
    # Format of whole register load and store instructions.
@@ -1472,7 +1472,7 @@ Allowing misaligned exceptions to be raised based on non-alignment to the encode
 
 Note Implementations should raise illegal instruction exceptions on `vl<nf>r` instructions for EEW values that are not supported.
 
-We have considered adding a whole register mask load instruction ( `vl1rm.v` ) but have decided to omit from initial extension. The primary purpose would be to inform the microarchitecture that the data will be used as a mask. The same effect can be achieved with Note the following code sequence, whose cost is at most four instructions. Of these, the �rst could likely be removed as `vl` is often already in a scalar register, and the last might already be present if the following vector instruction needs a new SEW/LMUL. So, in best case only two instructions (of which only one performs vector operations) are needed to synthesize the effect of the dedicated instruction:
+We have considered adding a whole register mask load instruction ( `vl1rm.v` ) but have decided to omit from initial extension. The primary purpose would be to inform the microarchitecture that the data will be used as a mask. The same effect can be achieved with Note the following code sequence, whose cost is at most four instructions. Of these, the first could likely be removed as `vl` is often already in a scalar register, and the last might already be present if the following vector instruction needs a new SEW/LMUL. So, in best case only two instructions (of which only one performs vector operations) are needed to synthesize the effect of the dedicated instruction:
 
 ```
   csrr t0, vl                # Save current vl (potentially not needed)
@@ -1487,7 +1487,7 @@ If an element accessed by a vector memory instruction is not naturally aligned t
 
 Support for misaligned vector memory accesses is independent of an implementation’s support for misaligned scalar memory accesses.
 
-An implementation may have neither, one, or both scalar and vector memory accesses support some or all misaligned accesses in Note hardware. A separate PMA should be de�ned to determine if vector misaligned accesses are supported in the associated address range.
+An implementation may have neither, one, or both scalar and vector memory accesses support some or all misaligned accesses in Note hardware. A separate PMA should be defined to determine if vector misaligned accesses are supported in the associated address range.
 
 Vector misaligned memory accesses follow the same rules for atomicity as scalar misaligned memory accesses.
 
@@ -1501,13 +1501,13 @@ Except for vector indexed-ordered loads and stores, element operations are unord
 
 Vector indexed-ordered loads and stores read and write elements from/to memory in element order respectively.
 
-Note More formal de�nitions required.
+Note More formal definitions required.
 
-Instructions affected by the vector length register `vl` have a control dependency on `vl` , rather than a data dependency. Similarly, masked vector instructions have a control dependency on the source mask register, rather than a data dependency. Treating the vector length and mask as control rather than data typically matches the semantics of the corresponding scalar code, Note where branch instructions ordinarily would have been used. Treating the mask as control allows masked vector load instructions to access memory before the mask value is known, without the need for a misspeculation-recovery mechanism. Note The behavior of vector memory instructions under the proposed RVTSO memory model (Ztso extension) is not presently de�ned.
+Instructions affected by the vector length register `vl` have a control dependency on `vl` , rather than a data dependency. Similarly, masked vector instructions have a control dependency on the source mask register, rather than a data dependency. Treating the vector length and mask as control rather than data typically matches the semantics of the corresponding scalar code, Note where branch instructions ordinarily would have been used. Treating the mask as control allows masked vector load instructions to access memory before the mask value is known, without the need for a misspeculation-recovery mechanism. Note The behavior of vector memory instructions under the proposed RVTSO memory model (Ztso extension) is not presently defined.
 
 41
 
-The vector arithmetic instructions use a new major opcode (OP-V = 10101112) which neighbors OP-FP. The three-bit `funct3` �eld is used to de�ne sub-categories of vector instructions.
+The vector arithmetic instructions use a new major opcode (OP-V = 10101112) which neighbors OP-FP. The three-bit `funct3` field is used to define sub-categories of vector instructions.
 
 Formats for Vector Arithmetic Instructions under OP-V major opcode
 
@@ -1535,7 +1535,7 @@ Formats for Vector Arithmetic Instructions under OP-V major opcode
 
 
 
-The `funct3` �eld encodes the operand type and source locations.
+The `funct3` field encodes the operand type and source locations.
 
 |unct3|[2:0]||Category|Table 15. funct3<br>Operands|Type of scalar operand|
 |---|---|---|---|---|---|
@@ -1552,29 +1552,29 @@ The `funct3` �eld encodes the operand type and source locations.
 
 Integer operations are performed using unsigned or two’s-complement signed integer arithmetic depending on the opcode.
 
-Note In this discussion, �xed-point operations are considered to be integer operations.
+Note In this discussion, fixed-point operations are considered to be integer operations.
 
-All standard vector floating-point arithmetic operations follow the IEEE-754/2008 standard. All vector floating-point operations use the dynamic rounding mode in the `frm` register. Use of the `frm` �eld when it contains an invalid rounding mode by any vector floating-point instruction, even those that do not depend on the rounding mode, or when `vl` =0, or when `vstart` ≥ `vl` , is reserved.
+All standard vector floating-point arithmetic operations follow the IEEE-754/2008 standard. All vector floating-point operations use the dynamic rounding mode in the `frm` register. Use of the `frm` field when it contains an invalid rounding mode by any vector floating-point instruction, even those that do not depend on the rounding mode, or when `vl` =0, or when `vstart` ≥ `vl` , is reserved.
 
 All vector floating-point code will rely on a valid value in `frm` . Implementations can make all vector FP instructions report exceptions Note when the rounding mode is invalid to simplify control logic.
 
-Vector-vector operations take two vectors of operands from vector register groups speci�ed by `vs2` and `vs1` respectively.
+Vector-vector operations take two vectors of operands from vector register groups specified by `vs2` and `vs1` respectively.
 
-Vector-scalar operations can have three possible forms. In all three forms, the vector register group operand is speci�ed by `vs2` . The second scalar source operand comes from one of three alternative sources:
+Vector-scalar operations can have three possible forms. In all three forms, the vector register group operand is specified by `vs2` . The second scalar source operand comes from one of three alternative sources:
 
 42
 
-1. For integer operations, the scalar can be a 5-bit immediate, `imm[4:0]` , encoded in the `rs1` �eld. The value is signextended to SEW bits, unless otherwise speci�ed.
+1. For integer operations, the scalar can be a 5-bit immediate, `imm[4:0]` , encoded in the `rs1` field. The value is signextended to SEW bits, unless otherwise specified.
 
-2. For integer operations, the scalar can be taken from the scalar `x` register speci�ed by `rs1` . If XLEN>SEW, the leastsigni�cant SEW bits of the `x` register are used, unless otherwise speci�ed. If XLEN<SEW, the value from the `x` register is sign-extended to SEW bits.
+2. For integer operations, the scalar can be taken from the scalar `x` register specified by `rs1` . If XLEN>SEW, the leastsignificant SEW bits of the `x` register are used, unless otherwise specified. If XLEN<SEW, the value from the `x` register is sign-extended to SEW bits.
 
-3. For floating-point operations, the scalar can be taken from a scalar `f` register. If FLEN > SEW, the value in the `f` registers is checked for a valid NaN-boxed value, in which case the least-signi�cant SEW bits of the `f` register are used, else the canonical NaN value is used. Vector instructions where any floating-point vector operand’s EEW is not a supported floating-point type width (which includes when FLEN < SEW) are reserved.
+3. For floating-point operations, the scalar can be taken from a scalar `f` register. If FLEN > SEW, the value in the `f` registers is checked for a valid NaN-boxed value, in which case the least-significant SEW bits of the `f` register are used, else the canonical NaN value is used. Vector instructions where any floating-point vector operand’s EEW is not a supported floating-point type width (which includes when FLEN < SEW) are reserved.
 
 Note Some instructions zero-extend the 5-bit immediate, and denote this by naming the immediate `uimm` in the assembly syntax.
 
-When adding a vector extension to the proposed Z�nx/Zdinx/Zhinx extensions, floating-point scalar arguments are taken from the `x` registers. NaN-boxing is not supported in these extensions, and so the vector floating-point scalar value is produced using the same Note rules as for an integer scalar operand (i.e., when XLEN > SEW use the lowest SEW bits, when XLEN < SEW use the sign-extended value).
+When adding a vector extension to the proposed Zfinx/Zdinx/Zhinx extensions, floating-point scalar arguments are taken from the `x` registers. NaN-boxing is not supported in these extensions, and so the vector floating-point scalar value is produced using the same Note rules as for an integer scalar operand (i.e., when XLEN > SEW use the lowest SEW bits, when XLEN < SEW use the sign-extended value).
 
-Vector arithmetic instructions are masked under control of the `vm` �eld.
+Vector arithmetic instructions are masked under control of the `vm` field.
 
 ```
 # Assembly syntax pattern for vector binary arithmetic instructions
@@ -1589,7 +1589,7 @@ vfop.vv  vd, vs2, vs1, vm # FP vector-vector operation vd[i] = vs2[i] fop vs1[i]
 vfop.vf  vd, vs2, rs1, vm # FP vector-scalar operation vd[i] = vs2[i] fop f[rs1]
 ```
 
-In the encoding, `vs2` is the �rst operand, while `rs1/imm` is the second operand. This is the opposite to the standard scalar ordering. Note This arrangement retains the existing encoding conventions that instructions that read only one scalar register, read it from `rs1` , and that 5-bit immediates are sourced from the `rs1` �eld.
+In the encoding, `vs2` is the first operand, while `rs1/imm` is the second operand. This is the opposite to the standard scalar ordering. Note This arrangement retains the existing encoding conventions that instructions that read only one scalar register, read it from `rs1` , and that 5-bit immediates are sourced from the `rs1` field.
 
 ```
 # Assembly syntax pattern for vector ternary arithmetic instructions (multiply-add)
@@ -1619,13 +1619,13 @@ vfop.vv vd, vs1, vs2, vm  # vd[i] = vs1[i] * vd[i] + vs2[i]
 vfop.vf vd, rs1, vs2, vm  # vd[i] = f[rs1] * vd[i] + vs2[i]
 ```
 
-For ternary multiply-add operations, the assembler syntax always places the destination vector register �rst, followed by either `rs1` or Note `vs1` , then `vs2` . This ordering provides a more natural reading of the assembler for these ternary operations, as the multiply operands are always next to each other.
+For ternary multiply-add operations, the assembler syntax always places the destination vector register first, followed by either `rs1` or Note `vs1` , then `vs2` . This ordering provides a more natural reading of the assembler for these ternary operations, as the multiply operands are always next to each other.
 
-A few vector arithmetic instructions are de�ned to be widening operations where the destination vector register group has EEW=2*SEW and EMUL=2*LMUL. These are generally given a `vw*` pre�x on the opcode, or `vfw*` for vector floating-point instructions.
+A few vector arithmetic instructions are defined to be widening operations where the destination vector register group has EEW=2*SEW and EMUL=2*LMUL. These are generally given a `vw*` prefix on the opcode, or `vfw*` for vector floating-point instructions.
 
 43
 
-The �rst vector register group operand can be either single or double-width.
+The first vector register group operand can be either single or double-width.
 
 ```
 Assembly syntax pattern for vector widening arithmetic instructions
@@ -1643,19 +1643,19 @@ vwop.wv  vd, vs2, vs1, vm  # integer vector-vector      vd[i] = vs2[i] op vs1[i]
 vwop.wx  vd, vs2, rs1, vm  # integer vector-scalar      vd[i] = vs2[i] op x[rs1]
 ```
 
-Originally, a `w` suf�x was used on opcode, but this could be confused with the use of a `w` suf�x to mean word-sized operations in Note doubleword integers, so the `w` was moved to pre�x.
+Originally, a `w` suffix was used on opcode, but this could be confused with the use of a `w` suffix to mean word-sized operations in Note doubleword integers, so the `w` was moved to prefix.
 
 The floating-point widening operations were changed to `vfw*` from `vwf*` to be more consistent with any scalar widening floatingNote point operations that will be written as `fw*` .
 
 Widening instruction encodings must follow the constraints in Section <u>Vector Operands.</u>
 
-A few instructions are provided to convert double-width source vectors into single-width destination vectors. These instructions convert a vector register group speci�ed by `vs2` with EEW/EMUL=2*SEW/2*LMUL to a vector register group with the current SEW/LMUL setting. Where there is a second source vector register group (speci�ed by `vs1` ), this has the same (narrower) width as the result (i.e., EEW=SEW).
+A few instructions are provided to convert double-width source vectors into single-width destination vectors. These instructions convert a vector register group specified by `vs2` with EEW/EMUL=2*SEW/2*LMUL to a vector register group with the current SEW/LMUL setting. Where there is a second source vector register group (specified by `vs1` ), this has the same (narrower) width as the result (i.e., EEW=SEW).
 
-An alternative design decision would have been to treat SEW/LMUL as de�ning the size of the source vector register group. The choice Note here is motivated by the belief the chosen approach will require fewer `vtype` changes.
+An alternative design decision would have been to treat SEW/LMUL as defining the size of the source vector register group. The choice Note here is motivated by the belief the chosen approach will require fewer `vtype` changes.
 
 Note Compare operations that set a mask register are also implicitly a narrowing operation.
 
-A `vn*` pre�x on the opcode is used to distinguish these instructions in the assembler, or a `vfn*` pre�x for narrowing floatingpoint opcodes. The double-width source vector register group is signi�ed by a `w` in the source operand suf�x (e.g., `vnsra.wv` )
+A `vn*` prefix on the opcode is used to distinguish these instructions in the assembler, or a `vfn*` prefix for narrowing floatingpoint opcodes. The double-width source vector register group is signified by a `w` in the source operand suffix (e.g., `vnsra.wv` )
 
 ```
 Assembly syntax pattern for vector narrowing arithmetic instructions
@@ -1691,7 +1691,7 @@ vrsub.vi vd, vs2, imm, vm   # vd[i] = imm - vs2[i]
 
 A vector of integer values can be negated using a reverse-subtract instruction with a scalar operand of `x0` . An assembly Note pseudoinstruction `vneg.v vd,vs` = `vrsub.vx vd,vs,x0` is provided.
 
-The widening add/subtract instructions are provided in both signed and unsigned variants, depending on whether the narrower source operands are �rst sign- or zero-extended before forming the double-width sum.
+The widening add/subtract instructions are provided in both signed and unsigned variants, depending on whether the narrower source operands are first sign- or zero-extended before forming the double-width sum.
 
 ```
 # Widening unsigned integer add/subtract, 2*SEW = SEW +/- SEW
@@ -1729,7 +1729,7 @@ An integer value can be doubled in width using the widening add instructions wit
 
 45
 
-The vector integer extension instructions zero- or sign-extend a source vector integer operand with EEW less than SEW to �ll SEW-sized elements in the destination. The EEW of the source is 1/2, 1/4, or 1/8 of SEW, while EMUL of the source is (EEW/SEW)*LMUL. The destination has EEW equal to SEW and EMUL equal to LMUL.
+The vector integer extension instructions zero- or sign-extend a source vector integer operand with EEW less than SEW to fill SEW-sized elements in the destination. The EEW of the source is 1/2, 1/4, or 1/8 of SEW, while EMUL of the source is (EEW/SEW)*LMUL. The destination has EEW equal to SEW and EMUL equal to LMUL.
 
 ```
 vzext.vf2 vd, vs2, vm  # Zero-extend SEW/2 source to SEW destination
@@ -1807,7 +1807,7 @@ The subtract with borrow instruction `vsbc` performs the equivalent function to 
  vmsbc.vx    vd, vs2, rs1      # Vector-scalar, no borrow-in
 ```
 
-For `vmsbc` , the borrow is de�ned to be 1 iff the difference, prior to truncation, is negative.
+For `vmsbc` , the borrow is defined to be 1 iff the difference, prior to truncation, is negative.
 
 For `vadc` and `vsbc` , the instruction encoding is reserved if the destination vector register is `v0` .
 
@@ -1828,7 +1828,7 @@ vxor.vi vd, vs2, imm, vm    # vector-immediate
 
 With an immediate of -1, scalar-immediate forms of the `vxor` instruction provide a bitwise NOT operation. This is provided as an Note assembler pseudoinstruction `vnot.v vd,vs,vm` = `vxor.vi vd,vs,-1,vm` .
 
-A full set of vector shift instructions are provided, including logical shift left ( `sll` ), and logical (zero-extending `srl` ) and arithmetic (sign-extending `sra` ) shift right. The data to be shifted is in the vector register group speci�ed by `vs2` and the shift amount value can come from a vector register group `vs1` , a scalar integer register `rs1` , or a zero-extended 5-bit immediate. Only the low lg2(SEW) bits of the shift-amount value are used to control the shift amount.
+A full set of vector shift instructions are provided, including logical shift left ( `sll` ), and logical (zero-extending `srl` ) and arithmetic (sign-extending `sra` ) shift right. The data to be shifted is in the vector register group specified by `vs2` and the shift amount value can come from a vector register group `vs1` , a scalar integer register `rs1` , or a zero-extended 5-bit immediate. Only the low lg2(SEW) bits of the shift-amount value are used to control the shift amount.
 
 48
 
@@ -1845,7 +1845,7 @@ vsra.vx vd, vs2, rs1, vm   # vector-scalar
 vsra.vi vd, vs2, uimm, vm   # vector-immediate
 ```
 
-The narrowing right shifts extract a smaller �eld from a wider operand and have both zero-extending ( `srl` ) and signextending ( `sra` ) forms. The shift amount can come from a vector register group, or a scalar `x` register, or a zero-extended 5- bit immediate. The low lg2(2*SEW) bits of the shift-amount value are used (e.g., the low 6 bits for a SEW=64-bit to SEW=32bit narrowing operation).
+The narrowing right shifts extract a smaller field from a wider operand and have both zero-extending ( `srl` ) and signextending ( `sra` ) forms. The shift amount can come from a vector register group, or a scalar `x` register, or a zero-extended 5- bit immediate. The low lg2(2*SEW) bits of the shift-amount value are used (e.g., the low 6 bits for a SEW=64-bit to SEW=32bit narrowing operation).
 
 ```
  # Narrowing shift right logical, SEW = (2*SEW) >> SEW
@@ -1975,7 +1975,7 @@ va >= x,  x > minimum
    addi t0, x, -1; vmsgt{u}.vx vd, va, t0, vm
 ```
 
-The above sequence will usually be the most ef�cient implementation, but assembler pseudoinstructions can be provided for cases where the range of `x` is unknown.
+The above sequence will usually be the most efficient implementation, but assembler pseudoinstructions can be provided for cases where the range of `x` is unknown.
 
 51
 
@@ -2108,11 +2108,11 @@ vwmulsu.vv vd, vs2, vs1, vm # vector-vector
 vwmulsu.vx vd, vs2, rs1, vm # vector-scalar
 ```
 
-The integer multiply-add instructions are destructive and are provided in two forms, one that overwrites the addend or minuend ( `vmacc` , `vnmsac` ) and one that overwrites the �rst multiplicand ( `vmadd` , `vnmsub` ).
+The integer multiply-add instructions are destructive and are provided in two forms, one that overwrites the addend or minuend ( `vmacc` , `vnmsac` ) and one that overwrites the first multiplicand ( `vmadd` , `vnmsub` ).
 
 The low half of the product is added or subtracted from the third operand.
 
-`sac` is intended to be read as "subtract from accumulator". The opcode is `vnmsac` to match the (unfortunately counterintuitive) Note floating-point `fnmsub` instruction de�nition. Similarly for the `vnmsub` opcode.
+`sac` is intended to be read as "subtract from accumulator". The opcode is `vnmsac` to match the (unfortunately counterintuitive) Note floating-point `fnmsub` instruction definition. Similarly for the `vnmsub` opcode.
 
 ```
 # Integer multiply-add, overwrite addend
@@ -2158,7 +2158,7 @@ vwmaccus.vx vd, rs1, vs2, vm  # vd[i] = +(unsigned(x[rs1]) * signed(vs2[i])) + v
 
 The vector integer merge instructions combine two source operands based on a mask. Unlike regular arithmetic instructions, the merge operates on all body elements (i.e., the set of elements from `vstart` up to the current vector length in `vl` ).
 
-The `vmerge` instructions are encoded as masked instructions ( `vm=0` ). The instructions combine two sources as follows. At elements where the mask value is zero, the �rst operand is copied to the destination element, otherwise the second operand is copied to the destination element. The �rst operand is always a vector register group speci�ed by `vs2` . The second operand is a vector register group speci�ed by `vs1` or a scalar `x` register speci�ed by `rs1` or a 5-bit sign-extended immediate.
+The `vmerge` instructions are encoded as masked instructions ( `vm=0` ). The instructions combine two sources as follows. At elements where the mask value is zero, the first operand is copied to the destination element, otherwise the second operand is copied to the destination element. The first operand is always a vector register group specified by `vs2` . The second operand is a vector register group specified by `vs1` or a scalar `x` register specified by `rs1` or a 5-bit sign-extended immediate.
 
 ```
 vmerge.vvm vd, vs2, vs1, v0  # vd[i] = v0.mask[i] ? vs1[i] : vs2[i]
@@ -2166,7 +2166,7 @@ vmerge.vxm vd, vs2, rs1, v0  # vd[i] = v0.mask[i] ? x[rs1] : vs2[i]
 vmerge.vim vd, vs2, imm, v0  # vd[i] = v0.mask[i] ? imm    : vs2[i]
 ```
 
-The vector integer move instructions copy a source operand to a vector register group. The `vmv.v.v` variant copies a vector register group, whereas the `vmv.v.x` and `vmv.v.i` variants splat a scalar register or immediate to all active elements of the destination vector register group. These instructions are encoded as unmasked instructions ( `vm=1` ). The �rst operand speci�er ( `vs2` ) must contain `v0` , and any other vector register number in `vs2` is reserved.
+The vector integer move instructions copy a source operand to a vector register group. The `vmv.v.v` variant copies a vector register group, whereas the `vmv.v.x` and `vmv.v.i` variants splat a scalar register or immediate to all active elements of the destination vector register group. These instructions are encoded as unmasked instructions ( `vm=1` ). The first operand specifier ( `vs2` ) must contain `v0` , and any other vector register number in `vs2` is reserved.
 
 ```
 vmv.v.v vd, vs1 # vd[i] = vs1[i]
@@ -2182,9 +2182,9 @@ Implementations that internally reorganize data according to EEW can shuffle the
 
 55
 
-The preceding set of integer arithmetic instructions is extended to support �xed-point arithmetic.
+The preceding set of integer arithmetic instructions is extended to support fixed-point arithmetic.
 
-A �xed-point number is a two’s-complement signed or unsigned integer interpreted as the numerator in a fraction with an implicit denominator. The �xed-point instructions are intended to be applied to the numerators; it is the responsibility of software to manage the denominators. An N-bit element can hold two’s-complement signed integers in the range -2<sup>N-1</sup> … +2<sup>N-1</sup> -1, and unsigned integers in the range 0 … +2<sup>N</sup> -1. The �xed-point instructions help preserve precision in narrow operands by supporting scaling and rounding, and can handle overflow by saturating results into the destination format range.
+A fixed-point number is a two’s-complement signed or unsigned integer interpreted as the numerator in a fraction with an implicit denominator. The fixed-point instructions are intended to be applied to the numerators; it is the responsibility of software to manage the denominators. An N-bit element can hold two’s-complement signed integers in the range -2<sup>N-1</sup> … +2<sup>N-1</sup> -1, and unsigned integers in the range 0 … +2<sup>N</sup> -1. The fixed-point instructions help preserve precision in narrow operands by supporting scaling and rounding, and can handle overflow by saturating results into the destination format range.
 
 Note The widening integer operations described above can also be used to avoid overflow.
 
@@ -2251,7 +2251,7 @@ vasub.vv vd, vs2, vs1, vm   # roundoff_signed(vs2[i] - vs1[i], 1)
 vasub.vx vd, vs2, rs1, vm   # roundoff_signed(vs2[i] - x[rs1], 1)
 ```
 
-The signed fractional multiply instruction produces a 2*SEW product of the two SEW inputs, then shifts the result right by SEW-1 bits, rounding these bits according to `vxrm` , then saturates the result to �t into SEW bits. If the result causes saturation, the `vxsat` bit is set.
+The signed fractional multiply instruction produces a 2*SEW product of the two SEW inputs, then shifts the result right by SEW-1 bits, rounding these bits according to `vxrm` , then saturates the result to fit into SEW bits. If the result causes saturation, the `vxsat` bit is set.
 
 ```
 # Signed saturating and rounding fractional multiply
@@ -2264,7 +2264,7 @@ When multiplying two N-bit signed numbers, the largest magnitude is obtained for
 
 We do not provide an equivalent fractional multiply where one input is unsigned, as these would retain all upper SEW bits and would Note not need to saturate. This operation is partly covered by the `vmulhu` and `vmulhsu` instructions, for the case where rounding is simply truncation ( `rdn` ).
 
-These instructions shift the input value right, and round off the shifted out bits according to `vxrm` . The scaling right shifts have both zero-extending ( `vssrl` ) and sign-extending ( `vssra` ) forms. The data to be shifted is in the vector register group speci�ed by `vs2` and the shift amount value can come from a vector register group `vs1` , a scalar integer register `rs1` , or a zero-extended 5-bit immediate. Only the low lg2(SEW) bits of the shift-amount value are used to control the shift amount.
+These instructions shift the input value right, and round off the shifted out bits according to `vxrm` . The scaling right shifts have both zero-extending ( `vssrl` ) and sign-extending ( `vssra` ) forms. The data to be shifted is in the vector register group specified by `vs2` and the shift amount value can come from a vector register group `vs1` , a scalar integer register `rs1` , or a zero-extended 5-bit immediate. Only the low lg2(SEW) bits of the shift-amount value are used to control the shift amount.
 
 ```
  # Scaling shift right logical
@@ -2282,7 +2282,7 @@ These instructions shift the input value right, and round off the shifted out bi
 
 57
 
-The `vnclip` instructions are used to pack a �xed-point value into a narrower destination. The instructions support rounding, scaling, and saturation into the �nal destination format. The source data is in the vector register group speci�ed by `vs2` . The scaling shift amount value can come from a vector register group `vs1` , a scalar integer register `rs1` , or a zero-extended 5-bit immediate. The low lg2(2*SEW) bits of the vector or scalar shift-amount value (e.g., the low 6 bits for a SEW=64-bit to SEW=32-bit narrowing operation) are used to control the right shift amount, which provides the scaling.
+The `vnclip` instructions are used to pack a fixed-point value into a narrower destination. The instructions support rounding, scaling, and saturation into the final destination format. The source data is in the vector register group specified by `vs2` . The scaling shift amount value can come from a vector register group `vs1` , a scalar integer register `rs1` , or a zero-extended 5-bit immediate. The low lg2(2*SEW) bits of the vector or scalar shift-amount value (e.g., the low 6 bits for a SEW=64-bit to SEW=32-bit narrowing operation) are used to control the right shift amount, which provides the scaling.
 
 ```
 # Narrowing unsigned clip
@@ -2299,13 +2299,13 @@ The `vnclip` instructions are used to pack a �xed-point value into a narrower 
  vnclip.wi vd, vs2, uimm, vm  # vd[i] = clip(roundoff_signed(vs2[i], uimm))
 ```
 
-For `vnclipu` / `vnclip` , the rounding mode is speci�ed in the `vxrm` CSR. Rounding occurs around the least-signi�cant bit of the destination and before saturation.
+For `vnclipu` / `vnclip` , the rounding mode is specified in the `vxrm` CSR. Rounding occurs around the least-significant bit of the destination and before saturation.
 
 For `vnclipu` , the shifted rounded source value is treated as an unsigned integer and saturates if the result would overflow the destination viewed as an unsigned integer.
 
 ## Note
 
-There is no single instruction that can saturate a signed value into an unsigned destination. A sequence of two vector instructions that �rst removes negative numbers by performing a max against 0 using `vmax` then clips the resulting unsigned value into the destination using `vnclipu` can be used if setting `vxsat` value for negative numbers is not required. A `vsetvli` is required inbetween these two instructions to change SEW.
+There is no single instruction that can saturate a signed value into an unsigned destination. A sequence of two vector instructions that first removes negative numbers by performing a max against 0 using `vmax` then clips the resulting unsigned value into the destination using `vnclipu` can be used if setting `vxsat` value for negative numbers is not required. A `vsetvli` is required inbetween these two instructions to change SEW.
 
 For `vnclip` , the shifted rounded source value is treated as a signed integer and saturates if the result would overflow the destination viewed as a signed integer.
 
@@ -2315,15 +2315,15 @@ If any destination element is saturated, the `vxsat` bit is set in the `vxsat` r
 
 The standard vector floating-point instructions treat elements as IEEE-754/2008-compatible values. If the EEW of a vector floating-point operand does not correspond to a supported IEEE floating-point type, the instruction encoding is reserved.
 
-Whether floating-point is supported, and for which element widths, is determined by the speci�c vector extension. The current set of Note extensions include support for 32-bit and 64-bit floating-point values. When 16-bit and 128-bit element widths are added, they will be also be treated as IEEE-754/2008-compatible values. Other floating-point formats may be supported in future extensions.
+Whether floating-point is supported, and for which element widths, is determined by the specific vector extension. The current set of Note extensions include support for 32-bit and 64-bit floating-point values. When 16-bit and 128-bit element widths are added, they will be also be treated as IEEE-754/2008-compatible values. Other floating-point formats may be supported in future extensions.
 
 Vector floating-point instructions require the presence of base scalar floating-point extensions corresponding to the supported vector floating-point element widths.
 
 In particular, future vector extensions supporting 16-bit half-precision floating-point values will also require some scalar halfNote precision floating-point support.
 
-If the floating-point unit status �eld `mstatus.FS` is `Off` then any attempt to execute a vector floating-point instruction will raise an illegal instruction exception. Any vector floating-point instruction that modi�es any floating-point extension state (i.e., floating-point CSRs or `f` registers) must set `mstatus.FS` to `Dirty` .
+If the floating-point unit status field `mstatus.FS` is `Off` then any attempt to execute a vector floating-point instruction will raise an illegal instruction exception. Any vector floating-point instruction that modifies any floating-point extension state (i.e., floating-point CSRs or `f` registers) must set `mstatus.FS` to `Dirty` .
 
-If the hypervisor extension is implemented and V=1, the `vsstatus.FS` �eld is additionally in effect for vector floating-point instructions. If `vsstatus.FS` or `mstatus.FS` is `Off` then any attempt to execute a vector floating-point instruction will raise an illegal instruction exception. Any vector floating-point instruction that modi�es any floating-point extension state (i.e., floating-point CSRs or `f` registers) must set both `mstatus.FS` and `vsstatus.FS` to `Dirty` .
+If the hypervisor extension is implemented and V=1, the `vsstatus.FS` field is additionally in effect for vector floating-point instructions. If `vsstatus.FS` or `mstatus.FS` is `Off` then any attempt to execute a vector floating-point instruction will raise an illegal instruction exception. Any vector floating-point instruction that modifies any floating-point extension state (i.e., floating-point CSRs or `f` registers) must set both `mstatus.FS` and `vsstatus.FS` to `Dirty` .
 
 The vector floating-point instructions have the same behavior as the scalar floating-point instructions with regard to NaNs.
 
@@ -2376,7 +2376,7 @@ vfwmul.vv    vd, vs2, vs1, vm # vector-vector
 vfwmul.vf    vd, vs2, rs1, vm # vector-scalar
 ```
 
-All four varieties of fused multiply-add are provided, and in two destructive forms that overwrite one of the operands, either the addend or the �rst multiplicand.
+All four varieties of fused multiply-add are provided, and in two destructive forms that overwrite one of the operands, either the addend or the first multiplicand.
 
 ```
 # FP multiply-accumulate, overwrites addend
@@ -2489,15 +2489,15 @@ Note All positive normal and subnormal inputs produce normal outputs.
 
 Note The output value is independent of the dynamic rounding mode.
 
-For the non-exceptional cases, the low bit of the exponent and the six high bits of signi�cand (after the leading one) are concatenated and used to address the following table. The output of the table becomes the seven high bits of the result signi�cand (after the leading one); the remainder of the result signi�cand is zero. Subnormal inputs are normalized and the
+For the non-exceptional cases, the low bit of the exponent and the six high bits of significand (after the leading one) are concatenated and used to address the following table. The output of the table becomes the seven high bits of the result significand (after the leading one); the remainder of the result significand is zero. Subnormal inputs are normalized and the
 
 61
 
 exponent adjusted appropriately before the lookup. The output exponent is chosen to make the result approximate the reciprocal of the square root of the argument.
 
-More precisely, the result is computed as follows. Let the normalized input exponent be equal to the input exponent if the input is normal, or 0 minus the number of leading zeros in the signi�cand otherwise. If the input is subnormal, the normalized input signi�cand is given by shifting the input signi�cand left by 1 minus the normalized input exponent, discarding the leading 1 bit. The output exponent equals floor((3*B - 1 - the normalized input exponent) / 2). The output sign equals the input sign.
+More precisely, the result is computed as follows. Let the normalized input exponent be equal to the input exponent if the input is normal, or 0 minus the number of leading zeros in the significand otherwise. If the input is subnormal, the normalized input significand is given by shifting the input significand left by 1 minus the normalized input exponent, discarding the leading 1 bit. The output exponent equals floor((3*B - 1 - the normalized input exponent) / 2). The output sign equals the input sign.
 
-The following table gives the seven MSBs of the output signi�cand as a function of the LSB of the normalized input exponent and the six MSBs of the normalized input signi�cand; the other bits of the output signi�cand are zero.
+The following table gives the seven MSBs of the output significand as a function of the LSB of the normalized input exponent and the six MSBs of the normalized input significand; the other bits of the output significand are zero.
 
 62
 
@@ -2649,7 +2649,7 @@ The following table gives the seven MSBs of the output signi�cand as a functio
 
 For example, when SEW=32, vfrsqrt7(0x00718abc (≈ 1.043e-38)) = 0x5f080000 (≈ 9.800e18), and vfrsqrt7(0x7f765432 (≈ Note 3.274e38)) = 0x1f820000 (≈ 5.506e-20).
 
-The 7 bit accuracy was chosen as it requires 0,1,2,3 Newton-Raphson iterations to converge to close to bfloat16, FP16, FP32, FP64 Note accuracy respectively. Future instructions can be de�ned with greater estimate accuracy.
+The 7 bit accuracy was chosen as it requires 0,1,2,3 Newton-Raphson iterations to converge to close to bfloat16, FP16, FP32, FP64 Note accuracy respectively. Future instructions can be defined with greater estimate accuracy.
 
 ```
     # Floating-point reciprocal estimate to 7 bits.
@@ -2672,12 +2672,12 @@ The following table describes the instruction’s behavior for all classes of fl
 |-2<sup>B-1</sup>< x≤-2<sup>-B+1</sup>(normal)|any|-2<sup>-B+1</sup> ≥ y> -2<sup>B-1</sup>(normal)||
 |-2<sup>-B+1</sup>< x≤-2<sup>-B</sup>(subnormal, sig=1… )|any|-2<sup>B-1</sup> ≥ y> -2<sup>B</sup>(normal)||
 |-2<sup>-B</sup>< x≤-2<sup>-(B+1)</sup>(subnormal, sig=01… )|any|-2<sup>B</sup> ≥ y> -2<sup>B+1</sup>(normal)||
-|-2<sup>-(B+1)</sup>< x < -0.0 (subnormal, sig=00… )|RUP, RTZ|greatest-mag. negative �nite value|NX, OF|
+|-2<sup>-(B+1)</sup>< x < -0.0 (subnormal, sig=00… )|RUP, RTZ|greatest-mag. negative finite value|NX, OF|
 |-2<sup>-(B+1)</sup>< x < -0.0 (subnormal, sig=00… )|RDN, RNE, RMM|-∞|NX, OF|
 |-0.0|any|-∞|DZ|
 |+0.0|any|+∞|DZ|
 |+0.0 < x < 2<sup>-(B+1)</sup>(subnormal, sig=00… )|RUP, RNE, RMM|+∞|NX, OF|
-|+0.0 < x < 2<sup>-(B+1)</sup>(subnormal, sig=00… )|RDN, RTZ|greatest �nite value|NX, OF|
+|+0.0 < x < 2<sup>-(B+1)</sup>(subnormal, sig=00… )|RDN, RTZ|greatest finite value|NX, OF|
 |2<sup>-(B+1)</sup> ≤x < 2<sup>-B</sup>(subnormal, sig=01… )|any|2<sup>B+1</sup>>y ≥2<sup>B</sup>(normal)||
 |2<sup>-B</sup> ≤x < 2<sup>-B+1</sup>(subnormal, sig=1… )|any|2<sup>B</sup>>y ≥2<sup>B-1</sup>(normal)||
 |2<sup>-B+1</sup> ≤x < 2<sup>B-1</sup>(normal)|any|2<sup>B-1</sup>>y ≥2<sup>-B+1</sup>(normal)||
@@ -2689,15 +2689,15 @@ The following table describes the instruction’s behavior for all classes of fl
 
 
 
-Subnormal inputs with magnitude at least 2<sup>-(B+1)</sup> produce normal outputs; other subnormal inputs produce in�nite outputs. Normal Note inputs with magnitude at least 2<sup>B-1</sup> produce subnormal outputs; other normal inputs produce normal outputs.
+Subnormal inputs with magnitude at least 2<sup>-(B+1)</sup> produce normal outputs; other subnormal inputs produce infinite outputs. Normal Note inputs with magnitude at least 2<sup>B-1</sup> produce subnormal outputs; other normal inputs produce normal outputs.
 
 Note The output value depends on the dynamic rounding mode when the overflow exception is raised.
 
-For the non-exceptional cases, the seven high bits of signi�cand (after the leading one) are used to address the following table. The output of the table becomes the seven high bits of the result signi�cand (after the leading one); the remainder of the result signi�cand is zero. Subnormal inputs are normalized and the exponent adjusted appropriately before the lookup. The output exponent is chosen to make the result approximate the reciprocal of the argument, and subnormal outputs are denormalized accordingly.
+For the non-exceptional cases, the seven high bits of significand (after the leading one) are used to address the following table. The output of the table becomes the seven high bits of the result significand (after the leading one); the remainder of the result significand is zero. Subnormal inputs are normalized and the exponent adjusted appropriately before the lookup. The output exponent is chosen to make the result approximate the reciprocal of the argument, and subnormal outputs are denormalized accordingly.
 
-More precisely, the result is computed as follows. Let the normalized input exponent be equal to the input exponent if the input is normal, or 0 minus the number of leading zeros in the signi�cand otherwise. The normalized output exponent equals (2*B - 1 - the normalized input exponent). If the normalized output exponent is outside the range [-1, 2*B], the result corresponds to one of the exceptional cases in the table above.
+More precisely, the result is computed as follows. Let the normalized input exponent be equal to the input exponent if the input is normal, or 0 minus the number of leading zeros in the significand otherwise. The normalized output exponent equals (2*B - 1 - the normalized input exponent). If the normalized output exponent is outside the range [-1, 2*B], the result corresponds to one of the exceptional cases in the table above.
 
-If the input is subnormal, the normalized input signi�cand is given by shifting the input signi�cand left by 1 minus the normalized input exponent, discarding the leading 1 bit. Otherwise, the normalized input signi�cand equals the input signi�cand. The following table gives the seven MSBs of the normalized output signi�cand as a function of the seven MSBs of the normalized input signi�cand; the other bits of the normalized output signi�cand are zero.
+If the input is subnormal, the normalized input significand is given by shifting the input significand left by 1 minus the normalized input exponent, discarding the leading 1 bit. Otherwise, the normalized input significand equals the input significand. The following table gives the seven MSBs of the normalized output significand as a function of the seven MSBs of the normalized input significand; the other bits of the normalized output significand are zero.
 
 66
 
@@ -2847,11 +2847,11 @@ If the input is subnormal, the normalized input signi�cand is given by shiftin
 
 
 
-If the normalized output exponent is 0 or -1, the result is subnormal: the output exponent is 0, and the output signi�cand is given by concatenating a 1 bit to the left of the normalized output signi�cand, then shifting that quantity right by 1 minus the normalized output exponent. Otherwise, the output exponent equals the normalized output exponent, and the output signi�cand equals the normalized output signi�cand. The output sign equals the input sign.
+If the normalized output exponent is 0 or -1, the result is subnormal: the output exponent is 0, and the output significand is given by concatenating a 1 bit to the left of the normalized output significand, then shifting that quantity right by 1 minus the normalized output exponent. Otherwise, the output exponent equals the normalized output exponent, and the output significand equals the normalized output significand. The output sign equals the input sign.
 
 For example, when SEW=32, vfrec7(0x00718abc (≈ 1.043e-38)) = 0x7e900000 (≈ 9.570e37), and vfrec7(0x7f765432 (≈ 3.274e38)) Note = 0x00214000 (≈ 3.053e-39).
 
-The 7 bit accuracy was chosen as it requires 0,1,2,3 Newton-Raphson iterations to converge to close to bfloat16, FP16, FP32, FP64 Note accuracy respectively. Future instructions can be de�ned with greater estimate accuracy.
+The 7 bit accuracy was chosen as it requires 0,1,2,3 Newton-Raphson iterations to converge to close to bfloat16, FP16, FP32, FP64 Note accuracy respectively. Future instructions can be defined with greater estimate accuracy.
 
 The vector floating-point `vfmin` and `vfmax` instructions have the same behavior as the corresponding scalar floating-point instructions in version 2.2 of the RISC-V F/D/Q extension.
 
@@ -2932,7 +2932,7 @@ Note Providing all forms is necessary to correctly handle unordered compares for
     vmfgt.vv v0, va, vb, v0.t  #  so only set flags on ordered values.
 ```
 
-In the above sequence, it is tempting to mask the second `vmfeq` instruction and remove the `vmand` instruction, but this more ef�cient Note sequence incorrectly fails to raise the invalid exception when an element of `va` contains a quiet NaN and the corresponding element in `vb` contains a signaling NaN.
+In the above sequence, it is tempting to mask the second `vmfeq` instruction and remove the `vmand` instruction, but this more efficient Note sequence incorrectly fails to raise the invalid exception when an element of `va` contains a quiet NaN and the corresponding element in `vb` contains a signaling NaN.
 
 This is a unary vector-vector instruction that operates in the same way as the scalar classify instruction.
 
@@ -2940,7 +2940,7 @@ This is a unary vector-vector instruction that operates in the same way as the s
     vfclass.v vd, vs2, vm   # Vector-vector
 ```
 
-The 10-bit mask produced by this instruction is placed in the least-signi�cant bits of the result elements. The upper (SEW10) bits of the result are �lled with zeros. The instruction is only de�ned for SEW=16b and above, so the result will always �t
+The 10-bit mask produced by this instruction is placed in the least-significant bits of the result elements. The upper (SEW10) bits of the result are filled with zeros. The instruction is only defined for SEW=16b and above, so the result will always fit
 
 71
 
@@ -2948,13 +2948,13 @@ in the destination elements.
 
 A vector-scalar floating-point merge instruction is provided, which operates on all body elements from `vstart` up to the current vector length in `vl` regardless of mask value.
 
-The `vfmerge.vfm` instruction is encoded as a masked instruction ( `vm=0` ). At elements where the mask value is zero, the �rst vector operand is copied to the destination element, otherwise a scalar floating-point register value is copied to the destination element.
+The `vfmerge.vfm` instruction is encoded as a masked instruction ( `vm=0` ). At elements where the mask value is zero, the first vector operand is copied to the destination element, otherwise a scalar floating-point register value is copied to the destination element.
 
 ```
 vfmerge.vfm vd, vs2, rs1, v0  # vd[i] = v0.mask[i] ? f[rs1] : vs2[i]
 ```
 
-The vector floating-point move instruction splats a floating-point scalar operand to a vector register group. The instruction copies a scalar `f` register value to all active elements of a vector register group. This instruction is encoded as a masked instruction ( `vm=1` ). The instruction must have the `vs2` �eld set to `v0` , with all other values for `vs2` reserved.
+The vector floating-point move instruction splats a floating-point scalar operand to a vector register group. The instruction copies a scalar `f` register value to all active elements of a vector register group. This instruction is encoded as a masked instruction ( `vm=1` ). The instruction must have the `vs2` field set to `v0` , with all other values for `vs2` reserved.
 
 ```
 vfmv.v.f vd, rs1  # vd[i] = f[rs1]
@@ -3007,7 +3007,7 @@ A set of conversion instructions is provided to convert wider integer and floati
 
 These instructions have the same constraints on vector register overlap as other narrowing instructions (see <u>Narrowing Vector Arithmetic Instructions).</u>
 
-A full set of floating-point narrowing conversions is not supported as single instructions. Conversions can be implemented in a Note sequence of halving steps. Results are equivalently rounded and the same exception flags are raised if all but the last halving step use round-towards-odd ( `vfncvt.rod.f.f.w` ). Only the �nal step should use the desired rounding mode.
+A full set of floating-point narrowing conversions is not supported as single instructions. Conversions can be implemented in a Note sequence of halving steps. Results are equivalently rounded and the same exception flags are raised if all but the last halving step use round-towards-odd ( `vfncvt.rod.f.f.w` ). Only the final step should use the desired rounding mode.
 
 73
 
@@ -3027,7 +3027,7 @@ This choice of behavior for `vl` =0 reduces implementation complexity as it is c
 
 Traps on vector reduction instructions are always reported with a `vstart` of 0. Vector reduction operations raise an illegal instruction exception if `vstart` is non-zero.
 
-The assembler syntax for a reduction operation is `vredop.vs` , where the `.vs` suf�x denotes the �rst operand is a vector register group and the second operand is a scalar stored in element 0 of a vector register.
+The assembler syntax for a reduction operation is `vredop.vs` , where the `.vs` suffix denotes the first operand is a vector register group and the second operand is a scalar stored in element 0 of a vector register.
 
 All operands and results of single-width reduction instructions have the same SEW width. Overflows wrap around on arithmetic sums.
 
@@ -3087,19 +3087,19 @@ If no elements are active, no additions are performed, so the scalar in `vs1[0]`
 
 The unordered sum reduction instruction, `vfredusum` , provides an implementation more freedom in performing the reduction.
 
-The implementation must produce a result equivalent to a reduction tree composed of binary operator nodes, with the inputs being elements from the source vector register group ( `vs2` ) and the source scalar value ( `vs1[0]` ). Each operator in the tree accepts two inputs and produces one result. Each operator �rst computes an exact sum as a RISC-V scalar floating-point addition with in�nite exponent range and precision, then converts this exact sum to a floating-point format with range and precision each at least as great as the element floating-point format indicated by SEW, rounding using the currently active floating-point dynamic rounding mode. A different floating-point range and precision may be chosen for the result of each operator. A node where one input is derived only from elements masked-off or beyond the active vector length may either treat that input as the additive identity of the appropriate EEW or simply copy the other input to its output. The rounded result from the root node in the tree is converted (rounded again, using the dynamic rounding mode) to the standard floatingpoint format indicated by SEW. An implementation is allowed to add an additional additive identity to the �nal result.
+The implementation must produce a result equivalent to a reduction tree composed of binary operator nodes, with the inputs being elements from the source vector register group ( `vs2` ) and the source scalar value ( `vs1[0]` ). Each operator in the tree accepts two inputs and produces one result. Each operator first computes an exact sum as a RISC-V scalar floating-point addition with infinite exponent range and precision, then converts this exact sum to a floating-point format with range and precision each at least as great as the element floating-point format indicated by SEW, rounding using the currently active floating-point dynamic rounding mode. A different floating-point range and precision may be chosen for the result of each operator. A node where one input is derived only from elements masked-off or beyond the active vector length may either treat that input as the additive identity of the appropriate EEW or simply copy the other input to its output. The rounded result from the root node in the tree is converted (rounded again, using the dynamic rounding mode) to the standard floatingpoint format indicated by SEW. An implementation is allowed to add an additional additive identity to the final result.
 
 The additive identity is +0.0 when rounding down (towards -∞) or -0.0 for all other rounding modes.
 
 The reduction tree structure must be deterministic for a given value in `vtype` and `vl` .
 
-As a consequence of this de�nition, implementations need not propagate NaN payloads through the reduction tree when no elements are active. In particular, if no elements are active and the scalar input is NaN, implementations are permitted to canonicalize the NaN Note and, if the NaN is signaling, set the invalid exception flag. Implementations are alternatively permitted to pass through the original NaN and set no exception flags, as with `vfredosum` .
+As a consequence of this definition, implementations need not propagate NaN payloads through the reduction tree when no elements are active. In particular, if no elements are active and the scalar input is NaN, implementations are permitted to canonicalize the NaN Note and, if the NaN is signaling, set the invalid exception flag. Implementations are alternatively permitted to pass through the original NaN and set no exception flags, as with `vfredosum` .
 
 75
 
 Note The `vfredosum` instruction is a valid implementation of the `vfredusum` instruction.
 
-Floating-point max and min reductions should return the same �nal value and raise the same exception flags regardless of operation Note order.
+Floating-point max and min reductions should return the same final value and raise the same exception flags regardless of operation Note order.
 
 If no elements are active, the scalar in `vs1[0]` is simply copied to the destination register, without canonicalizing NaN values and Note without setting any exception flags.
 
@@ -3121,7 +3121,7 @@ The reduction of the SEW-width elements is performed as in the single-width redu
 
 Several instructions are provided to help operate on mask values held in a vector register.
 
-Vector mask-register logical operations operate on mask registers. Each element in a mask register is a single bit, so these instructions all operate on single vector registers regardless of the setting of the `vlmul` �eld in `vtype` . They do not change the value of `vlmul` . The destination vector register may be the same as either source vector register.
+Vector mask-register logical operations operate on mask registers. Each element in a mask register is a single bit, so these instructions all operate on single vector registers regardless of the setting of the `vlmul` field in `vtype` . They do not change the value of `vlmul` . The destination vector register may be the same as either source vector register.
 
 As with other vector instructions, the elements with indices less than `vstart` are unchanged, and `vstart` is reset to zero after execution. Vector mask logical instructions are always unmasked, so there are no inactive elements, and the encodings with `vm=0` are reserved. Mask elements past `vl` , the tail elements, are always updated with a tail-agnostic policy.
 
@@ -3138,7 +3138,7 @@ As with other vector instructions, the elements with indices less than `vstart` 
 
 The previous assembler mnemonics `vmandnot` and `vmornot` have been changed to `vmandn` and `vmorn` to be consistent with the Note equivalent scalar instructions. The old `vmandnot` and `vmornot` mnemonics can be retained as assembler aliases for compatibility.
 
-Several assembler pseudoinstructions are de�ned as shorthand for common uses of mask logical operations:
+Several assembler pseudoinstructions are defined as shorthand for common uses of mask logical operations:
 
 ```
     vmmv.m vd, vs  => vmand.mm vd, vs, vs   # Copy mask register
@@ -3204,7 +3204,7 @@ Traps on `vcpop.m` are always reported with a `vstart` of 0. The `vcpop.m` instr
     vfirst.m rd, vs2, vm
 ```
 
-The `vfirst` instruction �nds the lowest-numbered active element of the source mask vector that has the value 1 and writes that element’s index to a GPR. If no active element has the value 1, -1 is written to the GPR.
+The `vfirst` instruction finds the lowest-numbered active element of the source mask vector that has the value 1 and writes that element’s index to a GPR. If no active element has the value 1, -1 is written to the GPR.
 
 Software can assume that any negative value (highest bit set) corresponds to no element found, as vector lengths will never exceed Note 2<sup>(XLEN-1)</sup> on any implementation.
 
@@ -3233,7 +3233,7 @@ Traps on `vfirst` are always reported with a `vstart` of 0. The `vfirst` instruc
      0 1 x x x x 1 1   v2 contents
 ```
 
-The `vmsbf.m` instruction takes a mask register as input and writes results to a mask register. The instruction writes a 1 to all active mask elements before the �rst active source element that is a 1, then writes a 0 to that element and all following active elements. If there is no set bit in the active elements of the source vector, then all active elements in the destination are written with a 1.
+The `vmsbf.m` instruction takes a mask register as input and writes results to a mask register. The instruction writes a 1 to all active mask elements before the first active source element that is a 1, then writes a 0 to that element and all following active elements. If there is no set bit in the active elements of the source vector, then all active elements in the destination are written with a 1.
 
 The tail elements in the destination mask register are updated under a tail-agnostic policy.
 
@@ -3241,7 +3241,7 @@ Traps on `vmsbf.m` are always reported with a `vstart` of 0. The `vmsbf` instruc
 
 The destination register cannot overlap the source register and, if masked, cannot overlap the mask register ('v0').
 
-The vector mask set-including-�rst instruction is similar to set-before-�rst, except it also includes the element with a set bit.
+The vector mask set-including-first instruction is similar to set-before-first, except it also includes the element with a set bit.
 
 ```
     vmsif.m vd, vs2, vm
@@ -3270,7 +3270,7 @@ Traps on `vmsif.m` are always reported with a `vstart` of 0. The `vmsif` instruc
 
 The destination register cannot overlap the source register and, if masked, cannot overlap the mask register ('v0').
 
-The vector mask set-only-�rst instruction is similar to set-before-�rst, except it only sets the �rst element with a bit set, if any.
+The vector mask set-only-first instruction is similar to set-before-first, except it only sets the first element with a bit set, if any.
 
 ```
     vmsof.m vd, vs2, vm
@@ -3347,7 +3347,7 @@ zero_loop:
       ret
 ```
 
-The `viota.m` instruction reads a source vector mask register and writes to each element of the destination vector register group the sum of all the bits of elements in the mask register whose index is less than the element, e.g., a parallel pre�x sum of the mask values.
+The `viota.m` instruction reads a source vector mask register and writes to each element of the destination vector register group the sum of all the bits of elements in the mask register whose index is less than the element, e.g., a parallel prefix sum of the mask values.
 
 This instruction can be masked, in which case only the enabled elements contribute to the sum.
 
@@ -3368,7 +3368,7 @@ This instruction can be masked, in which case only the enabled elements contribu
      1 1 1 5 1 7 1 0   v4 results
 ```
 
-The result value is zero-extended to �ll the destination element if SEW is wider than the result. If the result value would overflow the destination SEW, the least-signi�cant SEW bits are retained.
+The result value is zero-extended to fill the destination element if SEW is wider than the result. If the result value would overflow the destination SEW, the least-significant SEW bits are retained.
 
 81
 
@@ -3427,11 +3427,11 @@ The `vid.v` instruction writes each element’s index to the destination vector 
     vid.v vd, vm  # Write element ID to destination.
 ```
 
-The instruction can be masked. Masking does not change the index value written to active elements. The `vs2` �eld of the instruction must be set to `v0` , otherwise the encoding is reserved.
+The instruction can be masked. Masking does not change the index value written to active elements. The `vs2` field of the instruction must be set to `v0` , otherwise the encoding is reserved.
 
 82
 
-The result value is zero-extended to �ll the destination element if SEW is wider than the result. If the result value would overflow the destination SEW, the least-signi�cant SEW bits are retained.
+The result value is zero-extended to fill the destination element if SEW is wider than the result. If the result value would overflow the destination SEW, the least-significant SEW bits are retained.
 
 Note Microarchitectures can implement `vid.v` instruction using the same datapath as `viota.m` but with an implicit set mask source.
 
@@ -3446,11 +3446,11 @@ vmv.x.s rd, vs2  # x[rd] = vs2[0] (vs1=0)
 vmv.s.x vd, rs1  # vd[0] = x[rs1] (vs2=0)
 ```
 
-The `vmv.x.s` instruction copies a single SEW-wide element from index 0 of the source vector register to a destination integer register. If SEW > XLEN, the least-signi�cant XLEN bits are transferred and the upper SEW-XLEN bits are ignored. If SEW < XLEN, the value is sign-extended to XLEN bits.
+The `vmv.x.s` instruction copies a single SEW-wide element from index 0 of the source vector register to a destination integer register. If SEW > XLEN, the least-significant XLEN bits are transferred and the upper SEW-XLEN bits are ignored. If SEW < XLEN, the value is sign-extended to XLEN bits.
 
 Note `vmv.x.s` performs its operation even if `vstart` ≥ `vl` or `vl` =0.
 
-The `vmv.s.x` instruction copies the scalar integer register to element 0 of the destination vector register. If SEW < XLEN, the least-signi�cant bits are copied and the upper XLEN-SEW bits are ignored. If SEW > XLEN, the value is sign-extended to SEW bits. The other elements in the destination vector register ( 0 < index < VLEN/SEW) are treated as tail elements using the current tail agnostic/undisturbed policy. If `vstart` ≥ `vl` , no operation is performed and the destination register is not updated.
+The `vmv.s.x` instruction copies the scalar integer register to element 0 of the destination vector register. If SEW < XLEN, the least-significant bits are copied and the upper XLEN-SEW bits are ignored. If SEW > XLEN, the value is sign-extended to SEW bits. The other elements in the destination vector register ( 0 < index < VLEN/SEW) are treated as tail elements using the current tail agnostic/undisturbed policy. If `vstart` ≥ `vl` , no operation is performed and the destination register is not updated.
 
 Note As a consequence, when `vl` =0, no elements are updated in the destination vector register group, regardless of `vstart` .
 
@@ -3475,7 +3475,7 @@ The encodings corresponding to the masked versions ( `vm=0` ) of `vfmv.f.s` and 
 
 The slide instructions move elements up and down a vector register group.
 
-The slide operations can be implemented much more ef�ciently than using the arbitrary register gather instruction. Implementations Note may optimize certain OFFSET values for `vslideup` and `vslidedown` . In particular, power-of-2 offsets may operate substantially faster than other offsets.
+The slide operations can be implemented much more efficiently than using the arbitrary register gather instruction. Implementations Note may optimize certain OFFSET values for `vslideup` and `vslidedown` . In particular, power-of-2 offsets may operate substantially faster than other offsets.
 
 84
 
@@ -3492,7 +3492,7 @@ The slide instructions may be masked, with mask element i controlling whether de
  vslideup.vi vd, vs2, uimm, vm       # vd[i+uimm] = vs2[i]
 ```
 
-For `vslideup` , the value in `vl` speci�es the maximum number of destination elements that are written. The start index (OFFSET) for the destination can be either speci�ed using an unsigned integer in the `x` register speci�ed by `rs1` , or a 5-bit immediate, zero-extended to XLEN bits. If XLEN > SEW, OFFSET is not truncated to SEW bits. Destination elements OFFSET through `vl` -1 are written if unmasked and if OFFSET < `vl` .
+For `vslideup` , the value in `vl` specifies the maximum number of destination elements that are written. The start index (OFFSET) for the destination can be either specified using an unsigned integer in the `x` register specified by `rs1` , or a 5-bit immediate, zero-extended to XLEN bits. If XLEN > SEW, OFFSET is not truncated to SEW bits. Destination elements OFFSET through `vl` -1 are written if unmasked and if OFFSET < `vl` .
 
 ```
    vslideup behavior for destination elements
@@ -3517,9 +3517,9 @@ Note The non-overlap constraint avoids WAR hazards on the input vectors during e
  vslidedown.vi vd, vs2, uimm, vm      # vd[i] = vs2[i+uimm]
 ```
 
-For `vslidedown` , the value in `vl` speci�es the maximum number of destination elements that are written. The remaining elements past `vl` are handled according to the current tail policy (Section <u>Vector Tail Agnostic and Vector Mask Agnostic</u> <u>`vta` and</u> <u>`vma` ).</u>
+For `vslidedown` , the value in `vl` specifies the maximum number of destination elements that are written. The remaining elements past `vl` are handled according to the current tail policy (Section <u>Vector Tail Agnostic and Vector Mask Agnostic</u> <u>`vta` and</u> <u>`vma` ).</u>
 
-The start index (OFFSET) for the source can be either speci�ed using an unsigned integer in the `x` register speci�ed by `rs1` , or a 5-bit immediate, zero-extended to XLEN bits. If XLEN > SEW, OFFSET is not truncated to SEW bits.
+The start index (OFFSET) for the source can be either specified using an unsigned integer in the `x` register specified by `rs1` , or a 5-bit immediate, zero-extended to XLEN bits. If XLEN > SEW, OFFSET is not truncated to SEW bits.
 
 ```
   vslidedown behavior for source elements for element i in slide
@@ -3540,11 +3540,11 @@ Variants of slide are provided that only move by one element but which also allo
  vfslide1up.vf vd, vs2, rs1, vm        # vd[0]=f[rs1], vd[i+1] = vs2[i]
 ```
 
-The `vslide1up` instruction places the `x` register argument at location 0 of the destination vector register group, provided that element 0 is active, otherwise the destination element update follows the current mask agnostic/undisturbed policy. If XLEN < SEW, the value is sign-extended to SEW bits. If XLEN > SEW, the least-signi�cant bits are copied over and the high SEW-XLEN bits are ignored.
+The `vslide1up` instruction places the `x` register argument at location 0 of the destination vector register group, provided that element 0 is active, otherwise the destination element update follows the current mask agnostic/undisturbed policy. If XLEN < SEW, the value is sign-extended to SEW bits. If XLEN > SEW, the least-significant bits are copied over and the high SEW-XLEN bits are ignored.
 
 The remaining active `vl` -1 elements are copied over from index i in the source vector register group to index i+1 in the destination vector register group.
 
-The `vl` register speci�es the maximum number of destination vector register elements updated with source values, and remaining elements past `vl` are handled according to the current tail policy (Section <u>Vector Tail Agnostic and Vector Mask Agnostic</u> <u>`vta` and</u> <u>`vma` ).</u>
+The `vl` register specifies the maximum number of destination vector register elements updated with source values, and remaining elements past `vl` are handled according to the current tail policy (Section <u>Vector Tail Agnostic and Vector Mask Agnostic</u> <u>`vta` and</u> <u>`vma` ).</u>
 
 ```
    vslide1up behavior
@@ -3559,18 +3559,18 @@ The `vl` register speci�es the maximum number of destination vector register e
 
 The `vslide1up` instruction requires that the destination vector register group does not overlap the source vector register group. Otherwise, the instruction encoding is reserved.
 
-The `vfslide1up` instruction is de�ned analogously, but sources its scalar argument from an `f` register.
+The `vfslide1up` instruction is defined analogously, but sources its scalar argument from an `f` register.
 
-The `vslide1down` instruction copies the �rst `vl` -1 active elements values from index i+1 in the source vector register group to index i in the destination vector register group.
+The `vslide1down` instruction copies the first `vl` -1 active elements values from index i+1 in the source vector register group to index i in the destination vector register group.
 
-The `vl` register speci�es the maximum number of destination vector register elements written with source values, and remaining elements past `vl` are handled according to the current tail policy (Section <u>Vector Tail Agnostic and Vector Mask Agnostic</u> <u>`vta` and</u> <u>`vma` ).</u>
+The `vl` register specifies the maximum number of destination vector register elements written with source values, and remaining elements past `vl` are handled according to the current tail policy (Section <u>Vector Tail Agnostic and Vector Mask Agnostic</u> <u>`vta` and</u> <u>`vma` ).</u>
 
 ```
  vslide1down.vx  vd, vs2, rs1, vm      # vd[i] = vs2[i+1], vd[vl-1]=x[rs1]
  vfslide1down.vf vd, vs2, rs1, vm      # vd[i] = vs2[i+1], vd[vl-1]=f[rs1]
 ```
 
-The `vslide1down` instruction places the `x` register argument at location `vl` -1 in the destination vector register, provided that element `vl-1` is active, otherwise the destination element is unchanged. If XLEN < SEW, the value is sign-extended to SEW bits. If XLEN > SEW, the least-signi�cant bits are copied over and the high SEW-XLEN bits are ignored.
+The `vslide1down` instruction places the `x` register argument at location `vl` -1 in the destination vector register, provided that element `vl-1` is active, otherwise the destination element is unchanged. If XLEN < SEW, the value is sign-extended to SEW bits. If XLEN > SEW, the least-significant bits are copied over and the high SEW-XLEN bits are ignored.
 
 ```
    vslide1down behavior
@@ -3583,13 +3583,13 @@ The `vslide1down` instruction places the `x` register argument at location `vl` 
                  vl <= i < VLMAX   Follow tail policy
 ```
 
-The `vfslide1down` instruction is de�ned analogously, but sources its scalar argument from an `f` register.
+The `vfslide1down` instruction is defined analogously, but sources its scalar argument from an `f` register.
 
 The `vslide1down` instruction can be used to load values into a vector register without using memory and without disturbing other Note vector registers. This provides a path for debuggers to modify the contents of a vector register, albeit slowly, with multiple repeated `vslide1down` invocations.
 
 86
 
-The vector register gather instructions read elements from a �rst source vector register group at locations given by a second source vector register group. The index values in the second vector are treated as unsigned integers. The source vector can be read at any index < VLMAX regardless of `vl` . The maximum number of elements to write to the destination register is given by `vl` , and the remaining elements past `vl` are handled according to the current tail policy (Section <u>Vector Tail Agnostic and Vector Mask Agnostic</u> <u>`vta` and</u> <u>`vma` ). The operation can be masked, and the mask undisturbed/agnostic policy is</u> followed for inactive elements.
+The vector register gather instructions read elements from a first source vector register group at locations given by a second source vector register group. The index values in the second vector are treated as unsigned integers. The source vector can be read at any index < VLMAX regardless of `vl` . The maximum number of elements to write to the destination register is given by `vl` , and the remaining elements past `vl` are handled according to the current tail policy (Section <u>Vector Tail Agnostic and Vector Mask Agnostic</u> <u>`vta` and</u> <u>`vma` ). The operation can be masked, and the mask undisturbed/agnostic policy is</u> followed for inactive elements.
 
 ```
 vrgather.vv vd, vs2, vs1, vm     # vd[i] = (vs1[i] >= VLMAX) ? 0 : vs2[vs1[i]];
@@ -3619,7 +3619,7 @@ The vector compress instruction allows elements selected by a vector mask regist
   vcompress.vm vd, vs2, vs1  # Compress into vd elements of vs2 where vs1 is enabled
 ```
 
-The vector mask register speci�ed by `vs1` indicates which of the �rst `vl` elements of vector register group `vs2` should be extracted and packed into contiguous elements at the beginning of vector register `vd` . The remaining elements of `vd` are treated as tail elements according to the current tail policy (Section <u>Vector Tail Agnostic and Vector Mask Agnostic</u> <u>`vta` and</u> <u>`vma` ).</u>
+The vector mask register specified by `vs1` indicates which of the first `vl` elements of vector register group `vs2` should be extracted and packed into contiguous elements at the beginning of vector register `vd` . The remaining elements of `vd` are treated as tail elements according to the current tail policy (Section <u>Vector Tail Agnostic and Vector Mask Agnostic</u> <u>`vta` and</u> <u>`vma` ).</u>
 
 ```
     Example use of vcompress instruction
@@ -3642,7 +3642,7 @@ The destination vector register group cannot overlap the source vector register 
 
 A trap on a `vcompress` instruction is always reported with a `vstart` of 0. Executing a `vcompress` instruction with a nonzero `vstart` raises an illegal instruction exception.
 
-Although possible, `vcompress` is one of the more dif�cult instructions to restart with a non-zero `vstart` , so assumption is Note implementations will choose not do that but will instead restart from element 0. This does mean elements in destination register after `vstart` will already have been updated.
+Although possible, `vcompress` is one of the more difficult instructions to restart with a non-zero `vstart` , so assumption is Note implementations will choose not do that but will instead restart from element 0. This does mean elements in destination register after `vstart` will already have been updated.
 
 There is no inverse `vdecompress` provided, as this operation can be readily synthesized using iota and a masked vrgather:
 
@@ -3672,13 +3672,13 @@ The `vmv<nr>r.v` instructions copy whole vector registers (i.e., all VLEN bits) 
 
 Note These instructions are intended to aid compilers to shuffle vector registers without needing to know or change `vl` or `vtype` . The usual property that no elements are written if `vstart` ≥ `vl` does not apply to these instructions. Instead, no elements are written Note if `vstart` ≥ `evl` . If `vd` is equal to `vs2` the instruction is an architectural NOP, but is treated as a hint to implementations that rearrange data internally Note that the register group will next be accessed with an EEW equal to SEW.
 
-The instruction is encoded as an OPIVI instruction. The number of vector registers to copy is encoded in the low three bits of the `simm` �eld ( `simm[2:0]` ) using the same encoding as the `nf[2:0]` �eld for memory instructions (Figure <u>NFIELDS Encoding), i.e.,</u> `simm[2:0]` = NREG-1.
+The instruction is encoded as an OPIVI instruction. The number of vector registers to copy is encoded in the low three bits of the `simm` field ( `simm[2:0]` ) using the same encoding as the `nf[2:0]` field for memory instructions (Figure <u>NFIELDS Encoding), i.e.,</u> `simm[2:0]` = NREG-1.
 
 The value of NREG must be 1, 2, 4, or 8, and values of `simm[4:0]` other than 0, 1, 3, and 7 are reserved.
 
 Note A future extension may support other numbers of registers to be moved.
 
-The instruction uses the same funct6 encoding as the `vsmul` instruction but with an immediate operand, and only the unmasked Note version ( `vm=1` ). This encoding is chosen as it is close to the related `vmerge` encoding, and it is unlikely the `vsmul` instruction would bene�t from an immediate form.
+The instruction uses the same funct6 encoding as the `vsmul` instruction but with an immediate operand, and only the unmasked Note version ( `vm=1` ). This encoding is chosen as it is close to the related `vmerge` encoding, and it is unlikely the `vsmul` instruction would benefit from an immediate form.
 
 88
 
@@ -3698,7 +3698,7 @@ Note A future extension may relax the vector register alignment restrictions.
 
 On a trap during a vector instruction (caused by either a synchronous exception or an asynchronous interrupt), the existing `*epc` CSR is written with a pointer to the trapping vector instruction, while the `vstart` CSR contains the element index on which the trap was taken.
 
-We chose to add a `vstart` CSR to allow resumption of a partially executed vector instruction to reduce interrupt latencies and to simplify forward-progress guarantees. This is similar to the scheme in the IBM 3090 vector facility. To ensure forward progress Note without the `vstart` CSR, implementations would have to guarantee an entire vector instruction can always complete atomically without generating a trap. This is particularly dif�cult to ensure in the presence of strided or scatter/gather operations and demandpaged virtual memory.
+We chose to add a `vstart` CSR to allow resumption of a partially executed vector instruction to reduce interrupt latencies and to simplify forward-progress guarantees. This is similar to the scheme in the IBM 3090 vector facility. To ensure forward progress Note without the `vstart` CSR, implementations would have to guarantee an entire vector instruction can always complete atomically without generating a trap. This is particularly difficult to ensure in the presence of strided or scatter/gather operations and demandpaged virtual memory.
 
 Note We assume most supervisor-mode environments with demand-paging will require precise vector traps.
 
@@ -3710,7 +3710,7 @@ Precise vector traps require that:
 
 3. any operations within the trapping vector instruction affecting result elements preceding the index in the `vstart` CSR have committed their results
 
-4. no operations within the trapping vector instruction affecting elements at or following the `vstart` CSR have altered architectural state except if restarting and completing the affected vector instruction will nevertheless produce the correct �nal state.
+4. no operations within the trapping vector instruction affecting elements at or following the `vstart` CSR have altered architectural state except if restarting and completing the affected vector instruction will nevertheless produce the correct final state.
 
 We relax the last requirement to allow elements following `vstart` to have been updated at the time the trap is reported, provided that re-executing the instruction from the given `vstart` will correctly overwrite those elements.
 
@@ -3722,7 +3722,7 @@ Implementations must ensure forward progress can be eventually guaranteed for th
 
 Imprecise vector traps are traps that are not precise. In particular, instructions newer than `*epc` may have committed results, and instructions older than `*epc` may have not completed execution. Imprecise traps are primarily intended to be used in situations where reporting an error and terminating execution is the appropriate response.
 
-A pro�le might specify that interrupts are precise while other traps are imprecise. We assume many embedded implementations will Note generate only imprecise traps for vector instructions on fatal errors, as they will not require resumable traps.
+A profile might specify that interrupts are precise while other traps are imprecise. We assume many embedded implementations will Note generate only imprecise traps for vector instructions on fatal errors, as they will not require resumable traps.
 
 Imprecise traps shall report the faulting element in `vstart` for traps caused by synchronous vector exceptions.
 
@@ -3730,25 +3730,25 @@ There is no support for imprecise traps in the current standard extensions.
 
 90
 
-Some pro�les may choose to provide a privileged mode bit to select between precise and imprecise vector traps. Imprecise mode would run at high-performance but possibly make it dif�cult to discern error causes, while precise mode would run more slowly, but support debugging of errors albeit with a possibility of not experiencing the same errors as in imprecise mode.
+Some profiles may choose to provide a privileged mode bit to select between precise and imprecise vector traps. Imprecise mode would run at high-performance but possibly make it difficult to discern error causes, while precise mode would run more slowly, but support debugging of errors albeit with a possibility of not experiencing the same errors as in imprecise mode.
 
-This mechanism is not de�ned in the current standard extensions.
+This mechanism is not defined in the current standard extensions.
 
 Another trap mode can support swappable state in the vector unit, where on a trap, special instructions can save and restore the vector unit microarchitectural state, to allow execution to continue correctly around imprecise traps.
 
-This mechanism is not de�ned in the current standard extensions.
+This mechanism is not defined in the current standard extensions.
 
-A future extension might de�ne a standard way of saving and restoring opaque microarchitectural state from a vector unit Note implementation to support context switching with imprecise traps.
+A future extension might define a standard way of saving and restoring opaque microarchitectural state from a vector unit Note implementation to support context switching with imprecise traps.
 
 91
 
-This section describes the standard vector extensions to be proposed for public review. A set of smaller extensions intended for embedded use are named with a "Zve" pre�x, while a larger vector extension designed for application processors is named as a single-letter V extension. A set of vector length extension names with pre�x "Zvl" are also provided.
+This section describes the standard vector extensions to be proposed for public review. A set of smaller extensions intended for embedded use are named with a "Zve" prefix, while a larger vector extension designed for application processors is named as a single-letter V extension. A set of vector length extension names with prefix "Zvl" are also provided.
 
 The initial vector extensions are designed to act as a base for additional vector extensions in various domains, including cryptography and machine learning.
 
 All standard vector extensions have a minimum required VLEN as described below. A set of vector length extensions are provided to increase the minimum vector length of a vector extension.
 
-The vector length extensions can be used to either specify additional software or architecture pro�le requirements, or to advertise Note hardware capabilities.
+The vector length extensions can be used to either specify additional software or architecture profile requirements, or to advertise Note hardware capabilities.
 
 # Table 18. Vector length extensions
 
@@ -3766,11 +3766,11 @@ Note Longer vector length extensions should follow the same pattern.
 
 Note Every vector length extension effectively includes all shorter vector length extensions.
 
-The syntax for extension names is being revised, and these names are subject to change. The trailing "b" will be required to Note disambiguate numeric �elds from version numbers.
+The syntax for extension names is being revised, and these names are subject to change. The trailing "b" will be required to Note disambiguate numeric fields from version numbers.
 
 Explicit use of the Zvl32b extension string is not required for any standard vector extension as they all effectively mandate at least this Note minimum, but the string can be useful when stating hardware capabilities.
 
-The following �ve standard extensions are de�ned to provide varying degrees of vector support and are intended for use with embedded processors. Any of these extensions can be added to base ISAs with XLEN=32 or XLEN=64. The table lists the minimum VLEN and supported EEWs for each extension as well as what floating-point types are supported.
+The following five standard extensions are defined to provide varying degrees of vector support and are intended for use with embedded processors. Any of these extensions can be added to base ISAs with XLEN=32 or XLEN=64. The table lists the minimum VLEN and supported EEWs for each extension as well as what floating-point types are supported.
 
 Table 19. Embedded vector extensions
 
@@ -3789,7 +3789,7 @@ Note There is currently no standard support for handling imprecise traps, so sta
 
 All Zve* extensions provide support for EEW of 8, 16, and 32, and Zve64* extensions also support EEW of 64.
 
-All Zve* extensions support the vector con�guration instructions (Section <u>Con�guration-Setting Instructions (</u> <u>`vsetvli` /</u> <u>`vsetivli` /</u> <u>`vsetvl` )).</u>
+All Zve* extensions support the vector configuration instructions (Section <u>Configuration-Setting Instructions (</u> <u>`vsetvli` /</u> <u>`vsetivli` /</u> <u>`vsetvl` )).</u>
 
 92
 
@@ -3799,9 +3799,9 @@ All Zve* extensions support all vector integer instructions (Section <u>Vector I
 
 Note Producing the high-word of a product can take substantial additional gates for large EEW.
 
-All Zve* extensions support all vector �xed-point arithmetic instructions (Vector Fixed-Point Arithmetic Instructions), except that `vsmul.vv` and `vsmul.vx` are not supported for EEW=64 in Zve64*.
+All Zve* extensions support all vector fixed-point arithmetic instructions (Vector Fixed-Point Arithmetic Instructions), except that `vsmul.vv` and `vsmul.vx` are not supported for EEW=64 in Zve64*.
 
-Note As with `vmulh` , `vsmul` requires a large amount of additional logic, and 64-bit �xed-point multiplies are relatively rare.
+Note As with `vmulh` , `vsmul` requires a large amount of additional logic, and 64-bit fixed-point multiplies are relatively rare.
 
 All Zve* extensions support all vector integer single-width and widening reduction operations (Sections Vector Single-Width <u>Integer Reduction Instructions, Vector Widening Integer Reduction Instructions).</u>
 
@@ -3809,11 +3809,11 @@ All Zve* extensions support all vector mask instructions (Section <u>Vector Mask
 
 All Zve* extensions support all vector permutation instructions (Section <u>Vector Permutation Instructions), except that</u> Zve32x and Zve64x do not implement the floating-point scalar move instructions.
 
-The Zve32f and Zve64f extensions require the scalar processor to implement the F extension or the proposed Z�nx extension, and implement all vector floating-point instructions (Section <u>Vector Floating-Point Instructions) for floating-point</u> operands with EEW=32 (i.e., no widening floating-point operations), and conversion instructions are provided to and from all supported integer EEWs. Vector single-width floating-point reduction operations (Vector Single-Width Floating-Point <u>Reduction Instructions) for EEW=32 are supported.</u>
+The Zve32f and Zve64f extensions require the scalar processor to implement the F extension or the proposed Zfinx extension, and implement all vector floating-point instructions (Section <u>Vector Floating-Point Instructions) for floating-point</u> operands with EEW=32 (i.e., no widening floating-point operations), and conversion instructions are provided to and from all supported integer EEWs. Vector single-width floating-point reduction operations (Vector Single-Width Floating-Point <u>Reduction Instructions) for EEW=32 are supported.</u>
 
 The Zve64d extension requires the scalar processor to implement the D extension or the proposed Zdinx extension, and implement all vector floating-point instructions (Section <u>Vector Floating-Point Instructions) for floating-point operands with</u> EEW=32 or EEW=64 (including widening instructions and conversions between FP32 and FP64). Vector single-width floating-point reductions (Vector Single-Width Floating-Point Reduction Instructions) for EEW=32 and EEW=64 are supported as well as widening reductions from FP32 to FP64.
 
-The single-letter V extension is intended for use in application processor pro�les.
+The single-letter V extension is intended for use in application processor profiles.
 
 The `misa.v` bit is set for implementations providing `misa` and supporting V.
 
@@ -3825,13 +3825,13 @@ The value of 128 was chosen as a compromise for application processors. Providin
 
 The V extension supports EEW of 8, 16, and 32, and 64.
 
-The V extension supports the vector con�guration instructions (Section <u>Con�guration-Setting Instructions (</u> <u>`vsetvli` /</u> <u>`vsetivli` /</u> <u>`vsetvl` )).</u>
+The V extension supports the vector configuration instructions (Section <u>Configuration-Setting Instructions (</u> <u>`vsetvli` /</u> <u>`vsetivli` /</u> <u>`vsetvl` )).</u>
 
 The V extension supports all vector load and store instructions (Section <u>Vector Loads and Stores), except the V extension</u> does not support EEW=64 for index values when XLEN=32.
 
 The V extension supports all vector integer instructions (Section <u>Vector Integer Arithmetic Instructions).</u>
 
-The V extension supports all vector �xed-point arithmetic instructions (Vector Fixed-Point Arithmetic Instructions).
+The V extension supports all vector fixed-point arithmetic instructions (Vector Fixed-Point Arithmetic Instructions).
 
 93
 
@@ -3939,7 +3939,7 @@ The V extension requires the scalar processor implements the F and D extensions,
 |vs1||Table 21. VWXUNARY0 encodingspace|
 |00000|vmv.x.s||
 |10000|vpopc||
-|10001|v�rst||
+|10001|vfirst||
 |vs1||Table 22. VXUNARY0 encodingspace|
 |00010|vzext.vf8||
 |00011|vsext.vf8||
@@ -4431,7 +4431,7 @@ vfmul.vv v1, v1, v4, v0.t   # estimate to 23 bits
 
 106
 
-This Appendix is only a placeholder to help explain the conventions used in the code examples, and is not considered frozen or part of Note the rati�cation process. The of�cial RISC-V psABI document is being expanded to specify the vector calling conventions.
+This Appendix is only a placeholder to help explain the conventions used in the code examples, and is not considered frozen or part of Note the ratification process. The official RISC-V psABI document is being expanded to specify the vector calling conventions.
 
 In the RISC-V psABI, the vector registers `v0` - `v31` are all caller-saved. The `vl` and `vtype` CSRs are also caller-saved.
 
@@ -4439,9 +4439,9 @@ Procedures may assume that `vstart` is zero upon entry. Procedures may assume th
 
 Application software should normally not write `vstart` explicitly. Any procedure that does explicitly write `vstart` to a nonzero value Note must zero `vstart` before either returning or calling another procedure.
 
-The `vxrm` and `vxsat` �elds of `vcsr` have thread storage duration.
+The `vxrm` and `vxsat` fields of `vcsr` have thread storage duration.
 
-Executing a system call causes all caller-saved vector registers ( `v0` - `v31` , `vl` , `vtype` ) and `vstart` to become unspeci�ed.
+Executing a system call causes all caller-saved vector registers ( `v0` - `v31` , `vl` , `vtype` ) and `vstart` to become unspecified.
 
 - Note This scheme allows system calls that cause context switches to avoid saving and later restoring the vector registers.
 
