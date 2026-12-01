@@ -532,4 +532,7 @@ def test_the_image_build_adds_the_whole_register_moves_gvsoc_lacks_with_their_rv
     # RVV 1.0: funct6 100111, vm 1, simm5 = nr - 1 in the vs1 field, funct3 OPIVI (011), opcode OP-V
     assert added == {f"vmv{n}r.v": f"100111 1 ----- {n - 1:05b} 011 ----- 1010111" for n in (1, 2, 4, 8)}
     assert all(f"vmv{n}r_v_exec" in patch for n in (1, 2, 4, 8))
+    # reproducer: SoftHier's Snitch cores (rv32imfdva) decode with the timed RVV model, not isa_rvv.py (2026-12-01)
+    assert "isa_gen/isa_rvv_timed.py" in patch and "include/isa/rv32v_timed.hpp" in patch
+    assert "isa_gen/isa_rvv.py" not in patch
     assert "softhier_gvsoc_vmvnr.patch" in (root / "helpers" / "build_softhier.sh").read_text()
