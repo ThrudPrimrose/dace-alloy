@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- agents: hosted keys for E3 (endpoint.json `key_env`, `NAME*` = NAME and every NAME_<n>, a repeated key dropped, episode i on key i mod n); a refused or lost request (HTTP 429, 5xx, timeout) waits 30 s doubling to 600 s and is sent again, never ending the episode; run.json records cached input tokens and the retries; e3.sh takes an endpoint .json, MODEL and REPEATS (default 20), runs from ault itself so the job inherits the keys, and runs the four E3 kernels on the patched SoftHier image within amdrtx's one-day limit
 - ault jobs use every core they allocate: the SoftHier harness (`softhier verify`, `run_harness`) and image build default to the allocation (was 8 and 16 workers); gate/ault.sh runs one folder per core of a 32-core shared amdrtx job (was all at once on 8 cores, --mem=0); e3.sh and grade.sbatch leave the drained ault20 for amdrtx
 - isa time: every repetition kept (21 per point, `Timed.samples`) and the median reported, for confidence intervals; SLEEF's vector calls timed at u1.0 and u3.5 beside libm and libmvec (`ALLOY_SLEEF_PREFIX`)
 - isa ask: SoftHier math functions answer the most accurate libm-free RVV rung that builds under -ffast-math (log1p has none and is refused); GPU math functions without a row answer the vendor device-library call (f32/f64; f16 refused with the conversion); SoftHier sqrt/abs/neg with an operand no longer raise KeyError

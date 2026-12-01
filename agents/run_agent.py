@@ -1,3 +1,5 @@
+# Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The runner of the agent studies: one model, one configuration, one task of a study. A chat loop over an
 OpenAI-compatible endpoint (vLLM) with file tools and the configuration's help tool; the folder it leaves is the
 submission.
@@ -10,16 +12,22 @@ card) and softhier (agents/softhier: the `run` tool builds the folder's kernel.c
 own host, in every configuration; the episode runs where the SoftHier v1 image is, SOFTHIER_IMAGE).
 CONFIG: none | tool (ask) | docs | facts (FACTS.md = python -m alloy.isa page <study>). ALLOY_REPO: the Alloy checkout
 (tool, facts); DOCS_TREE: the vendor tree of `docs` (tensix: the tt-metal tree; softhier: the docs-md-softhier pages).
-The key is read from the file endpoint.json names.
+endpoint.json names its key by file (``key_file``, a vLLM job of ours) or by environment variable (``key_env``, a
+hosted service): ``NAME*`` takes every set NAME and NAME_<n>, dropping one whose key an earlier one holds, and the
+episode uses key KEY_SLOT modulo their count. A throttled or failed request (HTTP 429, 5xx, a lost connection)
+waits and is sent again, as often as it takes: it never ends the episode.
 """
 
 import argparse
 import json
 import os
 import pathlib
+import re
 import shlex
 import subprocess
 import sys
+import time
+import urllib.error
 import urllib.request
 
 HERE = pathlib.Path(__file__).parent
@@ -35,7 +43,8 @@ def shared() -> dict[str, pathlib.Path]:
     """Files the agent may read besides its own folder (read-only)."""
     return {
         name: STUDY / name.removeprefix("agents/")
-        for name in ("SPEC.md", "tasks.json", "agents/SPEC.md", "agents/tasks.json")
+        for name in ("SPEC.md", "tasks.json", "e3/tasks.json", "agents/SPEC.md", "agents/tasks.json")
+        if (STUDY / name.removeprefix("agents/")).is_file()
     }
 
 
@@ -121,16 +130,64 @@ def call(name: str, args: dict, out: pathlib.Path, task: str = "") -> tuple[str,
     return f"error: no tool {name}", False
 
 
-def chat(url: str, key: str, body: dict) -> dict:
+#: Seconds before resending a refused request: doubling from the first to the last.
+RETRY_WAITS = (30.0, 600.0)
+#: HTTP statuses a request is resent after: throttled, or the service failing.
+RETRY_STATUSES = {408, 429, 500, 502, 503, 504}
+
+
+def keys(names: str, environ: dict[str, str]) -> list[str]:
+    """The distinct keys ``names`` (comma-separated; ``NAME*`` = NAME and every NAME_<n>) select, in order."""
+    found: list[str] = []
+    for entry in (name.strip() for name in names.split(",") if name.strip()):
+        prefix = entry.removesuffix("*")
+        pattern = re.compile(
+            rf"{re.escape(prefix)}(?:_(\d+))?" if entry.endswith("*") else rf"{re.escape(entry)}((?!))?"
+        )  # exact name: the group never matches
+        suffix = {name: match[1] for name in environ if (match := pattern.fullmatch(name)) and environ[name].strip()}
+        for name in sorted(suffix, key=lambda name: -1 if suffix[name] is None else int(suffix[name])):
+            if environ[name].strip() not in found:
+                found.append(environ[name].strip())
+    if not found:
+        raise SystemExit(f"no key set for {names}")
+    return found
+
+
+def chat(url: str, key: str, body: dict, log: list[float]) -> dict:
+    """One chat completion; a refused or lost request waits and is sent again, each wait appended to ``log``."""
     request = urllib.request.Request(f"{url}/chat/completions", json.dumps(body).encode(),
                                      {"Content-Type": "application/json", "Authorization": f"Bearer {key}"})  # fmt: skip
-    with urllib.request.urlopen(request, timeout=1800) as reply:
-        return json.load(reply)
+    while True:
+        try:
+            with urllib.request.urlopen(request, timeout=1800) as reply:
+                return json.load(reply)
+        except urllib.error.HTTPError as error:
+            if error.code not in RETRY_STATUSES:
+                raise
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            pass
+        wait = min(RETRY_WAITS[1], RETRY_WAITS[0] * 2.0 ** min(len(log), 16))
+        log.append(wait)
+        time.sleep(wait)
+
+
+def endpoint_key(endpoint: dict) -> str:
+    """The episode's key: KEY_SLOT's of the keys ``key_env`` names, else the content of ``key_file``."""
+    if "key_env" in endpoint:
+        pool = keys(endpoint["key_env"], dict(os.environ))
+        return pool[int(os.environ.get("KEY_SLOT", "0")) % len(pool)]
+    return pathlib.Path(endpoint["key_file"]).expanduser().read_text().strip()
+
+
+def cached_tokens(usage: dict) -> int:
+    """The input tokens a reply read from the service's prompt cache (0 when the service does not say)."""
+    return (usage.get("prompt_tokens_details") or {}).get("cached_tokens") or 0
 
 
 def brief(task: str, config: str, tokens: int, output: int) -> str:
     help_text = (STUDY / "briefs" / f"help-{config}.md").read_text()
-    eval_tasks = {t["name"] for t in json.loads((STUDY / "tasks.json").read_text())}
+    eval_tasks = {t["name"] for f in ("tasks.json", "e3/tasks.json") if (STUDY / f).is_file()
+                  for t in json.loads((STUDY / f).read_text())}  # fmt: skip
     kernel = f"Eval tasks, task {task}" if task in eval_tasks else task  # dev kernels have their own SPEC section
     return ((STUDY / "briefs" / "brief.md").read_text().replace("{KERNEL}", kernel)
             .replace("{LIMITS}", f"{tokens:,} tokens in total and {output:,} output tokens, no turn limit").replace("{HELP}", help_text))  # fmt: skip
@@ -150,19 +207,23 @@ def main() -> int:
     global STUDY
     STUDY = STUDIES[args.study]
     endpoint = json.loads(args.endpoint.read_text())
-    key = pathlib.Path(endpoint["key_file"]).expanduser().read_text().strip()
+    key = endpoint_key(endpoint)
     args.out.mkdir(parents=True, exist_ok=True)
     os.environ["AGENT_SUBMISSION"] = str(args.out)
     if args.config == "facts":
         (args.out / "FACTS.md").write_text(helptool.ask(["page", args.study])[0])
     messages: list[dict] = [{"role": "user", "content": brief(args.task, args.config, args.tokens, args.output)}]
     tools = tools_for(args.study, args.config)
-    used, out_used, turn, ended = 0, 0, 0, ""
+    used, out_used, cached, turn, ended = 0, 0, 0, 0, ""
+    waits: list[float] = []
     with (args.out / "transcript.jsonl").open("w") as log:
         while True:
-            reply = chat(endpoint["url"], key, {"model": endpoint["model"], "messages": messages, "tools": tools})
+            reply = chat(
+                endpoint["url"], key, {"model": endpoint["model"], "messages": messages, "tools": tools}, waits
+            )
             used += reply["usage"]["total_tokens"]
             out_used += reply["usage"]["completion_tokens"]
+            cached += cached_tokens(reply["usage"])
             message = reply["choices"][0]["message"]
             log.write(json.dumps({"turn": turn, "usage": reply["usage"], "message": message}) + "\n")
             messages.append({k: message[k] for k in ("role", "content", "tool_calls") if message.get(k) is not None})
@@ -185,7 +246,8 @@ def main() -> int:
                 break
             turn += 1
     summary = {"study": args.study, "task": args.task, "config": args.config, "model": endpoint["model"], "turns": turn + 1,
-               "tokens": used, "output_tokens": out_used, "ended": ended}  # fmt: skip
+               "tokens": used, "output_tokens": out_used, "cached_input_tokens": cached, "ended": ended,
+               "retries": len(waits), "retry_seconds": sum(waits)}  # fmt: skip
     (args.out / "run.json").write_text(json.dumps(summary, indent=1))
     print(json.dumps(summary))
     return 0

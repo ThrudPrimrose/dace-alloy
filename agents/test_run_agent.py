@@ -1,8 +1,13 @@
+# Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Self-check of run_agent.call: shared reads, folder writes, refusals, per study (python agents/test_run_agent.py)."""
 
+import http.server
+import json
 import os
 import pathlib
 import tempfile
+import threading
 
 import run_agent as r
 
@@ -24,4 +29,41 @@ if prior_image is None:
     os.environ.pop("SOFTHIER_IMAGE", None)
 else:
     os.environ["SOFTHIER_IMAGE"] = prior_image
+# E3: the SoftHier study's four kernels are readable and briefed as eval tasks.
+assert "e3_graupel" in r.call("read_file", {"path": "e3/tasks.json"}, out)[0]
+assert "Eval tasks, task e3_gemm" in r.brief("e3_gemm", "none", 2_500_000, 1_000_000)
+
+# Hosted keys: NAME* takes NAME, then NAME_<n> by n; a repeated key, an empty or unrelated name is dropped.
+environ = {"K_2": "c", "K": "a", "K_0": "a", "K_10": "d", "K_1": "", "K_OLD": "x", "OTHER": "y"}
+assert r.keys("K*", environ) == ["a", "c", "d"]
+assert r.keys("K_2,K", environ) == ["c", "a"]
+try:
+    r.keys("NONE*", environ)
+    raise AssertionError("no key set must stop the episode before its first request")
+except SystemExit:
+    pass
+
+# A throttled request (429) waits and is sent again; the episode never sees it.
+replies = [429, 200]
+
+
+class Throttled(http.server.BaseHTTPRequestHandler):
+    def do_POST(self) -> None:
+        self.rfile.read(int(self.headers["Content-Length"]))
+        status = replies.pop(0)
+        self.send_response(status)
+        self.end_headers()
+        self.wfile.write(json.dumps({"ok": status}).encode())
+
+    def log_message(self, *args: object) -> None:
+        pass
+
+
+server = http.server.HTTPServer(("127.0.0.1", 0), Throttled)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+r.RETRY_WAITS = (0.01, 0.01)
+waits: list[float] = []
+assert r.chat(f"http://127.0.0.1:{server.server_port}", "k", {}, waits) == {"ok": 200}
+assert waits == [0.01] and not replies
+server.shutdown()
 print("ok")

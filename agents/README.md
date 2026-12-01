@@ -13,8 +13,9 @@ documentation tree), and one folder per study with its SPEC.md, tasks.json, brie
 Configurations: `none`, `docs`, `tool` (and `facts` for the Tenstorrent pilot). The E3 ablation's budget is 2.5M
 tokens per run for every configuration (owner, 11-23). `python agents/test_run_agent.py` is the runner's self-check.
 
-`agents/e3.sh softhier|tensix ENDPOINT_RUN_DIR [TASKS...]` runs the whole E3 grid for one study as one ault job
-against a vLLM endpoint (`/scratch/ybudanaz/vllm/serve.sbatch`); its header says where the outputs go.
+`agents/e3.sh softhier|tensix ENDPOINT [TASKS...]` runs the whole E3 grid of one model (`MODEL`) for one study as one
+ault job, against a vLLM serve job's run folder or a hosted endpoint .json that names its keys by variable
+(`"key_env": "SWISSAI_RESEARCH_API_KEY*"`); its header says where the outputs go.
 
 `softhier/baseline_ns.json`: the scalar reference's simulated time per task (ns), every reference passing the judge
 on GVSoC (ault jobs 921970, 922070, 922085, 11-23).

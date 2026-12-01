@@ -3,7 +3,7 @@
 # The E3 episodes of one study inside an allocation, shared by the ault launcher (agents/e3.sh) and the beverin fused
 # run (agents/e3_fused.sh):
 #   agents/e3_episodes.sh softhier|tensix RUN ENDPOINT_JSON
-# RUN/episodes.txt lists "<task> <config> [rep]" lines; without it every task of the study's tasks.json runs under each
+# RUN/episodes.txt lists "<task> <config> [rep]" lines; without it every task of the study (softhier: the four E3 kernels of softhier/e3/tasks.json; tensix: tensix/agents/tasks.json) runs under each
 # of CONFIGS (default "none docs tool") across REPEATS (default 20, the E3 design: 20 independent episodes per kernel) repetitions. Each episode: run_agent.py with TOKENS
 # (default 2500000) into RUN/submissions/<task>-<model>-<config>-r<rep>. GRADE=1 also grades a SoftHier submission on
 # GVSoC in SOFTHIER_IMAGE (singularity); GRADE=0 leaves grading for later. PYTHON is the interpreter with alloy
@@ -23,7 +23,7 @@ mkdir -p "$RUN/submissions"
 cd "$RUN"
 if [ ! -s episodes.txt ]; then
   tasks=$("$PYTHON" -c "import json,sys; print(' '.join(t['name'] for t in json.load(open(sys.argv[1]))))" \
-    "$ALLOY/agents/$([ "$STUDY" = tensix ] && echo tensix/agents || echo softhier)/tasks.json")
+    "$ALLOY/agents/$([ "$STUDY" = tensix ] && echo tensix/agents/tasks.json || echo softhier/e3/tasks.json)")
   for task in $tasks; do
     for config in $CONFIGS; do
       for rep in $(seq 1 "$REPEATS"); do
@@ -40,7 +40,9 @@ else
   "$PYTHON" "$ALLOY/agents/tools/helptool.py" docs fetch
 fi
 episode() {
+  # "<slot> <task> <config> [rep]": the slot picks the episode's key (KEY_SLOT modulo the endpoint's keys).
   set -- $1
+  export KEY_SLOT=$1; shift
   local rep=${3:-1}
   local out=$RUN/submissions/$1-$MODEL-$2-r$rep
   "$PYTHON" "$ALLOY/agents/run_agent.py" "$1" "$2" "$out" --study "$STUDY" --endpoint "$ENDPOINT" --tokens "$TOKENS" \
@@ -51,4 +53,4 @@ episode() {
   fi
 }
 export -f episode; export RUN STUDY ENDPOINT PYTHON TOKENS GRADE MODEL ALLOY SOFTHIER_IMAGE="${SOFTHIER_IMAGE:-}"
-xargs -a episodes.txt -P "$JOBS" -I{} bash -c 'episode "{}"'
+awk '{print NR - 1, $0}' episodes.txt | xargs -P "$JOBS" -I{} bash -c 'episode "{}"'
