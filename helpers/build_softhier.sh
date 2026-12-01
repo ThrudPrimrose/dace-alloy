@@ -5,11 +5,11 @@
 # RISC-V toolchain, and a Python venv for GVSoC's launcher. Run it inside the pinned base image with the prefix at the
 # path the image will hold it (helpers/build_softhier_image.sh does both); a GVSoC install is not relocatable.
 #
-#   helpers/build_softhier.sh <alloy checkout> [prefix=/opt/softhier] [jobs=16]
+#   helpers/build_softhier.sh <alloy checkout> [prefix=/opt/softhier] [jobs=nproc]
 set -euo pipefail
 ALLOY=$(cd "${1:?the alloy checkout}" && pwd)
 PREFIX=${2:-/opt/softhier}
-JOBS=${3:-16}
+JOBS=${3:-$(nproc)}
 PINS=$ALLOY/alloy/isa/softhier_pins.toml
 BUILD=${TMPDIR:-/tmp}/softhier-build-$$
 mkdir -p "$PREFIX" "$BUILD"

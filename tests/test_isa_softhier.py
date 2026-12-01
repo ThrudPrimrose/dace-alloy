@@ -536,3 +536,8 @@ def test_the_image_build_adds_the_whole_register_moves_gvsoc_lacks_with_their_rv
     assert "isa_gen/isa_rvv_timed.py" in patch and "include/isa/rv32v_timed.hpp" in patch
     assert "isa_gen/isa_rvv.py" not in patch
     assert "softhier_gvsoc_vmvnr.patch" in (root / "helpers" / "build_softhier.sh").read_text()
+
+
+def test_the_harness_runs_one_worker_per_allocated_core_by_default() -> None:
+    # reproducer: the default of 8 workers left most of a Slurm allocation idle (2026-12-01)
+    assert softhier.spec()["jobs"] == len(os.sched_getaffinity(0))

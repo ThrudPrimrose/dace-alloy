@@ -36,6 +36,9 @@ from alloy.jsontype import Json
 
 __all__ = ["ROWS_PATH", "Row", "Verdict", "build_line", "code", "digest", "rows", "verdicts"]
 
+#: The harness's default workers: every core this process may run on (a Slurm job's allocation).
+CORES = len(os.sched_getaffinity(0))
+
 HERE = pathlib.Path(__file__).parent
 ROWS_PATH = HERE / "softhier.toml"
 VERDICTS_PATH = HERE / "softhier_verified.toml"
@@ -254,7 +257,7 @@ def harness_rows(with_planted: bool = True) -> list[Json]:
     ]  # fmt: skip
 
 
-def spec(jobs: int = 8, scratch: str | None = None) -> Json:
+def spec(jobs: int = CORES, scratch: str | None = None) -> Json:
     """The harness's input: the configuration, the build, link, and run lines as argument lists, and the rows."""
     compile_ = ["riscv32-unknown-elf-gcc", *FLAGS, "-I", "{sdk}/runtime/runtime/include", "-c", "alloy.c", "-o",
                 "alloy.o"]  # fmt: skip
@@ -312,7 +315,7 @@ def image_digest(image: pathlib.Path) -> str:
         return "sha256:" + hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def run_harness(jobs: int = 8, image: pathlib.Path | None = None) -> str:
+def run_harness(jobs: int = CORES, image: pathlib.Path | None = None) -> str:
     """The harness over every row: inside ``image`` (the SoftHier v1 Apptainer image, which sets SOFTHIER_SDK and
     SOFTHIER_GVSOC), or on the GVSoC those variables name here. Its printed output."""
     if image is None:
@@ -337,7 +340,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m alloy.isa.softhier", description=__doc__)
     parser.add_argument("command", choices=("arch", "rows", "verify", "record"))
     parser.add_argument("output", nargs="?", type=pathlib.Path, help="record: the harness's printed output")
-    parser.add_argument("--jobs", type=int, default=8)
+    parser.add_argument("--jobs", type=int, default=CORES)
     parser.add_argument("--image", type=pathlib.Path, help="verify: run inside this image; both: record its digest")
     args = parser.parse_args(argv)
     if args.command == "arch":

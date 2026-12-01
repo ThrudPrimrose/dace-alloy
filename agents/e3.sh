@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 # E3 on a study outside the training data: oss120b episodes for every task x configuration (none, docs, tool), each
 # with the 2.5M-token budget, against the vLLM endpoint on ault25. From the laptop, in an alloy checkout:
 #   agents/e3.sh softhier|tensix ENDPOINT_RUN_DIR [TASKS...]   # ENDPOINT_RUN_DIR: /scratch/ybudanaz/vllm/run-<serve id>
@@ -27,5 +29,5 @@ PYTHON=$RUN/venv/bin/python GRADE=1 SOFTHIER_IMAGE=/scratch/ybudanaz/softhier/im
   TT_DOCS_TREE=/scratch/ybudanaz/.cache/tt-metal-v0.63.0 CONFIGS="$CONFIGS" TOKENS=$TOKENS \\
   bash alloy/agents/e3_episodes.sh $STUDY $RUN $ENDPOINT/endpoint.json
 EOF
-ssh ault "sbatch --parsable -A g34 -p amdvega -w ault20 -c 16 --mem=48G -t 04:00:00 -J e3-$STUDY -o $RUN/e3.out $RUN/job.sh"
+ssh ault "sbatch --parsable -A g34 -p amdrtx -c 64 --mem=128G -t 04:00:00 -J e3-$STUDY -o $RUN/e3.out $RUN/job.sh"
 echo "$RUN"

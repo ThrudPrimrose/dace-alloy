@@ -1,9 +1,11 @@
 #!/bin/bash -l
+# Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 #SBATCH -A g34
 #SBATCH -J softhier-grade
 #SBATCH -t 04:00:00
 # Grades folders on GVSoC inside the SoftHier v1 image, in parallel: each line of $LIST is "TASK FOLDER".
-#   LIST=jobs.txt sbatch -p amdvega -w ault20 -c 16 --mem=32G -o grade-%j.out grade.sbatch
+#   LIST=jobs.txt sbatch -p amdrtx -c 32 --mem=64G -o grade-%j.out grade.sbatch   # one GVSoC run per core
 # With REFERENCE=1 each folder first gets the task's scalar reference kernel.c (the baseline).
 set -uo pipefail
 HERE=${HERE:-$(pwd)}

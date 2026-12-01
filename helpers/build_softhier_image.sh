@@ -1,12 +1,14 @@
 #!/bin/bash
+# Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 # The SoftHier v1 image without fakeroot: build the stack inside the pinned base image with the prefix bound at
 # /opt/softhier, copy it into a sandbox of the base, and pack the sandbox as a SIF. Prints the image's sha256, which
 # `python -m alloy.isa.softhier record --image` writes beside the verdicts. Run on a compute node:
-#   helpers/build_softhier_image.sh <alloy checkout> <work folder> [jobs=16]
+#   helpers/build_softhier_image.sh <alloy checkout> <work folder> [jobs=nproc]
 set -euo pipefail
 ALLOY=$(cd "${1:?the alloy checkout}" && pwd)
 WORK=$(mkdir -p "${2:?a work folder}" && cd "$2" && pwd)
-JOBS=${3:-16}
+JOBS=${3:-$(nproc)}
 BASE=$(sed -n 's/^image = "\(.*\)"/\1/p' "$ALLOY/alloy/isa/softhier_pins.toml")  # [base] image
 export SINGULARITY_CACHEDIR=$WORK/cache SINGULARITY_TMPDIR=${TMPDIR:-/tmp}
 [ -f "$WORK/base.sif" ] || singularity pull "$WORK/base.sif" "$BASE"
