@@ -296,4 +296,67 @@ assert {"e3_gemm", "e3_dual_gemm", "e3_attention", "e3_graupel"} <= set(tensix_h
 state_vals, ref_vals = tensix_host.e3_graupel_data()
 assert len(state_vals) == 9 * 1024 and len(ref_vals) == 36 * 1024
 
+# Reproducer: Blackhole offline build_check exposes identical build_check tool to docs and tool (never none),
+# checks config.json + tt-metal 0.63 contract, and cross-compiles all 5 RISC-V cores (BRISC/NCRISC/TRISC0-2).
+prior_tt_img = os.environ.pop("TENSIX_IMAGE", None)
+prior_tt_home = os.environ.pop("TT_METAL_HOME", None)
+prior_tt_cxx = os.environ.pop("TT_RISCV_CXX", None)
+try:
+    assert "build_check" not in {t["function"]["name"] for t in r.tools_for("tensix", "tool")}
+    os.environ["TENSIX_IMAGE"] = "/tmp/tt-metal-0.63.0.sif"
+    tt_names = {cfg: {t["function"]["name"] for t in r.tools_for("tensix", cfg)} for cfg in ("none", "docs", "tool")}
+    assert tt_names == {
+        "none": {"list_files", "read_file", "write_file", "finish"},
+        "docs": {"list_files", "read_file", "write_file", "finish", "docs", "build_check"},
+        "tool": {"list_files", "read_file", "write_file", "finish", "ask", "build_check"},
+    }, tt_names
+
+    bc_spec = importlib.util.spec_from_file_location("tensix_build_check", r.STUDIES["tensix"] / "build_check.py")
+    assert bc_spec is not None and bc_spec.loader is not None
+    tt_bc = importlib.util.module_from_spec(bc_spec)
+    bc_spec.loader.exec_module(tt_bc)
+
+    sub = out / "tt-sub"
+    sub.mkdir()
+    (sub / "config.json").write_text(json.dumps({"fp32_dest_acc_en": True, "math_fidelity": "HiFi4"}))
+    (sub / "reader.cpp").write_text('#include "api/dataflow/bad.h"\nvoid kernel_main() {}\n')
+    (sub / "writer.cpp").write_text('#include "dataflow_api.h"\nvoid kernel_main() {}\n')
+    (sub / "compute.cpp").write_text("namespace NAMESPACE { void MAIN {} }\n")
+    bad_msg = tt_bc.check("e3_gemm", sub)
+    assert "api/dataflow/" in bad_msg, bad_msg
+
+    # Stub RISC-V cross-compiler + tt-metal header tree: verify all 5 cores compile with -DARCH_BLACKHOLE -mcpu=tt-bh.
+    (sub / "reader.cpp").write_text('#include "dataflow_api.h"\nvoid kernel_main() {}\n')
+    fake_metal = out / "tt-metal-0.63"
+    (fake_metal / "tt_metal" / "hw" / "inc").mkdir(parents=True)
+    (fake_metal / "tt_metal" / "third_party" / "tt_llk" / "tt_llk_blackhole" / "llk_lib").mkdir(parents=True)
+    invocations = out / "tt-cxx-invocations.log"
+    fake_cxx = out / "riscv-tt-elf-g++"
+    fake_cxx.write_text(f'#!/bin/sh\necho "$*" >> "{invocations}"\nexit 0\n')
+    fake_cxx.chmod(0o755)
+    os.environ["TT_METAL_HOME"] = str(fake_metal)
+    os.environ["TT_RISCV_CXX"] = str(fake_cxx)
+    os.environ.pop("TENSIX_IMAGE", None)
+    ok_msg = tt_bc.check("e3_gemm", sub)
+    assert ok_msg == "build ok", ok_msg
+    logged = invocations.read_text().splitlines()
+    assert len(logged) == 5, logged
+    assert any("-DCOMPILE_FOR_BRISC" in ln and "-DARCH_BLACKHOLE" in ln and "-mcpu=tt-bh" in ln for ln in logged)
+    assert any("-DCOMPILE_FOR_NCRISC" in ln for ln in logged)
+    assert any("-DTRISC_UNPACK" in ln for ln in logged)
+    assert any("-DTRISC_MATH" in ln for ln in logged)
+    assert any("-DTRISC_PACK" in ln for ln in logged)
+    # Via run_agent.call directly:
+    assert r.call("build_check", {}, sub, "e3_gemm") == ("build ok", False)
+finally:
+    for env_k, env_v in (
+        ("TENSIX_IMAGE", prior_tt_img),
+        ("TT_METAL_HOME", prior_tt_home),
+        ("TT_RISCV_CXX", prior_tt_cxx),
+    ):
+        if env_v is None:
+            os.environ.pop(env_k, None)
+        else:
+            os.environ[env_k] = env_v
+
 print("ok")

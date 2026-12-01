@@ -64,5 +64,5 @@ episode() {
     [ -s "$out/verdict.json" ] && mv "$out.verdict.part" "$out.verdict"
   fi
 }
-export -f episode; export RUN STUDY ENDPOINT PYTHON TOKENS GRADE MODEL ALLOY SOFTHIER_IMAGE="${SOFTHIER_IMAGE:-}"
+export -f episode; export RUN STUDY ENDPOINT PYTHON TOKENS GRADE MODEL ALLOY SOFTHIER_IMAGE="${SOFTHIER_IMAGE:-}" TENSIX_IMAGE="${TENSIX_IMAGE:-}" TT_METAL_HOME="${TT_METAL_HOME:-}" TT_RISCV_CXX="${TT_RISCV_CXX:-}"
 awk '{print NR - 1, $0}' episodes.txt | xargs -P "$JOBS" -I{} bash -c 'episode "{}"'

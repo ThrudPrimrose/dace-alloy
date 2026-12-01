@@ -3,8 +3,9 @@
 You write the DEVICE kernels of one tt-metal program for a Tenstorrent Blackhole p150 card running tt-metal / ttnn
 0.63 (container `daisytuner/x64-tenstorrent:0.63.0-latest`). The host side is fixed and written by us: it creates the
 tensors, circular buffers and runtime arguments below, runs your kernels on ONE Tensix core through
-`ttnn.generic_op`, and compares the output with a float64 reference. There is no device and no tt-metal here: you
-cannot compile or run. Write carefully, and say what you are unsure of.
+`ttnn.generic_op`, and compares the output with a float64 reference. There is no physical device here (no execution during generation); when `build_check` is available, it statically
+cross-compiles your kernels offline against `tt-metal` v0.63.0 and `tt-llk` headers. Write carefully, and say what you
+are unsure of.
 
 ## Deliverables (in your folder)
 

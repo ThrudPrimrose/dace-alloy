@@ -83,6 +83,13 @@ SOFTHIER_DOCS = tool("docs", "The SoftHier vendor documentation (softhier-sdk RE
 #: never a run, a correctness or a time, so the episode stays blind.
 BUILD_CHECK = tool("build_check", "Build kernel.c of your folder with the SoftHier SDK: the compiler's errors, or "
                    '"build ok". It does not run the kernel.')  # fmt: skip
+#: Blackhole's offline compile-only check (validates config.json + cross-compiles reader/writer/compute against
+#: tt-metal v0.63.0 and tt-llk headers for BRISC/NCRISC/TRISC0-2; never runs on hardware).
+TENSIX_BUILD_CHECK = tool(
+    "build_check",
+    "Validate config.json and statically cross-compile reader.cpp, writer.cpp, and compute.cpp against tt-metal "
+    'v0.63.0 / tt-llk for Blackhole: the compiler errors, or "build ok". It does not run on hardware.',
+)
 #: The judge's longest build, with the image's start.
 CHECK_TIMEOUT = 600
 
@@ -101,6 +108,36 @@ def check_softhier(task: str, out: pathlib.Path) -> str:
     return (done.stdout + done.stderr).strip()
 
 
+def check_tensix(task: str, out: pathlib.Path) -> str:
+    """Offline Blackhole build_check via TENSIX_IMAGE (singularity) or local TT_METAL_HOME + TT_RISCV_CXX."""
+    image = os.environ.get("TENSIX_IMAGE", "")
+    script = str(STUDY / "build_check.py")
+    if image:
+        argv = [
+            "singularity",
+            "exec",
+            "-B",
+            f"{out}:{out}",
+            "-B",
+            f"{STUDY}:{STUDY}",
+            image,
+            "python3",
+            script,
+            "check",
+            task,
+            str(out),
+        ]
+    elif os.environ.get("TT_METAL_HOME") or os.environ.get("TT_RISCV_CXX"):
+        argv = [sys.executable, script, "check", task, str(out)]
+    else:
+        return "error: neither TENSIX_IMAGE nor TT_METAL_HOME is set in this environment (files-only run)"
+    try:
+        done = subprocess.run(argv, capture_output=True, text=True, check=False, timeout=CHECK_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        return f"error: the build ran past {CHECK_TIMEOUT} s"
+    return (done.stdout + done.stderr).strip()
+
+
 def tools_for(study: str, config: str) -> list[dict]:
     """Tool declarations exposed to the agent for ``study`` and ``config``."""
     tools = FILE_TOOLS + HELP_TOOLS.get(config, [])
@@ -108,6 +145,11 @@ def tools_for(study: str, config: str) -> list[dict]:
         tools = [SOFTHIER_DOCS if t is HELP_TOOLS["docs"][0] else t for t in tools]
         if config in ("docs", "tool") and os.environ.get("SOFTHIER_IMAGE"):
             tools = tools + [BUILD_CHECK]
+    elif study == "tensix":
+        if config in ("docs", "tool") and (
+            os.environ.get("TENSIX_IMAGE") or os.environ.get("TT_METAL_HOME") or os.environ.get("TT_RISCV_CXX")
+        ):
+            tools = tools + [TENSIX_BUILD_CHECK]
     return tools
 
 
@@ -117,6 +159,10 @@ def call(name: str, args: dict, out: pathlib.Path, task: str = "") -> tuple[str,
         return "done", True
     if name == "build_check" and STUDY == STUDIES["softhier"]:
         answer = helptool.capped(check_softhier(task, out))
+        helptool.log("checks.log", [task], answer)
+        return answer, False
+    if name == "build_check" and STUDY == STUDIES["tensix"]:
+        answer = helptool.capped(check_tensix(task, out))
         helptool.log("checks.log", [task], answer)
         return answer, False
     if name == "list_files":
