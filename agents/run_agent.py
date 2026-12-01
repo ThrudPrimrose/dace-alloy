@@ -156,9 +156,12 @@ def keys(names: str, environ: dict[str, str]) -> list[str]:
 
 
 def chat(url: str, key: str, body: dict, log: list[float]) -> dict:
-    """One chat completion; a refused or lost request waits and is sent again, each wait appended to ``log``."""
+    """One chat completion; a refused or lost request waits and is sent again, each wait appended to ``log``. The wait
+    doubles over this request's failures only: counted over the episode, one bad hour made every later 429 wait 600 s
+    (oss120b on ault, 12-01, 15 requests per minute per key)."""
     request = urllib.request.Request(f"{url}/chat/completions", json.dumps(body).encode(),
                                      {"Content-Type": "application/json", "Authorization": f"Bearer {key}"})  # fmt: skip
+    failures = 0
     while True:
         try:
             with urllib.request.urlopen(request, timeout=1800) as reply:
@@ -172,7 +175,8 @@ def chat(url: str, key: str, body: dict, log: list[float]) -> dict:
             cause = f"URLError {error.reason}"
         except (TimeoutError, ConnectionError) as error:
             cause = f"{type(error).__name__} {error}"
-        wait = min(RETRY_WAITS[1], RETRY_WAITS[0] * 2.0 ** min(len(log), 16))
+        wait = min(RETRY_WAITS[1], RETRY_WAITS[0] * 2.0 ** min(failures, 16))
+        failures += 1
         log.append(wait)
         print(f"retry: {cause}, waiting {wait:.0f} s", file=sys.stderr, flush=True)  # e3.sh reads it as a throttled job
         time.sleep(wait)

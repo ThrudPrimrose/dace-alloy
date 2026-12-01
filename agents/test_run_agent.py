@@ -84,6 +84,15 @@ assert waits == [0.01] and not replies
 # Each wait is logged, so e3.sh tells a throttled job (resubmitted) from a crashed one.
 assert stderr.getvalue() == "retry: HTTP 429, waiting 0 s\n", stderr.getvalue()
 
+# The wait doubles over one request's failures, not the episode's: after 10 earlier retries a new 429 waits the base
+# wait again (counted over the episode, every later 429 waited the cap and oss120b stalled, 12-01).
+replies.extend([429, 200])
+r.RETRY_WAITS = (0.01, 1.0)
+waits = [600.0] * 10
+with contextlib.redirect_stderr(io.StringIO()):
+    assert r.chat(f"http://127.0.0.1:{server.server_port}", "k", {}, waits) == {"ok": 200}
+assert waits == [600.0] * 10 + [0.01], waits
+
 # A lost connection (here refused: nothing listens yet) logs its reason, so a run's logs tell a refusing proxy from a
 # dropped reply (oss120b on ault, 12-01, logged only "URLError"); once the server is up the request goes through.
 probe = socket.socket()
