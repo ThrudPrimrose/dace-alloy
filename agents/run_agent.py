@@ -117,7 +117,9 @@ def call(name: str, args: dict, out: pathlib.Path, task: str = "") -> tuple[str,
         return f"error: {path!r}: a plain file name in your folder", False
     if name == "read_file":
         target = out / path
-        return (helptool.capped(target.read_text()) if target.is_file() else f"error: no file {path}"), False
+        return (
+            helptool.capped(target.read_text(errors="replace")) if target.is_file() else f"error: no file {path}"
+        ), False
     if name == "write_file":
         (out / path).write_text(args.get("content", ""))
         return f"wrote {path}", False
@@ -164,6 +166,7 @@ def chat(url: str, key: str, body: dict, log: list[float]) -> dict:
         except urllib.error.HTTPError as error:
             if error.code not in RETRY_STATUSES:
                 raise
+            error.close()  # its response, or every retry leaks a socket
             cause = f"HTTP {error.code}"
         except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
             cause = type(error).__name__
@@ -177,7 +180,15 @@ def answer_calls(calls: list[dict], messages: list[dict], out: pathlib.Path, tas
     """Runs every tool call of one reply, appending each answer to ``messages``; whether one of them finished."""
     done = False
     for c in calls:
-        answer, stop = call(c["function"]["name"], json.loads(c["function"]["arguments"] or "{}"), out, task)
+        # A malformed call or a failing lookup (bad JSON, a missing docs file, a timeout) is the agent's answer,
+        # never the end of the episode.
+        try:
+            args = json.loads(c["function"]["arguments"] or "{}")
+            if not isinstance(args, dict):
+                raise ValueError("the arguments must be a JSON object")
+            answer, stop = call(c["function"]["name"], args, out, task)
+        except (ValueError, OSError, subprocess.TimeoutExpired) as error:  # JSONDecodeError is a ValueError
+            answer, stop = f"error: {error}", False
         messages.append({"role": "tool", "tool_call_id": c["id"], "content": answer})
         done = done or stop
     return done
@@ -235,6 +246,9 @@ def main() -> int:
                     endpoint["url"], key, {"model": endpoint["model"], "messages": messages, "tools": tools}, waits
                 )
             except urllib.error.HTTPError as error:  # a refusal no wait cures (a context overflow): the episode ends
+                if error.code in (401, 403):  # a bad key: no run.json, so the episode runs again, not counted
+                    raise
+                error.close()
                 ended = f"http {error.code}"
                 break
             used += reply["usage"]["total_tokens"]

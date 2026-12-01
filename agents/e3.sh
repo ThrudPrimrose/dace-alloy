@@ -49,7 +49,7 @@ export https_proxy=http://proxy.ethz.ch:3128
 [ -x venv/bin/python ] || { ~/.local/bin/uv venv -q --python 3.12 venv && ~/.local/bin/uv pip install -q --python venv/bin/python -e alloy; } || exit 3
 done_files() { ls submissions/*/run.json submissions/*.verdict 2>/dev/null | wc -l; }
 before=\$(done_files); touch .job-start
-PYTHON=$RUN/venv/bin/python GRADE=1 SOFTHIER_IMAGE=${SOFTHIER_IMAGE:-/scratch/ybudanaz/softhier/image-p3/softhier-v1.sif} \\
+PYTHON=$RUN/venv/bin/python GRADE=1 SOFTHIER_IMAGE=${SOFTHIER_IMAGE:-/scratch/ybudanaz/softhier/image-p5/softhier-v1.sif} \\
   TT_DOCS_TREE=/scratch/ybudanaz/.cache/tt-metal-v0.63.0 CONFIGS="$CONFIGS" TOKENS=$TOKENS REPEATS=$REPEATS \\
   MODEL=$MODEL JOBS=$JOBS timeout 23.5h bash alloy/agents/e3_episodes.sh $STUDY $RUN $ENDPOINT
 left=0; while read -r task config rep; do [ -s submissions/\$task-$MODEL-\$config-r\${rep:-1}/run.json ] || left=\$((left + 1)); done < episodes.txt

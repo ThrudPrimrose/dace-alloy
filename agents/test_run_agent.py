@@ -32,6 +32,16 @@ if prior_image is None:
     os.environ.pop("SOFTHIER_IMAGE", None)
 else:
     os.environ["SOFTHIER_IMAGE"] = prior_image
+# A malformed call or a failing docs lookup is an answer to the agent, not the end of its episode.
+r.helptool.TREE = out
+bad = [{"id": "1", "function": {"name": "write_file", "arguments": "{not json"}},
+       {"id": "2", "function": {"name": "docs", "arguments": json.dumps({"args": "read missing.md"})}},
+       {"id": "3", "function": {"name": "docs", "arguments": json.dumps({"args": 'grep "unclosed'})}},
+       {"id": "4", "function": {"name": "read_file", "arguments": "[1]"}}]  # fmt: skip
+answers: list[dict] = []
+assert r.answer_calls(bad, answers, out, "e3_gemm") is False
+assert [a["content"].startswith("error:") for a in answers] == [True] * 4, answers
+
 # E3: the SoftHier study's four kernels are readable and briefed as eval tasks.
 assert "e3_graupel" in r.call("read_file", {"path": "e3/tasks.json"}, out)[0]
 assert "Eval tasks, task e3_gemm" in r.brief("e3_gemm", "none", 2_500_000, 1_000_000)
@@ -71,7 +81,7 @@ with contextlib.redirect_stderr(stderr):
     assert r.chat(f"http://127.0.0.1:{server.server_port}", "k", {}, waits) == {"ok": 200}
 assert waits == [0.01] and not replies
 # Each wait is logged, so e3.sh tells a throttled job (resubmitted) from a crashed one.
-assert stderr.getvalue() == "retry: HTTP 429, waiting 0 s\n"
+assert stderr.getvalue() == "retry: HTTP 429, waiting 0 s\n", stderr.getvalue()
 
 # A refusal no wait cures (400: a context overflow) ends the episode with its run.json, so a rerun keeps it.
 replies.append(400)
@@ -83,5 +93,18 @@ sys.argv = ["run_agent.py", "e3_gemm", "none", str(episode), "--study", "softhie
 with contextlib.redirect_stdout(io.StringIO()):
     assert r.main() == 0
 assert json.loads((episode / "run.json").read_text())["ended"] == "http 400"
+# A refused key (401) writes no run.json: the episode is not counted as finished and runs again.
+replies.append(401)
+key_refused = out / "key-refused"
+sys.argv[3] = str(key_refused)
+try:
+    with contextlib.redirect_stdout(io.StringIO()):
+        r.main()
+    raise AssertionError("a refused key must not end the episode as finished")
+except r.urllib.error.HTTPError as error:
+    assert error.code == 401
+    error.close()
+assert not (key_refused / "run.json").exists()
 server.shutdown()
+server.server_close()
 print("ok")

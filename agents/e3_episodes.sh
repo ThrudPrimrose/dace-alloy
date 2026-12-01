@@ -52,7 +52,8 @@ episode() {
     "$PYTHON" "$ALLOY/agents/run_agent.py" "$1" "$2" "$out" --study "$STUDY" --endpoint "$ENDPOINT" --tokens "$TOKENS" \
       > "$out.log" 2>&1 || true
   fi
-  if [ "$STUDY" = softhier ] && [ "$GRADE" = 1 ] && [ ! -s "$out.verdict" ]; then
+  # Only a finished episode is graded: a verdict of a crashed one would count as progress and resubmit e3.sh's job forever.
+  if [ "$STUDY" = softhier ] && [ "$GRADE" = 1 ] && [ -s "$out/run.json" ] && [ ! -s "$out.verdict" ]; then
     singularity exec -B "$RUN" -B /scratch/ybudanaz "$SOFTHIER_IMAGE" python3 "$ALLOY/agents/softhier/host.py" grade \
       "$1" "$out" > "$out.verdict.part" 2>&1
     mv "$out.verdict.part" "$out.verdict"  # only a grade that ran to its end counts
