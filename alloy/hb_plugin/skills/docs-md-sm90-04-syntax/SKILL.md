@@ -1,7 +1,7 @@
 ---
 name: docs-md-sm90-04-syntax
 description: "PTX ISA 9.4: Syntax (vendor documentation for NVIDIA sm90 (PTX and CUDA C++))."
-when: "when you need PTX ISA 9.4: Syntax while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
+when: "you need PTX ISA 9.4: Syntax while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
 ---
 
 # Chapter 4. Syntax
@@ -26,13 +26,10 @@ Each PTX module must begin with a .version directive specifying the PTX language
 
 ## 4.2. Comments
 
-Comments in PTX follow C/C++ syntax, using non-nested ∕* and *∕ for comments that may span multiple lines, and using ∕∕ to begin a comment that extends up to the next newline character, which terminates the current line. Comments cannot occur within character constants, string literals, or within other comments.
+Comments in PTX follow C/C++ syntax, using non-nested /* and */ for comments that may span multiple lines, and using // to begin a comment that extends up to the next newline character, which terminates the current line. Comments cannot occur within character constants, string literals, or within other comments.
 
 Comments in PTX are treated as whitespace.
 
-**23**
-
-**PTX ISA, Release 9.4**
 
 ## 4.3. Statements
 
@@ -40,7 +37,7 @@ A PTX statement is either a directive or an instruction. Statements begin with a
 
 #### **Examples**
 
-.reg .b32 r1, r2; .global .f32 array[N]; start: mov.b32 r1, %tid.x; shl.b32 r1, r1, 2; ∕∕shift thread id by 2 bits ld.global.b32 r2, array[r1]; ∕∕thread[tid] gets array[tid] add.f32 r2, r2, 0.5; ∕∕add 1∕2
+.reg .b32 r1, r2; .global .f32 array[N]; start: mov.b32 r1, %tid.x; shl.b32 r1, r1, 2; //shift thread id by 2 bits ld.global.b32 r2, array[r1]; //thread[tid] gets array[tid] add.f32 r2, r2, 0.5; //add 1/2
 
 ### 4.3.1. Directive Statements
 
@@ -69,11 +66,6 @@ The destination operand is first, followed by source operands.
 
 Instruction keywords are listed in Table 2. All instruction keywords are reserved tokens in PTX.
 
-**Chapter 4. Syntax**
-
-**24**
-
-**PTX ISA, Release 9.4**
 
 Table 2: Reserved Instruction Keywords
 
@@ -111,9 +103,6 @@ Table 2: Reserved Instruction Keywords
 
 **4.3. Statements**
 
-**25**
-
-**PTX ISA, Release 9.4**
 
 ## 4.4. Identifiers
 
@@ -143,11 +132,6 @@ Table 3: Predefined Identifiers
 
 
 
-**Chapter 4. Syntax**
-
-**26**
-
-**PTX ISA, Release 9.4**
 
 ## 4.5. Constants
 
@@ -173,17 +157,12 @@ Floating-point literals may be written with an optional decimal point and an opt
 
 PTX includes a second representation of floating-point constants for specifying the exact machine representation using a hexadecimal constant. To specify IEEE 754 double-precision floating point values, the constant begins with 0d or 0D followed by 16 hex digits. To specify IEEE 754 single-precision floating point values, the constant begins with 0f or 0F followed by 8 hex digits.
 
-**4.5. Constants**
 
-**27**
-
-**PTX ISA, Release 9.4**
-
-0[fF]{hexdigit}{8} ∕∕single-precision floating point 0[dD]{hexdigit}{16} ∕∕double-precision floating point
+0[fF]{hexdigit}{8} //single-precision floating point 0[dD]{hexdigit}{16} //double-precision floating point
 
 #### **Example**
 
-mov.f32 $f3, 0F3f800000; ∕∕ 1.0
+mov.f32 $f3, 0F3f800000; // 1.0
 
 ### 4.5.3. Predicate Constants
 
@@ -199,11 +178,6 @@ Constant expressions in PTX do not support casts between integer and floating-po
 
 Constant expressions are evaluated using the same operator precedence as in C. Table 4 gives operator precedence and associativity. Operator precedence is highest for unary operators and decreases with each line in the chart. Operators on the same line have the same precedence and are evaluated rightto-left for unary operators and left-to-right for binary operators.
 
-**Chapter 4. Syntax**
-
-**28**
-
-**PTX ISA, Release 9.4**
 
 Table 4: Operator Precedence
 
@@ -212,7 +186,7 @@ Table 4: Operator Precedence
 |Primary|()|parenthesis|n/a|
 |Unary|+- ! ~|plus, minus, negation, complement|right|
 ||(.s64)(.u64)|casts|right|
-|Binary|*∕%|multiplication, division, remainder|left|
+|Binary|*/%|multiplication, division, remainder|left|
 ||+-|addition, subtraction||
 ||>> <<|shifts||
 ||< > <= >=|ordered comparisons||
@@ -248,11 +222,6 @@ Integer constant expressions are evaluated at compile time according to a set of
 
 - Some binary operators require normalization of source operands. This normalization is known as _the usual arithmetic conversions_ and simply converts both operands to unsigned type if either operand is unsigned.
 
-**4.5. Constants**
-
-**29**
-
-**PTX ISA, Release 9.4**
 
 - Addition, subtraction, multiplication, and division perform the usual arithmetic conversions and produce a result with the same type as the converted operands. That is, the operands and result are unsigned if either source operand is unsigned, and is otherwise signed.
 
@@ -274,11 +243,6 @@ Integer constant expressions are evaluated at compile time according to a set of
 
 Table 5 contains a summary of the constant expression evaluation rules.
 
-**Chapter 4. Syntax**
-
-**30**
-
-**PTX ISA, Release 9.4**
 
 Table 5: Constant Expression Evaluation Rules
 
@@ -291,7 +255,7 @@ Table 5: Constant Expression Evaluation Rules
 ||~|integer|.u64|.u64|
 |Cast|(.u64)|integer|.u64|.u64|
 ||(.s64)|integer|.s64|.s64|
-|Binary|+- * ∕|.f64|.f64|.f64|
+|Binary|+- * /|.f64|.f64|.f64|
 |||integer|use usual conversions|converted type|
 ||< > <= >=|.f64|.f64|.s64|
 |||integer|use usual conversions|.s64|
@@ -303,15 +267,3 @@ Table 5: Constant Expression Evaluation Rules
 ||&& |||integer|zero or non-zero|.s64|
 |Ternary|?:|int ? .f64 : .f64|same as sources|.f64|
 |||int ? int : int|use usual conversions|converted type|
-
-
-
-**4.5. Constants**
-
-**31**
-
-**PTX ISA, Release 9.4**
-
-**Chapter 4. Syntax**
-
-**32**

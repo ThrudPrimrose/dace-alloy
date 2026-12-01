@@ -1,7 +1,7 @@
 ---
 name: docs-md-x86-03-chapter-3-instruction-set-reference-a-l
 description: "Intel SDM Vol. 2: Chapter 3 Instruction Set Reference, A-L (vendor documentation for x86 AVX2, AVX-512 and AVX-512 FP16)."
-when: "when you need Intel SDM Vol. 2: Chapter 3 Instruction Set Reference, A-L while writing a kernel for x86 AVX2, AVX-512 and AVX-512 FP16."
+when: "you need Intel SDM Vol. 2: Chapter 3 Instruction Set Reference, A-L while writing a kernel for x86 AVX2, AVX-512 and AVX-512 FP16."
 ---
 
 CHAPTER 3 INSTRUCTION SET REFERENCE, A-L
@@ -34,9 +34,6 @@ The following is an example of the format used for each instruction description 
 
 
 
-Vol. 2A 3-1
-
-INSTRUCTION SET REFERENCE, A-L
 
 ### 3.1.1.1 Opcode Column in the Instruction Summary Table (Instructions without VEX Prefix)
 
@@ -78,9 +75,6 @@ Table 3-1.  Register Codes Associated With +rb, +rw, +rd, +ro
 
 
 
-3-2 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-1.  Register Codes Associated With +rb, +rw, +rd, +ro (Contd.)
 
@@ -123,9 +117,6 @@ The encoding of various sub-fields of the VEX prefix is described using the foll
 
 - **66,F2,F3:** The presence or absence of these values map to the VEX.pp field encodings. If absent, this corresponds to VEX.pp=00B. If present, the corresponding VEX.pp value affects the “opcode” byte in the
 
-Vol. 2A 3-3
-
-INSTRUCTION SET REFERENCE, A-L
 
 same way as if a SIMD prefix (66H, F2H or F3H) does to the ensuing opcode byte. Thus a non-zero encoding of VEX.pp may be considered as an implied 66H/F2H/F3H prefix. The VEX.pp field may be encoded using either the 2-byte or 3-byte form of the VEX prefix.
 
@@ -165,9 +156,6 @@ The encoding of various sub-fields of the EVEX prefix is described using the fol
 
 - **W1:** EVEX.W=1.
 
-3-4 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
    - **WIG:** EVEX.W bit ignored
 
@@ -209,9 +197,6 @@ The “Instruction” column gives the syntax of the instruction statement as it
 
 - **r/m16** — A word general-purpose register or memory operand used for instructions whose operand-size attribute is 16 bits. The word general-purpose registers are: AX, CX, DX, BX, SP, BP, SI, DI. The contents of
 
-Vol. 2A 3-5
-
-INSTRUCTION SET REFERENCE, A-L
 
 memory are found at the address provided by the effective address computation. Word registers R8W - R15W are available using REX.R in 64-bit mode.
 
@@ -255,9 +240,6 @@ memory are found at the address provided by the effective address computation. W
 
 - **mm/m32** — The low order 32 bits of an MMX register or a 32-bit memory operand. The 64-bit MMX registers are: MM0 through MM7. The contents of memory are found at the address provided by the effective address computation.
 
-3-6 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 - **mm/m64** — An MMX register or a 64-bit memory operand. The 64-bit MMX registers are: MM0 through MM7. The contents of memory are found at the address provided by the effective address computation.
 
@@ -307,9 +289,6 @@ Some instructions use the XMM0 register as the third source operand, indicated b
 
 - **zmm/m512/m64bcst** — An operand that can be a ZMM register, a 512-bit memory location or a 512-bit vector loaded from a 64-bit memory location.
 
-Vol. 2A 3-7
-
-INSTRUCTION SET REFERENCE, A-L
 
 - **<ZMM0>** — Indicates use of the ZMM0 register as an implicit argument.
 
@@ -357,9 +336,6 @@ The 64-bit mode support is to the left of the ‘slash’ and has the following 
 
 - **I** — Not supported.
 
-3-8 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 - **N.E.** — Indicates an instruction syntax is not encodable in 64-bit mode (it may represent part of a sequence of valid instructions in other modes).
 
@@ -411,9 +387,6 @@ The “Operation” section contains an algorithm description (frequently writte
 
 - Parentheses around the “E” in a general-purpose register name, such as (E)SI, indicates that the offset is read from the SI register if the address-size attribute is 16, from the ESI register if the address-size attribute is 32. Parentheses around the “R” in a general-purpose register name, (R)SI, in the presence of a 64-bit register definition such as (R)SI, indicates that the offset is read from the 64-bit RSI register if the address-size attribute is 64.
 
-Vol. 2A 3-9
-
-INSTRUCTION SET REFERENCE, A-L
 
 - Brackets are used for memory operands where they mean that the contents of the memory location is a segment-relative offset. For example, [SRC] indicates that the content of the source operand is a segmentrelative offset.
 
@@ -475,9 +448,6 @@ The following functions are used in the algorithmic descriptions:
 
 - **SignExtend(value)** — Returns a value sign-extended to the operand-size attribute of the instruction. For example, if the operand-size attribute is 32, sign extending a byte containing the value –10 converts the byte
 
-3-10 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 from F6H to a doubleword value of FFFFFFF6H. If the value passed to the SignExtend function and the operandsize attribute are the same size, SignExtend returns the value unaltered.
 
@@ -516,9 +486,6 @@ from F6H to a doubleword value of FFFFFFF6H. If the value passed to the SignExte
 
 Figure 3-1.  Bit Offset for BIT[RAX, 21]
 
-Vol. 2A 3-11
-
-INSTRUCTION SET REFERENCE, A-L
 
 If BitBase is a memory address, the BitOffset has different ranges depending on the operand size (see Table 3-2).
 
@@ -551,9 +518,6 @@ The Intel C/C ++ compiler intrinsic functions give access to the full power of t
 
 - __m128i, __m256i, and __m512i can represent integer data in bytes, words, doublewords, quadwords, and occasionally larger data types.
 
-3-12 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 Each of these data types incorporates in its name the number of bits it can hold. For example, the __m128 type holds 128 bits, and because each single precision floating-point value is 32 bits long the __m128 type holds (128/32) or four values. Normally the compiler will allocate memory for these data types on an even multiple of the size of the type. Such aligned memory locations may be faster to read and write than locations at other addresses.
 
@@ -587,9 +551,6 @@ The suffixes include:
 
 - _epu8, which indicates a function that operates on packed 8-bit unsigned integer values. Packed 8-bit unsigned integers correspond to an array of _unsigned char_ with 16, 32 or 64 elements.
 
-Vol. 2A 3-13
-
-INSTRUCTION SET REFERENCE, A-L
 
 - _epu16, which indicates a function that operates on packed 16-bit unsigned integer values. Packed 16-bit unsigned integers correspond to an array of _unsigned short_ with 8, 16 or 32 elements.
 
@@ -636,9 +597,6 @@ The floating-point instructions have an “FPU Flags Affected” section that de
 
 The “Protected Mode Exceptions” section lists the exceptions that can occur when the instruction is executed in protected mode and the reasons for the exceptions. Each exception is given a mnemonic that consists of a pound
 
-3-14 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 sign (#) followed by two letters and an optional error code in parentheses. For example, #GP(0) denotes a general protection exception with an error code of 0. Table 3-4 associates each two-letter mnemonic with the corresponding exception vector and name. See Chapter 6, “Procedure Calls, Interrupts, and Exceptions,” in the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 3A_ , for a detailed description of the exceptions.
 
@@ -682,9 +640,6 @@ The “Real-Address Mode Exceptions” section lists the exceptions that can occ
 
 The “Virtual-8086 Mode Exceptions” section lists the exceptions that can occur when the instruction is executed in virtual-8086 mode (see Table 3-4).
 
-Vol. 2A 3-15
-
-INSTRUCTION SET REFERENCE, A-L
 
 ### 3.1.1.16  Floating-Point Exceptions Section
 
@@ -732,9 +687,6 @@ This section lists exceptions that occur within 64-bit mode.
 
 The following implementation parameters and helper functions are applicable to the Intel<sup>®</sup> AMX instructions.
 
-3-16 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 ## 3.2.1 Implementation Parameters
 
@@ -772,9 +724,6 @@ b := CPUID(0xD,TILEDATA).EAX // size of feature for j in 0 ... b:
 
 TILEDATA.byte[j] := 0
 
-Vol. 2A 3-17
-
-INSTRUCTION SET REFERENCE, A-L
 
 define xcr0_supports_palette(palette_id):
 
@@ -786,11 +735,8 @@ return 0
 
 The remainder of this chapter provides descriptions of Intel 64 and IA-32 instructions (A-L). See also: Chapter 4, “Instruction Set Reference, M-U,” in the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 2B_ ; Chapter 5, “Instruction Set Reference, V,” in the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 2C_ ; and Chapter 6, “Instruction Set Reference, W-Z,” in the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 2D_ .
 
-3-18 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## AAA—ASCII Adjust After Addition
+# AAA—ASCII Adjust After Addition
 
 |Opcode|Instruction|Op/<br>En|64-bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -806,7 +752,7 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Adjusts the sum of two unpacked BCD values to create an unpacked BCD result. The AL register is the implied source and destination operand for this instruction. The AAA instruction is only useful when it follows an ADD instruction that adds (binary addition) two unpacked BCD values and stores a byte result in the AL register. The AAA instruction then adjusts the contents of the AL register to contain the correct 1-digit unpacked BCD result.
 
@@ -814,31 +760,28 @@ If the addition produces a decimal carry, the AH register increments by 1, and t
 
 This instruction executes as described in compatibility mode and legacy mode. It is not valid in 64-bit mode.
 
-#### Operation
+## Operation
 
 IF 64-Bit Mode THEN #UD; ELSE IF ((AL AND 0FH) > 9) or (AF = 1) THEN AX := AX + 106H; AF := 1; CF := 1; ELSE AF := 0; CF := 0; FI; AL := AL AND 0FH;
 
 FI;
 
-#### Flags Affected
+## Flags Affected
 
 The AF and CF flags are set to 1 if the adjustment results in a decimal carry; otherwise they are set to 0. The OF, SF, ZF, and PF flags are undefined.
 
 Protected Mode Exceptions #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 Same exceptions as protected mode.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 Same exceptions as protected mode.
 
 AAA—ASCII Adjust After Addition
 
-Vol. 2A 3-19
-
-INSTRUCTION SET REFERENCE, A-L
 
 Compatibility Mode Exceptions
 
@@ -846,11 +789,8 @@ Same exceptions as protected mode. 64-Bit Mode Exceptions #UD If in 64-bit mode.
 
 AAA—ASCII Adjust After Addition
 
-3-20 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## AAD—ASCII Adjust AX Before Division
+# AAD—ASCII Adjust AX Before Division
 
 |Opcode|Instruction|Op/<br>En|64-bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -859,7 +799,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -867,7 +807,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Adjusts two unpacked BCD digits (the least-significant digit in the AL register and the most-significant digit in the AH register) so that a division operation performed on the result will yield a correct unpacked BCD value. The AAD instruction is only useful when it precedes a DIV instruction that divides (binary division) the adjusted value in the AX register by an unpacked BCD value.
 
@@ -877,7 +817,7 @@ The generalized version of this instruction allows adjustment of two unpacked di
 
 This instruction executes as described in compatibility mode and legacy mode. It is not valid in 64-bit mode.
 
-#### Operation
+## Operation
 
 IF 64-Bit Mode THEN #UD; ELSE tempAL := AL; tempAH := AH; AL := (tempAL + (tempAH ∗ _imm8_ )) AND FFH; (* _imm8_ is set to 0AH for the AAD mnemonic.*) AH := 0;
 
@@ -885,23 +825,20 @@ FI;
 
 The immediate value ( _imm8_ ) is taken from the second byte of the instruction.
 
-#### Flags Affected
+## Flags Affected
 
 The SF, ZF, and PF flags are set according to the resulting binary value in the AL register; the OF, AF, and CF flags are undefined.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 Same exceptions as protected mode.
 
 AAD—ASCII Adjust AX Before Division
 
-Vol. 2A 3-21
-
-INSTRUCTION SET REFERENCE, A-L
 
 Virtual-8086 Mode Exceptions Same exceptions as protected mode.
 
@@ -913,11 +850,8 @@ Same exceptions as protected mode.
 
 AAD—ASCII Adjust AX Before Division
 
-3-22 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## AAM—ASCII Adjust AX After Multiply
+# AAM—ASCII Adjust AX After Multiply
 
 |Opcode|Instruction|Op/<br>En|64-bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -926,7 +860,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -934,7 +868,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Adjusts the result of the multiplication of two unpacked BCD values to create a pair of unpacked (base 10) BCD values. The AX register is the implied source and destination operand for this instruction. The AAM instruction is only useful when it follows an MUL instruction that multiplies (binary multiplication) two unpacked BCD values and stores a word result in the AX register. The AAM instruction then adjusts the contents of the AX register to contain the correct 2-digit unpacked (base 10) BCD result.
 
@@ -942,13 +876,13 @@ The generalized version of this instruction allows adjustment of the contents of
 
 This instruction executes as described in compatibility mode and legacy mode. It is not valid in 64-bit mode.
 
-#### Operation
+## Operation
 
 IF 64-Bit Mode
 
 THEN #UD;
 
-##### ELSE
+### ELSE
 
 tempAL := AL; AH := tempAL / _imm8_ ; (* _imm8_ is set to 0AH for the AAM mnemonic *) AL := tempAL MOD _imm8_ ;
 
@@ -956,27 +890,24 @@ FI;
 
 The immediate value ( _imm8_ ) is taken from the second byte of the instruction.
 
-#### Flags Affected
+## Flags Affected
 
 The SF, ZF, and PF flags are set according to the resulting binary value in the AL register. The OF, AF, and CF flags are undefined.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #DE If an immediate value of 0 is used. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 Same exceptions as protected mode.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 Same exceptions as protected mode.
 
 AAM—ASCII Adjust AX After Multiply
 
-Vol. 2A 3-23
-
-INSTRUCTION SET REFERENCE, A-L
 
 Compatibility Mode Exceptions
 
@@ -984,11 +915,8 @@ Same exceptions as protected mode. 64-Bit Mode Exceptions #UD If in 64-bit mode.
 
 AAM—ASCII Adjust AX After Multiply
 
-3-24 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## AAS—ASCII Adjust AL After Subtraction
+# AAS—ASCII Adjust AL After Subtraction
 
 |Opcode|Instruction|Op/<br>En|64-bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -996,7 +924,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -1004,7 +932,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Adjusts the result of the subtraction of two unpacked BCD values to create a unpacked BCD result. The AL register is the implied source and destination operand for this instruction. The AAS instruction is only useful when it follows a SUB instruction that subtracts (binary subtraction) one unpacked BCD value from another and stores a byte result in the AL register. The AAA instruction then adjusts the contents of the AL register to contain the correct 1- digit unpacked BCD result.
 
@@ -1012,11 +940,11 @@ If the subtraction produced a decimal carry, the AH register decrements by 1, an
 
 This instruction executes as described in compatibility mode and legacy mode. It is not valid in 64-bit mode.
 
-#### Operation
+## Operation
 
 IF 64-bit mode THEN #UD; ELSE IF ((AL AND 0FH) > 9) or (AF = 1) THEN AX := AX – 6; AH := AH – 1; AF := 1; CF := 1; AL := AL AND 0FH; ELSE CF := 0; AF := 0; AL := AL AND 0FH; FI; FI;
 
-#### Flags Affected
+## Flags Affected
 
 The AF and CF flags are set to 1 if there is a decimal borrow; otherwise, they are cleared to 0. The OF, SF, ZF, and PF flags are undefined.
 
@@ -1028,9 +956,6 @@ Same exceptions as protected mode.
 
 AAS—ASCII Adjust AL After Subtraction
 
-Vol. 2A 3-25
-
-INSTRUCTION SET REFERENCE, A-L
 
 Virtual-8086 Mode Exceptions Same exceptions as protected mode.
 
@@ -1042,11 +967,8 @@ Same exceptions as protected mode.
 
 AAS—ASCII Adjust AL After Subtraction
 
-3-26 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## ADC—Add With Carry
+# ADC—Add With Carry
 
 |Opcode|Instruction|Op/<br>En|64-bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -1079,7 +1001,7 @@ NOTES:
 
 *In 64-bit mode, r/m8 can not be encoded to access the following byte registers if a REX prefix is used: AH, BH, CH, DH.
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -1090,15 +1012,10 @@ NOTES:
 
 
 
-#### Description
+## Description
 
 Adds the destination operand (first operand), the source operand (second operand), and the carry (CF) flag and stores the result in the destination operand. The destination operand can be a register or a memory location; the source operand can be an immediate, a register, or a memory location. (However, two memory operands cannot be used in one instruction.) The state of the CF flag represents a carry from a previous addition. When an immediate value is used as an operand, it is sign-extended to the length of the destination operand format.
 
-ADC—Add With Carry
-
-Vol. 2A 3-27
-
-INSTRUCTION SET REFERENCE, A-L
 
 The ADC instruction does not distinguish between signed or unsigned operands. Instead, the processor evaluates the result for both data types and sets the OF and CF flags to indicate a carry in the signed or unsigned result, respectively. The SF flag indicates the sign of the signed result.
 
@@ -1108,21 +1025,21 @@ This instruction can be used with a LOCK prefix to allow the instruction to be e
 
 In 64-bit mode, the instruction’s default operation size is 32 bits. Using a REX prefix in the form of REX.R permits access to additional registers (R8-R15). Using a REX prefix in the form of REX.W promotes operation to 64 bits. See the summary chart at the beginning of this section for encoding data and limits.
 
-#### Operation
+## Operation
 
 DEST := DEST + SRC + CF;
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 ADC: extern unsigned char _addcarry_u8(unsigned char c_in, unsigned char src1, unsigned char src2, unsigned char *sum_out); ADC: extern unsigned char _addcarry_u16(unsigned char c_in, unsigned short src1, unsigned short src2, unsigned short *sum_out);
 
 ADC: extern unsigned char _addcarry_u32(unsigned char c_in, unsigned int src1, unsigned char int, unsigned int *sum_out); ADC: extern unsigned char _addcarry_u64(unsigned char c_in, unsigned __int64 src1, unsigned __int64 src2, unsigned __int64 *sum_out);
 
-#### Flags Affected
+## Flags Affected
 
 The OF, SF, ZF, AF, CF, and PF flags are set according to the result.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 |#GP(0)|If the destination is located in a non-writable segment.|
 |---|---|
@@ -1142,25 +1059,15 @@ The OF, SF, ZF, AF, CF, and PF flags are set according to the result.
 
 
 
-ADC—Add With Carry
 
-3-28 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
 64-Bit Mode Exceptions #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used but the destination is not a memory operand.
 
-ADC—Add With Carry
 
-Vol. 2A 3-29
-
-INSTRUCTION SET REFERENCE, A-L
-
-## ADCX—Unsigned Integer Addition of Two Operands With Carry Flag
+# ADCX—Unsigned Integer Addition of Two Operands With Carry Flag
 
 |Opcode/<br>Instruction|Op/<br>En|64/32bit<br>Mode<br>Support|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -1169,7 +1076,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -1177,7 +1084,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Performs an unsigned addition of the destination operand (first operand), the source operand (second operand) and the carry-flag (CF) and stores the result in the destination operand. The destination operand is a generalpurpose register, whereas the source operand can be a general-purpose register or memory location. The state of CF can represent a carry from a previous addition. The instruction sets the CF flag with the carry generated by the unsigned addition of the operands.
 
@@ -1191,31 +1098,28 @@ ADCX executes normally either inside or outside a transaction region.
 
 Note: ADCX defines the OF flag differently than the ADD/ADC instructions as defined in _Intel_<sup>_®_</sup> _64 and IA-32 Architectures Software Developer’s Manual, Volume 2A_ .
 
-#### Operation
+## Operation
 
 IF OperandSize is 64-bit THEN CF:DEST[63:0] := DEST[63:0] + SRC[63:0] + CF; ELSE CF:DEST[31:0] := DEST[31:0] + SRC[31:0] + CF;
 
 FI;
 
-#### Flags Affected
+## Flags Affected
 
 CF is updated based on result. OF, SF, ZF, AF, and PF flags are unmodified.
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 unsigned char _addcarryx_u32 (unsigned char c_in, unsigned int src1, unsigned int src2, unsigned int *sum_out); unsigned char _addcarryx_u64 (unsigned char c_in, unsigned __int64 src1, unsigned __int64 src2, unsigned __int64 *sum_out);
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 None
 
 ADCX—Unsigned Integer Addition of Two Operands With Carry Flag
 
-3-30 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #UD If the LOCK prefix is used.
 
@@ -1229,19 +1133,19 @@ If CPUID.(EAX=07H, ECX=0H):EBX.ADX[bit 19] = 0.
 
 #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #UD If the LOCK prefix is used. If CPUID.(EAX=07H, ECX=0H):EBX.ADX[bit 19] = 0.
 
 #SS(0) For an illegal address in the SS segment. #GP(0) If any part of the operand lies outside the effective address space from 0 to FFFFH.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #UD If the LOCK prefix is used. If CPUID.(EAX=07H, ECX=0H):EBX.ADX[bit 19] = 0.
 
 #SS(0) For an illegal address in the SS segment. #GP(0) If any part of the operand lies outside the effective address space from 0 to FFFFH. #PF(fault-code) For a page fault. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
@@ -1249,11 +1153,8 @@ Same exceptions as in protected mode.
 
 ADCX—Unsigned Integer Addition of Two Operands With Carry Flag
 
-Vol. 2A 3-31
 
-INSTRUCTION SET REFERENCE, A-L
-
-## ADD—Add
+# ADD—Add
 
 |Opcode|Instruction|Op/<br>En|64-bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -1286,7 +1187,7 @@ NOTES:
 
 *In 64-bit mode, r/m8 can not be encoded to access the following byte registers if a REX prefix is used: AH, BH, CH, DH.
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -1297,49 +1198,46 @@ NOTES:
 
 
 
-#### Description
+## Description
 
 Adds the destination operand (first operand) and the source operand (second operand) and then stores the result in the destination operand. The destination operand can be a register or a memory location; the source operand can be an immediate, a register, or a memory location. (However, two memory operands cannot be used in one instruction.) When an immediate value is used as an operand, it is sign-extended to the length of the destination operand format.
 
 The ADD instruction performs integer addition. It evaluates the result for both signed and unsigned integer operands and sets the OF and CF flags to indicate a carry (overflow) in the signed or unsigned result, respectively. The SF flag indicates the sign of the signed result.
 
-3-32 Vol. 2A
-
 ADD—Add
 
-INSTRUCTION SET REFERENCE, A-L
 
 This instruction can be used with a LOCK prefix to allow the instruction to be executed atomically.
 
 In 64-bit mode, the instruction’s default operation size is 32 bits. Using a REX prefix in the form of REX.R permits access to additional registers (R8-R15). Using a REX prefix in the form of REX.W promotes operation to 64 bits. See the summary chart at the beginning of this section for encoding data and limits.
 
-#### Operation
+## Operation
 
 DEST := DEST + SRC;
 
-#### Flags Affected
+## Flags Affected
 
 The OF, SF, ZF, AF, CF, and PF flags are set according to the result.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If the destination is located in a non-writable segment. If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register is used to access memory and it contains a NULL segment selector.
 
 #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used but the destination is not a memory operand.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #UD If the LOCK prefix is used but the destination is not a memory operand.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used but the destination is not a memory operand.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
@@ -1347,11 +1245,8 @@ Same exceptions as in protected mode.
 
 ADD—Add
 
-Vol. 2A 3-33
 
-INSTRUCTION SET REFERENCE, A-L
-
-## ADDPD—Add Packed Double Precision Floating-Point Values
+# ADDPD—Add Packed Double Precision Floating-Point Values
 
 |Opcode/<br>Instruction|Op /<br>En|64/32<br>bit Mode<br>Support|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -1364,7 +1259,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -1374,7 +1269,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Adds two, four or eight packed double precision floating-point values from the first source operand to the second source operand, and stores the packed double precision floating-point result in the destination operand.
 
@@ -1386,13 +1281,8 @@ VEX.128 encoded version: the first source operand is a XMM register. The second 
 
 128-bit Legacy SSE version: The second source can be an XMM register or an 128-bit memory location. The destination is not distinct from the first source XMM register and the upper Bits (MAXVL-1:128) of the corresponding ZMM register destination are unmodified.
 
-ADDPD—Add Packed Double Precision Floating-Point Values
 
-3-34 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 VADDPD (EVEX encoded versions) when src2 operand is a vector register (KL, VL) = (2, 128), (4, 256), (8, 512) IF (VL = 512) AND (EVEX.b = 1) THEN SET_ROUNDING_MODE_FOR_THIS_INSTRUCTION(EVEX.RC); ELSE SET_ROUNDING_MODE_FOR_THIS_INSTRUCTION(MXCSR.RC); FI; FOR j := 0 TO KL-1 i := j * 64 IF k1[j] OR *no writemask* THEN DEST[i+63:i] := SRC1[i+63:i] + SRC2[i+63:i] ELSE IF *merging-masking* ; merging-masking THEN *DEST[i+63:i] remains unchanged* ELSE ; zeroing-masking DEST[i+63:i] := 0 FI FI; ENDFOR DEST[MAXVL-1:VL] := 0
 
@@ -1402,33 +1292,23 @@ FOR j := 0 TO KL-1 i := j * 64 IF k1[j] OR *no writemask* THEN IF (EVEX.b = 1) T
 
 VADDPD (VEX.256 encoded version) DEST[63:0] := SRC1[63:0] + SRC2[63:0] DEST[127:64] := SRC1[127:64] + SRC2[127:64] DEST[191:128] := SRC1[191:128] + SRC2[191:128] DEST[255:192] := SRC1[255:192] + SRC2[255:192] DEST[MAXVL-1:256] := 0 .
 
-ADDPD—Add Packed Double Precision Floating-Point Values
-
-Vol. 2A 3-35
-
-INSTRUCTION SET REFERENCE, A-L
 
 VADDPD (VEX.128 encoded version) DEST[63:0] := SRC1[63:0] + SRC2[63:0] DEST[127:64] := SRC1[127:64] + SRC2[127:64] DEST[MAXVL-1:128] := 0
 
 ADDPD (128-bit Legacy SSE version) DEST[63:0] := DEST[63:0] + SRC[63:0] DEST[127:64] := DEST[127:64] + SRC[127:64] DEST[MAXVL-1:128] (Unmodified)
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VADDPD __m512d _mm512_add_pd (__m512d a, __m512d b); VADDPD __m512d _mm512_mask_add_pd (__m512d s, __mmask8 k, __m512d a, __m512d b); VADDPD __m512d _mm512_maskz_add_pd (__mmask8 k, __m512d a, __m512d b); VADDPD __m256d _mm256_mask_add_pd (__m256d s, __mmask8 k, __m256d a, __m256d b); VADDPD __m256d _mm256_maskz_add_pd (__mmask8 k, __m256d a, __m256d b); VADDPD __m128d _mm_mask_add_pd (__m128d s, __mmask8 k, __m128d a, __m128d b); VADDPD __m128d _mm_maskz_add_pd (__mmask8 k, __m128d a, __m128d b); VADDPD __m512d _mm512_add_round_pd (__m512d a, __m512d b, int); VADDPD __m512d _mm512_mask_add_round_pd (__m512d s, __mmask8 k, __m512d a, __m512d b, int); VADDPD __m512d _mm512_maskz_add_round_pd (__mmask8 k, __m512d a, __m512d b, int); ADDPD __m256d _mm256_add_pd (__m256d a, __m256d b); ADDPD __m128d _mm_add_pd (__m128d a, __m128d b);
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 Overflow, Underflow, Invalid, Precision, Denormal
 
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instruction, see Table 2-19, “Type 2 Class Exception Conditions”. EVEX-encoded instruction, see Table 2-46, “Type E2 Class Exception Conditions”.
 
-ADDPD—Add Packed Double Precision Floating-Point Values
-
-3-36 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 ADDPS—Add Packed Single Precision Floating-Point Values
 
@@ -1453,7 +1333,7 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Adds four, eight or sixteen packed single precision floating-point values from the first source operand with the second source operand, and stores the packed single precision floating-point result in the destination operand.
 
@@ -1465,13 +1345,8 @@ VEX.128 encoded version: the first source operand is a XMM register. The second 
 
 128-bit Legacy SSE version: The second source can be an XMM register or an 128-bit memory location. The destination is not distinct from the first source XMM register and the upper Bits (MAXVL-1:128) of the corresponding ZMM register destination are unmodified.
 
-ADDPS—Add Packed Single Precision Floating-Point Values
 
-Vol. 2A 3-37
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 VADDPS (EVEX encoded versions) when src2 operand is a register (KL, VL) = (4, 128), (8, 256), (16, 512) IF (VL = 512) AND (EVEX.b = 1) THEN SET_ROUNDING_MODE_FOR_THIS_INSTRUCTION(EVEX.RC); ELSE SET_ROUNDING_MODE_FOR_THIS_INSTRUCTION(MXCSR.RC); FI; FOR j := 0 TO KL-1 i := j * 32 IF k1[j] OR *no writemask* THEN DEST[i+31:i] := SRC1[i+31:i] + SRC2[i+31:i] ELSE IF *merging-masking* ; merging-masking THEN *DEST[i+31:i] remains unchanged* ELSE ; zeroing-masking DEST[i+31:i] := 0 FI FI; ENDFOR; DEST[MAXVL-1:VL] := 0
 
@@ -1479,11 +1354,6 @@ VADDPS (EVEX encoded versions) when src2 operand is a memory source (KL, VL) = (
 
 FOR j := 0 TO KL-1 i := j * 32 IF k1[j] OR *no writemask* THEN IF (EVEX.b = 1) THEN DEST[i+31:i] := SRC1[i+31:i] + SRC2[31:0] ELSE DEST[i+31:i] := SRC1[i+31:i] + SRC2[i+31:i] FI; ELSE IF *merging-masking* ; merging-masking THEN *DEST[i+31:i] remains unchanged* ELSE ; zeroing-masking DEST[i+31:i] := 0 FI FI; ENDFOR; DEST[MAXVL-1:VL] := 0
 
-ADDPS—Add Packed Single Precision Floating-Point Values
-
-3-38 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 VADDPS (VEX.256 encoded version) DEST[31:0] := SRC1[31:0] + SRC2[31:0] DEST[63:32] := SRC1[63:32] + SRC2[63:32] DEST[95:64] := SRC1[95:64] + SRC2[95:64] DEST[127:96] := SRC1[127:96] + SRC2[127:96] DEST[159:128] := SRC1[159:128] + SRC2[159:128] DEST[191:160]:= SRC1[191:160] + SRC2[191:160] DEST[223:192] := SRC1[223:192] + SRC2[223:192] DEST[255:224] := SRC1[255:224] + SRC2[255:224]. DEST[MAXVL-1:256] := 0
 
@@ -1491,23 +1361,18 @@ VADDPS (VEX.128 encoded version) DEST[31:0] := SRC1[31:0] + SRC2[31:0] DEST[63:3
 
 ADDPS (128-bit Legacy SSE version) DEST[31:0] := SRC1[31:0] + SRC2[31:0] DEST[63:32] := SRC1[63:32] + SRC2[63:32] DEST[95:64] := SRC1[95:64] + SRC2[95:64] DEST[127:96] := SRC1[127:96] + SRC2[127:96] DEST[MAXVL-1:128] (Unmodified)
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VADDPS __m512 _mm512_add_ps (__m512 a, __m512 b); VADDPS __m512 _mm512_mask_add_ps (__m512 s, __mmask16 k, __m512 a, __m512 b); VADDPS __m512 _mm512_maskz_add_ps (__mmask16 k, __m512 a, __m512 b); VADDPS __m256 _mm256_mask_add_ps (__m256 s, __mmask8 k, __m256 a, __m256 b); VADDPS __m256 _mm256_maskz_add_ps (__mmask8 k, __m256 a, __m256 b); VADDPS __m128 _mm_mask_add_ps (__m128d s, __mmask8 k, __m128 a, __m128 b); VADDPS __m128 _mm_maskz_add_ps (__mmask8 k, __m128 a, __m128 b); VADDPS __m512 _mm512_add_round_ps (__m512 a, __m512 b, int); VADDPS __m512 _mm512_mask_add_round_ps (__m512 s, __mmask16 k, __m512 a, __m512 b, int); VADDPS __m512 _mm512_maskz_add_round_ps (__mmask16 k, __m512 a, __m512 b, int); ADDPS __m256 _mm256_add_ps (__m256 a, __m256 b); ADDPS __m128 _mm_add_ps (__m128 a, __m128 b);
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 Overflow, Underflow, Invalid, Precision, Denormal
 
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instruction, see Table 2-19, “Type 2 Class Exception Conditions”. EVEX-encoded instruction, see Table 2-46, “Type E2 Class Exception Conditions”.
 
-ADDPS—Add Packed Single Precision Floating-Point Values
-
-Vol. 2A 3-39
-
-INSTRUCTION SET REFERENCE, A-L
 
 ADDSD—Add Scalar Double Precision Floating-Point Values
 
@@ -1519,7 +1384,7 @@ ADDSD—Add Scalar Double Precision Floating-Point Values
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -1529,7 +1394,7 @@ ADDSD—Add Scalar Double Precision Floating-Point Values
 
 
 
-#### Description
+## Description
 
 Adds the low double precision floating-point values from the second source operand and the first source operand and stores the double precision floating-point result in the destination operand.
 
@@ -1545,11 +1410,8 @@ Software should ensure VADDSD is encoded with VEX.L=0. Encoding VADDSD with VEX.
 
 ADDSD—Add Scalar Double Precision Floating-Point Values
 
-3-40 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 VADDSD (EVEX encoded version) IF (EVEX.b = 1) AND SRC2 *is a register* THEN SET_ROUNDING_MODE_FOR_THIS_INSTRUCTION(EVEX.RC); ELSE SET_ROUNDING_MODE_FOR_THIS_INSTRUCTION(MXCSR.RC); FI; IF k1[0] or *no writemask* THEN DEST[63:0] := SRC1[63:0] + SRC2[63:0] ELSE IF *merging-masking* ; merging-masking THEN *DEST[63:0] remains unchanged* ELSE ; zeroing-masking THEN DEST[63:0] := 0 FI; FI; DEST[127:64] := SRC1[127:64] DEST[MAXVL-1:128] := 0
 
@@ -1557,23 +1419,20 @@ VADDSD (VEX.128 encoded version) DEST[63:0] := SRC1[63:0] + SRC2[63:0] DEST[127:
 
 ADDSD (128-bit Legacy SSE version) DEST[63:0] := DEST[63:0] + SRC[63:0] DEST[MAXVL-1:64] (Unmodified)
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VADDSD __m128d _mm_mask_add_sd (__m128d s, __mmask8 k, __m128d a, __m128d b); VADDSD __m128d _mm_maskz_add_sd (__mmask8 k, __m128d a, __m128d b); VADDSD __m128d _mm_add_round_sd (__m128d a, __m128d b, int); VADDSD __m128d _mm_mask_add_round_sd (__m128d s, __mmask8 k, __m128d a, __m128d b, int); VADDSD __m128d _mm_maskz_add_round_sd (__mmask8 k, __m128d a, __m128d b, int); ADDSD __m128d _mm_add_sd (__m128d a, __m128d b);
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 Overflow, Underflow, Invalid, Precision, Denormal
 
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instruction, see Table 2-20, “Type 3 Class Exception Conditions”. EVEX-encoded instruction, see Table 2-47, “Type E3 Class Exception Conditions”.
 
 ADDSD—Add Scalar Double Precision Floating-Point Values
 
-Vol. 2A 3-41
-
-INSTRUCTION SET REFERENCE, A-L
 
 ADDSS—Add Scalar Single Precision Floating-Point Values
 
@@ -1585,7 +1444,7 @@ ADDSS—Add Scalar Single Precision Floating-Point Values
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -1595,7 +1454,7 @@ ADDSS—Add Scalar Single Precision Floating-Point Values
 
 
 
-#### Description
+## Description
 
 Adds the low single precision floating-point values from the second source operand and the first source operand, and stores the double precision floating-point result in the destination operand.
 
@@ -1611,11 +1470,8 @@ Software should ensure VADDSS is encoded with VEX.L=0. Encoding VADDSS with VEX.
 
 ADDSS—Add Scalar Single Precision Floating-Point Values
 
-3-42 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 VADDSS (EVEX encoded versions) IF (EVEX.b = 1) AND SRC2 *is a register*
 
@@ -1625,25 +1481,22 @@ VADDSS DEST, SRC1, SRC2 (VEX.128 encoded version) DEST[31:0] := SRC1[31:0] + SRC
 
 ADDSS DEST, SRC (128-bit Legacy SSE version) DEST[31:0] := DEST[31:0] + SRC[31:0] DEST[MAXVL-1:32] (Unmodified)
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VADDSS __m128 _mm_mask_add_ss (__m128 s, __mmask8 k, __m128 a, __m128 b); VADDSS __m128 _mm_maskz_add_ss (__mmask8 k, __m128 a, __m128 b); VADDSS __m128 _mm_add_round_ss (__m128 a, __m128 b, int); VADDSS __m128 _mm_mask_add_round_ss (__m128 s, __mmask8 k, __m128 a, __m128 b, int); VADDSS __m128 _mm_maskz_add_round_ss (__mmask8 k, __m128 a, __m128 b, int); ADDSS __m128 _mm_add_ss (__m128 a, __m128 b);
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 Overflow, Underflow, Invalid, Precision, Denormal
 
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instruction, see Table 2-20, “Type 3 Class Exception Conditions”. EVEX-encoded instruction, see Table 2-47, “Type E3 Class Exception Conditions”.
 
 ADDSS—Add Scalar Single Precision Floating-Point Values
 
-Vol. 2A 3-43
 
-INSTRUCTION SET REFERENCE, A-L
-
-## ADDSUBPD—Packed Double Precision Floating-Point Add/Subtract
+# ADDSUBPD—Packed Double Precision Floating-Point Add/Subtract
 
 |Opcode/<br>Instruction|Op/<br>En|64/32-bit<br>Mode|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -1653,7 +1506,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -1662,7 +1515,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Adds odd-numbered double precision floating-point values of the first source operand (second operand) with the corresponding double precision floating-point values from the second source operand (third operand); stores the result in the odd-numbered values of the destination operand (first operand). Subtracts the even-numbered double precision floating-point values from the second source operand from the corresponding double precision floating values in the first source operand; stores the result into the even-numbered values of the destination operand.
 
@@ -1676,9 +1529,6 @@ VEX.256 encoded version: The first source operand is a YMM register. The second 
 
 ADDSUBPD—Packed Double Precision Floating-Point Add/Subtract
 
-3-44 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 
 
@@ -1687,7 +1537,7 @@ ADDSUBPD xmm1, xmm2/m128<br>[127:64] [63:0] xmm2/m128<br>RESULT:<br>xmm1[127:64]
 
 Figure 3-3.  ADDSUBPD—Packed Double Precision Floating-Point Add/Subtract
 
-#### Operation
+## Operation
 
 ADDSUBPD (128-bit Legacy SSE version) DEST[63:0] := DEST[63:0] - SRC[63:0] DEST[127:64] := DEST[127:64] + SRC[127:64] DEST[MAXVL-1:128] (Unmodified)
 
@@ -1699,25 +1549,22 @@ Intel C/C++ Compiler Intrinsic Equivalent
 
 ADDSUBPD: __m128d _mm_addsub_pd(__m128d a, __m128d b) VADDSUBPD: __m256d _mm256_addsub_pd (__m256d a, __m256d b)
 
-#### Exceptions
+## Exceptions
 
 When the source operand is a memory operand, it must be aligned on a 16-byte boundary or a general-protection exception (#GP) will be generated.
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 Overflow, Underflow, Invalid, Precision, Denormal.
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-19, “Type 2 Class Exception Conditions”.
 
 ADDSUBPD—Packed Double Precision Floating-Point Add/Subtract
 
-Vol. 2A 3-45
 
-INSTRUCTION SET REFERENCE, A-L
-
-## ADDSUBPS—Packed Single Precision Floating-Point Add/Subtract
+# ADDSUBPS—Packed Single Precision Floating-Point Add/Subtract
 
 |Opcode/<br>Instruction|Op/<br>En|64/32-bit<br>Mode|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -1727,7 +1574,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -1736,7 +1583,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Adds odd-numbered single precision floating-point values of the first source operand (second operand) with the corresponding single precision floating-point values from the second source operand (third operand); stores the result in the odd-numbered values of the destination operand (first operand). Subtracts the even-numbered single precision floating-point values from the second source operand from the corresponding single precision floating values in the first source operand; stores the result into the even-numbered values of the destination operand.
 
@@ -1748,11 +1595,6 @@ VEX.128 encoded version: the first source operand is an XMM register or 128-bit 
 
 VEX.256 encoded version: The first source operand is a YMM register. The second source operand can be a YMM register or a 256-bit memory location. The destination operand is a YMM register.
 
-ADDSUBPS—Packed Single Precision Floating-Point Add/Subtract
-
-3-46 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 
 
@@ -1761,7 +1603,7 @@ ADDSUBPS xmm1, xmm2/m128<br>xmm2/<br>[127:96] [95:64] [63:32] [31:0]<br>m128<br>
 
 Figure 3-4.  ADDSUBPS—Packed Single Precision Floating-Point Add/Subtract
 
-#### Operation
+## Operation
 
 ADDSUBPS (128-bit Legacy SSE version) DEST[31:0] := DEST[31:0] - SRC[31:0] DEST[63:32] := DEST[63:32] + SRC[63:32] DEST[95:64] := DEST[95:64] - SRC[95:64] DEST[127:96] := DEST[127:96] + SRC[127:96] DEST[MAXVL-1:128] (Unmodified)
 
@@ -1775,15 +1617,10 @@ ADDSUBPS: __m128 _mm_addsub_ps(__m128 a, __m128 b)
 
 VADDSUBPS: __m256 _mm256_addsub_ps (__m256 a, __m256 b)
 
-#### Exceptions
+## Exceptions
 
 When the source operand is a memory operand, the operand must be aligned on a 16-byte boundary or a generalprotection exception (#GP) will be generated.
 
-ADDSUBPS—Packed Single Precision Floating-Point Add/Subtract
-
-Vol. 2A 3-47
-
-INSTRUCTION SET REFERENCE, A-L
 
 SIMD Floating-Point Exceptions
 
@@ -1791,11 +1628,6 @@ Overflow, Underflow, Invalid, Precision, Denormal.
 
 Other Exceptions See Table 2-19, “Type 2 Class Exception Conditions”.
 
-ADDSUBPS—Packed Single Precision Floating-Point Add/Subtract
-
-3-48 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 ADOX — Unsigned Integer Addition of Two Operands With Overflow Flag
 
@@ -1806,7 +1638,7 @@ ADOX — Unsigned Integer Addition of Two Operands With Overflow Flag
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -1814,7 +1646,7 @@ ADOX — Unsigned Integer Addition of Two Operands With Overflow Flag
 
 
 
-#### Description
+## Description
 
 Performs an unsigned addition of the destination operand (first operand), the source operand (second operand) and the overflow-flag (OF) and stores the result in the destination operand. The destination operand is a generalpurpose register, whereas the source operand can be a general-purpose register or memory location. The state of OF represents a carry from a previous addition. The instruction sets the OF flag with the carry generated by the unsigned addition of the operands.
 
@@ -1828,45 +1660,42 @@ ADOX executes normally either inside or outside a transaction region.
 
 Note: ADOX defines the CF and OF flags differently than the ADD/ADC instructions as defined in _Intel_<sup>_®_</sup> _64 and IA-32 Architectures Software Developer’s Manual, Volume 2A_ .
 
-#### Operation
+## Operation
 
 IF OperandSize is 64-bit THEN OF:DEST[63:0] := DEST[63:0] + SRC[63:0] + OF; ELSE OF:DEST[31:0] := DEST[31:0] + SRC[31:0] + OF;
 
 FI;
 
-#### Flags Affected
+## Flags Affected
 
 OF is updated based on result. CF, SF, ZF, AF, and PF flags are unmodified.
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 unsigned char _addcarryx_u32 (unsigned char c_in, unsigned int src1, unsigned int src2, unsigned int *sum_out); unsigned char _addcarryx_u64 (unsigned char c_in, unsigned __int64 src1, unsigned __int64 src2, unsigned __int64 *sum_out);
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 None
 
 ADOX — Unsigned Integer Addition of Two Operands With Overflow Flag
 
-Vol. 2A 3-49
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #UD If the LOCK prefix is used. If CPUID.(EAX=07H, ECX=0H):EBX.ADX[bit 19] = 0. #SS(0) For an illegal address in the SS segment. #GP(0) For an illegal memory operand effective address in the CS, DS, ES, FS or GS segments. If the DS, ES, FS, or GS register is used to access memory and it contains a null segment selector.
 
 #PF(fault-code) For a page fault. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #UD If the LOCK prefix is used. If CPUID.(EAX=07H, ECX=0H):EBX.ADX[bit 19] = 0. #SS(0) For an illegal address in the SS segment. #GP(0) If any part of the operand lies outside the effective address space from 0 to FFFFH.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #UD If the LOCK prefix is used. If CPUID.(EAX=07H, ECX=0H):EBX.ADX[bit 19] = 0. #SS(0) For an illegal address in the SS segment. #GP(0) If any part of the operand lies outside the effective address space from 0 to FFFFH. #PF(fault-code) For a page fault. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
@@ -1876,11 +1705,8 @@ Same exceptions as in protected mode.
 
 ADOX — Unsigned Integer Addition of Two Operands With Overflow Flag
 
-3-50 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## AESDEC—Perform One Round of an AES Decryption Flow
+# AESDEC—Perform One Round of an AES Decryption Flow
 
 |Opcode/<br>Instruction|Op/<br>En|64/32-bit<br>Mode|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -1893,7 +1719,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -1903,7 +1729,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 This instruction performs a single round of the AES decryption flow using the Equivalent Inverse Cipher, using one/two/four (depending on vector length) 128-bit data (state) from the first source operand with one/two/four (depending on vector length) round key(s) from the second source operand, and stores the result in the destination operand.
 
@@ -1915,11 +1741,8 @@ The EVEX encoded form of this instruction does not support memory fault suppress
 
 AESDEC—Perform One Round of an AES Decryption Flow
 
-Vol. 2A 3-51
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 AESDEC STATE := SRC1; RoundKey := SRC2; STATE := InvShiftRows( STATE ); STATE := InvSubBytes( STATE ); STATE := InvMixColumns( STATE ); DEST[127:0] := STATE XOR RoundKey; DEST[MAXVL-1:128] (Unmodified)
 
@@ -1933,15 +1756,12 @@ Intel C/C++ Compiler Intrinsic Equivalent
 
 SIMD Floating-Point Exceptions None
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-21, “Type 4 Class Exception Conditions”. EVEX-encoded: See Table 2-50, “Type E4NF Class Exception Conditions”.
 
 AESDEC—Perform One Round of an AES Decryption Flow
 
-3-52 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 AESDEC128KL—Perform Ten Rounds of AES Decryption Flow With Key Locker Using 128-Bit Key
 
@@ -1952,7 +1772,7 @@ AESDEC128KL—Perform Ten Rounds of AES Decryption Flow With Key Locker Using 12
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -1960,11 +1780,11 @@ AESDEC128KL—Perform Ten Rounds of AES Decryption Flow With Key Locker Using 12
 
 
 
-#### Description
+## Description
 
 The AESDEC128KL<sup>1</sup> instruction performs 10 rounds of AES to decrypt the first operand using the 128-bit key indicated by the handle from the second operand. It stores the result in the first operand if the operation succeeds (e.g., does not run into a handle violation failure).
 
-#### Operation
+## Operation
 
 AESDEC128KL Handle := UnalignedLoad of 384 bit (SRC); // Load is not guaranteed to be atomic. Illegal Handle = (HandleReservedBitSet (Handle) || (Handle[0] AND (CPL > 0)) || Handle [2] || HandleKeyType (Handle) != HANDLE_KEY_TYPE_AES128); IF (Illegal Handle) { THEN RFLAGS.ZF := 1; ELSE (UnwrappedKey, Authentic) := UnwrapKeyAndAuthenticate384 (Handle[383:0], IWKey); IF (Authentic == 0) THEN RFLAGS.ZF := 1; ELSE DEST := AES128Decrypt (DEST, UnwrappedKey) ; RFLAGS.ZF := 0; FI;
 
@@ -1972,11 +1792,11 @@ FI;
 
 RFLAGS.OF, SF, AF, PF, CF := 0;
 
-#### Flags Affected
+## Flags Affected
 
 ZF is set to 0 if the operation succeeded and set to 1 if the operation failed due to a handle violation. The other arithmetic flags (OF, SF, AF, PF, CF) are cleared to 0.
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 AESDEC128KL unsigned char _mm_aesdec128kl_u8(__m128i* odata, __m128i idata, const void* h);
 
@@ -1984,19 +1804,13 @@ AESDEC128KL unsigned char _mm_aesdec128kl_u8(__m128i* odata, __m128i idata, cons
 
 AESDEC128KL—Perform Ten Rounds of AES Decryption Flow With Key Locker Using 128-Bit Key
 
-Vol. 2A 3-53
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Exceptions (All Operating Modes)
+## Exceptions (All Operating Modes)
 
 #UD If the LOCK prefix is used. If CPUID.07H:ECX.KL [bit 23] = 0. If CR4.KL = 0. If CPUID.19H:EBX.AESKLE [bit 0] = 0. If CR0.EM = 1. If CR4.OSFXSR = 0. #NM If CR0.TS = 1. #PF If a page fault occurs. #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register is used to access memory and it contains a NULL segment selector. If the memory address is in a non-canonical form. #SS(0) If a memory operand effective address is outside the SS segment limit. If a memory address referencing the SS segment is in a non-canonical form.
 
 AESDEC128KL—Perform Ten Rounds of AES Decryption Flow With Key Locker Using 128-Bit Key
 
-3-54 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 AESDEC256KL—Perform 14 Rounds of AES Decryption Flow With Key Locker Using 256-Bit Key
 
@@ -2014,19 +1828,19 @@ AESDEC256KL—Perform 14 Rounds of AES Decryption Flow With Key Locker Using 256
 
 
 
-#### Description
+## Description
 
 The AESDEC256KL<sup>1</sup> instruction performs 14 rounds of AES to decrypt the first operand using the 256-bit key indicated by the handle from the second operand. It stores the result in the first operand if the operation succeeds (e.g., does not run into a handle violation failure).
 
-#### Operation
+## Operation
 
 AESDEC256KL Handle := UnalignedLoad of 512 bit (SRC); // Load is not guaranteed to be atomic. Illegal Handle = (HandleReservedBitSet (Handle) || (Handle[0] AND (CPL > 0)) || Handle [2] || HandleKeyType (Handle) != HANDLE_KEY_TYPE_AES256); IF (Illegal Handle) THEN RFLAGS.ZF := 1; ELSE (UnwrappedKey, Authentic) := UnwrapKeyAndAuthenticate512 (Handle[511:0], IWKey); IF (Authentic == 0) THEN RFLAGS.ZF := 1; ELSE DEST := AES256Decrypt (DEST, UnwrappedKey) ; RFLAGS.ZF := 0; FI; FI; RFLAGS.OF, SF, AF, PF, CF := 0;
 
-#### Flags Affected
+## Flags Affected
 
 ZF is set to 0 if the operation succeeded and set to 1 if the operation failed due to a handle violation. The other arithmetic flags (OF, SF, AF, PF, CF) are cleared to 0.
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 AESDEC256KL unsigned char _mm_aesdec256kl_u8(__m128i* odata, __m128i idata, const void* h);
 
@@ -2034,21 +1848,15 @@ AESDEC256KL unsigned char _mm_aesdec256kl_u8(__m128i* odata, __m128i idata, cons
 
 AESDEC256KL—Perform 14 Rounds of AES Decryption Flow With Key Locker Using 256-Bit Key
 
-Vol. 2A 3-55
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Exceptions (All Operating Modes)
+## Exceptions (All Operating Modes)
 
 #UD If the LOCK prefix is used. If CPUID.07H:ECX.KL [bit 23] = 0. If CR4.KL = 0. If CPUID.19H:EBX.AESKLE [bit 0] = 0. If CR0.EM = 1. If CR4.OSFXSR = 0. #NM If CR0.TS = 1. #PF If a page fault occurs. #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register is used to access memory and it contains a NULL segment selector. If the memory address is in a non-canonical form. #SS(0) If a memory operand effective address is outside the SS segment limit. If a memory address referencing the SS segment is in a non-canonical form.
 
 AESDEC256KL—Perform 14 Rounds of AES Decryption Flow With Key Locker Using 256-Bit Key
 
-3-56 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## AESDECLAST—Perform Last Round of an AES Decryption Flow
+# AESDECLAST—Perform Last Round of an AES Decryption Flow
 
 |Opcode/<br>Instruction|Op/<br>En|64/32-bit<br>Mode|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -2061,7 +1869,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -2071,7 +1879,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 This instruction performs the last round of the AES decryption flow using the Equivalent Inverse Cipher, using one/two/four (depending on vector length) 128-bit data (state) from the first source operand with one/two/four (depending on vector length) round key(s) from the second source operand, and stores the result in the destination operand.
 
@@ -2081,11 +1889,8 @@ The EVEX encoded form of this instruction does not support memory fault suppress
 
 AESDECLAST—Perform Last Round of an AES Decryption Flow
 
-Vol. 2A 3-57
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 AESDECLAST STATE := SRC1; RoundKey := SRC2; STATE := InvShiftRows( STATE ); STATE := InvSubBytes( STATE ); DEST[127:0] := STATE XOR RoundKey; DEST[MAXVL-1:128] (Unmodified)
 
@@ -2101,15 +1906,12 @@ SIMD Floating-Point Exceptions
 
 None
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-21, “Type 4 Class Exception Conditions”. EVEX-encoded: See Table 2-50, “Type E4NF Class Exception Conditions”.
 
 AESDECLAST—Perform Last Round of an AES Decryption Flow
 
-3-58 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 AESDECWIDE128KL—Perform Ten Rounds of AES Decryption Flow With Key Locker on 8 Blocks Using 128-Bit Key
 
@@ -2120,7 +1922,7 @@ AESDECWIDE128KL—Perform Ten Rounds of AES Decryption Flow With Key Locker on 8
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple|Operand 1|Operands 2—9|
 |---|---|---|---|
@@ -2128,13 +1930,13 @@ AESDECWIDE128KL—Perform Ten Rounds of AES Decryption Flow With Key Locker on 8
 
 
 
-#### Description
+## Description
 
 The AESDECWIDE128KL<sup>1</sup> instruction performs ten rounds of AES to decrypt each of the eight blocks in XMM0-7 using the 128-bit key indicated by the handle from the second operand. It replaces each input block in XMM0-7 with its corresponding decrypted block if the operation succeeds (e.g., does not run into a handle violation failure).
 
-#### Operation
+## Operation
 
-##### AESDECWIDE128KL
+### AESDECWIDE128KL
 
 Handle := UnalignedLoad of 384 bit (SRC); // Load is not guaranteed to be atomic. Illegal Handle = (HandleReservedBitSet (Handle) || (Handle[0] AND (CPL > 0)) || Handle [2] || HandleKeyType (Handle) != HANDLE_KEY_TYPE_AES128); IF (Illegal Handle) THEN RFLAGS.ZF := 1; ELSE (UnwrappedKey, Authentic) := UnwrapKeyAndAuthenticate384 (Handle[383:0], IWKey); IF Authentic == 0 { THEN RFLAGS.ZF := 1; ELSE XMM0 := AES128Decrypt (XMM0, UnwrappedKey) ; XMM1 := AES128Decrypt (XMM1, UnwrappedKey) ; XMM2 := AES128Decrypt (XMM2, UnwrappedKey) ; XMM3 := AES128Decrypt (XMM3, UnwrappedKey) ; XMM4 := AES128Decrypt (XMM4, UnwrappedKey) ; XMM5 := AES128Decrypt (XMM5, UnwrappedKey) ; XMM6 := AES128Decrypt (XMM6, UnwrappedKey) ; XMM7 := AES128Decrypt (XMM7, UnwrappedKey) ; RFLAGS.ZF := 0;
 
@@ -2144,7 +1946,7 @@ FI;
 
 RFLAGS.OF, SF, AF, PF, CF := 0;
 
-#### Flags Affected
+## Flags Affected
 
 ZF is set to 0 if the operation succeeded and set to 1 if the operation failed due to a handle violation. The other arithmetic flags (OF, SF, AF, PF, CF) are cleared to 0.
 
@@ -2152,19 +1954,13 @@ ZF is set to 0 if the operation succeeded and set to 1 if the operation failed d
 
 AESDECWIDE128KL—Perform Ten Rounds of AES Decryption Flow With Key Locker on 8 Blocks Using 128-Bit Key
 
-Vol. 2A 3-59
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 AESDECWIDE128KL unsigned char _mm_aesdecwide128kl_u8(__m128i odata[8], const __m128i idata[8], const void* h); Exceptions (All Operating Modes) #UD If the LOCK prefix is used. If CPUID.07H:ECX.KL [bit 23] = 0. If CR4.KL = 0. If CPUID.19H:EBX.AESKLE [bit 0] = 0. If CR0.EM = 1. If CR4.OSFXSR = 0. If CPUID.19H:EBX.WIDE_KL [bit 2] = 0. #NM If CR0.TS = 1. #PF If a page fault occurs. #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register is used to access memory and it contains a NULL segment selector. If the memory address is in a non-canonical form. #SS(0) If a memory operand effective address is outside the SS segment limit. If a memory address referencing the SS segment is in a non-canonical form.
 
 AESDECWIDE128KL—Perform Ten Rounds of AES Decryption Flow With Key Locker on 8 Blocks Using 128-Bit Key
 
-3-60 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 AESDECWIDE256KL—Perform 14 Rounds of AES Decryption Flow With Key Locker on 8 Blocks Using 256-Bit Key
 
@@ -2175,7 +1971,7 @@ AESDECWIDE256KL—Perform 14 Rounds of AES Decryption Flow With Key Locker on 8 
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple|Operand 1|Operands 2—9|
 |---|---|---|---|
@@ -2183,13 +1979,13 @@ AESDECWIDE256KL—Perform 14 Rounds of AES Decryption Flow With Key Locker on 8 
 
 
 
-#### Description
+## Description
 
 The AESDECWIDE256KL<sup>1</sup> instruction performs 14 rounds of AES to decrypt each of the eight blocks in XMM0-7 using the 256-bit key indicated by the handle from the second operand. It replaces each input block in XMM0-7 with its corresponding decrypted block if the operation succeeds (e.g., does not run into a handle violation failure).
 
-#### Operation
+## Operation
 
-##### AESDECWIDE256KL
+### AESDECWIDE256KL
 
 Handle := UnalignedLoad of 512 bit (SRC); // Load is not guaranteed to be atomic. Illegal Handle = (HandleReservedBitSet (Handle) || (Handle[0] AND (CPL > 0)) || Handle [2] || HandleKeyType (Handle) != HANDLE_KEY_TYPE_AES256); IF (Illegal Handle) { THEN RFLAGS.ZF := 1; ELSE (UnwrappedKey, Authentic) := UnwrapKeyAndAuthenticate512 (Handle[511:0], IWKey); IF (Authentic == 0) THEN RFLAGS.ZF := 1; ELSE XMM0 := AES256Decrypt (XMM0, UnwrappedKey) ; XMM1 := AES256Decrypt (XMM1, UnwrappedKey) ; XMM2 := AES256Decrypt (XMM2, UnwrappedKey) ; XMM3 := AES256Decrypt (XMM3, UnwrappedKey) ; XMM4 := AES256Decrypt (XMM4, UnwrappedKey) ; XMM5 := AES256Decrypt (XMM5, UnwrappedKey) ; XMM6 := AES256Decrypt (XMM6, UnwrappedKey) ; XMM7 := AES256Decrypt (XMM7, UnwrappedKey) ; RFLAGS.ZF := 0;
 
@@ -2199,7 +1995,7 @@ FI;
 
 RFLAGS.OF, SF, AF, PF, CF := 0;
 
-#### Flags Affected
+## Flags Affected
 
 ZF is set to 0 if the operation succeeded and set to 1 if the operation failed due to a handle violation. The other arithmetic flags (OF, SF, AF, PF, CF) are cleared to 0.
 
@@ -2207,21 +2003,15 @@ ZF is set to 0 if the operation succeeded and set to 1 if the operation failed d
 
 AESDECWIDE256KL—Perform 14 Rounds of AES Decryption Flow With Key Locker on 8 Blocks Using 256-Bit Key
 
-Vol. 2A 3-61
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 AESDECWIDE256KL unsigned char _mm_aesdecwide256kl_u8(__m128i odata[8], const __m128i idata[8], const void* h); Exceptions (All Operating Modes) #UD If the LOCK prefix is used. If CPUID.07H:ECX.KL [bit 23] = 0. If CR4.KL = 0. If CPUID.19H:EBX.AESKLE [bit 0] = 0. If CR0.EM = 1. If CR4.OSFXSR = 0. If CPUID.19H:EBX.WIDE_KL [bit 2] = 0. #NM If CR0.TS = 1. #PF If a page fault occurs. #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register is used to access memory and it contains a NULL segment selector. If the memory address is in a non-canonical form. #SS(0) If a memory operand effective address is outside the SS segment limit. If a memory address referencing the SS segment is in a non-canonical form.
 
 AESDECWIDE256KL—Perform 14 Rounds of AES Decryption Flow With Key Locker on 8 Blocks Using 256-Bit Key
 
-3-62 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## AESENC—Perform One Round of an AES Encryption Flow
+# AESENC—Perform One Round of an AES Encryption Flow
 
 |Opcode/<br>Instruction|Op/<br>En|64/32-bit<br>Mode|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -2244,7 +2034,7 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 This instruction performs a single round of an AES encryption flow using one/two/four (depending on vector length) 128-bit data (state) from the first source operand with one/two/four (depending on vector length) round key(s) from the second source operand, and stores the result in the destination operand.
 
@@ -2254,23 +2044,20 @@ VEX and EVEX encoded versions of the instruction allow 3-operand (non-destructiv
 
 The EVEX encoded form of this instruction does not support memory fault suppression.
 
-#### Operation
+## Operation
 
-##### AESENC
+### AESENC
 
 STATE := SRC1; RoundKey := SRC2; STATE := ShiftRows( STATE ); STATE := SubBytes( STATE ); STATE := MixColumns( STATE ); DEST[127:0] := STATE XOR RoundKey; DEST[MAXVL-1:128] (Unmodified)
 
 AESENC—Perform One Round of an AES Encryption Flow
 
-Vol. 2A 3-63
-
-INSTRUCTION SET REFERENCE, A-L
 
 VAESENC (128b and 256b VEX encoded versions) (KL,VL) = (1,128), (2,256) FOR I := 0 to KL-1: STATE := SRC1.xmm[i] RoundKey := SRC2.xmm[i] STATE := ShiftRows( STATE ) STATE := SubBytes( STATE ) STATE := MixColumns( STATE ) DEST.xmm[i] := STATE XOR RoundKey DEST[MAXVL-1:VL] := 0
 
 VAESENC (EVEX encoded version) (KL,VL) = (1,128), (2,256), (4,512) FOR i := 0 to KL-1: STATE := SRC1.xmm[i] // xmm[i] is the i’th xmm word in the SIMD register RoundKey := SRC2.xmm[i] STATE := ShiftRows( STATE ) STATE := SubBytes( STATE ) STATE := MixColumns( STATE ) DEST.xmm[i] := STATE XOR RoundKey DEST[MAXVL-1:VL] := 0
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 (V)AESENC: __m128i _mm_aesenc (__m128i, __m128i) VAESENC __m256i _mm256_aesenc_epi128(__m256i, __m256i); VAESENC __m512i _mm512_aesenc_epi128(__m512i, __m512i);
 
@@ -2278,15 +2065,12 @@ SIMD Floating-Point Exceptions
 
 None
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-21, “Type 4 Class Exception Conditions”. EVEX-encoded: See Table 2-50, “Type E4NF Class Exception Conditions”.
 
 AESENC—Perform One Round of an AES Encryption Flow
 
-3-64 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 AESENC128KL—Perform Ten Rounds of AES Encryption Flow With Key Locker Using 128-Bit Key
 
@@ -2304,19 +2088,19 @@ AESENC128KL—Perform Ten Rounds of AES Encryption Flow With Key Locker Using 12
 
 
 
-#### Description
+## Description
 
 The AESENC128KL<sup>1</sup> instruction performs ten rounds of AES to encrypt the first operand using the 128-bit key indicated by the handle from the second operand. It stores the result in the first operand if the operation succeeds (e.g., does not run into a handle violation failure).
 
-#### Operation
+## Operation
 
 AESENC128KL Handle := UnalignedLoad of 384 bit (SRC); // Load is not guaranteed to be atomic. Illegal Handle = ( HandleReservedBitSet (Handle) || (Handle[0] AND (CPL > 0)) || Handle [1] || HandleKeyType (Handle) != HANDLE_KEY_TYPE_AES128 ); IF (Illegal Handle) { THEN RFLAGS.ZF := 1; ELSE (UnwrappedKey, Authentic) := UnwrapKeyAndAuthenticate384 (Handle[383:0], IWKey); IF (Authentic == 0) THEN RFLAGS.ZF := 1; ELSE DEST := AES128Encrypt (DEST, UnwrappedKey) ; RFLAGS.ZF := 0; FI; FI; RFLAGS.OF, SF, AF, PF, CF := 0;
 
-#### Flags Affected
+## Flags Affected
 
 ZF is set to 0 if the operation succeeded and set to 1 if the operation failed due to a handle violation. The other arithmetic flags (OF, SF, AF, PF, CF) are cleared to 0.
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 AESENC128KL unsigned char _mm_aesenc128kl_u8(__m128i* odata, __m128i idata, const void* h);
 
@@ -2324,19 +2108,13 @@ AESENC128KL unsigned char _mm_aesenc128kl_u8(__m128i* odata, __m128i idata, cons
 
 AESENC128KL—Perform Ten Rounds of AES Encryption Flow With Key Locker Using 128-Bit Key
 
-Vol. 2A 3-65
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Exceptions (All Operating Modes)
+## Exceptions (All Operating Modes)
 
 #UD If the LOCK prefix is used. If CPUID.07H:ECX.KL [bit 23] = 0. If CR4.KL = 0. If CPUID.19H:EBX.AESKLE [bit 0] = 0. If CR0.EM = 1. If CR4.OSFXSR = 0. #NM If CR0.TS = 1. #PF If a page fault occurs. #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register is used to access memory and it contains a NULL segment selector. If the memory address is in a non-canonical form. #SS(0) If a memory operand effective address is outside the SS segment limit. If a memory address referencing the SS segment is in a non-canonical form.
 
 AESENC128KL—Perform Ten Rounds of AES Encryption Flow With Key Locker Using 128-Bit Key
 
-3-66 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 AESENC256KL—Perform 14 Rounds of AES Encryption Flow With Key Locker Using 256-Bit Key
 
@@ -2347,7 +2125,7 @@ AESENC256KL—Perform 14 Rounds of AES Encryption Flow With Key Locker Using 256
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -2355,19 +2133,19 @@ AESENC256KL—Perform 14 Rounds of AES Encryption Flow With Key Locker Using 256
 
 
 
-#### Description
+## Description
 
 The AESENC256KL<sup>1</sup> instruction performs 14 rounds of AES to encrypt the first operand using the 256-bit key indicated by the handle from the second operand. It stores the result in the first operand if the operation succeeds (e.g., does not run into a handle violation failure).
 
-#### Operation
+## Operation
 
 AESENC256KL Handle := UnalignedLoad of 512 bit (SRC); // Load is not guaranteed to be atomic. Illegal Handle = ( HandleReservedBitSet (Handle) || (Handle[0] AND (CPL > 0)) || Handle [1] || HandleKeyType (Handle) != HANDLE_KEY_TYPE_AES256 ); IF (Illegal Handle) THEN RFLAGS.ZF := 1; ELSE (UnwrappedKey, Authentic) := UnwrapKeyAndAuthenticate512 (Handle[511:0], IWKey); IF (Authentic == 0) THEN RFLAGS.ZF := 1; ELSE DEST := AES256Encrypt (DEST, UnwrappedKey) ; RFLAGS.ZF := 0; FI; FI; RFLAGS.OF, SF, AF, PF, CF := 0;
 
-#### Flags Affected
+## Flags Affected
 
 ZF is set to 0 if the operation succeeded and set to 1 if the operation failed due to a handle violation. The other arithmetic flags (OF, SF, AF, PF, CF) are cleared to 0.
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 AESENC256KL unsigned char _mm_aesenc256kl_u8(__m128i* odata, __m128i idata, const void* h);
 
@@ -2375,21 +2153,15 @@ AESENC256KL unsigned char _mm_aesenc256kl_u8(__m128i* odata, __m128i idata, cons
 
 AESENC256KL—Perform 14 Rounds of AES Encryption Flow With Key Locker Using 256-Bit Key
 
-Vol. 2A 3-67
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Exceptions (All Operating Modes)
+## Exceptions (All Operating Modes)
 
 #UD If the LOCK prefix is used. If CPUID.07H:ECX.KL [bit 23] = 0. If CR4.KL = 0. If CPUID.19H:EBX.AESKLE [bit 0] = 0. If CR0.EM = 1. If CR4.OSFXSR = 0. #NM If CR0.TS = 1. #PF If a page fault occurs. #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register is used to access memory and it contains a NULL segment selector. If the memory address is in a non-canonical form. #SS(0) If a memory operand effective address is outside the SS segment limit. If a memory address referencing the SS segment is in a non-canonical form.
 
 AESENC256KL—Perform 14 Rounds of AES Encryption Flow With Key Locker Using 256-Bit Key
 
-3-68 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## AESENCLAST—Perform Last Round of an AES Encryption Flow
+# AESENCLAST—Perform Last Round of an AES Encryption Flow
 
 |Opcode/<br>Instruction|Op/<br>En|64/32-bit<br>Mode|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -2402,7 +2174,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -2412,7 +2184,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 This instruction performs the last round of an AES encryption flow using one/two/four (depending on vector length) 128-bit data (state) from the first source operand with one/two/four (depending on vector length) round key(s) from the second source operand, and stores the result in the destination operand.
 
@@ -2422,9 +2194,6 @@ The EVEX encoded form of this instruction does not support memory fault suppress
 
 AESENCLAST—Perform Last Round of an AES Encryption Flow
 
-Vol. 2A 3-69
-
-INSTRUCTION SET REFERENCE, A-L
 
 Operation
 
@@ -2442,15 +2211,12 @@ SIMD Floating-Point Exceptions
 
 None
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-21, “Type 4 Class Exception Conditions”. EVEX-encoded: See Table 2-50, “Type E4NF Class Exception Conditions”.
 
 AESENCLAST—Perform Last Round of an AES Encryption Flow
 
-3-70 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 AESENCWIDE128KL—Perform Ten Rounds of AES Encryption Flow With Key Locker on 8 Blocks Using 128-Bit Key
 
@@ -2461,7 +2227,7 @@ AESENCWIDE128KL—Perform Ten Rounds of AES Encryption Flow With Key Locker on 8
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple|Operand 1|Operands 2—9|
 |---|---|---|---|
@@ -2469,11 +2235,11 @@ AESENCWIDE128KL—Perform Ten Rounds of AES Encryption Flow With Key Locker on 8
 
 
 
-#### Description
+## Description
 
 The AESENCWIDE128KL<sup>1</sup> instruction performs ten rounds of AES to encrypt each of the eight blocks in XMM0-7 using the 128-bit key indicated by the handle from the second operand. It replaces each input block in XMM0-7 with its corresponding encrypted block if the operation succeeds (e.g., does not run into a handle violation failure).
 
-#### Operation
+## Operation
 
 AESENCWIDE128KL Handle := UnalignedLoad of 384 bit (SRC); // Load is not guaranteed to be atomic. Illegal Handle = ( HandleReservedBitSet (Handle) || (Handle[0] AND (CPL > 0)) || Handle [1] || HandleKeyType (Handle) != HANDLE_KEY_TYPE_AES128 ); IF (Illegal Handle) THEN RFLAGS.ZF := 1; ELSE (UnwrappedKey, Authentic) := UnwrapKeyAndAuthenticate384 (Handle[383:0], IWKey); IF Authentic == 0 THEN RFLAGS.ZF := 1; ELSE XMM0 := AES128Encrypt (XMM0, UnwrappedKey) ; XMM1 := AES128Encrypt (XMM1, UnwrappedKey) ; XMM2 := AES128Encrypt (XMM2, UnwrappedKey) ; XMM3 := AES128Encrypt (XMM3, UnwrappedKey) ; XMM4 := AES128Encrypt (XMM4, UnwrappedKey) ; XMM5 := AES128Encrypt (XMM5, UnwrappedKey) ; XMM6 := AES128Encrypt (XMM6, UnwrappedKey) ; XMM7 := AES128Encrypt (XMM7, UnwrappedKey) ; RFLAGS.ZF := 0; FI;
 
@@ -2483,15 +2249,12 @@ FI; RFLAGS.OF, SF, AF, PF, CF := 0;
 
 AESENCWIDE128KL—Perform Ten Rounds of AES Encryption Flow With Key Locker on 8 Blocks Using 128-Bit Key
 
-Vol. 2A 3-71
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Flags Affected
+## Flags Affected
 
 ZF is set to 0 if the operation succeeded and set to 1 if the operation failed due to a handle violation. The other arithmetic flags (OF, SF, AF, PF, CF) are cleared to 0.
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 AESENCWIDE128KL unsigned char _mm_aesencwide128kl_u8(__m128i odata[8], const __m128i idata[8], const void* h); Exceptions (All Operating Modes)
 
@@ -2503,9 +2266,6 @@ AESENCWIDE128KL unsigned char _mm_aesencwide128kl_u8(__m128i odata[8], const __m
 
 AESENCWIDE128KL—Perform Ten Rounds of AES Encryption Flow With Key Locker on 8 Blocks Using 128-Bit Key
 
-3-72 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 AESENCWIDE256KL—Perform 14 Rounds of AES Encryption Flow With Key Locker on 8 Blocks Using 256-Bit Key
 
@@ -2516,7 +2276,7 @@ AESENCWIDE256KL—Perform 14 Rounds of AES Encryption Flow With Key Locker on 8 
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple|Operand 1|Operands 2—9|
 |---|---|---|---|
@@ -2524,11 +2284,11 @@ AESENCWIDE256KL—Perform 14 Rounds of AES Encryption Flow With Key Locker on 8 
 
 
 
-#### Description
+## Description
 
 The AESENCWIDE256KL<sup>1</sup> instruction performs 14 rounds of AES to encrypt each of the eight blocks in XMM0-7 using the 256-bit key indicated by the handle from the second operand. It replaces each input block in XMM0-7 with its corresponding encrypted block if the operation succeeds (e.g., does not run into a handle violation failure).
 
-#### Operation
+## Operation
 
 AESENCWIDE256KL Handle := UnalignedLoad of 512 bit (SRC); // Load is not guaranteed to be atomic. Illegal Handle = ( HandleReservedBitSet (Handle) || (Handle[0] AND (CPL > 0)) || Handle [1] || HandleKeyType (Handle) != HANDLE_KEY_TYPE_AES256 ); IF (Illegal Handle) THEN RFLAGS.ZF := 1; ELSE (UnwrappedKey, Authentic) := UnwrapKeyAndAuthenticate512 (Handle[511:0], IWKey); IF (Authentic == 0) THEN RFLAGS.ZF := 1; ELSE XMM0 := AES256Encrypt (XMM0, UnwrappedKey) ; XMM1 := AES256Encrypt (XMM1, UnwrappedKey) ; XMM2 := AES256Encrypt (XMM2, UnwrappedKey) ; XMM3 := AES256Encrypt (XMM3, UnwrappedKey) ; XMM4 := AES256Encrypt (XMM4, UnwrappedKey) ; XMM5 := AES256Encrypt (XMM5, UnwrappedKey) ; XMM6 := AES256Encrypt (XMM6, UnwrappedKey) ; XMM7 := AES256Encrypt (XMM7, UnwrappedKey) ; RFLAGS.ZF := 0; FI;
 
@@ -2538,15 +2298,12 @@ FI; RFLAGS.OF, SF, AF, PF, CF := 0;
 
 AESENCWIDE256KL—Perform 14 Rounds of AES Encryption Flow With Key Locker on 8 Blocks Using 256-Bit Key
 
-Vol. 2A 3-73
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Flags Affected
+## Flags Affected
 
 ZF is set to 0 if the operation succeeded and set to 1 if the operation failed due to a handle violation. The other arithmetic flags (OF, SF, AF, PF, CF) are cleared to 0.
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 - AESENCWIDE256KL unsigned char _mm_aesencwide256kl_u8(__m128i odata[8], const __m128i idata[8], const void* h); Exceptions (All Operating Modes) #UD If the LOCK prefix is used. If CPUID.07H:ECX.KL [bit 23] = 0. If CR4.KL = 0. If CPUID.19H:EBX.AESKLE [bit 0] = 0. If CR0.EM = 1. If CR4.OSFXSR = 0. If CPUID.19H:EBX.WIDE_KL [bit 2] = 0.
 
@@ -2556,11 +2313,8 @@ ZF is set to 0 if the operation succeeded and set to 1 if the operation failed d
 
 AESENCWIDE256KL—Perform 14 Rounds of AES Encryption Flow With Key Locker on 8 Blocks Using 256-Bit Key
 
-3-74 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## AESIMC—Perform the AES InvMixColumn Transformation
+# AESIMC—Perform the AES InvMixColumn Transformation
 
 |Opcode/<br>Instruction|Op/<br>En|64/32-bit<br>Mode|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -2569,7 +2323,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -2577,7 +2331,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Perform the InvMixColumns transformation on the source operand and store the result in the destination operand. The destination operand is an XMM register. The source operand can be an XMM register or a 128-bit memory location.
 
@@ -2587,13 +2341,13 @@ VEX.128 encoded version: Bits (MAXVL-1:128) of the destination YMM register are 
 
 Note: In VEX-encoded versions, VEX.vvvv is reserved and must be 1111b, otherwise instructions will #UD.
 
-#### Operation
+## Operation
 
-##### AESIMC
+### AESIMC
 
 DEST[127:0] := InvMixColumns( SRC ); DEST[MAXVL-1:128] (Unmodified)
 
-##### VAESIMC
+### VAESIMC
 
 DEST[127:0] := InvMixColumns( SRC ); DEST[MAXVL-1:128] := 0;
 
@@ -2605,17 +2359,14 @@ SIMD Floating-Point Exceptions
 
 None
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-21, “Type 4 Class Exception Conditions”; additionally: #UD If VEX.vvvv ≠ 1111B.
 
 AESIMC—Perform the AES InvMixColumn Transformation
 
-Vol. 2A 3-75
 
-INSTRUCTION SET REFERENCE, A-L
-
-## AESKEYGENASSIST—AES Round Key Generation Assist
+# AESKEYGENASSIST—AES Round Key Generation Assist
 
 |Opcode/<br>Instruction|Op/<br>En|64/32-bit<br>Mode|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -2624,7 +2375,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -2632,7 +2383,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Assist in expanding the AES cipher key, by computing steps towards generating a round key for encryption, using 128-bit data specified in the source operand and an 8-bit round constant specified as an immediate, store the result in the destination operand.
 
@@ -2642,7 +2393,7 @@ The destination operand is an XMM register. The source operand can be an XMM reg
 
 Note: In VEX-encoded versions, VEX.vvvv is reserved and must be 1111b, otherwise instructions will #UD.
 
-#### Operation
+## Operation
 
 AESKEYGENASSIST
 
@@ -2650,11 +2401,8 @@ X3[31:0] := SRC [127: 96]; X2[31:0] := SRC [95: 64]; X1[31:0] := SRC [63: 32]; X
 
 AESKEYGENASSIST—AES Round Key Generation Assist
 
-3-76 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-##### VAESKEYGENASSIST
+### VAESKEYGENASSIST
 
 X3[31:0] := SRC [127: 96]; X2[31:0] := SRC [95: 64]; X1[31:0] := SRC [63: 32]; X0[31:0] := SRC [31: 0]; RCON[31:0] := ZeroExtend(imm8[7:0]); DEST[31:0] := SubWord(X1); DEST[63:32 ] := RotWord( SubWord(X1) ) XOR RCON; DEST[95:64] := SubWord(X3); DEST[127:96] := RotWord( SubWord(X3) ) XOR RCON; DEST[MAXVL-1:128] := 0;
 
@@ -2664,17 +2412,14 @@ Intel C/C++ Compiler Intrinsic Equivalent
 
 SIMD Floating-Point Exceptions None
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-21, “Type 4 Class Exception Conditions”; additionally: #UD If VEX.vvvv ≠ 1111B.
 
 AESKEYGENASSIST—AES Round Key Generation Assist
 
-Vol. 2A 3-77
 
-INSTRUCTION SET REFERENCE, A-L
-
-## AND—Logical AND
+# AND—Logical AND
 
 |Opcode|Instruction|Op/<br>En|64-bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -2718,7 +2463,7 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Performs a bitwise AND operation on the destination (first) and source (second) operands and stores the result in the destination operand location. The source operand can be an immediate, a register, or a memory location; the destination operand can be a register or a memory location. (However, two memory operands cannot be used in one instruction.) Each bit of the result is set to 1 if both corresponding bits of the first and second operands are 1; otherwise, it is set to 0.
 
@@ -2728,37 +2473,34 @@ In 64-bit mode, the instruction’s default operation size is 32 bits. Using a R
 
 AND—Logical AND
 
-3-78 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 DEST := DEST AND SRC;
 
-#### Flags Affected
+## Flags Affected
 
 The OF and CF flags are cleared; the SF, ZF, and PF flags are set according to the result. The state of the AF flag is undefined.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If the destination operand points to a non-writable segment. If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register contains a NULL segment selector. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
 #UD If the LOCK prefix is used but the destination is not a memory operand.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #UD If the LOCK prefix is used but the destination is not a memory operand.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used but the destination is not a memory operand.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
@@ -2766,11 +2508,8 @@ Same exceptions as in protected mode.
 
 AND—Logical AND
 
-Vol. 2A 3-79
 
-INSTRUCTION SET REFERENCE, A-L
-
-## ANDN—Logical AND NOT
+# ANDN—Logical AND NOT
 
 |Opcode/Instruction|Op/<br>En|64/32<br>-bit<br>Mode|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -2780,7 +2519,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -2788,37 +2527,34 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Performs a bitwise logical AND of inverted second operand (the first source operand) with the third operand (the second source operand). The result is stored in the first operand (destination operand).
 
 This instruction is not supported in real mode and virtual-8086 mode. The operand size is always 32 bits if not in 64-bit mode. In 64-bit mode operand size 64 requires VEX.W1. VEX.W1 is ignored in non-64-bit modes. An attempt to execute this instruction with VEX.L not equal to 0 will cause #UD.
 
-#### Operation
+## Operation
 
 DEST := (NOT SRC1) bitwiseAND SRC2; SF := DEST[OperandSize -1]; ZF := (DEST = 0);
 
-#### Flags Affected
+## Flags Affected
 
 SF and ZF are updated based on result. OF and CF flags are cleared. AF and PF flags are undefined.
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 Auto-generated from high-level language.
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 None
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-29, “Type 13 Class Exception Conditions”.
 
 ANDN—Logical AND NOT
 
-3-80 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 ANDPD—Bitwise Logical AND of Packed Double Precision Floating-Point Values
 
@@ -2833,7 +2569,7 @@ ANDPD—Bitwise Logical AND of Packed Double Precision Floating-Point Values
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -2843,7 +2579,7 @@ ANDPD—Bitwise Logical AND of Packed Double Precision Floating-Point Values
 
 
 
-#### Description
+## Description
 
 Performs a bitwise logical AND of the two, four or eight packed double precision floating-point values from the first source operand and the second source operand, and stores the result in the destination operand.
 
@@ -2855,13 +2591,8 @@ VEX.128 encoded version: The first source operand is an XMM register. The second
 
 128-bit Legacy SSE version: The second source can be an XMM register or an 128-bit memory location. The destination is not distinct from the first source XMM register and the upper bits (MAXVL-1:128) of the corresponding register destination are unmodified.
 
-ANDPD—Bitwise Logical AND of Packed Double Precision Floating-Point Values
 
-Vol. 2A 3-81
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 VANDPD (EVEX encoded versions) (KL, VL) = (2, 128), (4, 256), (8, 512) FOR j := 0 TO KL-1 i := j * 64 IF k1[j] OR *no writemask* THEN IF (EVEX.b == 1) AND (SRC2 *is memory*) THEN DEST[i+63:i] := SRC1[i+63:i] BITWISE AND SRC2[63:0] ELSE DEST[i+63:i] := SRC1[i+63:i] BITWISE AND SRC2[i+63:i] FI; ELSE IF *merging-masking* ; merging-masking THEN *DEST[i+63:i] remains unchanged* ELSE ; zeroing-masking DEST[i+63:i] = 0 FI; FI; ENDFOR DEST[MAXVL-1:VL] := 0
 
@@ -2871,7 +2602,7 @@ VANDPD (VEX.128 encoded version) DEST[63:0] := SRC1[63:0] BITWISE AND SRC2[63:0]
 
 ANDPD (128-bit Legacy SSE version) DEST[63:0] := DEST[63:0] BITWISE AND SRC[63:0] DEST[127:64] := DEST[127:64] BITWISE AND SRC[127:64] DEST[MAXVL-1:128] (Unmodified)
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VANDPD __m512d _mm512_and_pd (__m512d a, __m512d b); VANDPD __m512d _mm512_mask_and_pd (__m512d s, __mmask8 k, __m512d a, __m512d b); VANDPD __m512d _mm512_maskz_and_pd (__mmask8 k, __m512d a, __m512d b); VANDPD __m256d _mm256_mask_and_pd (__m256d s, __mmask8 k, __m256d a, __m256d b); VANDPD __m256d _mm256_maskz_and_pd (__mmask8 k, __m256d a, __m256d b); VANDPD __m128d _mm_mask_and_pd (__m128d s, __mmask8 k, __m128d a, __m128d b); VANDPD __m128d _mm_maskz_and_pd (__mmask8 k, __m128d a, __m128d b); VANDPD __m256d _mm256_and_pd (__m256d a, __m256d b); ANDPD __m128d _mm_and_pd (__m128d a, __m128d b);
 
@@ -2879,21 +2610,11 @@ SIMD Floating-Point Exceptions
 
 None
 
-ANDPD—Bitwise Logical AND of Packed Double Precision Floating-Point Values
 
-3-82 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instruction, see Table 2-21, “Type 4 Class Exception Conditions”. EVEX-encoded instruction, see Table 2-49, “Type E4 Class Exception Conditions”.
 
-ANDPD—Bitwise Logical AND of Packed Double Precision Floating-Point Values
-
-Vol. 2A 3-83
-
-INSTRUCTION SET REFERENCE, A-L
 
 ANDPS—Bitwise Logical AND of Packed Single Precision Floating-Point Values
 
@@ -2908,7 +2629,7 @@ ANDPS—Bitwise Logical AND of Packed Single Precision Floating-Point Values
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -2918,7 +2639,7 @@ ANDPS—Bitwise Logical AND of Packed Single Precision Floating-Point Values
 
 
 
-#### Description
+## Description
 
 Performs a bitwise logical AND of the four, eight or sixteen packed single precision floating-point values from the first source operand and the second source operand, and stores the result in the destination operand.
 
@@ -2930,13 +2651,8 @@ VEX.128 encoded version: The first source operand is an XMM register. The second
 
 128-bit Legacy SSE version: The second source can be an XMM register or an 128-bit memory location. The destination is not distinct from the first source XMM register and the upper bits (MAXVL-1:128) of the corresponding ZMM register destination are unmodified.
 
-ANDPS—Bitwise Logical AND of Packed Single Precision Floating-Point Values
 
-3-84 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 VANDPS (EVEX encoded versions) (KL, VL) = (4, 128), (8, 256), (16, 512) FOR j := 0 TO KL-1
 
@@ -2950,29 +2666,19 @@ VANDPS (VEX.128 encoded version) DEST[31:0] := SRC1[31:0] BITWISE AND SRC2[31:0]
 
 ANDPS (128-bit Legacy SSE version) DEST[31:0] := DEST[31:0] BITWISE AND SRC[31:0] DEST[63:32] := DEST[63:32] BITWISE AND SRC[63:32] DEST[95:64] := DEST[95:64] BITWISE AND SRC[95:64] DEST[127:96] := DEST[127:96] BITWISE AND SRC[127:96] DEST[MAXVL-1:128] (Unmodified)
 
-ANDPS—Bitwise Logical AND of Packed Single Precision Floating-Point Values
 
-Vol. 2A 3-85
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VANDPS __m512 _mm512_and_ps (__m512 a, __m512 b); VANDPS __m512 _mm512_mask_and_ps (__m512 s, __mmask16 k, __m512 a, __m512 b); VANDPS __m512 _mm512_maskz_and_ps (__mmask16 k, __m512 a, __m512 b); VANDPS __m256 _mm256_mask_and_ps (__m256 s, __mmask8 k, __m256 a, __m256 b); VANDPS __m256 _mm256_maskz_and_ps (__mmask8 k, __m256 a, __m256 b); VANDPS __m128 _mm_mask_and_ps (__m128 s, __mmask8 k, __m128 a, __m128 b); VANDPS __m128 _mm_maskz_and_ps (__mmask8 k, __m128 a, __m128 b); VANDPS __m256 _mm256_and_ps (__m256 a, __m256 b); ANDPS __m128 _mm_and_ps (__m128 a, __m128 b);
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 None
 
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instruction, see Table 2-21, “Type 4 Class Exception Conditions”. EVEX-encoded instruction, see Table 2-49, “Type E4 Class Exception Conditions”.
 
-ANDPS—Bitwise Logical AND of Packed Single Precision Floating-Point Values
-
-3-86 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 ANDNPD—Bitwise Logical AND NOT of Packed Double Precision Floating-Point Values
 
@@ -2987,7 +2693,7 @@ ANDNPD—Bitwise Logical AND NOT of Packed Double Precision Floating-Point Value
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -2997,7 +2703,7 @@ ANDNPD—Bitwise Logical AND NOT of Packed Double Precision Floating-Point Value
 
 
 
-#### Description
+## Description
 
 Performs a bitwise logical AND NOT of the two, four or eight packed double precision floating-point values from the first source operand and the second source operand, and stores the result in the destination operand.
 
@@ -3009,13 +2715,8 @@ VEX.128 encoded version: The first source operand is an XMM register. The second
 
 128-bit Legacy SSE version: The second source can be an XMM register or an 128-bit memory location. The destination is not distinct from the first source XMM register and the upper bits (MAXVL-1:128) of the corresponding register destination are unmodified.
 
-ANDNPD—Bitwise Logical AND NOT of Packed Double Precision Floating-Point Values
 
-Vol. 2A 3-87
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 VANDNPD (EVEX encoded versions) (KL, VL) = (2, 128), (4, 256), (8, 512) FOR j := 0 TO KL-1 i := j * 64 IF k1[j] OR *no writemask* IF (EVEX.b == 1) AND (SRC2 *is memory*) THEN DEST[i+63:i] := (NOT(SRC1[i+63:i])) BITWISE AND SRC2[63:0] ELSE DEST[i+63:i] := (NOT(SRC1[i+63:i])) BITWISE AND SRC2[i+63:i] FI; ELSE IF *merging-masking* ; merging-masking THEN *DEST[i+63:i] remains unchanged* ELSE ; zeroing-masking DEST[i+63:i] = 0 FI; FI; ENDFOR DEST[MAXVL-1:VL] := 0
 
@@ -3025,7 +2726,7 @@ VANDNPD (VEX.128 encoded version) DEST[63:0] := (NOT(SRC1[63:0])) BITWISE AND SR
 
 ANDNPD (128-bit Legacy SSE version) DEST[63:0] := (NOT(DEST[63:0])) BITWISE AND SRC[63:0] DEST[127:64] := (NOT(DEST[127:64])) BITWISE AND SRC[127:64] DEST[MAXVL-1:128] (Unmodified)
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VANDNPD __m512d _mm512_andnot_pd (__m512d a, __m512d b); VANDNPD __m512d _mm512_mask_andnot_pd (__m512d s, __mmask8 k, __m512d a, __m512d b); VANDNPD __m512d _mm512_maskz_andnot_pd (__mmask8 k, __m512d a, __m512d b); VANDNPD __m256d _mm256_mask_andnot_pd (__m256d s, __mmask8 k, __m256d a, __m256d b); VANDNPD __m256d _mm256_maskz_andnot_pd (__mmask8 k, __m256d a, __m256d b); VANDNPD __m128d _mm_mask_andnot_pd (__m128d s, __mmask8 k, __m128d a, __m128d b); VANDNPD __m128d _mm_maskz_andnot_pd (__mmask8 k, __m128d a, __m128d b); VANDNPD __m256d _mm256_andnot_pd (__m256d a, __m256d b); ANDNPD __m128d _mm_andnot_pd (__m128d a, __m128d b);
 
@@ -3033,21 +2734,11 @@ SIMD Floating-Point Exceptions
 
 None
 
-ANDNPD—Bitwise Logical AND NOT of Packed Double Precision Floating-Point Values
 
-3-88 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instruction, see Table 2-21, “Type 4 Class Exception Conditions”. EVEX-encoded instruction, see Table 2-49, “Type E4 Class Exception Conditions”.
 
-ANDNPD—Bitwise Logical AND NOT of Packed Double Precision Floating-Point Values
-
-Vol. 2A 3-89
-
-INSTRUCTION SET REFERENCE, A-L
 
 ANDNPS—Bitwise Logical AND NOT of Packed Single Precision Floating-Point Values
 
@@ -3062,7 +2753,7 @@ ANDNPS—Bitwise Logical AND NOT of Packed Single Precision Floating-Point Value
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -3072,7 +2763,7 @@ ANDNPS—Bitwise Logical AND NOT of Packed Single Precision Floating-Point Value
 
 
 
-#### Description
+## Description
 
 Performs a bitwise logical AND NOT of the four, eight or sixteen packed single precision floating-point values from the first source operand and the second source operand, and stores the result in the destination operand.
 
@@ -3084,13 +2775,8 @@ VEX.128 encoded version: The first source operand is an XMM register. The second
 
 128-bit Legacy SSE version: The second source can be an XMM register or an 128-bit memory location. The destination is not distinct from the first source XMM register and the upper bits (MAXVL-1:128) of the corresponding ZMM register destination are unmodified.
 
-ANDNPS—Bitwise Logical AND NOT of Packed Single Precision Floating-Point Values
 
-3-90 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 VANDNPS (EVEX encoded versions) (KL, VL) = (4, 128), (8, 256), (16, 512) FOR j := 0 TO KL-1
 
@@ -3104,13 +2790,8 @@ VANDNPS (VEX.128 encoded version) DEST[31:0] := (NOT(SRC1[31:0])) BITWISE AND SR
 
 ANDNPS (128-bit Legacy SSE version) DEST[31:0] := (NOT(DEST[31:0])) BITWISE AND SRC[31:0] DEST[63:32] := (NOT(DEST[63:32])) BITWISE AND SRC[63:32] DEST[95:64] := (NOT(DEST[95:64])) BITWISE AND SRC[95:64] DEST[127:96] := (NOT(DEST[127:96])) BITWISE AND SRC[127:96] DEST[MAXVL-1:128] (Unmodified)
 
-ANDNPS—Bitwise Logical AND NOT of Packed Single Precision Floating-Point Values
 
-Vol. 2A 3-91
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VANDNPS __m512 _mm512_andnot_ps (__m512 a, __m512 b); VANDNPS __m512 _mm512_mask_andnot_ps (__m512 s, __mmask16 k, __m512 a, __m512 b); VANDNPS __m512 _mm512_maskz_andnot_ps (__mmask16 k, __m512 a, __m512 b); VANDNPS __m256 _mm256_mask_andnot_ps (__m256 s, __mmask8 k, __m256 a, __m256 b); VANDNPS __m256 _mm256_maskz_andnot_ps (__mmask8 k, __m256 a, __m256 b); VANDNPS __m128 _mm_mask_andnot_ps (__m128 s, __mmask8 k, __m128 a, __m128 b); VANDNPS __m128 _mm_maskz_andnot_ps (__mmask8 k, __m128 a, __m128 b); VANDNPS __m256 _mm256_andnot_ps (__m256 a, __m256 b); ANDNPS __m128 _mm_andnot_ps (__m128 a, __m128 b);
 
@@ -3118,17 +2799,12 @@ SIMD Floating-Point Exceptions
 
 None
 
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instruction, see Table 2-21, “Type 4 Class Exception Conditions”. EVEX-encoded instruction, see Table 2-49, “Type E4 Class Exception Conditions”.
 
-ANDNPS—Bitwise Logical AND NOT of Packed Single Precision Floating-Point Values
 
-3-92 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-## ARPL—Adjust RPL Field of Segment Selector
+# ARPL—Adjust RPL Field of Segment Selector
 
 |Opcode|Instruction|Op/<br>En|64-bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -3136,7 +2812,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -3144,7 +2820,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Compares the RPL fields of two segment selectors. The first operand (the destination operand) contains one segment selector and the second operand (source operand) contains the other. (The RPL field is located in bits 0 and 1 of each operand.) If the RPL field of the destination operand is less than the RPL field of the source operand, the ZF flag is set and the RPL field of the destination operand is increased to match that of the source operand. Otherwise, the ZF flag is cleared and no change is made to the destination operand. (The destination operand can be a word register or a memory location; the source operand must be a word register.)
 
@@ -3154,21 +2830,18 @@ This instruction executes as described in compatibility mode and legacy mode. It
 
 See “Checking Caller Access Privileges” in Chapter 3, “Protected-Mode Memory Management,” of the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 3A_ , for more information about the use of this instruction.
 
-#### Operation
+## Operation
 
 IF 64-BIT MODE THEN See MOVSXD; ELSE IF DEST[RPL] < SRC[RPL] THEN ZF := 1; DEST[RPL] := SRC[RPL]; ELSE ZF := 0; FI; FI;
 
-#### Flags Affected
+## Flags Affected
 
 The ZF flag is set to 1 if the RPL field of the destination operand is less than that of the source operand; otherwise, it is set to 0.
 
 ARPL—Adjust RPL Field of Segment Selector
 
-Vol. 2A 3-93
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If the destination is located in a non-writable segment.
 
@@ -3178,15 +2851,15 @@ If a memory operand effective address is outside the CS, DS, ES, FS, or GS segme
 
 #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #UD The ARPL instruction is not recognized in real-address mode. If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #UD The ARPL instruction is not recognized in virtual-8086 mode. If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
@@ -3196,11 +2869,8 @@ Not applicable.
 
 ARPL—Adjust RPL Field of Segment Selector
 
-3-94 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## BEXTR—Bit Field Extract
+# BEXTR—Bit Field Extract
 
 |Opcode/Instruction|Op/<br>En|64/32<br>-bit<br>Mode|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -3211,7 +2881,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -3219,17 +2889,17 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Extracts contiguous bits from the first source operand (the second operand) using an index value and length value specified in the second source operand (the third operand). Bit 7:0 of the second source operand specifies the starting bit position of bit extraction. A START value exceeding the operand size will not extract any bits from the second source operand. Bit 15:8 of the second source operand specifies the maximum number of bits (LENGTH) beginning at the START position to extract. Only bit positions up to (OperandSize -1) of the first source operand are extracted. The extracted bits are written to the destination register, starting from the least significant bit. All higher order bits in the destination operand (starting at bit position LENGTH) are zeroed. The destination register is cleared if no bits are extracted.
 
 This instruction is not supported in real mode and virtual-8086 mode. The operand size is always 32 bits if not in 64-bit mode. In 64-bit mode operand size 64 requires VEX.W1. VEX.W1 is ignored in non-64-bit modes. An attempt to execute this instruction with VEX.L not equal to 0 will cause #UD.
 
-#### Operation
+## Operation
 
 START := SRC2[7:0]; LEN := SRC2[15:8]; TEMP := ZERO_EXTEND_TO_512 (SRC1 ); DEST := ZERO_EXTEND(TEMP[START+LEN -1: START]); ZF := (DEST = 0);
 
-#### Flags Affected
+## Flags Affected
 
 ZF is updated based on the result. AF, SF, and PF are undefined. All other flags are cleared.
 
@@ -3241,15 +2911,12 @@ SIMD Floating-Point Exceptions
 
 None
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-29, “Type 13 Class Exception Conditions”; additionally: #UD If VEX.W = 1.
 
 BEXTR—Bit Field Extract
 
-Vol. 2A 3-95
-
-INSTRUCTION SET REFERENCE, A-L
 
 BLENDPD—Blend Packed Double Precision Floating-Point Values
 
@@ -3270,7 +2937,7 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Double-precision floating-point values from the second source operand (third operand) are conditionally merged with values from the first source operand (second operand) and written to the destination operand (first operand). The immediate bits [3:0] determine whether the corresponding double precision floating-point value in the destination is copied from the second source or first source. If a bit in the mask, corresponding to a word, is ”1”, then the double precision floating-point value in the second source operand is copied, else the value in the first source operand is copied.
 
@@ -3280,7 +2947,7 @@ VEX.128 encoded version: the first source operand is an XMM register. The second
 
 VEX.256 encoded version: The first source operand is a YMM register. The second source operand can be a YMM register or a 256-bit memory location. The destination operand is a YMM register.
 
-#### Operation
+## Operation
 
 BLENDPD (128-bit Legacy SSE version) IF (IMM8[0] = 0)THEN DEST[63:0] := DEST[63:0] ELSE DEST [63:0] := SRC[63:0] FI IF (IMM8[1] = 0) THEN DEST[127:64] := DEST[127:64] ELSE DEST [127:64] := SRC[127:64] FI
 
@@ -3294,11 +2961,8 @@ DEST[MAXVL-1:128] := 0
 
 BLENDPD—Blend Packed Double Precision Floating-Point Values
 
-3-96 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-##### VBLENDPD (VEX.256 encoded version)
+### VBLENDPD (VEX.256 encoded version)
 
 IF (IMM8[0] = 0)THEN DEST[63:0] := SRC1[63:0] ELSE DEST [63:0] := SRC2[63:0] FI
 
@@ -3316,15 +2980,12 @@ SIMD Floating-Point Exceptions
 
 None
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-21, “Type 4 Class Exception Conditions”.
 
 BLENDPD—Blend Packed Double Precision Floating-Point Values
 
-Vol. 2A 3-97
-
-INSTRUCTION SET REFERENCE, A-L
 
 BLENDPS—Blend Packed Single Precision Floating-Point Values
 
@@ -3345,7 +3006,7 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Packed single precision floating-point values from the second source operand (third operand) are conditionally merged with values from the first source operand (second operand) and written to the destination operand (first operand). The immediate bits [7:0] determine whether the corresponding single precision floating-point value in the destination is copied from the second source or first source. If a bit in the mask, corresponding to a word, is “1”, then the single precision floating-point value in the second source operand is copied, else the value in the first source operand is copied.
 
@@ -3355,7 +3016,7 @@ VEX.128 encoded version: The first source operand an XMM register. The second so
 
 VEX.256 encoded version: The first source operand is a YMM register. The second source operand can be a YMM register or a 256-bit memory location. The destination operand is a YMM register.
 
-#### Operation
+## Operation
 
 BLENDPS (128-bit Legacy SSE version)
 
@@ -3371,9 +3032,6 @@ DEST[MAXVL-1:128] (Unmodified)
 
 BLENDPS—Blend Packed Single Precision Floating-Point Values
 
-3-98 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 VBLENDPS (VEX.128 encoded version) IF (IMM8[0] = 0) THEN DEST[31:0] :=SRC1[31:0] ELSE DEST [31:0] := SRC2[31:0] FI IF (IMM8[1] = 0) THEN DEST[63:32] := SRC1[63:32] ELSE DEST [63:32] := SRC2[63:32] FI IF (IMM8[2] = 0) THEN DEST[95:64] := SRC1[95:64] ELSE DEST [95:64] := SRC2[95:64] FI IF (IMM8[3] = 0) THEN DEST[127:96] := SRC1[127:96] ELSE DEST [127:96] := SRC2[127:96] FI DEST[MAXVL-1:128] := 0
 
@@ -3387,17 +3045,14 @@ SIMD Floating-Point Exceptions
 
 None
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-21, “Type 4 Class Exception Conditions”.
 
 BLENDPS—Blend Packed Single Precision Floating-Point Values
 
-Vol. 2A 3-99
 
-INSTRUCTION SET REFERENCE, A-L
-
-## BLENDVPD—Variable Blend Packed Double Precision Floating-Point Values
+# BLENDVPD—Variable Blend Packed Double Precision Floating-Point Values
 
 |Opcode/<br>Instruction|Op/<br>En|64/32-bit<br>Mode|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -3407,7 +3062,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -3416,7 +3071,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Conditionally copy each quadword data element of double precision floating-point value from the second source operand and the first source operand depending on mask bits defined in the mask register operand. The mask bits are the most significant bit in each quadword element of the mask register.
 
@@ -3438,11 +3093,8 @@ VBLENDVPD permits the mask to be any XMM or YMM register. In contrast, BLENDVPD 
 
 BLENDVPD—Variable Blend Packed Double Precision Floating-Point Values
 
-3-100 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 BLENDVPD (128-bit Legacy SSE version) MASK := XMM0 IF (MASK[63] = 0) THEN DEST[63:0] := DEST[63:0] ELSE DEST [63:0] := SRC[63:0] FI IF (MASK[127] = 0) THEN DEST[127:64] := DEST[127:64] ELSE DEST [127:64] := SRC[127:64] FI DEST[MAXVL-1:128] (Unmodified)
 
@@ -3462,11 +3114,8 @@ See Table 2-21, “Type 4 Class Exception Conditions”; additionally: #UD If VE
 
 BLENDVPD—Variable Blend Packed Double Precision Floating-Point Values
 
-Vol. 2A 3-101
 
-INSTRUCTION SET REFERENCE, A-L
-
-## BLENDVPS—Variable Blend Packed Single Precision Floating-Point Values
+# BLENDVPS—Variable Blend Packed Single Precision Floating-Point Values
 
 |Opcode/<br>Instruction|Op/<br>En|64/32-bit<br>Mode|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -3476,7 +3125,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -3485,7 +3134,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Conditionally copy each dword data element of single precision floating-point value from the second source operand and the first source operand depending on mask bits defined in the mask register operand. The mask bits are the most significant bit in each dword element of the mask register.
 
@@ -3505,13 +3154,8 @@ VEX.256 encoded version: The first source operand and destination operand are YM
 
 VBLENDVPS permits the mask to be any XMM or YMM register. In contrast, BLENDVPS treats XMM0 implicitly as the mask and do not support non-destructive destination operation.
 
-BLENDVPS—Variable Blend Packed Single Precision Floating-Point Values
 
-3-102 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 BLENDVPS (128-bit Legacy SSE version) MASK := XMM0 IF (MASK[31] = 0) THEN DEST[31:0] := DEST[31:0] ELSE DEST [31:0] := SRC[31:0] FI IF (MASK[63] = 0) THEN DEST[63:32] := DEST[63:32] ELSE DEST [63:32] := SRC[63:32] FI IF (MASK[95] = 0) THEN DEST[95:64] := DEST[95:64] ELSE DEST [95:64] := SRC[95:64] FI IF (MASK[127] = 0) THEN DEST[127:96] := DEST[127:96] ELSE DEST [127:96] := SRC[127:96] FI DEST[MAXVL-1:128] (Unmodified)
 
@@ -3525,21 +3169,11 @@ BLENDVPS: __m128 _mm_blendv_ps(__m128 v1, __m128 v2, __m128 v3); VBLENDVPS: __m1
 
 SIMD Floating-Point Exceptions None
 
-BLENDVPS—Variable Blend Packed Single Precision Floating-Point Values
-
-Vol. 2A 3-103
-
-INSTRUCTION SET REFERENCE, A-L
 
 Other Exceptions See Table 2-21, “Type 4 Class Exception Conditions”; additionally: #UD If VEX.W = 1.
 
-BLENDVPS—Variable Blend Packed Single Precision Floating-Point Values
 
-3-104 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-## BLSI—Extract Lowest Set Isolated Bit
+# BLSI—Extract Lowest Set Isolated Bit
 
 |Opcode/Instruction|Op/<br>En|64/32<br>-bit<br>Mode|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -3549,7 +3183,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -3557,17 +3191,17 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Extracts the lowest set bit from the source operand and set the corresponding bit in the destination register. All other bits in the destination operand are zeroed. If no bits are set in the source operand, BLSI sets all the bits in the destination to 0 and sets ZF and CF.
 
 This instruction is not supported in real mode and virtual-8086 mode. The operand size is always 32 bits if not in 64-bit mode. In 64-bit mode operand size 64 requires VEX.W1. VEX.W1 is ignored in non-64-bit modes. An attempt to execute this instruction with VEX.L not equal to 0 will cause #UD.
 
-#### Operation
+## Operation
 
 temp := (-SRC) bitwiseAND (SRC); SF := temp[OperandSize -1]; ZF := (temp = 0); IF SRC = 0 CF := 0; ELSE CF := 1; FI DEST := temp;
 
-#### Flags Affected
+## Flags Affected
 
 ZF and SF are updated based on the result. CF is set if the source is not zero. OF flags are cleared. AF and PF flags are undefined.
 
@@ -3575,21 +3209,18 @@ Intel C/C++ Compiler Intrinsic Equivalent
 
 BLSI: unsigned __int32 _blsi_u32(unsigned __int32 src); BLSI: unsigned __int64 _blsi_u64(unsigned __int64 src);
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 None
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-29, “Type 13 Class Exception Conditions”.
 
 BLSI—Extract Lowest Set Isolated Bit
 
-Vol. 2A 3-105
 
-INSTRUCTION SET REFERENCE, A-L
-
-## BLSMSK—Get Mask Up to Lowest Set Bit
+# BLSMSK—Get Mask Up to Lowest Set Bit
 
 |Opcode/Instruction|Op/<br>En|64/32<br>-bit<br>Mode|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -3599,7 +3230,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -3607,15 +3238,15 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Sets all the lower bits of the destination operand to “1” up to and including lowest set bit (=1) in the source operand. If source operand is zero, BLSMSK sets all bits of the destination operand to 1 and also sets CF to 1. This instruction is not supported in real mode and virtual-8086 mode. The operand size is always 32 bits if not in 64-bit mode. In 64-bit mode operand size 64 requires VEX.W1. VEX.W1 is ignored in non-64-bit modes. An attempt to execute this instruction with VEX.L not equal to 0 will cause #UD.
 
-#### Operation
+## Operation
 
 temp := (SRC-1) XOR (SRC) ; SF := temp[OperandSize -1]; ZF := 0; IF SRC = 0 CF := 1; ELSE CF := 0; FI DEST := temp;
 
-#### Flags Affected
+## Flags Affected
 
 SF is updated based on the result. CF is set if the source if zero. ZF and OF flags are cleared. AF and PF flag are undefined.
 
@@ -3627,17 +3258,14 @@ SIMD Floating-Point Exceptions
 
 None
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-29, “Type 13 Class Exception Conditions”.
 
 BLSMSK—Get Mask Up to Lowest Set Bit
 
-3-106 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## BLSR—Reset Lowest Set Bit
+# BLSR—Reset Lowest Set Bit
 
 |Opcode/Instruction|Op/<br>En|64/32<br>-bit<br>Mode|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -3648,7 +3276,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -3656,17 +3284,17 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Copies all bits from the source operand to the destination operand and resets (=0) the bit position in the destination operand that corresponds to the lowest set bit of the source operand. If the source operand is zero BLSR sets CF.
 
 This instruction is not supported in real mode and virtual-8086 mode. The operand size is always 32 bits if not in 64-bit mode. In 64-bit mode operand size 64 requires VEX.W1. VEX.W1 is ignored in non-64-bit modes. An attempt to execute this instruction with VEX.L not equal to 0 will cause #UD.
 
-#### Operation
+## Operation
 
 temp := (SRC-1) bitwiseAND ( SRC ); SF := temp[OperandSize -1]; ZF := (temp = 0); IF SRC = 0 CF := 1; ELSE CF := 0; FI DEST := temp;
 
-#### Flags Affected
+## Flags Affected
 
 ZF and SF flags are updated based on the result. CF is set if the source is zero. OF flag is cleared. AF and PF flags are undefined.
 
@@ -3674,21 +3302,18 @@ Intel C/C++ Compiler Intrinsic Equivalent
 
 BLSR: unsigned __int32 _blsr_u32(unsigned __int32 src); BLSR: unsigned __int64 _blsr_u64(unsigned __int64 src);
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 None
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-29, “Type 13 Class Exception Conditions”.
 
 BLSR—Reset Lowest Set Bit
 
-Vol. 2A 3-107
 
-INSTRUCTION SET REFERENCE, A-L
-
-## BNDCL—Check Lower Bound
+# BNDCL—Check Lower Bound
 
 |Opcode/<br>Instruction|Op/En|64/32<br>bit Mode<br>Support|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -3698,7 +3323,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|
 |---|---|---|---|
@@ -3706,13 +3331,13 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Compare the address in the second operand with the lower bound in bnd. The second operand can be either a register or memory operand. If the address is lower than the lower bound in bnd.LB, it will set BNDSTATUS to 01H and signal a #BR exception.
 
 This instruction does not cause any memory access, and does not read or write any flags.
 
-#### Operation
+## Operation
 
 BNDCL BND, reg IF reg < BND.LB Then BNDSTATUS := 01H; #BR; FI; BNDCL BND, mem TEMP := LEA(mem); IF TEMP < BND.LB Then BNDSTATUS := 01H; #BR; FI;
 
@@ -3720,43 +3345,37 @@ Intel C/C++ Compiler Intrinsic Equivalent
 
 BNDCL void   _bnd_chk_ptr_lbounds(const void *q)
 
-#### Flags Affected
+## Flags Affected
 
 None
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #BR If lower bound check fails. #UD If the LOCK prefix is used. If ModRM.r/m encodes BND4-BND7 when Intel MPX is enabled. If 67H prefix is not used and CS.D=0. If 67H prefix is used and CS.D=1.
 
-3-108 Vol. 2A
-
 BNDCL—Check Lower Bound
 
-INSTRUCTION SET REFERENCE, A-L
 
-#### Real-Address Mode Exceptions
-
-#BR If lower bound check fails. #UD If the LOCK prefix is used. If ModRM.r/m encodes BND4-BND7 when Intel MPX is enabled. If 16-bit addressing is used.
-
-#### Virtual-8086 Mode Exceptions
+## Real-Address Mode Exceptions
 
 #BR If lower bound check fails. #UD If the LOCK prefix is used. If ModRM.r/m encodes BND4-BND7 when Intel MPX is enabled. If 16-bit addressing is used.
 
-#### Compatibility Mode Exceptions
+## Virtual-8086 Mode Exceptions
+
+#BR If lower bound check fails. #UD If the LOCK prefix is used. If ModRM.r/m encodes BND4-BND7 when Intel MPX is enabled. If 16-bit addressing is used.
+
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #UD If ModRM.r/m and REX encodes BND4-BND15 when Intel MPX is enabled. Same exceptions as in protected mode.
 
 BNDCL—Check Lower Bound
 
-Vol. 2A 3-109
 
-INSTRUCTION SET REFERENCE, A-L
-
-## BNDCU/BNDCN—Check Upper Bound
+# BNDCU/BNDCN—Check Upper Bound
 
 |Opcode/<br>Instruction|Op/En|64/32<br>bit Mode<br>Support|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -3767,7 +3386,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|
 |---|---|---|---|
@@ -3775,7 +3394,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Compare the address in the second operand with the upper bound in bnd. The second operand can be either a register or a memory operand. If the address is higher than the upper bound in bnd.UB, it will set BNDSTATUS to 01H and signal a #BR exception.
 
@@ -3785,21 +3404,18 @@ This instruction does not cause any memory access, and does not read or write an
 
 Effective address computation of m32/64 has identical behavior to LEA
 
-#### Operation
+## Operation
 
 BNDCU BND, reg IF reg > NOT(BND.UB) Then BNDSTATUS := 01H; #BR; FI;
 
-##### BNDCU BND, mem
+### BNDCU BND, mem
 
 TEMP := LEA(mem); IF TEMP > NOT(BND.UB) Then BNDSTATUS := 01H; #BR; FI;
 
 BNDCN BND, reg IF reg > BND.UB Then BNDSTATUS := 01H; #BR; FI;
 
-3-110 Vol. 2A
-
 BNDCU/BNDCN—Check Upper Bound
 
-INSTRUCTION SET REFERENCE, A-L
 
 BNDCN BND, mem TEMP := LEA(mem); IF TEMP > BND.UB Then BNDSTATUS := 01H; #BR; FI;
 
@@ -3807,15 +3423,15 @@ Intel C/C++ Compiler Intrinsic Equivalent
 
 BNDCU .void   _bnd_chk_ptr_ubounds(const void *q)
 
-#### Flags Affected
+## Flags Affected
 
 None
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #BR If upper bound check fails. #UD If the LOCK prefix is used. If ModRM.r/m encodes BND4-BND7 when Intel MPX is enabled. If 67H prefix is not used and CS.D=0. If 67H prefix is used and CS.D=1.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #BR If upper bound check fails. #UD If the LOCK prefix is used. If ModRM.r/m encodes BND4-BND7 when Intel MPX is enabled. If 16-bit addressing is used.
 
@@ -3823,21 +3439,18 @@ Virtual-8086 Mode Exceptions
 
 #BR If upper bound check fails. #UD If the LOCK prefix is used. If ModRM.r/m encodes BND4-BND7 when Intel MPX is enabled. If 16-bit addressing is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #UD If ModRM.r/m and REX encodes BND4-BND15 when Intel MPX is enabled. Same exceptions as in protected mode.
 
 BNDCU/BNDCN—Check Upper Bound
 
-Vol. 2A 3-111
 
-INSTRUCTION SET REFERENCE, A-L
-
-## BNDLDX—Load Extended Bounds Using Address Translation
+# BNDLDX—Load Extended Bounds Using Address Translation
 
 |Opcode/<br>Instruction|Op/En|64/32<br>bit Mode<br>Support|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -3846,7 +3459,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|
 |---|---|---|---|
@@ -3854,7 +3467,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 BNDLDX uses the linear address constructed from the base register and displacement of the SIB-addressing form of the memory operand (mib) to perform address translation to access a bound table entry and conditionally load the bounds in the BTE to the destination. The destination register is updated with the bounds in the BTE, if the content of the index register of mib matches the pointer value stored in the BTE.
 
@@ -3872,19 +3485,14 @@ The scale field of the SIB byte has no effect on these instructions and is ignor
 
 The bound register may be partially updated on memory faults. The order in which memory operands are loaded is implementation specific.
 
-#### Operation
+## Operation
 
 base := mib.SIB.base ? mib.SIB.base + Disp: 0; ptr_value := mib.SIB.index ? mib.SIB.index : 0;
 
-##### Outside 64-bit mode
+### Outside 64-bit mode
 
 A_BDE[31:0] := (Zero_extend32(base[31:12] « 2) + (BNDCFG[31:12] «12 ); A_BT[31:0] := LoadFrom(A_BDE ); IF A_BT[0] equal 0 Then BNDSTATUS := A_BDE | 02H; #BR; FI; A_BTE[31:0] := (Zero_extend32(base[11:2] « 4) + (A_BT[31:2] « 2 ); Temp_lb[31:0] := LoadFrom(A_BTE); Temp_ub[31:0] := LoadFrom(A_BTE + 4); Temp_ptr[31:0] := LoadFrom(A_BTE + 8); IF Temp_ptr equal ptr_value Then BND.LB := Temp_lb; BND.UB := Temp_ub;
 
-BNDLDX—Load Extended Bounds Using Address Translation
-
-3-112 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 ELSE BND.LB := 0; BND.UB := 0; FI;
 
@@ -3892,25 +3500,20 @@ In 64-bit mode A_BDE[63:0] := (Zero_extend64(base[47+MAWA:20] « 3) + (BNDCFG[63
 
 Intel C/C++ Compiler Intrinsic Equivalent BNDLDX: Generated by compiler as needed.
 
-#### Flags Affected
+## Flags Affected
 
 None Protected Mode Exceptions #BR If the bound directory entry is invalid. #UD If the LOCK prefix is used. If ModRM.r/m encodes BND4-BND7 when Intel MPX is enabled. If 67H prefix is not used and CS.D=0. If 67H prefix is used and CS.D=1. #GP(0) If a destination effective address of the Bound Table entry is outside the DS segment limit. If DS register contains a NULL segment selector. #PF(fault code) If a page fault occurs. Real-Address Mode Exceptions #UD If the LOCK prefix is used. If ModRM.r/m encodes BND4-BND7 when Intel MPX is enabled. If 16-bit addressing is used. #GP(0) If a destination effective address of the Bound Table entry is outside the DS segment limit.
 
 1. If CPL < 3, the supervisor MAWA (MAWAS) is used; this value is 0. If CPL = 3, the user MAWA (MAWAU) is used; this value is enumerated in CPUID.(EAX=07H,ECX=0H):ECX.MAWAU[bits 21:17]. See Appendix E.3.1 of _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 1_ .
 
-BNDLDX—Load Extended Bounds Using Address Translation
 
-Vol. 2A 3-113
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #UD If the LOCK prefix is used. If ModRM.r/m encodes BND4-BND7 when Intel MPX is enabled. If 16-bit addressing is used.
 
 #GP(0) If a destination effective address of the Bound Table entry is outside the DS segment limit. #PF(fault code) If a page fault occurs.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
@@ -3918,13 +3521,8 @@ Same exceptions as in protected mode.
 
 #BR If the bound directory entry is invalid. #UD If ModRM is RIP relative. If the LOCK prefix is used. If ModRM.r/m and REX encodes BND4-BND15 when Intel MPX is enabled. #GP(0) If the memory address (A_BDE or A_BTE) is in a non-canonical form. #PF(fault code) If a page fault occurs.
 
-BNDLDX—Load Extended Bounds Using Address Translation
 
-3-114 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-## BNDMK—Make Bounds
+# BNDMK—Make Bounds
 
 |Opcode/<br>Instruction|Op/En|64/32<br>bit Mode<br>Support|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -3933,7 +3531,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|
 |---|---|---|---|
@@ -3941,7 +3539,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Makes bounds from the second operand and stores the lower and upper bounds in the bound register bnd. The second operand must be a memory operand. The content of the base register from the memory operand is stored in the lower bound bnd.LB. The 1's complement of the effective address of m32/m64 is stored in the upper bound b.UB. Computation of m32/m64 has identical behavior to LEA.
 
@@ -3951,7 +3549,7 @@ If the instruction did not specify base register, the lower bound will be zero. 
 
 The instruction causes an invalid-opcode exception (#UD) if executed in 64-bit mode with RIP-relative addressing.
 
-#### Operation
+## Operation
 
 BND.LB := SRCMEM.base; IF 64-bit mode Then
 
@@ -3963,29 +3561,26 @@ BND.UB := Zero_Extend.64_bits(NOT(LEA.32_bits(SRCMEM)));
 
 FI;
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 BNDMKvoid * _bnd_set_ptr_bounds(const void * q, size_t size);
 
-#### Flags Affected
+## Flags Affected
 
-##### None
+### None
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #UD If the LOCK prefix is used. If ModRM.r/m encodes BND4-BND7 when Intel MPX is enabled. If 67H prefix is not used and CS.D=0. If 67H prefix is used and CS.D=1.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #UD If the LOCK prefix is used. If ModRM.r/m encodes BND4-BND7 when Intel MPX is enabled. If 16-bit addressing is used.
 
 BNDMK—Make Bounds
 
-Vol. 2A 3-115
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #UD If the LOCK prefix is used. If ModRM.r/m encodes BND4-BND7 when Intel MPX is enabled. If 16-bit addressing is used.
 
@@ -3999,13 +3594,10 @@ Same exceptions as in protected mode.
 
 Same exceptions as in protected mode.
 
-3-116 Vol. 2A
-
 BNDMK—Make Bounds
 
-INSTRUCTION SET REFERENCE, A-L
 
-## BNDMOV—Move Bounds
+# BNDMOV—Move Bounds
 
 |Opcode/<br>Instruction|Op/En|64/32<br>bit Mode<br>Support|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -4016,7 +3608,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|
 |---|---|---|---|
@@ -4025,7 +3617,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 BNDMOV moves a pair of lower and upper bound values from the source operand (the second operand) to the destination (the first operand). Each operation is 128-bit move. The exceptions are same as the MOV instruction. The memory format for loading/store bounds in 64-bit mode is shown in Figure 3-5.
 
@@ -4038,15 +3630,10 @@ Figure 3-5.  Memory Layout of BNDMOV to/from Memory
 
 This instruction does not change flags.
 
-#### Operation
+## Operation
 
 BNDMOV register to register DEST.LB := SRC.LB; DEST.UB := SRC.UB;
 
-BNDMOV—Move Bounds
-
-Vol. 2A 3-117
-
-INSTRUCTION SET REFERENCE, A-L
 
 BNDMOV from memory IF 64-bit mode THEN DEST.LB := LOAD_QWORD(SRC); DEST.UB := LOAD_QWORD(SRC+8); ELSE DEST.LB := LOAD_DWORD_ZERO_EXT(SRC); DEST.UB := LOAD_DWORD_ZERO_EXT(SRC+4);
 
@@ -4064,23 +3651,18 @@ Flags Affected
 
 None
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #UD If the LOCK prefix is used but the destination is not a memory operand. If ModRM.r/m encodes BND4-BND7 when Intel MPX is enabled. If 67H prefix is not used and CS.D=0. If 67H prefix is used and CS.D=1. #SS(0) If the memory operand effective address is outside the SS segment limit. #GP(0) If the memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the destination operand points to a non-writable segment If the DS, ES, FS, or GS segment register contains a NULL segment selector. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while CPL is 3. #PF(fault code) If a page fault occurs.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #UD If the LOCK prefix is used but the destination is not a memory operand. If ModRM.r/m encodes BND4-BND7 when Intel MPX is enabled. If 16-bit addressing is used.
 
 #GP(0) If the memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If the memory operand effective address is outside the SS segment limit.
 
-3-118 Vol. 2A
 
-BNDMOV—Move Bounds
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #UD If the LOCK prefix is used but the destination is not a memory operand. If ModRM.r/m encodes BND4-BND7 when Intel MPX is enabled. If 16-bit addressing is used.
 
@@ -4088,7 +3670,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 #AC(0) If alignment checking is enabled and an unaligned memory reference is made while CPL is 3. #PF(fault code) If a page fault occurs.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
@@ -4096,13 +3678,8 @@ Same exceptions as in protected mode.
 
 #UD If the LOCK prefix is used but the destination is not a memory operand. If ModRM.r/m and REX encodes BND4-BND15 when Intel MPX is enabled. #SS(0) If the memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while CPL is 3. #PF(fault code) If a page fault occurs.
 
-BNDMOV—Move Bounds
 
-Vol. 2A 3-119
-
-INSTRUCTION SET REFERENCE, A-L
-
-## BNDSTX—Store Extended Bounds Using Address Translation
+# BNDSTX—Store Extended Bounds Using Address Translation
 
 |Opcode/<br>Instruction|Op/En|64/32<br>bit Mode<br>Support|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -4111,7 +3688,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|
 |---|---|---|---|
@@ -4119,7 +3696,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 BNDSTX uses the linear address constructed from the displacement and base register of the SIB-addressing form of the memory operand (mib) to perform address translation to store to a bound table entry. The bounds in the source operand bnd are written to the lower and upper bounds in the BTE. The content of the index register of mib is written to the pointer value field in the BTE.
 
@@ -4135,57 +3712,47 @@ The scale field of the SIB byte has no effect on these instructions and is ignor
 
 The bound register may be partially updated on memory faults. The order in which memory operands are loaded is implementation specific.
 
-#### Operation
+## Operation
 
 base := mib.SIB.base ? mib.SIB.base + Disp: 0; ptr_value := mib.SIB.index ? mib.SIB.index : 0;
 
-##### Outside 64-bit mode
+### Outside 64-bit mode
 
 A_BDE[31:0] := (Zero_extend32(base[31:12] « 2) + (BNDCFG[31:12] «12 ); A_BT[31:0] := LoadFrom(A_BDE); IF A_BT[0] equal 0 Then BNDSTATUS := A_BDE | 02H; #BR; FI; A_DEST[31:0] := (Zero_extend32(base[11:2] « 4) + (A_BT[31:2] « 2 ); // address of Bound table entry A_DEST[8][31:0] := ptr_value; A_DEST[0][31:0] := BND.LB; A_DEST[4][31:0] := BND.UB;
 
-BNDSTX—Store Extended Bounds Using Address Translation
-
-3-120 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 In 64-bit mode A_BDE[63:0] := (Zero_extend64(base[47+MAWA:20] « 3) + (BNDCFG[63:12] «12 );<sup>1</sup> A_BT[63:0] := LoadFrom(A_BDE); IF A_BT[0] equal 0 Then BNDSTATUS := A_BDE | 02H; #BR; FI; A_DEST[63:0] := (Zero_extend64(base[19:3] « 5) + (A_BT[63:3] « 3 ); // address of Bound table entry A_DEST[16][63:0] := ptr_value; A_DEST[0][63:0] := BND.LB; A_DEST[8][63:0] := BND.UB;
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 BNDSTX: _bnd_store_ptr_bounds(const void **ptr_addr, const void *ptr_val);
 
-#### Flags Affected
+## Flags Affected
 
 None
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #BR If the bound directory entry is invalid. #UD If the LOCK prefix is used. If ModRM.r/m encodes BND4-BND7 when Intel MPX is enabled. If 67H prefix is not used and CS.D=0. If 67H prefix is used and CS.D=1. #GP(0) If a destination effective address of the Bound Table entry is outside the DS segment limit. If DS register contains a NULL segment selector. If the destination operand points to a non-writable segment #PF(fault code) If a page fault occurs.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #UD If the LOCK prefix is used. If ModRM.r/m encodes BND4-BND7 when Intel MPX is enabled. If 16-bit addressing is used.
 
 #GP(0) If a destination effective address of the Bound Table entry is outside the DS segment limit.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #UD If the LOCK prefix is used. If ModRM.r/m encodes BND4-BND7 when Intel MPX is enabled. If 16-bit addressing is used.
 
 #GP(0) If a destination effective address of the Bound Table entry is outside the DS segment limit. #PF(fault code) If a page fault occurs.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
 1. If CPL < 3, the supervisor MAWA (MAWAS) is used; this value is 0. If CPL = 3, the user MAWA (MAWAU) is used; this value is enumerated in CPUID.(EAX=07H,ECX=0H):ECX.MAWAU[bits 21:17]. See Appendix E.3.1 of _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 1_ .
 
-BNDSTX—Store Extended Bounds Using Address Translation
-
-Vol. 2A 3-121
-
-INSTRUCTION SET REFERENCE, A-L
 
 |64-Bit Mode Excep|tions|
 |---|---|
@@ -4199,13 +3766,8 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-BNDSTX—Store Extended Bounds Using Address Translation
 
-3-122 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-## BOUND—Check Array Index Against Bounds
+# BOUND—Check Array Index Against Bounds
 
 |Opcode|Instruction|Op/<br>En|64-bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -4214,7 +3776,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -4222,7 +3784,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 BOUND determines if the first operand (array index) is within the bounds of an array specified the second operand (bounds operand). The array index is a signed integer located in a register. The bounds operand is a memory location that contains a pair of signed doubleword-integers (when the operand-size attribute is 32) or a pair of signed word-integers (when the operand-size attribute is 16). The first doubleword (or word) is the lower bound of the array and the second doubleword (or word) is the upper bound of the array. The array index must be greater than or equal to the lower bound and less than or equal to the upper bound plus the operand size in bytes. If the index is not within bounds, a BOUND range exceeded exception (#BR) is signaled. When this exception is generated, the saved return instruction pointer points to the BOUND instruction.
 
@@ -4230,29 +3792,26 @@ The bounds limit data structure (two words or doublewords containing the lower a
 
 This instruction executes as described in compatibility mode and legacy mode. It is not valid in 64-bit mode.
 
-#### Operation
+## Operation
 
 IF 64bit Mode THEN #UD; ELSE
 
 IF (ArrayIndex < LowerBound OR ArrayIndex > UpperBound) THEN (* Below lower bound or above upper bound *) IF <equation for PL enabled> THEN BNDSTATUS := 0 #BR; FI; FI;
 
-#### Flags Affected
+## Flags Affected
 
 None.
 
 BOUND—Check Array Index Against Bounds
 
-Vol. 2A 3-123
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #BR If the bounds test fails. #UD If second operand is not a memory location. If the LOCK prefix is used.
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register contains a NULL segment selector. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #BR If the bounds test fails.
 
@@ -4260,13 +3819,13 @@ INSTRUCTION SET REFERENCE, A-L
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #BR If the bounds test fails. #UD If second operand is not a memory location. If the LOCK prefix is used.
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
@@ -4274,11 +3833,8 @@ Same exceptions as in protected mode.
 
 BOUND—Check Array Index Against Bounds
 
-3-124 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## BSF—Bit Scan Forward
+# BSF—Bit Scan Forward
 
 |Opcode|Instruction|Op/<br>En|64-bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -4288,7 +3844,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -4296,55 +3852,49 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Searches the source operand (second operand) for the least significant set bit (1 bit). If a least significant 1 bit is found, its bit index is stored in the destination operand (first operand). The source operand can be a register or a memory location; the destination operand is a register. The bit index is an unsigned offset from bit 0 of the source operand. If the content of the source operand is 0, the content of the destination operand is undefined.
 
 In 64-bit mode, the instruction’s default operation size is 32 bits. Using a REX prefix in the form of REX.R permits access to additional registers (R8-R15). Using a REX prefix in the form of REX.W promotes operation to 64 bits. See the summary chart at the beginning of this section for encoding data and limits.
 
-#### Operation
+## Operation
 
 IF SRC = 0 THEN ZF := 1; DEST is undefined; ELSE ZF := 0; temp := 0; WHILE Bit(SRC, temp) = 0 DO temp := temp + 1; OD; DEST := temp;
 
 FI;
 
-#### Flags Affected
+## Flags Affected
 
 The ZF flag is set to 1 if the source operand is 0; otherwise, the ZF flag is cleared. The CF, OF, SF, AF, and PF flags are undefined.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register contains a NULL segment selector. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
 BSF—Bit Scan Forward
 
-Vol. 2A 3-125
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
 BSF—Bit Scan Forward
 
-3-126 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## BSR—Bit Scan Reverse
+# BSR—Bit Scan Reverse
 
 |Opcode|Instruction|Op/<br>En|64-bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -4354,7 +3904,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -4362,55 +3912,49 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Searches the source operand (second operand) for the most significant set bit (1 bit). If a most significant 1 bit is found, its bit index is stored in the destination operand (first operand). The source operand can be a register or a memory location; the destination operand is a register. The bit index is an unsigned offset from bit 0 of the source operand. If the content source operand is 0, the content of the destination operand is undefined.
 
 In 64-bit mode, the instruction’s default operation size is 32 bits. Using a REX prefix in the form of REX.R permits access to additional registers (R8-R15). Using a REX prefix in the form of REX.W promotes operation to 64 bits. See the summary chart at the beginning of this section for encoding data and limits.
 
-#### Operation
+## Operation
 
 IF SRC = 0 THEN ZF := 1; DEST is undefined; ELSE ZF := 0; temp := OperandSize – 1; WHILE Bit(SRC, temp) = 0 DO temp := temp - 1; OD; DEST := temp;
 
 FI;
 
-#### Flags Affected
+## Flags Affected
 
 The ZF flag is set to 1 if the source operand is 0; otherwise, the ZF flag is cleared. The CF, OF, SF, AF, and PF flags are undefined.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register contains a NULL segment selector. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
 BSR—Bit Scan Reverse
 
-Vol. 2A 3-127
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
 BSR—Bit Scan Reverse
 
-3-128 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## BSWAP—Byte Swap
+# BSWAP—Byte Swap
 
 |Opcode|Instruction|Op/<br>En|64-bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -4431,23 +3975,23 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Reverses the byte order of a 32-bit or 64-bit (destination) register. This instruction is provided for converting littleendian values to big-endian format and vice versa. To swap bytes in a word value (16-bit register), use the XCHG instruction. When the BSWAP instruction references a 16-bit register, the result is undefined.
 
 In 64-bit mode, the instruction’s default operation size is 32 bits. Using a REX prefix in the form of REX.R permits access to additional registers (R8-R15). Using a REX prefix in the form of REX.W promotes operation to 64 bits. See the summary chart at the beginning of this section for encoding data and limits.
 
-#### IA-32 Architecture Legacy Compatibility
+## IA-32 Architecture Legacy Compatibility
 
 The BSWAP instruction is not supported on IA-32 processors earlier than the Intel486™ processor family. For compatibility with this instruction, software should include functionally equivalent code for execution on Intel processors earlier than the Intel486 processor family.
 
-#### Operation
+## Operation
 
 TEMP := DEST
 
 IF 64-bit mode AND OperandSize = 64 THEN DEST[7:0] := TEMP[63:56]; DEST[15:8] := TEMP[55:48]; DEST[23:16] := TEMP[47:40]; DEST[31:24] := TEMP[39:32]; DEST[39:32] := TEMP[31:24]; DEST[47:40] := TEMP[23:16]; DEST[55:48] := TEMP[15:8]; DEST[63:56] := TEMP[7:0];
 
-##### ELSE
+### ELSE
 
 DEST[7:0] := TEMP[31:24]; DEST[15:8] := TEMP[23:16]; DEST[23:16] := TEMP[15:8]; DEST[31:24] := TEMP[7:0]; FI;
 
@@ -4457,13 +4001,10 @@ None.
 
 Exceptions (All Operating Modes) #UD If the LOCK prefix is used.
 
-Vol. 2A 3-129
-
 BSWAP—Byte Swap
 
-INSTRUCTION SET REFERENCE, A-L
 
-## BT—Bit Test
+# BT—Bit Test
 
 |Opcode|Instruction|Op/<br>En|64-bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -4476,7 +4017,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -4485,7 +4026,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Selects the bit in a bit string (specified with the first operand, called the bit base) at the bit-position designated by the bit offset (specified by the second operand) and stores the value of the bit in the CF flag. The bit base operand can be a register or a memory location; the bit offset operand can be a register or an immediate value:
 
@@ -4493,7 +4034,7 @@ Selects the bit in a bit string (specified with the first operand, called the bi
 
 - If the bit base operand specifies a memory location, the operand represents the address of the byte in memory that contains the bit base (bit 0 of the specified byte) of the bit string. The range of the bit position that can be referenced by the offset operand depends on the operand size.
 
-##### See also: **Bit(BitBase, BitOffset)** on page 3-11.
+### See also: **Bit(BitBase, BitOffset)** on page 3-11.
 
 Some assemblers support immediate bit offsets larger than 31 by using the immediate bit offset field in combination with the displacement field of the memory operand. In this case, the low-order 3 or 5 bits (3 for 16-bit operands, 5 for 32-bit operands) of the immediate bit offset are stored in the immediate bit offset field, and the highorder bits are shifted and combined with the byte displacement in the addressing mode by the assembler. The processor will ignore the high order bits if they are not zero.
 
@@ -4509,47 +4050,41 @@ It may do so even when only a single byte needs to be accessed to reach the give
 
 In 64-bit mode, the instruction’s default operation size is 32 bits. Using a REX prefix in the form of REX.R permits access to additional registers (R8-R15). Using a REX prefix in the form of REX.W promotes operation to 64 bit operands. See the summary chart at the beginning of this section for encoding data and limits.
 
-#### Operation
+## Operation
 
 CF := Bit(BitBase, BitOffset);
 
 BT—Bit Test
 
-3-130 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Flags Affected
+## Flags Affected
 
 The CF flag contains the value of the selected bit. The ZF flag is unaffected. The OF, SF, AF, and PF flags are undefined.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register contains a NULL segment selector. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
 BT—Bit Test
 
-Vol. 2A 3-131
 
-INSTRUCTION SET REFERENCE, A-L
-
-## BTC—Bit Test and Complement
+# BTC—Bit Test and Complement
 
 |Opcode|Instruction|Op/<br>En|64-bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -4562,7 +4097,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -4571,7 +4106,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Selects the bit in a bit string (specified with the first operand, called the bit base) at the bit-position designated by the bit offset operand (second operand), stores the value of the bit in the CF flag, and complements the selected bit in the bit string. The bit base operand can be a register or a memory location; the bit offset operand can be a register or an immediate value:
 
@@ -4587,23 +4122,20 @@ This instruction can be used with a LOCK prefix to allow the instruction to be e
 
 In 64-bit mode, the instruction’s default operation size is 32 bits. Using a REX prefix in the form of REX.R permits access to additional registers (R8-R15). Using a REX prefix in the form of REX.W promotes operation to 64 bits. See the summary chart at the beginning of this section for encoding data and limits.
 
-#### Operation
+## Operation
 
 CF := Bit(BitBase, BitOffset);
 
 Bit(BitBase, BitOffset) := NOT Bit(BitBase, BitOffset);
 
-#### Flags Affected
+## Flags Affected
 
 The CF flag contains the value of the selected bit before it is complemented. The ZF flag is unaffected. The OF, SF, AF, and PF flags are undefined.
 
 BTC—Bit Test and Complement
 
-3-132 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If the destination operand points to a non-writable segment.
 
@@ -4611,19 +4143,19 @@ If a memory operand effective address is outside the CS, DS, ES, FS, or GS segme
 
 #UD If the LOCK prefix is used but the destination is not a memory operand.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #UD If the LOCK prefix is used but the destination is not a memory operand.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used but the destination is not a memory operand.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
@@ -4631,11 +4163,8 @@ Same exceptions as in protected mode.
 
 BTC—Bit Test and Complement
 
-Vol. 2A 3-133
 
-INSTRUCTION SET REFERENCE, A-L
-
-## BTR—Bit Test and Reset
+# BTR—Bit Test and Reset
 
 |Opcode|Instruction|Op/<br>En|64-bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -4648,7 +4177,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -4657,7 +4186,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Selects the bit in a bit string (specified with the first operand, called the bit base) at the bit-position designated by the bit offset operand (second operand), stores the value of the bit in the CF flag, and clears the selected bit in the bit string to 0. The bit base operand can be a register or a memory location; the bit offset operand can be a register or an immediate value:
 
@@ -4673,21 +4202,18 @@ This instruction can be used with a LOCK prefix to allow the instruction to be e
 
 In 64-bit mode, the instruction’s default operation size is 32 bits. Using a REX prefix in the form of REX.R permits access to additional registers (R8-R15). Using a REX prefix in the form of REX.W promotes operation to 64 bits. See the summary chart at the beginning of this section for encoding data and limits.
 
-#### Operation
+## Operation
 
 CF := Bit(BitBase, BitOffset); Bit(BitBase, BitOffset) := 0;
 
-#### Flags Affected
+## Flags Affected
 
 The CF flag contains the value of the selected bit before it is cleared. The ZF flag is unaffected. The OF, SF, AF, and PF flags are undefined.
 
 BTR—Bit Test and Reset
 
-3-134 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If the destination operand points to a non-writable segment.
 
@@ -4695,19 +4221,19 @@ If a memory operand effective address is outside the CS, DS, ES, FS, or GS segme
 
 #UD If the LOCK prefix is used but the destination is not a memory operand.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #UD If the LOCK prefix is used but the destination is not a memory operand.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used but the destination is not a memory operand.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
@@ -4715,11 +4241,8 @@ Same exceptions as in protected mode.
 
 BTR—Bit Test and Reset
 
-Vol. 2A 3-135
 
-INSTRUCTION SET REFERENCE, A-L
-
-## BTS—Bit Test and Set
+# BTS—Bit Test and Set
 
 |Opcode|Instruction|Op/<br>En|64-bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -4741,7 +4264,7 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Selects the bit in a bit string (specified with the first operand, called the bit base) at the bit-position designated by the bit offset operand (second operand), stores the value of the bit in the CF flag, and sets the selected bit in the bit string to 1. The bit base operand can be a register or a memory location; the bit offset operand can be a register or an immediate value:
 
@@ -4757,21 +4280,18 @@ This instruction can be used with a LOCK prefix to allow the instruction to be e
 
 In 64-bit mode, the instruction’s default operation size is 32 bits. Using a REX prefix in the form of REX.R permits access to additional registers (R8-R15). Using a REX prefix in the form of REX.W promotes operation to 64 bits. See the summary chart at the beginning of this section for encoding data and limits.
 
-#### Operation
+## Operation
 
 CF := Bit(BitBase, BitOffset); Bit(BitBase, BitOffset) := 1;
 
-#### Flags Affected
+## Flags Affected
 
 The CF flag contains the value of the selected bit before it is set. The ZF flag is unaffected. The OF, SF, AF, and PF flags are undefined.
 
 BTS—Bit Test and Set
 
-3-136 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If the destination operand points to a non-writable segment.
 
@@ -4779,19 +4299,19 @@ If a memory operand effective address is outside the CS, DS, ES, FS, or GS segme
 
 #UD If the LOCK prefix is used but the destination is not a memory operand.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #UD If the LOCK prefix is used but the destination is not a memory operand.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used but the destination is not a memory operand.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
@@ -4799,11 +4319,8 @@ Same exceptions as in protected mode.
 
 BTS—Bit Test and Set
 
-Vol. 2A 3-137
 
-INSTRUCTION SET REFERENCE, A-L
-
-## BZHI—Zero High Bits Starting with Specified Bit Position
+# BZHI—Zero High Bits Starting with Specified Bit Position
 
 |Opcode/Instruction|Op/<br>En|64/32<br>-bit<br>Mode|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -4814,7 +4331,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -4822,17 +4339,17 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 BZHI copies the bits of the first source operand (the second operand) into the destination operand (the first operand) and clears the higher bits in the destination according to the INDEX value specified by the second source operand (the third operand). The INDEX is specified by bits 7:0 of the second source operand. The INDEX value is saturated at the value of OperandSize -1. CF is set, if the number contained in the 8 low bits of the third operand is greater than OperandSize -1.
 
 This instruction is not supported in real mode and virtual-8086 mode. The operand size is always 32 bits if not in 64-bit mode. In 64-bit mode operand size 64 requires VEX.W1. VEX.W1 is ignored in non-64-bit modes. An attempt to execute this instruction with VEX.L not equal to 0 will cause #UD.
 
-#### Operation
+## Operation
 
 N := SRC2[7:0] DEST := SRC1 IF (N < OperandSize) DEST[OperandSize-1:N] := 0 FI IF (N > OperandSize - 1) CF := 1 ELSE CF := 0 FI
 
-#### Flags Affected
+## Flags Affected
 
 ZF, CF, and SF flags are updated based on the result. OF flag is cleared. AF and PF flags are undefined.
 
@@ -4844,17 +4361,14 @@ SIMD Floating-Point Exceptions
 
 None
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-29, “Type 13 Class Exception Conditions”.
 
 BZHI—Zero High Bits Starting with Specified Bit Position
 
-3-138 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## CALL—Call Procedure
+# CALL—Call Procedure
 
 |Opcode|Instruction|Op/<br>En|64-bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -4871,7 +4385,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -4880,7 +4394,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Saves procedure linking information on the stack and branches to the called procedure specified using the target operand. The target operand specifies the address of the first instruction in the called procedure. The operand can be an immediate value, a general-purpose register, or a memory location.
 
@@ -4896,11 +4410,6 @@ This instruction can be used to execute four types of calls:
 
 The latter two call types (inter-privilege-level call and task switch) can only be executed in protected mode. See “Calling Procedures Using Call and RET” in Chapter 6 of the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 1_ , for additional information on near, far, and inter-privilege-level calls. See Chapter 8, “Task Management,” in the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 3A_ , for information on performing task switches with the CALL instruction.
 
-CALL—Call Procedure
-
-Vol. 2A 3-139
-
-INSTRUCTION SET REFERENCE, A-L
 
 **Near Call.** When executing a near call, the processor pushes the value of the EIP register (which contains the offset of the instruction following the CALL instruction) on the stack (for use later as a return-instruction pointer). The processor then branches to the address in the current code segment specified by the target operand. The target operand specifies either an absolute offset in the code segment (an offset from the base of the code segment) or a relative offset (a signed displacement relative to the current value of the instruction pointer in the EIP register; this value points to the instruction following the CALL instruction). The CS register is not changed on near calls.
 
@@ -4926,11 +4435,6 @@ A call gate (described in the next paragraph) can also be used to perform a far 
 
 When executing an inter-privilege-level far call, the code segment for the procedure being called must be accessed through a call gate. The segment selector specified by the target operand identifies the call gate. The target operand can specify the call gate segment selector either directly with a pointer ( _ptr16:16_ or _ptr16:32_ ) or indirectly with a memory location ( _m16:16_ or _m16:32_ ). The processor obtains the segment selector for the new code segment and the new instruction pointer (offset) from the call gate descriptor. (The offset from the target operand is ignored when a call gate is used.)
 
-3-140 Vol. 2A
-
-CALL—Call Procedure
-
-INSTRUCTION SET REFERENCE, A-L
 
 On inter-privilege-level calls, the processor switches to the stack for the privilege level of the called procedure. The segment selector for the new stack segment is specified in the TSS for the currently running task. The branch to the new code segment occurs after the stack switch. (Note that when using a call gate to perform a far call to a segment at the same privilege level, no stack switch occurs.) On the new stack, the processor pushes the segment selector and stack pointer for the calling procedure’s stack, an optional set of parameters from the calling procedures stack, and the segment selector and instruction pointer for the calling procedure’s code segment. (A value in the call gate descriptor determines how many parameters to copy to the new stack.) Finally, the processor branches to the address of the procedure being called within the new code segment.
 
@@ -4960,11 +4464,6 @@ Note that a 64-bit call gate (described in the next paragraph) can also be used 
 
 When executing an inter-privilege-level far call, the code segment for the procedure being called must be accessed through a 64-bit call gate. The segment selector specified by the target operand identifies the call gate. The target
 
-CALL—Call Procedure
-
-Vol. 2A 3-141
-
-INSTRUCTION SET REFERENCE, A-L
 
 operand can specify the call gate segment selector either directly with a pointer ( _ptr16:16_ or _ptr16:32_ ) or indirectly with a memory location ( _m16:16_ or _m16:32_ ). The processor obtains the segment selector for the new code segment and the new instruction pointer (offset) from the 16-byte call gate descriptor. (The offset from the target operand is ignored when a call gate is used.)
 
@@ -4992,11 +4491,6 @@ On inter-privilege-level calls, the processor switches to the stack for the priv
 
 Note that when using a call gate to perform a far call to a segment at the same privilege level, an implicit stack switch occurs as a result of entering 64-bit mode. The SS selector is unchanged, but stack segment accesses use a segment base of 0x0, the limit is ignored, and the default stack size is 64-bits. (The full value of RSP is used for the offset.) On the new stack, the processor pushes the segment selector and stack pointer for the calling procedure’s stack and the segment selector and instruction pointer for the calling procedure’s code segment. (Parameter copy is not supported in IA-32e mode.) Finally, the processor branches to the address of the procedure being called within the new code segment.
 
-3-142 Vol. 2A
-
-CALL—Call Procedure
-
-INSTRUCTION SET REFERENCE, A-L
 
 Refer to Chapter 6, “Procedure Calls, Interrupts, and Exceptions” and Chapter 17, “Control-Flow Enforcement Technology (CET)” in the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 1_ for CET details.
 
@@ -5004,23 +4498,13 @@ Refer to Chapter 6, “Procedure Calls, Interrupts, and Exceptions” and Chapte
 
 Instructions sequentially following a near indirect CALL instruction (i.e., those not at the target) may be executed speculatively. If software needs to prevent this (e.g., in order to prevent a speculative execution side channel), then an LFENCE instruction opcode can be placed after the near indirect CALL in order to block speculative execution.
 
-#### Operation
+## Operation
 
 IF near call THEN IF near relative call THEN IF OperandSize = 64 THEN tempDEST := SignExtend(DEST); (* DEST is rel32 *) tempRIP := RIP + tempDEST; IF stack not large enough for a 8-byte return address THEN #SS(0); FI; Push(RIP); IF ShadowStackEnabled(CPL) AND DEST != 0 ShadowStackPush8B(RIP); FI; RIP := tempRIP; FI; IF OperandSize = 32 THEN tempEIP := EIP + DEST; (* DEST is _rel32_ *) IF tempEIP is not within code segment limit THEN #GP(0); FI; IF stack not large enough for a 4-byte return address THEN #SS(0); FI; Push(EIP); IF ShadowStackEnabled(CPL) AND DEST != 0 ShadowStackPush4B(EIP); FI; EIP := tempEIP; FI; IF OperandSize = 16 THEN tempEIP := (EIP + DEST) AND 0000FFFFH; (* DEST is _rel16_ *) IF tempEIP is not within code segment limit THEN #GP(0); FI; IF stack not large enough for a 2-byte return address THEN #SS(0); FI; Push(IP); IF ShadowStackEnabled(CPL) AND DEST != 0 (* IP is zero extended and pushed as a 32 bit value on shadow stack *) ShadowStackPush4B(IP); FI; EIP := tempEIP; FI;
 
-CALL—Call Procedure
-
-Vol. 2A 3-143
-
-INSTRUCTION SET REFERENCE, A-L
 
 ELSE (* Near absolute call *) IF OperandSize = 64 THEN tempRIP := DEST; (* DEST is _r/m64_ *) IF stack not large enough for a 8-byte return address THEN #SS(0); FI; Push(RIP); IF ShadowStackEnabled(CPL) ShadowStackPush8B(RIP); FI; RIP := tempRIP; FI; IF OperandSize = 32 THEN tempEIP := DEST; (* DEST is _r/m32_ *) IF tempEIP is not within code segment limit THEN #GP(0); FI; IF stack not large enough for a 4-byte return address THEN #SS(0); FI; Push(EIP); IF ShadowStackEnabled(CPL) ShadowStackPush4B(EIP); FI; EIP := tempEIP; FI; IF OperandSize = 16 THEN tempEIP := DEST AND 0000FFFFH; (* DEST is _r/m16_ *) IF tempEIP is not within code segment limit THEN #GP(0); FI; IF stack not large enough for a 2-byte return address THEN #SS(0); FI; Push(IP); IF ShadowStackEnabled(CPL) (* IP is zero extended and pushed as a 32 bit value on shadow stack *) ShadowStackPush4B(IP); FI; EIP := tempEIP; FI; FI;rel/abs IF (Call near indirect, absolute indirect) IF EndbranchEnabledAndNotSuppressed(CPL) IF CPL = 3 THEN IF ( no 3EH prefix OR IA32_U_CET.NO_TRACK_EN == 0 ) THEN IA32_U_CET.TRACKER = WAIT_FOR_ENDBRANCH FI; ELSE IF ( no 3EH prefix OR IA32_S_CET.NO_TRACK_EN == 0 ) THEN IA32_S_CET.TRACKER = WAIT_FOR_ENDBRANCH FI; FI; FI; FI;
 
-3-144 Vol. 2A
-
-CALL—Call Procedure
-
-INSTRUCTION SET REFERENCE, A-L
 
 FI; near
 
@@ -5032,83 +4516,43 @@ IF far call and (PE = 1 and VM = 0) (* Protected mode or IA-32e Mode, not virtua
 
 FI;
 
-##### CONFORMING-CODE-SEGMENT:
+### CONFORMING-CODE-SEGMENT:
 
 IF L bit = 1 and D bit = 1 and IA32_EFER.LMA = 1 THEN GP(new code segment selector); FI; IF DPL > CPL THEN #GP(new code segment selector); FI; IF segment not present
 
-CALL—Call Procedure
-
-Vol. 2A 3-145
-
-INSTRUCTION SET REFERENCE, A-L
 
 THEN #NP(new code segment selector); FI; IF stack not large enough for return address THEN #SS(0); FI; tempEIP := DEST(Offset); IF target mode = Compatibility mode THEN tempEIP := tempEIP AND 00000000_FFFFFFFFH; FI; IF OperandSize = 16 THEN tempEIP := tempEIP AND 0000FFFFH; FI; (* Clear upper 16 bits *) IF (IA32_EFER.LMA = 0 or target mode = Compatibility mode) and (tempEIP outside new code segment limit) THEN #GP(0); FI; IF tempEIP is non-canonical THEN #GP(0); FI; IF ShadowStackEnabled(CPL) IF OperandSize = 32 THEN tempPushLIP = CSBASE + EIP; ELSE IF OperandSize = 16 THEN tempPushLIP = CSBASE + IP; ELSE (* OperandSize = 64 *) tempPushLIP = RIP; FI; FI; tempPushCS = CS; FI; IF OperandSize = 32 THEN Push(CS); (* Padded with 16 high-order bits *) Push(EIP); CS := DEST(CodeSegmentSelector); (* Segment descriptor information also loaded *) CS(RPL) := CPL; EIP := tempEIP; ELSE IF OperandSize = 16 THEN Push(CS); Push(IP); CS := DEST(CodeSegmentSelector); (* Segment descriptor information also loaded *) CS(RPL) := CPL; EIP := tempEIP; ELSE (* OperandSize = 64 *) Push(CS); (* Padded with 48 high-order bits *) Push(RIP); CS := DEST(CodeSegmentSelector); (* Segment descriptor information also loaded *) CS(RPL) := CPL; RIP := tempEIP; FI; FI; IF ShadowStackEnabled(CPL)
 
-3-146 Vol. 2A
-
-CALL—Call Procedure
-
-INSTRUCTION SET REFERENCE, A-L
 
 IF (IA32_EFER.LMA and DEST(CodeSegmentSelector).L) = 0 (* If target is legacy or compatibility mode then the SSP must be in low 4GB *) IF (SSP & 0xFFFFFFFF00000000 != 0) THEN #GP(0); FI; FI; (* align to 8 byte boundary if not already aligned *) tempSSP = SSP; Shadow_stack_store 4 bytes of 0 to (SSP – 4) SSP = SSP & 0xFFFFFFFFFFFFFFF8H ShadowStackPush8B(tempPushCS); (* Padded with 48 high-order bits of 0 *) ShadowStackPush8B(tempPushLIP); (* Padded with 32 high-order bits of 0 for 32 bit LIP*) ShadowStackPush8B(tempSSP); FI; IF EndbranchEnabled(CPL) IF CPL = 3 THEN IA32_U_CET.TRACKER = WAIT_FOR_ENDBRANCH IA32_U_CET.SUPPRESS = 0 ELSE IA32_S_CET.TRACKER = WAIT_FOR_ENDBRANCH IA32_S_CET.SUPPRESS = 0 FI; FI; END; NONCONFORMING-CODE-SEGMENT: IF L-Bit = 1 and D-BIT = 1 and IA32_EFER.LMA = 1 THEN GP(new code segment selector); FI; IF (RPL > CPL) or (DPL ≠ CPL) THEN #GP(new code segment selector); FI; IF segment not present THEN #NP(new code segment selector); FI; IF stack not large enough for return address THEN #SS(0); FI; tempEIP := DEST(Offset); IF target mode = Compatibility mode THEN tempEIP := tempEIP AND 00000000_FFFFFFFFH; FI; IF OperandSize = 16 THEN tempEIP := tempEIP AND 0000FFFFH; FI; (* Clear upper 16 bits *) IF (IA32_EFER.LMA = 0 or target mode = Compatibility mode) and (tempEIP outside new code segment limit) THEN #GP(0); FI; IF tempEIP is non-canonical THEN #GP(0); FI; IF ShadowStackEnabled(CPL) IF IA32_EFER.LMA & CS.L tempPushLIP = RIP ELSE tempPushLIP = CSBASE + EIP; FI; tempPushCS = CS; FI; IF OperandSize = 32 THEN Push(CS); (* Padded with 16 high-order bits *)
 
-CALL—Call Procedure
-
-Vol. 2A 3-147
-
-INSTRUCTION SET REFERENCE, A-L
 
 Push(EIP); CS := DEST(CodeSegmentSelector); (* Segment descriptor information also loaded *) CS(RPL) := CPL; EIP := tempEIP; ELSE IF OperandSize = 16 THEN Push(CS); Push(IP); CS := DEST(CodeSegmentSelector); (* Segment descriptor information also loaded *) CS(RPL) := CPL; EIP := tempEIP; ELSE (* OperandSize = 64 *) Push(CS); (* Padded with 48 high-order bits *) Push(RIP); CS := DEST(CodeSegmentSelector); (* Segment descriptor information also loaded *) CS(RPL) := CPL; RIP := tempEIP; FI; FI; IF ShadowStackEnabled(CPL) IF (IA32_EFER.LMA and DEST(CodeSegmentSelector).L) = 0 (* If target is legacy or compatibility mode then the SSP must be in low 4GB *) IF (SSP & 0xFFFFFFFF00000000 != 0) THEN #GP(0); FI; FI; (* align to 8 byte boundary if not already aligned *) tempSSP = SSP; Shadow_stack_store 4 bytes of 0 to (SSP – 4) SSP = SSP & 0xFFFFFFFFFFFFFFF8H ShadowStackPush8B(tempPushCS); (* Padded with 48 high-order 0 bits *) ShadowStackPush8B(tempPushLIP); (* Padded 32 high-order bits of 0 for 32 bit LIP*) ShadowStackPush8B(tempSSP); FI; IF EndbranchEnabled(CPL) IF CPL = 3 THEN IA32_U_CET.TRACKER = WAIT_FOR_ENDBRANCH IA32_U_CET.SUPPRESS = 0 ELSE IA32_S_CET.TRACKER = WAIT_FOR_ENDBRANCH IA32_S_CET.SUPPRESS = 0 FI; FI; END; CALL-GATE: IF call gate (DPL < CPL) or (RPL > DPL) THEN #GP(call-gate selector); FI; IF call gate not present THEN #NP(call-gate selector); FI;
 
-3-148 Vol. 2A
-
-CALL—Call Procedure
-
-INSTRUCTION SET REFERENCE, A-L
 
 IF call-gate code-segment selector is NULL THEN #GP(0); FI; IF call-gate code-segment selector index is outside descriptor table limits THEN #GP(call-gate code-segment selector); FI; Read call-gate code-segment descriptor; IF call-gate code-segment descriptor does not indicate a code segment or call-gate code-segment descriptor DPL > CPL THEN #GP(call-gate code-segment selector); FI; IF IA32_EFER.LMA = 1 AND (call-gate code-segment descriptor is not a 64-bit code segment or call-gate code-segment descriptor has both L-bit and D-bit set) THEN #GP(call-gate code-segment selector); FI; IF call-gate code segment not present THEN #NP(call-gate code-segment selector); FI; IF call-gate code segment is non-conforming and DPL < CPL THEN go to MORE-PRIVILEGE; ELSE go to SAME-PRIVILEGE; FI; END;
 
 MORE-PRIVILEGE: IF current TSS is 32-bit THEN TSSstackAddress := (new code-segment DPL ∗ 8) + 4; IF (TSSstackAddress + 5) > current TSS limit THEN #TS(current TSS selector); FI; NewSS := 2 bytes loaded from (TSS base + TSSstackAddress + 4); NewESP := 4 bytes loaded from (TSS base + TSSstackAddress); ELSE IF current TSS is 16-bit THEN TSSstackAddress := (new code-segment DPL ∗ 4) + 2 IF (TSSstackAddress + 3) > current TSS limit THEN #TS(current TSS selector); FI; NewSS := 2 bytes loaded from (TSS base + TSSstackAddress + 2); NewESP := 2 bytes loaded from (TSS base + TSSstackAddress); ELSE (* current TSS is 64-bit *) TSSstackAddress := (new code-segment DPL ∗ 8) + 4; IF (TSSstackAddress + 7) > current TSS limit THEN #TS(current TSS selector); FI; NewSS := new code-segment DPL; (* NULL selector with RPL = new CPL *) NewRSP := 8 bytes loaded from (current TSS base + TSSstackAddress);
 
-##### FI;
+### FI;
 
 FI; IF IA32_EFER.LMA = 0 and NewSS is NULL THEN #TS(NewSS); FI; Read new stack-segment descriptor; IF IA32_EFER.LMA = 0 and (NewSS RPL ≠ new code-segment DPL or new stack-segment DPL ≠ new code-segment DPL or new stack segment is not a writable data segment) THEN #TS(NewSS); FI IF IA32_EFER.LMA = 0 and new stack segment not present THEN #SS(NewSS); FI; IF CallGateSize = 32 THEN
 
-CALL—Call Procedure
-
-Vol. 2A 3-149
-
-INSTRUCTION SET REFERENCE, A-L
 
 IF new stack does not have room for parameters plus 16 bytes THEN #SS(NewSS); FI; IF CallGate(InstructionPointer) not within new code-segment limit THEN #GP(0); FI; SS := newSS; (* Segment descriptor information also loaded *) ESP := newESP; CS:EIP := CallGate(CS:InstructionPointer); (* Segment descriptor information also loaded *) Push(oldSS:oldESP); (* From calling procedure *) temp := parameter count from call gate, masked to 5 bits; Push(parameters from calling procedure’s stack, temp) Push(oldCS:oldEIP); (* Return address to calling procedure *) ELSE IF CallGateSize = 16 THEN IF new stack does not have room for parameters plus 8 bytes THEN #SS(NewSS); FI; IF (CallGate(InstructionPointer) AND FFFFH) not in new code-segment limit THEN #GP(0); FI; SS := newSS; (* Segment descriptor information also loaded *) ESP := newESP; CS:IP := CallGate(CS:InstructionPointer); (* Segment descriptor information also loaded *) Push(oldSS:oldESP); (* From calling procedure *) temp := parameter count from call gate, masked to 5 bits; Push(parameters from calling procedure’s stack, temp) Push(oldCS:oldEIP); (* Return address to calling procedure *) ELSE (* CallGateSize = 64 *) IF pushing 32 bytes on the stack would use a non-canonical address THEN #SS(NewSS); FI; IF (CallGate(InstructionPointer) is non-canonical) THEN #GP(0); FI; SS := NewSS; (* NewSS is NULL) RSP := NewESP; CS:IP := CallGate(CS:InstructionPointer); (* Segment descriptor information also loaded *) Push(oldSS:oldESP); (* From calling procedure *) Push(oldCS:oldEIP); (* Return address to calling procedure *) FI; FI; IF ShadowStackEnabled(CPL) AND CPL = 3 THEN IF IA32_EFER.LMA = 0 THEN IA32_PL3_SSP := SSP; ELSE (* adjust so bits 63:N get the value of bit N–1, where N is the CPU’s maximum linear-address width *) IA32_PL3_SSP := LA_adjust(SSP); FI; FI; CPL := CodeSegment(DPL) CS(RPL) := CPL IF ShadowStackEnabled(CPL) oldSSP := SSP SSP := IA32_PLi_SSP; (* where i is the CPL *) IF SSP & 0x07 != 0 (* if SSP not aligned to 8 bytes then #GP *)
 
-3-150 Vol. 2A
-
-CALL—Call Procedure
-
-INSTRUCTION SET REFERENCE, A-L
 
 THEN #GP(0); FI; (* Token and CS:LIP:oldSSP pushed on shadow stack must be contained in a naturally aligned 32-byte region*) IF (SSP & ~0x1F) != ((SSP – 24) & ~0x1F) #GP(0); FI; IF ((IA32_EFER.LMA and CS.L) = 0 AND SSP[63:32] != 0) THEN #GP(0); FI; expected_token_value = SSP (* busy bit - bit position 0 - must be clear *) new_token_value = SSP | BUSY_BIT (* Set the busy bit *) IF shadow_stack_lock_cmpxchg8b(SSP, new_token_value, expected_token_value) != expected_token_value THEN #GP(0); FI; IF oldSS.DPL != 3 ShadowStackPush8B(oldCS); (* Padded with 48 high-order bits of 0 *) ShadowStackPush8B(oldCSBASE+oldRIP); (* Padded with 32 high-order bits of 0 for 32 bit LIP*) ShadowStackPush8B(oldSSP); FI; FI; IF EndbranchEnabled (CPL) IA32_S_CET.TRACKER = WAIT_FOR_ENDBRANCH IA32_S_CET.SUPPRESS = 0 FI; END; SAME-PRIVILEGE: IF CallGateSize = 32 THEN IF stack does not have room for 8 bytes THEN #SS(0); FI; IF CallGate(InstructionPointer) not within code segment limit THEN #GP(0); FI; CS:EIP := CallGate(CS:EIP) (* Segment descriptor information also loaded *) Push(oldCS:oldEIP); (* Return address to calling procedure *) ELSE If CallGateSize = 16 THEN IF stack does not have room for 4 bytes THEN #SS(0); FI; IF CallGate(InstructionPointer) not within code segment limit THEN #GP(0); FI; CS:IP := CallGate(CS:instruction pointer); (* Segment descriptor information also loaded *) Push(oldCS:oldIP); (* Return address to calling procedure *) ELSE (* CallGateSize = 64) IF pushing 16 bytes on the stack touches non-canonical addresses THEN #SS(0); FI; IF RIP non-canonical THEN #GP(0); FI; CS:IP := CallGate(CS:instruction pointer); (* Segment descriptor information also loaded *) Push(oldCS:oldIP); (* Return address to calling procedure *) FI; FI; CS(RPL) := CPL IF ShadowStackEnabled(CPL) (* Align to next 8 byte boundary *)
 
-CALL—Call Procedure
-
-Vol. 2A 3-151
-
-INSTRUCTION SET REFERENCE, A-L
 
 tempSSP = SSP; Shadow_stack_store 4 bytes of 0 to (SSP – 4) SSP = SSP & 0xFFFFFFFFFFFFFFF8H; (* push cs:lip:ssp on shadow stack *) ShadowStackPush8B(oldCS); (* Padded with 48 high-order bits of 0 *) ShadowStackPush8B(oldCSBASE + oldRIP); (* Padded with 32 high-order bits of 0 for 32 bit LIP*) ShadowStackPush8B(tempSSP); FI; IF EndbranchEnabled (CPL) IF CPL = 3 THEN IA32_U_CET.TRACKER = WAIT_FOR_ENDBRANCH; IA32_U_CET.SUPPRESS = 0 ELSE IA32_S_CET.TRACKER = WAIT_FOR_ENDBRANCH; IA32_S_CET.SUPPRESS = 0 FI; FI; END; TASK-GATE: IF task gate DPL < CPL or RPL THEN #GP(task gate selector); FI; IF task gate not present THEN #NP(task gate selector); FI; Read the TSS segment selector in the task-gate descriptor; IF TSS segment selector local/global bit is set to local or index not within GDT limits THEN #GP(TSS selector); FI; Access TSS descriptor in GDT; IF descriptor is not a TSS segment THEN #GP(TSS selector); FI; IF TSS descriptor specifies that the TSS is busy THEN #GP(TSS selector); FI; IF TSS not present THEN #NP(TSS selector); FI; SWITCH-TASKS (with nesting) to TSS; IF EIP not within code segment limit THEN #GP(0); FI; END; TASK-STATE-SEGMENT: IF TSS DPL < CPL or RPL or TSS descriptor indicates TSS not available THEN #GP(TSS selector); FI; IF TSS is not present THEN #NP(TSS selector); FI; SWITCH-TASKS (with nesting) to TSS; IF EIP not within code segment limit THEN #GP(0); FI; END;
 
-3-152 Vol. 2A
 
-CALL—Call Procedure
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Flags Affected
+## Flags Affected
 
 All flags are affected if a task switch occurs; no flags are affected if a task switch does not occur.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If the target offset in destination operand is beyond the new code segment limit. If the segment selector in the destination operand is NULL. If the code segment selector in the gate is NULL. If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register is used to access memory and it contains a NULL segment selector. If target mode is compatibility mode and SSP is not in low 4GB. If SSP in IA32_PLi_SSP (where i is the new CPL) is not 8 byte aligned. If the token and the stack frame to be pushed on shadow stack are not contained in a naturally aligned 32-byte region of the shadow stack. If “supervisor Shadow Stack” token on new shadow stack is marked busy. If destination mode is 32-bit or compatibility mode, but SSP address in “supervisor shadow stack” token is beyond 4GB. If SSP address in “supervisor shadow stack” token does not match SSP address in IA32_PLi_SSP (where i is the new CPL). #GP(selector) If a code segment or gate or TSS selector index is outside descriptor table limits. If the segment descriptor pointed to by the segment selector in the destination operand is not for a conforming-code segment, nonconforming-code segment, call gate, task gate, or task state segment. If the DPL for a nonconforming-code segment is not equal to the CPL or the RPL for the segment’s segment selector is greater than the CPL. If the DPL for a conforming-code segment is greater than the CPL. If the DPL from a call-gate, task-gate, or TSS segment descriptor is less than the CPL or than the RPL of the call-gate, task-gate, or TSS’s segment selector.
 
@@ -5118,11 +4562,6 @@ If the segment descriptor for a segment selector from a call gate does not indic
 
 - #NP(selector) If a code segment, data segment, call gate, task gate, or TSS is not present.
 
-CALL—Call Procedure
-
-Vol. 2A 3-153
-
-INSTRUCTION SET REFERENCE, A-L
 
 - #TS(selector) If the new stack segment selector and ESP are beyond the end of the TSS. If the new stack segment selector is NULL.
 
@@ -5140,21 +4579,21 @@ If segment-selector index for stack segment is outside descriptor table limits.
 
 #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the target offset is beyond the code segment limit. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the target offset is beyond the code segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
 #GP(selector) If a memory address accessed by the selector is in non-canonical space. #GP(0) If the target offset in the destination operand is non-canonical.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #GP(0) If a memory address is non-canonical.
 
@@ -5176,11 +4615,6 @@ If destination mode is 32-bit mode or compatibility mode, but SSP address in “
 
 If SSP address in “supervisor shadow stack” token does not match SSP address in IA32_PLi_SSP (where i is the new CPL).
 
-3-154 Vol. 2A
-
-CALL—Call Procedure
-
-INSTRUCTION SET REFERENCE, A-L
 
 #GP(selector) If code segment or 64-bit call gate is outside descriptor table limits. If code segment or 64-bit call gate overlaps non-canonical space.
 
@@ -5200,11 +4634,6 @@ If the segment descriptor for a segment selector from the 64-bit call gate does 
 
 #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
-CALL—Call Procedure
-
-Vol. 2A 3-155
-
-INSTRUCTION SET REFERENCE, A-L
 
 CBW/CWDE/CDQE—Convert Byte to Word/Convert Word to Doubleword/Convert Doubleword to <u>Quadword</u>
 
@@ -5216,7 +4645,7 @@ CBW/CWDE/CDQE—Convert Byte to Word/Convert Word to Doubleword/Convert Doublewo
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -5224,7 +4653,7 @@ CBW/CWDE/CDQE—Convert Byte to Word/Convert Word to Doubleword/Convert Doublewo
 
 
 
-#### Description
+## Description
 
 Double the size of the source operand by means of sign extension. The CBW (convert byte to word) instruction copies the sign (bit 7) in the source operand into every bit in the AH register. The CWDE (convert word to doubleword) instruction copies the sign (bit 15) of the word in the AX register into the high 16 bits of the EAX register.
 
@@ -5232,7 +4661,7 @@ CBW and CWDE reference the same opcode. The CBW instruction is intended for use 
 
 In 64-bit mode, the default operation size is the size of the destination register. Use of the REX.W prefix promotes this instruction (CDQE when promoted) to operate on 64-bit operands. In which case, CDQE copies the sign (bit 31) of the doubleword in the EAX register into the high 32 bits of RAX.
 
-#### Operation
+## Operation
 
 IF OperandSize = 16 (* Instruction = CBW *) THEN AX := SignExtend(AL);
 
@@ -5250,13 +4679,10 @@ None.
 
 Exceptions (All Operating Modes) #UD If the LOCK prefix is used.
 
-3-156 Vol. 2A
-
 CBW/CWDE/CDQE—Convert Byte to Word/Convert Word to Doubleword/Convert Doubleword to Quadword
 
-INSTRUCTION SET REFERENCE, A-L
 
-## CLAC—Clear AC Flag in EFLAGS Register
+# CLAC—Clear AC Flag in EFLAGS Register
 
 |Opcode/<br>Instruction|Op /<br>En|64/32 bit<br>Mode<br>Support|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -5273,19 +4699,19 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Clears the AC flag bit in EFLAGS register. This disables any alignment checking of user-mode data accesses. If the SMAP bit is set in the CR4 register, this disallows explicit supervisor-mode data accesses to user-mode pages. This instruction's operation is the same in non-64-bit modes and 64-bit mode. Attempts to execute CLAC when CPL > 0 cause #UD.
 
-#### Operation
+## Operation
 
 EFLAGS.AC := 0;
 
-#### Flags Affected
+## Flags Affected
 
 AC cleared. Other flags are unaffected.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #UD If the LOCK prefix is used. If the CPL > 0. If CPUID.(EAX=07H, ECX=0H):EBX.SMAP[bit 20] = 0.
 
@@ -5301,11 +4727,8 @@ Compatibility Mode Exceptions #UD If the LOCK prefix is used. If the CPL > 0. If
 
 CLAC—Clear AC Flag in EFLAGS Register
 
-Vol. 2A 3-157
 
-INSTRUCTION SET REFERENCE, A-L
-
-## CLC—Clear Carry Flag
+# CLC—Clear Carry Flag
 
 |Opcode|Instruction|Op/<br>En|64-bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -5313,7 +4736,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -5321,27 +4744,24 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Clears the CF flag in the EFLAGS register. Operation is the same in all modes.
 
-#### Operation
+## Operation
 
 CF := 0;
 
-#### Flags Affected
+## Flags Affected
 
 The CF flag is set to 0. The OF, ZF, SF, AF, and PF flags are unaffected.
 
 Exceptions (All Operating Modes) #UD If the LOCK prefix is used.
 
-3-158 Vol. 2A
-
 CLC—Clear Carry Flag
 
-INSTRUCTION SET REFERENCE, A-L
 
-## CLD—Clear Direction Flag
+# CLD—Clear Direction Flag
 
 |Opcode|Instruction|Op/<br>En|64-bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -5356,15 +4776,15 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Clears the DF flag in the EFLAGS register. When the DF flag is set to 0, string operations increment the index registers (ESI and/or EDI). Operation is the same in all modes.
 
-#### Operation
+## Operation
 
 DF := 0;
 
-#### Flags Affected
+## Flags Affected
 
 The DF flag is set to 0. The CF, OF, ZF, SF, AF, and PF flags are unaffected.
 
@@ -5372,11 +4792,8 @@ Exceptions (All Operating Modes) #UD If the LOCK prefix is used.
 
 CLD—Clear Direction Flag
 
-Vol. 2A 3-159
 
-INSTRUCTION SET REFERENCE, A-L
-
-## CLDEMOTE—Cache Line Demote
+# CLDEMOTE—Cache Line Demote
 
 |Opcode/<br>Instruction|Op/<br>En|64/32 bit<br>Mode<br>Support|CPUID<br>Feature Flag|Description|
 |---|---|---|---|---|
@@ -5385,7 +4802,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding<sup>1</sup>
+## Instruction Operand Encoding<sup>1</sup>
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -5393,7 +4810,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Hints to hardware that the cache line that contains the linear address specified with the memory operand should be moved (“demoted”) from the cache(s) closest to the processor core to a level more distant from the processor core. This may accelerate subsequent accesses to the line by other cores in the same coherence domain, especially if the line was written by the core that demotes the line. Moving the line in such a manner is a performance optimization, i.e., it is a hint which does not modify architectural state. Hardware may choose which level in the cache hierarchy to retain the line (e.g., L3 in typical server designs). The source operand is a byte memory location.
 
@@ -5419,11 +4836,8 @@ In some implementations, the CLDEMOTE instruction may always cause a transaction
 
 CLDEMOTE—Cache Line Demote
 
-3-160 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 Cache_Line_Demote(m8);
 
@@ -5451,11 +4865,8 @@ Same exceptions as in protected mode.
 
 CLDEMOTE—Cache Line Demote
 
-Vol. 2A 3-161
 
-INSTRUCTION SET REFERENCE, A-L
-
-## CLFLUSH—Flush Cache Line
+# CLFLUSH—Flush Cache Line
 
 |Opcode /|Op/|64-bit|Compat/|Description|
 |---|---|---|---|---|
@@ -5465,7 +4876,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -5473,7 +4884,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Invalidates from every level of the cache hierarchy in the cache coherence domain the cache line that contains the linear address specified with the memory operand. If that cache line contains modified data at any level of the cache hierarchy, that data is written back to memory. The source operand is a byte memory location.
 
@@ -5493,11 +4904,11 @@ The CLFLUSH instruction was introduced with the SSE2 extensions; however, becaus
 
 CLFLUSH operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+## Operation
 
 Flush_Cache_Line(SRC);
 
-#### Intel C/C++ Compiler Intrinsic Equivalents
+## Intel C/C++ Compiler Intrinsic Equivalents
 
 CLFLUSH: void _mm_clflush(void const *p)
 
@@ -5505,39 +4916,33 @@ CLFLUSH: void _mm_clflush(void const *p)
 
 CLFLUSH—Flush Cache Line
 
-3-162 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) For an illegal memory operand effective address in the CS, DS, ES, FS or GS segments. #SS(0) For an illegal address in the SS segment. #PF(fault-code) For a page fault. #UD If CPUID.01H:EDX.CLFSH[bit 19] = 0. If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If any part of the operand lies outside the effective address space from 0 to FFFFH. #UD If CPUID.01H:EDX.CLFSH[bit 19] = 0. If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 Same exceptions as in real address mode.
 
 #PF(fault-code) For a page fault.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #PF(fault-code) For a page fault. #UD If CPUID.01H:EDX.CLFSH[bit 19] = 0. If the LOCK prefix is used.
 
 CLFLUSH—Flush Cache Line
 
-Vol. 2A 3-163
 
-INSTRUCTION SET REFERENCE, A-L
-
-## CLFLUSHOPT—Flush Cache Line Optimized
+# CLFLUSHOPT—Flush Cache Line Optimized
 
 |Opcode /<br>Instruction|Op/<br>En|64-bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -5546,7 +4951,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -5554,7 +4959,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Invalidates from every level of the cache hierarchy in the cache coherence domain the cache line that contains the linear address specified with the memory operand. If that cache line contains modified data at any level of the cache hierarchy, that data is written back to memory. The source operand is a byte memory location.
 
@@ -5568,7 +4973,7 @@ The CLFLUSHOPT instruction can be used at all privilege levels and is subject to
 
 CLFLUSHOPT operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+## Operation
 
 Flush_Cache_Line_Optimized(SRC);
 
@@ -5576,37 +4981,31 @@ Intel C/C++ Compiler Intrinsic Equivalents CLFLUSHOPT void _mm_clflushopt(void c
 
 CLFLUSHOPT—Flush Cache Line Optimized
 
-3-164 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) For an illegal memory operand effective address in the CS, DS, ES, FS or GS segments. #SS(0) For an illegal address in the SS segment. #PF(fault-code) For a page fault. #UD If CPUID.(EAX=7,ECX=0):EBX.CLFLUSHOPT[bit 23] = 0. If the LOCK prefix is used. If an instruction prefix F2H or F3H is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If any part of the operand lies outside the effective address space from 0 to FFFFH. #UD If CPUID.(EAX=7,ECX=0):EBX.CLFLUSHOPT[bit 23] = 0. If the LOCK prefix is used. If an instruction prefix F2H or F3H is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 Same exceptions as in real address mode. #PF(fault-code) For a page fault.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #PF(fault-code) For a page fault. #UD If CPUID.(EAX=7,ECX=0):EBX.CLFLUSHOPT[bit 23] = 0. If the LOCK prefix is used. If an instruction prefix F2H or F3H is used.
 
 CLFLUSHOPT—Flush Cache Line Optimized
 
-Vol. 2A 3-165
 
-INSTRUCTION SET REFERENCE, A-L
-
-## CLI—Clear Interrupt Flag
+# CLI—Clear Interrupt Flag
 
 |Opcode|Instruction|Op/<br>En|64-bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -5614,7 +5013,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -5622,7 +5021,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 In most cases, CLI clears the IF flag in the EFLAGS register and no other flags are affected. Clearing the IF flag causes the processor to ignore maskable external interrupts. The IF flag and the CLI and STI instruction have no effect on the generation of exceptions and NMI interrupts.
 
@@ -5660,23 +5059,20 @@ NOTES:
 
 3. PVI mode and virtual-8086 mode each imply CPL = 3.
 
-3-166 Vol. 2A
-
 CLI—Clear Interrupt Flag
 
-INSTRUCTION SET REFERENCE, A-L
 
-#### Operation
+## Operation
 
 IF CR0.PE = 0 THEN IF := 0; (* Reset Interrupt Flag *) ELSE IF IOPL ≥ CPL (* CPL = 3 if EFLAGS.VM = 1 *) THEN IF := 0; (* Reset Interrupt Flag *) ELSE IF VME mode OR PVI mode THEN VIF := 0; (* Reset Virtual Interrupt Flag *) ELSE #GP(0); FI; FI;
 
 FI;
 
-#### Flags Affected
+## Flags Affected
 
 Either the IF flag or the VIF flag is cleared to 0. Other flags are unaffected.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If CPL is greater than IOPL and PVI mode is not active. If CPL is greater than IOPL and less than 3. #UD If the LOCK prefix is used.
 
@@ -5684,23 +5080,20 @@ Real-Address Mode Exceptions
 
 #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If IOPL is less than 3 and VME mode is not active. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 Same exceptions as in protected mode.
 
 CLI—Clear Interrupt Flag
 
-Vol. 2A 3-167
-
-INSTRUCTION SET REFERENCE, A-L
 
 CLRSSBSY—Clear Busy Flag in a Supervisor Shadow Stack Token
 
@@ -5711,7 +5104,7 @@ CLRSSBSY—Clear Busy Flag in a Supervisor Shadow Stack Token
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -5719,11 +5112,11 @@ CLRSSBSY—Clear Busy Flag in a Supervisor Shadow Stack Token
 
 
 
-#### Description
+## Description
 
 Clear busy flag in supervisor shadow stack token reference by m64. Subsequent to marking the shadow stack as not busy the SSP is loaded with value 0.
 
-#### Operation
+## Operation
 
 IF (CR4.CET = 0) THEN #UD; FI;
 
@@ -5735,33 +5128,27 @@ SSP_LA = Linear_Address(mem operand) IF SSP_LA not aligned to 8 bytes THEN #GP(0
 
 (* Set the CF if invalid token was detected *) RFLAGS.CF = (invalid_token == 1) ? 1 : 0; RFLAGS.ZF,PF,AF,OF,SF := 0; SSP := 0
 
-#### Flags Affected
+## Flags Affected
 
 CF is set if an invalid token was detected, else it is cleared. ZF, PF, AF, OF, and SF are cleared.
 
 CLRSSBSY—Clear Busy Flag in a Supervisor Shadow Stack Token
 
-3-168 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #UD If the LOCK prefix is used. If CR4.CET = 0. IF IA32_S_CET.SH_STK_EN = 0. #GP(0) If memory operand linear address not aligned to 8 bytes. If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If destination is located in a non-writeable segment. If the DS, ES, FS, or GS register is used to access memory and it contains a NULL segment selector. If CPL is not 0. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. Real-Address Mode Exceptions
 
 #UD The CLRSSBSY instruction is not recognized in real-address mode. Virtual-8086 Mode Exceptions #UD The CLRSSBSY instruction is not recognized in virtual-8086 mode. Compatibility Mode Exceptions #UD Same exceptions as in protected mode. #GP(0) Same exceptions as in protected mode. #PF(fault-code) If a page fault occurs.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #UD If the LOCK prefix is used. If CR4.CET = 0. IF IA32_S_CET.SH_STK_EN = 0. #GP(0) If memory operand linear address not aligned to 8 bytes. If CPL is not 0. If the memory address is in a non-canonical form. If token is invalid. #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #PF(fault-code) If a page fault occurs.
 
 CLRSSBSY—Clear Busy Flag in a Supervisor Shadow Stack Token
 
-Vol. 2A 3-169
 
-INSTRUCTION SET REFERENCE, A-L
-
-## CLTS—Clear Task-Switched Flag in CR0
+# CLTS—Clear Task-Switched Flag in CR0
 
 |Opcode|Instruction|Op/<br>En|64-bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -5769,7 +5156,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -5777,7 +5164,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Clears the task-switched (TS) flag in the CR0 register. This instruction is intended for use in operating-system procedures. It is a privileged instruction that can only be executed at a CPL of 0. It is allowed to be executed in realaddress mode to allow initialization for protected mode.
 
@@ -5787,41 +5174,38 @@ CLTS operation is the same in non-64-bit modes and 64-bit mode.
 
 See Chapter 26, “VMX Non-Root Operation,” of the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 3C_ , for more information about the behavior of this instruction in VMX non-root operation.
 
-#### Operation
+## Operation
 
 CR0.TS[bit 3] := 0;
 
-#### Flags Affected
+## Flags Affected
 
 The TS flag in CR0 register is cleared.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If the current privilege level is not 0. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) CLTS is not recognized in virtual-8086 mode. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #GP(0) If the CPL is greater than 0. #UD If the LOCK prefix is used.
 
 CLTS—Clear Task-Switched Flag in CR0
 
-3-170 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## CLUI—Clear User Interrupt Flag
+# CLUI—Clear User Interrupt Flag
 
 |Opcode/<br>Instruction|Op/<br>En|64/32<br>bit Mode<br>Support|CPUID Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -5837,7 +5221,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-##### Description
+### Description
 
 CLUI clears the user interrupt flag (UIF). Its effect takes place immediately: a user interrupt cannot be delivered on the instruction boundary following CLUI.
 
@@ -5851,13 +5235,13 @@ Flags Affected
 
 None.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #UD The CLUI instruction is not recognized in protected mode. Real-Address Mode Exceptions #UD The CLUI instruction is not recognized in real-address mode.
 
 Virtual-8086 Mode Exceptions #UD The CLUI instruction is not recognized in virtual-8086 mode.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 #UD The CLUI instruction is not recognized in compatibility mode.
 
@@ -5865,11 +5249,8 @@ Virtual-8086 Mode Exceptions #UD The CLUI instruction is not recognized in virtu
 
 CLUI—Clear User Interrupt Flag
 
-Vol. 2A 3-171
 
-INSTRUCTION SET REFERENCE, A-L
-
-## CLWB—Cache Line Write Back
+# CLWB—Cache Line Write Back
 
 |Opcode/<br>Instruction|Op/<br>En|64/32 bit<br>Mode<br>Support|CPUID<br>Feature Flag|Description|
 |---|---|---|---|---|
@@ -5878,7 +5259,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding<sup>1</sup>
+## Instruction Operand Encoding<sup>1</sup>
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -5886,7 +5267,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Writes back to memory the cache line (if modified) that contains the linear address specified with the memory operand from any level of the cache hierarchy in the cache coherence domain. The line may be retained in the cache hierarchy in non-modified state. Retaining the line in the cache hierarchy is a performance optimization (treated as a hint by hardware) to reduce the possibility of cache miss on a subsequent access. Hardware may choose to retain the line at any of the levels in the cache hierarchy, and in some cases, may invalidate the line from the cache hierarchy. The source operand is a byte memory location.
 
@@ -5902,7 +5283,7 @@ The CLWB instruction can be used at all privilege levels and is subject to all p
 
 In some implementations, the CLWB instruction may always cause transactional abort with Transactional Synchronization Extensions (TSX). CLWB instruction is not expected to be commonly used inside typical transactional regions. However, programmers must not rely on CLWB instruction to force a transactional abort, since whether they cause transactional abort is implementation dependent.
 
-#### Operation
+## Operation
 
 Cache_Line_Write_Back(m8);
 
@@ -5910,23 +5291,20 @@ Cache_Line_Write_Back(m8);
 
 CLWB—Cache Line Write Back
 
-3-172 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Flags Affected
+## Flags Affected
 
 None.
 
-#### C/C++ Compiler Intrinsic Equivalent
+## C/C++ Compiler Intrinsic Equivalent
 
 CLWB void _mm_clwb(void const *p);
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #UD If the LOCK prefix is used. If CPUID.(EAX=07H, ECX=0H):EBX.CLWB[bit 24] = 0. #GP(0) For an illegal memory operand effective address in the CS, DS, ES, FS or GS segments. #SS(0) For an illegal address in the SS segment. #PF(fault-code) For a page fault.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #UD If the LOCK prefix is used. If CPUID.(EAX=07H, ECX=0H):EBX.CLWB[bit 24] = 0.
 
@@ -5938,7 +5316,7 @@ Same exceptions as in real address mode.
 
 #PF(fault-code) For a page fault.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
@@ -5946,11 +5324,8 @@ Same exceptions as in protected mode.
 
 CLWB—Cache Line Write Back
 
-Vol. 2A 3-173
 
-INSTRUCTION SET REFERENCE, A-L
-
-## CMC—Complement Carry Flag
+# CMC—Complement Carry Flag
 
 |Opcode|Instruction|Op/<br>En|64-bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -5958,7 +5333,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -5966,27 +5341,24 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Complements the CF flag in the EFLAGS register. CMC operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+## Operation
 
 EFLAGS.CF[bit 0] := NOT EFLAGS.CF[bit 0];
 
-#### Flags Affected
+## Flags Affected
 
 The CF flag contains the complement of its original value. The OF, ZF, SF, AF, and PF flags are unaffected.
 
 Exceptions (All Operating Modes) #UD If the LOCK prefix is used.
 
-3-174 Vol. 2A
-
 CMC—Complement Carry Flag
 
-INSTRUCTION SET REFERENCE, A-L
 
-## CMOV _cc_ —Conditional Move
+# CMOV _cc_ —Conditional Move
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -6033,11 +5405,6 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-CMOVcc—Conditional Move
-
-Vol. 2A 3-175
-
-INSTRUCTION SET REFERENCE, A-L
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -6085,11 +5452,6 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-CMOVcc—Conditional Move
-
-3-176 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -6105,7 +5467,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -6113,7 +5475,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Each of the CMOVcc instructions performs a move operation if the status flags in the EFLAGS register (CF, OF, PF, SF, and ZF) are in a specified state (or condition). A condition code ( _cc_ ) is associated with each instruction to indicate the condition being tested for. If the condition is not satisfied, a move is not performed and execution continues with the instruction following the CMOV _cc_ instruction.
 
@@ -6129,7 +5491,7 @@ The CMOV _cc_ instructions were introduced in P6 family processors; however, the
 
 In 64-bit mode, the instruction’s default operation size is 32 bits. Use of the REX.R prefix permits access to additional registers (R8-R15). Use of the REX.W prefix promotes operation to 64 bits. See the summary chart at the beginning of this section for encoding data and limits.
 
-#### Operation
+## Operation
 
 temp := SRC
 
@@ -6137,47 +5499,37 @@ IF condition TRUE THEN DEST := temp; ELSE IF (OperandSize = 32 and IA-32e mode a
 
 FI;
 
-CMOVcc—Conditional Move
 
-Vol. 2A 3-177
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Flags Affected
+## Flags Affected
 
 None.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register contains a NULL segment selector. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
 #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
 #UD If the LOCK prefix is used.
 
-CMOVcc—Conditional Move
 
-3-178 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-## CMP—Compare Two Operands
+# CMP—Compare Two Operands
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -6210,7 +5562,7 @@ NOTES:
 
 * In 64-bit mode, r/m8 can not be encoded to access the following byte registers if a REX prefix is used: AH, BH, CH, DH.
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -6221,7 +5573,7 @@ NOTES:
 
 
 
-#### Description
+## Description
 
 Compares the first source operand with the second source operand and sets the status flags in the EFLAGS register according to the results. The comparison is performed by subtracting the second operand from the first operand and then setting the status flags in the same manner as the SUB instruction. When an immediate value is used as an operand, it is sign-extended to the length of the first operand.
 
@@ -6229,23 +5581,20 @@ The condition codes used by the J _cc_ , CMOV _cc_ , and SET _cc_ instructions a
 
 CMP—Compare Two Operands
 
-Vol. 2A 3-179
-
-INSTRUCTION SET REFERENCE, A-L
 
 In 64-bit mode, the instruction’s default operation size is 32 bits. Use of the REX.R prefix permits access to additional registers (R8-R15). Use of the REX.W prefix promotes operation to 64 bits. See the summary chart at the beginning of this section for encoding data and limits.
 
-#### Operation
+## Operation
 
 temp := SRC1 − SignExtend(SRC2);
 
 ModifyStatusFlags; (* Modify status flags in the same manner as the SUB instruction*)
 
-#### Flags Affected
+## Flags Affected
 
 The CF, OF, SF, ZF, AF, and PF flags are set according to the result.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register contains a NULL segment selector.
 
@@ -6253,31 +5602,28 @@ The CF, OF, SF, ZF, AF, and PF flags are set according to the result.
 
 #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs.
 
 #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
 #UD If the LOCK prefix is used.
 
-3-180 Vol. 2A
-
 CMP—Compare Two Operands
 
-INSTRUCTION SET REFERENCE, A-L
 
 CMPPD—Compare Packed Double Precision Floating-Point Values
 
@@ -6292,7 +5638,7 @@ CMPPD—Compare Packed Double Precision Floating-Point Values
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -6302,7 +5648,7 @@ CMPPD—Compare Packed Double Precision Floating-Point Values
 
 
 
-#### Description
+## Description
 
 Performs a SIMD compare of the packed double precision floating-point values in the second source operand and the first source operand and returns the result of the comparison to the destination operand. The comparison predicate operand (immediate byte) specifies the type of comparison performed on each pair of packed values in the two source operands.
 
@@ -6312,11 +5658,6 @@ VEX.256 encoded version: The first source operand (second operand) is a YMM regi
 
 128-bit Legacy SSE version: The first source and destination operand (first operand) is an XMM register. The second source operand (second operand) can be an XMM register or 128-bit memory location. Bits (MAXVL-1:128) of the corresponding ZMM destination register remain unchanged. Two comparisons are performed with results written to bits 127:0 of the destination operand. The result of each comparison is a quadword mask of all 1s (comparison true) or all 0s (comparison false).
 
-CMPPD—Compare Packed Double Precision Floating-Point Values
-
-Vol. 2A 3-181
-
-INSTRUCTION SET REFERENCE, A-L
 
 VEX.128 encoded version: The first source operand (second operand) is an XMM register. The second source operand (third operand) can be an XMM register or a 128-bit memory location. Bits (MAXVL-1:128) of the destination ZMM register are zeroed. Two comparisons are performed with results written to bits 127:0 of the destination operand.
 
@@ -6360,11 +5701,6 @@ Table 3-1. Comparison Predicate for CMPPD and CMPPS Instructions
 
 
 
-CMPPD—Compare Packed Double Precision Floating-Point Values
-
-3-182 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-1. Comparison Predicate for CMPPD and CMPPS Instructions  (Contd.)
 
@@ -6411,11 +5747,6 @@ The greater-than relations that the processor does not implement require more th
 
 Processors with “CPUID.1H:ECX.AVX =1” implement the full complement of 32 predicates shown in Table 3-3, software emulation is no longer needed. Compilers and assemblers may implement the following three-operand pseudo-ops in addition to the four-operand VCMPPD instruction. See Table 3-3, where the notations of reg1 reg2, and reg3 represent either XMM registers or YMM registers. The compiler should treat reserved imm8 values as
 
-CMPPD—Compare Packed Double Precision Floating-Point Values
-
-Vol. 2A 3-183
-
-INSTRUCTION SET REFERENCE, A-L
 
 illegal syntax. Alternately, intrinsics can map the pseudo-ops to pre-defined constants to support a simpler intrinsic interface. Compilers and assemblers may implement three-operand pseudo-ops for EVEX encoded VCMPPD instructions in a similar fashion by extending the syntax listed in Table 3-3.
 
@@ -6458,21 +5789,11 @@ illegal syntax. Alternately, intrinsics can map the pseudo-ops to pre-defined co
 
 
 
-CMPPD—Compare Packed Double Precision Floating-Point Values
 
-3-184 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 CASE (COMPARISON PREDICATE) OF 0: OP3 := EQ_OQ; OP5 := EQ_OQ; 1: OP3 := LT_OS; OP5 := LT_OS; 2: OP3 := LE_OS; OP5 := LE_OS; 3: OP3 := UNORD_Q; OP5 := UNORD_Q; 4: OP3 := NEQ_UQ; OP5 := NEQ_UQ; 5: OP3 := NLT_US; OP5 := NLT_US; 6: OP3 := NLE_US; OP5 := NLE_US; 7: OP3 := ORD_Q; OP5 := ORD_Q; 8: OP5 := EQ_UQ; 9: OP5 := NGE_US; 10: OP5 := NGT_US; 11: OP5 := FALSE_OQ; 12: OP5 := NEQ_OQ; 13: OP5 := GE_OS; 14: OP5 := GT_OS; 15: OP5 := TRUE_UQ; 16: OP5 := EQ_OS; 17: OP5 := LT_OQ; 18: OP5 := LE_OQ; 19: OP5 := UNORD_S; 20: OP5 := NEQ_US; 21: OP5 := NLT_UQ; 22: OP5 := NLE_UQ; 23: OP5 := ORD_S; 24: OP5 := EQ_US; 25: OP5 := NGE_UQ; 26: OP5 := NGT_UQ; 27: OP5 := FALSE_OS; 28: OP5 := NEQ_OS; 29: OP5 := GE_OQ; 30: OP5 := GT_OQ; 31: OP5 := TRUE_US; DEFAULT: Reserved; ESAC;
 
-CMPPD—Compare Packed Double Precision Floating-Point Values
-
-Vol. 2A 3-185
-
-INSTRUCTION SET REFERENCE, A-L
 
 VCMPPD (EVEX encoded versions) (KL, VL) = (2, 128), (4, 256), (8, 512) FOR j := 0 TO KL-1 i := j * 64 IF k2[j] OR *no writemask* THEN IF (EVEX.b = 1) AND (SRC2 *is memory*) THEN CMP := SRC1[i+63:i] OP5 SRC2[63:0] ELSE CMP := SRC1[i+63:i] OP5 SRC2[i+63:i] FI; IF CMP = TRUE THEN DEST[j] := 1; ELSE DEST[j] := 0; FI; ELSE DEST[j] := 0 ; zeroing-masking only FI; ENDFOR DEST[MAX_KL-1:KL] := 0
 
@@ -6480,31 +5801,21 @@ VCMPPD (VEX.256 encoded version) CMP0 := SRC1[63:0] OP5 SRC2[63:0]; CMP1 := SRC1
 
 VCMPPD (VEX.128 encoded version) CMP0 := SRC1[63:0] OP5 SRC2[63:0]; CMP1 := SRC1[127:64] OP5 SRC2[127:64]; IF CMP0 = TRUE THEN DEST[63:0] := FFFFFFFFFFFFFFFFH; ELSE DEST[63:0] := 0000000000000000H; FI; IF CMP1 = TRUE THEN DEST[127:64] := FFFFFFFFFFFFFFFFH; ELSE DEST[127:64] := 0000000000000000H; FI; DEST[MAXVL-1:128] := 0
 
-CMPPD—Compare Packed Double Precision Floating-Point Values
-
-3-186 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 CMPPD (128-bit Legacy SSE version) CMP0 := SRC1[63:0] OP3 SRC2[63:0]; CMP1 := SRC1[127:64] OP3 SRC2[127:64]; IF CMP0 = TRUE THEN DEST[63:0] := FFFFFFFFFFFFFFFFH; ELSE DEST[63:0] := 0000000000000000H; FI; IF CMP1 = TRUE THEN DEST[127:64] := FFFFFFFFFFFFFFFFH; ELSE DEST[127:64] := 0000000000000000H; FI; DEST[MAXVL-1:128] (Unmodified)
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VCMPPD __mmask8 _mm512_cmp_pd_mask( __m512d a, __m512d b, int imm); VCMPPD __mmask8 _mm512_cmp_round_pd_mask( __m512d a, __m512d b, int imm, int sae); VCMPPD __mmask8 _mm512_mask_cmp_pd_mask( __mmask8 k1, __m512d a, __m512d b, int imm); VCMPPD __mmask8 _mm512_mask_cmp_round_pd_mask( __mmask8 k1, __m512d a, __m512d b, int imm, int sae); VCMPPD __mmask8 _mm256_cmp_pd_mask( __m256d a, __m256d b, int imm); VCMPPD __mmask8 _mm256_mask_cmp_pd_mask( __mmask8 k1, __m256d a, __m256d b, int imm); VCMPPD __mmask8 _mm_cmp_pd_mask( __m128d a, __m128d b, int imm); VCMPPD __mmask8 _mm_mask_cmp_pd_mask( __mmask8 k1, __m128d a, __m128d b, int imm); VCMPPD __m256 _mm256_cmp_pd(__m256d a, __m256d b, int imm) (V)CMPPD __m128 _mm_cmp_pd(__m128d a, __m128d b, int imm)
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 Invalid if SNaN operand and invalid if QNaN and predicate as listed in Table 3-1. Denormal
 
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instructions, see Table 2-19, “Type 2 Class Exception Conditions”. EVEX-encoded instructions, see Table 2-46, “Type E2 Class Exception Conditions”.
 
-CMPPD—Compare Packed Double Precision Floating-Point Values
-
-Vol. 2A 3-187
-
-INSTRUCTION SET REFERENCE, A-L
 
 CMPPS—Compare Packed Single Precision Floating-Point Values
 
@@ -6519,7 +5830,7 @@ CMPPS—Compare Packed Single Precision Floating-Point Values
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -6529,7 +5840,7 @@ CMPPS—Compare Packed Single Precision Floating-Point Values
 
 
 
-#### Description
+## Description
 
 Performs a SIMD compare of the packed single precision floating-point values in the second source operand and the first source operand and returns the result of the comparison to the destination operand. The comparison predicate operand (immediate byte) specifies the type of comparison performed on each of the pairs of packed values.
 
@@ -6541,11 +5852,6 @@ VEX.256 encoded version: The first source operand (second operand) is a YMM regi
 
 VEX.128 encoded version: The first source operand (second operand) is an XMM register. The second source operand (third operand) can be an XMM register or a 128-bit memory location. Bits (MAXVL-1:128) of the destina-
 
-CMPPS—Compare Packed Single Precision Floating-Point Values
-
-3-188 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 tion ZMM register are zeroed. Four comparisons are performed with results written to bits 127:0 of the destination operand.
 
@@ -6582,11 +5888,6 @@ The greater-than relations that the processor does not implement require more th
 
 Processors with “CPUID.1H:ECX.AVX =1” implement the full complement of 32 predicates shown in Table 3-5, software emulation is no longer needed. Compilers and assemblers may implement the following three-operand pseudo-ops in addition to the four-operand VCMPPS instruction. See Table 3-5, where the notation of reg1 and reg2 represent either XMM registers or YMM registers. The compiler should treat reserved imm8 values as illegal syntax. Alternately, intrinsics can map the pseudo-ops to pre-defined constants to support a simpler intrinsic interface. Compilers and assemblers may implement three-operand pseudo-ops for EVEX encoded VCMPPS instructions in a similar fashion by extending the syntax listed in Table 3-5.
 
-CMPPS—Compare Packed Single Precision Floating-Point Values
-
-Vol. 2A 3-189
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-5. Pseudo-Op and VCMPPS Implementation
 
@@ -6627,63 +5928,38 @@ Table 3-5. Pseudo-Op and VCMPPS Implementation
 
 
 
-CMPPS—Compare Packed Single Precision Floating-Point Values
-
-3-190 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 Operation CASE (COMPARISON PREDICATE) OF
 
 0: OP3 := EQ_OQ; OP5 := EQ_OQ; 1: OP3 := LT_OS; OP5 := LT_OS; 2: OP3 := LE_OS; OP5 := LE_OS; 3: OP3 := UNORD_Q; OP5 := UNORD_Q; 4: OP3 := NEQ_UQ; OP5 := NEQ_UQ; 5: OP3 := NLT_US; OP5 := NLT_US; 6: OP3 := NLE_US; OP5 := NLE_US; 7: OP3 := ORD_Q; OP5 := ORD_Q; 8: OP5 := EQ_UQ; 9: OP5 := NGE_US; 10: OP5 := NGT_US; 11: OP5 := FALSE_OQ; 12: OP5 := NEQ_OQ; 13: OP5 := GE_OS; 14: OP5 := GT_OS; 15: OP5 := TRUE_UQ; 16: OP5 := EQ_OS; 17: OP5 := LT_OQ; 18: OP5 := LE_OQ; 19: OP5 := UNORD_S; 20: OP5 := NEQ_US; 21: OP5 := NLT_UQ; 22: OP5 := NLE_UQ; 23: OP5 := ORD_S; 24: OP5 := EQ_US; 25: OP5 := NGE_UQ; 26: OP5 := NGT_UQ; 27: OP5 := FALSE_OS; 28: OP5 := NEQ_OS; 29: OP5 := GE_OQ; 30: OP5 := GT_OQ; 31: OP5 := TRUE_US; DEFAULT: Reserved ESAC;
 
-CMPPS—Compare Packed Single Precision Floating-Point Values
-
-Vol. 2A 3-191
-
-INSTRUCTION SET REFERENCE, A-L
 
 VCMPPS (EVEX encoded versions) (KL, VL) = (4, 128), (8, 256), (16, 512) FOR j := 0 TO KL-1 i := j * 32 IF k2[j] OR *no writemask* THEN IF (EVEX.b = 1) AND (SRC2 *is memory*) THEN CMP := SRC1[i+31:i] OP5 SRC2[31:0] ELSE CMP := SRC1[i+31:i] OP5 SRC2[i+31:i] FI; IF CMP = TRUE THEN DEST[j] := 1; ELSE DEST[j] := 0; FI; ELSE DEST[j] := 0 ; zeroing-masking onlyFI; FI; ENDFOR DEST[MAX_KL-1:KL] := 0
 
 VCMPPS (VEX.256 encoded version) CMP0 := SRC1[31:0] OP5 SRC2[31:0]; CMP1 := SRC1[63:32] OP5 SRC2[63:32]; CMP2 := SRC1[95:64] OP5 SRC2[95:64]; CMP3 := SRC1[127:96] OP5 SRC2[127:96]; CMP4 := SRC1[159:128] OP5 SRC2[159:128]; CMP5 := SRC1[191:160] OP5 SRC2[191:160]; CMP6 := SRC1[223:192] OP5 SRC2[223:192]; CMP7 := SRC1[255:224] OP5 SRC2[255:224]; IF CMP0 = TRUE THEN DEST[31:0] :=FFFFFFFFH; ELSE DEST[31:0] := 000000000H; FI; IF CMP1 = TRUE THEN DEST[63:32] := FFFFFFFFH; ELSE DEST[63:32] :=000000000H; FI; IF CMP2 = TRUE THEN DEST[95:64] := FFFFFFFFH; ELSE DEST[95:64] := 000000000H; FI; IF CMP3 = TRUE THEN DEST[127:96] := FFFFFFFFH; ELSE DEST[127:96] := 000000000H; FI; IF CMP4 = TRUE THEN DEST[159:128] := FFFFFFFFH; ELSE DEST[159:128] := 000000000H; FI; IF CMP5 = TRUE THEN DEST[191:160] := FFFFFFFFH; ELSE DEST[191:160] := 000000000H; FI; IF CMP6 = TRUE THEN DEST[223:192] := FFFFFFFFH; ELSE DEST[223:192] :=000000000H; FI; IF CMP7 = TRUE THEN DEST[255:224] := FFFFFFFFH; ELSE DEST[255:224] := 000000000H; FI; DEST[MAXVL-1:256] := 0
 
-CMPPS—Compare Packed Single Precision Floating-Point Values
-
-3-192 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 VCMPPS (VEX.128 encoded version) CMP0 := SRC1[31:0] OP5 SRC2[31:0]; CMP1 := SRC1[63:32] OP5 SRC2[63:32]; CMP2 := SRC1[95:64] OP5 SRC2[95:64]; CMP3 := SRC1[127:96] OP5 SRC2[127:96]; IF CMP0 = TRUE THEN DEST[31:0] :=FFFFFFFFH; ELSE DEST[31:0] := 000000000H; FI; IF CMP1 = TRUE THEN DEST[63:32] := FFFFFFFFH; ELSE DEST[63:32] := 000000000H; FI; IF CMP2 = TRUE THEN DEST[95:64] := FFFFFFFFH; ELSE DEST[95:64] := 000000000H; FI; IF CMP3 = TRUE THEN DEST[127:96] := FFFFFFFFH; ELSE DEST[127:96] :=000000000H; FI; DEST[MAXVL-1:128] := 0
 
 CMPPS (128-bit Legacy SSE version) CMP0 := SRC1[31:0] OP3 SRC2[31:0]; CMP1 := SRC1[63:32] OP3 SRC2[63:32]; CMP2 := SRC1[95:64] OP3 SRC2[95:64]; CMP3 := SRC1[127:96] OP3 SRC2[127:96]; IF CMP0 = TRUE THEN DEST[31:0] :=FFFFFFFFH; ELSE DEST[31:0] := 000000000H; FI; IF CMP1 = TRUE THEN DEST[63:32] := FFFFFFFFH; ELSE DEST[63:32] := 000000000H; FI; IF CMP2 = TRUE THEN DEST[95:64] := FFFFFFFFH; ELSE DEST[95:64] := 000000000H; FI; IF CMP3 = TRUE THEN DEST[127:96] := FFFFFFFFH; ELSE DEST[127:96] :=000000000H; FI; DEST[MAXVL-1:128] (Unmodified)
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VCMPPS __mmask16 _mm512_cmp_ps_mask( __m512 a, __m512 b, int imm); VCMPPS __mmask16 _mm512_cmp_round_ps_mask( __m512 a, __m512 b, int imm, int sae); VCMPPS __mmask16 _mm512_mask_cmp_ps_mask( __mmask16 k1, __m512 a, __m512 b, int imm); VCMPPS __mmask16 _mm512_mask_cmp_round_ps_mask( __mmask16 k1, __m512 a, __m512 b, int imm, int sae); VCMPPS __mmask8 _mm256_cmp_ps_mask( __m256 a, __m256 b, int imm); VCMPPS __mmask8 _mm256_mask_cmp_ps_mask( __mmask8 k1, __m256 a, __m256 b, int imm); VCMPPS __mmask8 _mm_cmp_ps_mask( __m128 a, __m128 b, int imm); VCMPPS __mmask8 _mm_mask_cmp_ps_mask( __mmask8 k1, __m128 a, __m128 b, int imm); VCMPPS __m256 _mm256_cmp_ps(__m256 a, __m256 b, int imm) CMPPS __m128 _mm_cmp_ps(__m128 a, __m128 b, int imm)
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 Invalid if SNaN operand and invalid if QNaN and predicate as listed in Table 3-1.
 
 Denormal
 
-CMPPS—Compare Packed Single Precision Floating-Point Values
 
-Vol. 2A 3-193
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instructions, see Table 2-19, “Type 2 Class Exception Conditions”. EVEX-encoded instructions, see Table 2-46, “Type E2 Class Exception Conditions”.
 
-CMPPS—Compare Packed Single Precision Floating-Point Values
 
-3-194 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-## CMPS/CMPSB/CMPSW/CMPSD/CMPSQ—Compare String Operands
+# CMPS/CMPSB/CMPSW/CMPSD/CMPSQ—Compare String Operands
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -6705,7 +5981,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Compares the byte, word, doubleword, or quadword specified with the first source operand with the byte, word, doubleword, or quadword specified with the second source operand and sets the status flags in the EFLAGS register according to the results.
 
@@ -6713,11 +5989,6 @@ Both source operands are located in memory. The address of the first source oper
 
 At the assembly-code level, two forms of this instruction are allowed: the “explicit-operands” form and the “nooperands” form. The explicit-operands form (specified with the CMPS mnemonic) allows the two source operands to be specified explicitly. Here, the source operands should be symbols that indicate the size and location of the source values. This explicit-operand form is provided to allow documentation. However, note that the documentation provided by this form can be misleading. That is, the source operand symbols must specify the correct type (size) of the operands (bytes, words, or doublewords, quadwords), but they do not have to specify the correct loca-
 
-CMPS/CMPSB/CMPSW/CMPSD/CMPSQ—Compare String Operands
-
-Vol. 2A 3-195
-
-INSTRUCTION SET REFERENCE, A-L
 
 tion. Locations of the source operands are always specified by the DS:(E)SI (or RSI) and ES:(E)DI (or RDI) registers, which must be loaded correctly before the compare string instruction is executed.
 
@@ -6729,57 +6000,42 @@ The CMPS, CMPSB, CMPSW, CMPSD, and CMPSQ instructions can be preceded by the REP
 
 In 64-bit mode, the instruction’s default address size is 64 bits, 32 bit address size is supported using the prefix 67H. Use of the REX.W prefix promotes doubleword operation to 64 bits (see CMPSQ). See the summary chart at the beginning of this section for encoding data and limits.
 
-#### Operation
+## Operation
 
 temp := SRC1 - SRC2; SetStatusFlags(temp);
 
 IF (64-Bit Mode) THEN IF (Byte comparison) THEN IF DF = 0 THEN (R|E)SI := (R|E)SI + 1; (R|E)DI := (R|E)DI + 1; ELSE (R|E)SI := (R|E)SI – 1; (R|E)DI := (R|E)DI – 1; FI; ELSE IF (Word comparison) THEN IF DF = 0 THEN (R|E)SI := (R|E)SI + 2; (R|E)DI := (R|E)DI + 2; ELSE (R|E)SI := (R|E)SI – 2; (R|E)DI := (R|E)DI – 2; FI; ELSE IF (Doubleword comparison) THEN IF DF = 0 THEN (R|E)SI := (R|E)SI + 4; (R|E)DI := (R|E)DI + 4; ELSE (R|E)SI := (R|E)SI – 4; (R|E)DI := (R|E)DI – 4; FI;
 
-CMPS/CMPSB/CMPSW/CMPSD/CMPSQ—Compare String Operands
-
-3-196 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 ELSE (* Quadword comparison *) THEN IF DF = 0 (R|E)SI := (R|E)SI + 8; (R|E)DI := (R|E)DI + 8; ELSE (R|E)SI := (R|E)SI – 8; (R|E)DI := (R|E)DI – 8; FI; FI; ELSE (* Non-64-bit Mode *) IF (byte comparison) THEN IF DF = 0 THEN (E)SI := (E)SI + 1; (E)DI := (E)DI + 1; ELSE (E)SI := (E)SI – 1; (E)DI := (E)DI – 1; FI; ELSE IF (Word comparison) THEN IF DF = 0 (E)SI := (E)SI + 2; (E)DI := (E)DI + 2; ELSE (E)SI := (E)SI – 2; (E)DI := (E)DI – 2; FI; ELSE (* Doubleword comparison *) THEN IF DF = 0 (E)SI := (E)SI + 4; (E)DI := (E)DI + 4; ELSE (E)SI := (E)SI – 4; (E)DI := (E)DI – 4; FI; FI; FI;
 
-#### Flags Affected
+## Flags Affected
 
 The CF, OF, SF, ZF, AF, and PF flags are set according to the temporary result of the comparison.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register contains a NULL segment selector. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-CMPS/CMPSB/CMPSW/CMPSD/CMPSQ—Compare String Operands
 
-Vol. 2A 3-197
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-CMPS/CMPSB/CMPSW/CMPSD/CMPSQ—Compare String Operands
 
-3-198 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-## CMPSD—Compare Scalar Double Precision Floating-Point Value
+# CMPSD—Compare Scalar Double Precision Floating-Point Value
 
 |Opcode/<br>Instruction|Op /<br>En|64/32<br>bit Mode<br>Support|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -6789,7 +6045,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -6799,7 +6055,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Compares the low double precision floating-point values in the second source operand and the first source operand and returns the result of the comparison to the destination operand. The comparison predicate operand (immediate operand) specifies the type of comparison performed.
 
@@ -6821,11 +6077,6 @@ A subsequent computational instruction that uses the mask result in the destinat
 
 Note that processors with “CPUID.1H:ECX.AVX =0” do not implement the “greater-than”, “greater-than-or-equal”, “not-greater than”, and “not-greater-than-or-equal relations” predicates. These comparisons can be made either by using the inverse relationship (that is, use the “not-less-than-or-equal” to make a “greater-than” comparison)
 
-CMPSD—Compare Scalar Double Precision Floating-Point Value
-
-Vol. 2A 3-199
-
-INSTRUCTION SET REFERENCE, A-L
 
 or by using software emulation. When using software emulation, the program must swap the operands (copying registers when necessary to protect the data that will now be in the destination), and then perform the compare using a different predicate. The predicate to be used for these emulations is listed in the first 8 rows of Table 3-7 ( _Intel 64 and IA-32 Architectures Software Developer’s Manual Volume 2A_ ) under the heading Emulation.
 
@@ -6871,11 +6122,6 @@ Table 3-7. Pseudo-Op and VCMPSD Implementation
 
 
 
-CMPSD—Compare Scalar Double Precision Floating-Point Value
-
-3-200 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-7. Pseudo-Op and VCMPSD Implementation
 
@@ -6904,7 +6150,7 @@ Table 3-7. Pseudo-Op and VCMPSD Implementation
 
 Software should ensure VCMPSD is encoded with VEX.L=0. Encoding VCMPSD with VEX.L=1 may encounter unpredictable behavior across different processor generations.
 
-#### Operation
+## Operation
 
 CASE (COMPARISON PREDICATE) OF
 
@@ -6944,11 +6190,6 @@ CASE (COMPARISON PREDICATE) OF
 
 21: OP5 := NLT_UQ;
 
-CMPSD—Compare Scalar Double Precision Floating-Point Value
-
-Vol. 2A 3-201
-
-INSTRUCTION SET REFERENCE, A-L
 
 22: OP5 := NLE_UQ; 23: OP5 := ORD_S; 24: OP5 := EQ_US; 25: OP5 := NGE_UQ; 26: OP5 := NGT_UQ; 27: OP5 := FALSE_OS; 28: OP5 := NEQ_OS; 29: OP5 := GE_OQ; 30: OP5 := GT_OQ; 31: OP5 := TRUE_US; DEFAULT: Reserved ESAC;
 
@@ -6960,25 +6201,20 @@ CMPSD (128-bit Legacy SSE version) CMP0 := DEST[63:0] OP3 SRC[63:0]; IF CMP0 = T
 
 VCMPSD (VEX.128 encoded version) CMP0 := SRC1[63:0] OP5 SRC2[63:0]; IF CMP0 = TRUE THEN DEST[63:0] := FFFFFFFFFFFFFFFFH; ELSE DEST[63:0] := 0000000000000000H; FI; DEST[127:64] := SRC1[127:64] DEST[MAXVL-1:128] := 0
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VCMPSD __mmask8 _mm_cmp_sd_mask( __m128d a, __m128d b, int imm); VCMPSD __mmask8 _mm_cmp_round_sd_mask( __m128d a, __m128d b, int imm, int sae); VCMPSD __mmask8 _mm_mask_cmp_sd_mask( __mmask8 k1, __m128d a, __m128d b, int imm); VCMPSD __mmask8 _mm_mask_cmp_round_sd_mask( __mmask8 k1, __m128d a, __m128d b, int imm, int sae); (V)CMPSD __m128d _mm_cmp_sd(__m128d a, __m128d b, const int imm)
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 Invalid if SNaN operand, Invalid if QNaN and predicate as listed in Table 3-1 Denormal.
 
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instructions, see Table 2-20, “Type 3 Class Exception Conditions”. EVEX-encoded instructions, see Table 2-47, “Type E3 Class Exception Conditions”.
 
-CMPSD—Compare Scalar Double Precision Floating-Point Value
 
-3-202 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-## CMPSS—Compare Scalar Single Precision Floating-Point Value
+# CMPSS—Compare Scalar Single Precision Floating-Point Value
 
 |Opcode/<br>Instruction|Op /<br>En|64/32<br>bit Mode<br>Support|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -6988,7 +6224,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -6998,7 +6234,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Compares the low single precision floating-point values in the second source operand and the first source operand and returns the result of the comparison to the destination operand. The comparison predicate operand (immediate operand) specifies the type of comparison performed.
 
@@ -7020,11 +6256,6 @@ A subsequent computational instruction that uses the mask result in the destinat
 
 Note that processors with “CPUID.1H:ECX.AVX =0” do not implement the “greater-than”, “greater-than-or-equal”, “not-greater than”, and “not-greater-than-or-equal relations” predicates. These comparisons can be made either
 
-CMPSS—Compare Scalar Single Precision Floating-Point Value
-
-Vol. 2A 3-203
-
-INSTRUCTION SET REFERENCE, A-L
 
 by using the inverse relationship (that is, use the “not-less-than-or-equal” to make a “greater-than” comparison) or by using software emulation. When using software emulation, the program must swap the operands (copying registers when necessary to protect the data that will now be in the destination), and then perform the compare using a different predicate. The predicate to be used for these emulations is listed in the first 8 rows of Table 3-7 ( _Intel 64 and IA-32 Architectures Software Developer’s Manual Volume 2A_ ) under the heading Emulation.
 
@@ -7070,11 +6301,6 @@ Table 3-9. Pseudo-Op and VCMPSS Implementation
 
 
 
-CMPSS—Compare Scalar Single Precision Floating-Point Value
-
-3-204 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-9. Pseudo-Op and VCMPSS Implementation
 
@@ -7103,7 +6329,7 @@ Table 3-9. Pseudo-Op and VCMPSS Implementation
 
 Software should ensure VCMPSS is encoded with VEX.L=0. Encoding VCMPSS with VEX.L=1 may encounter unpredictable behavior across different processor generations.
 
-#### Operation
+## Operation
 
 CASE (COMPARISON PREDICATE) OF
 
@@ -7127,11 +6353,6 @@ CASE (COMPARISON PREDICATE) OF
 
 15: OP5 := TRUE_UQ; 16: OP5 := EQ_OS; 17: OP5 := LT_OQ; 18: OP5 := LE_OQ; 19: OP5 := UNORD_S; 20: OP5 := NEQ_US; 21: OP5 := NLT_UQ;
 
-CMPSS—Compare Scalar Single Precision Floating-Point Value
-
-Vol. 2A 3-205
-
-INSTRUCTION SET REFERENCE, A-L
 
 22: OP5 := NLE_UQ; 23: OP5 := ORD_S; 24: OP5 := EQ_US; 25: OP5 := NGE_UQ; 26: OP5 := NGT_UQ; 27: OP5 := FALSE_OS; 28: OP5 := NEQ_OS; 29: OP5 := GE_OQ; 30: OP5 := GT_OQ; 31: OP5 := TRUE_US; DEFAULT: Reserved ESAC;
 
@@ -7143,25 +6364,20 @@ CMPSS (128-bit Legacy SSE version) CMP0 := DEST[31:0] OP3 SRC[31:0]; IF CMP0 = T
 
 VCMPSS (VEX.128 encoded version) CMP0 := SRC1[31:0] OP5 SRC2[31:0]; IF CMP0 = TRUE THEN DEST[31:0] := FFFFFFFFH; ELSE DEST[31:0] := 00000000H; FI; DEST[127:32] := SRC1[127:32] DEST[MAXVL-1:128] := 0
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VCMPSS __mmask8 _mm_cmp_ss_mask( __m128 a, __m128 b, int imm); VCMPSS __mmask8 _mm_cmp_round_ss_mask( __m128 a, __m128 b, int imm, int sae); VCMPSS __mmask8 _mm_mask_cmp_ss_mask( __mmask8 k1, __m128 a, __m128 b, int imm); VCMPSS __mmask8 _mm_mask_cmp_round_ss_mask( __mmask8 k1, __m128 a, __m128 b, int imm, int sae); (V)CMPSS __m128 _mm_cmp_ss(__m128 a, __m128 b, const int imm)
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 Invalid if SNaN operand, Invalid if QNaN and predicate as listed in Table 3-1, Denormal.
 
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instructions, see Table 2-20, “Type 3 Class Exception Conditions”. EVEX-encoded instructions, see Table 2-47, “Type E3 Class Exception Conditions”.
 
-CMPSS—Compare Scalar Single Precision Floating-Point Value
 
-3-206 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-## CMPXCHG—Compare and Exchange
+# CMPXCHG—Compare and Exchange
 
 |Opcode/<br>Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -7187,7 +6403,7 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Compares the value in the AL, AX, EAX, or RAX register with the first operand (destination operand). If the two values are equal, the second operand (source operand) is loaded into the destination operand. Otherwise, the destination operand is loaded into the AL, AX, EAX or RAX register. RAX register is available only in 64-bit mode.
 
@@ -7195,11 +6411,11 @@ This instruction can be used with a LOCK prefix to allow the instruction to be e
 
 In 64-bit mode, the instruction’s default operation size is 32 bits. Use of the REX.R prefix permits access to additional registers (R8-R15). Use of the REX.W prefix promotes operation to 64 bits. See the summary chart at the beginning of this section for encoding data and limits.
 
-#### IA-32 Architecture Compatibility
+## IA-32 Architecture Compatibility
 
 This instruction is not supported on Intel processors earlier than the Intel486 processors.
 
-#### Operation
+## Operation
 
 (* Accumulator = AL, AX, EAX, or RAX depending on whether a byte, word, doubleword, or quadword comparison is being performed *) TEMP := DEST
 
@@ -7211,15 +6427,12 @@ FI;
 
 CMPXCHG—Compare and Exchange
 
-Vol. 2A 3-207
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Flags Affected
+## Flags Affected
 
 The ZF flag is set if the values in the destination operand and register AL, AX, or EAX are equal; otherwise it is cleared. The CF, PF, AF, SF, and OF flags are set according to the results of the comparison operation.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If the destination is located in a non-writable segment. If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register contains a NULL segment selector.
 
@@ -7227,31 +6440,28 @@ The ZF flag is set if the values in the destination operand and register AL, AX,
 
 #UD If the LOCK prefix is used but the destination is not a memory operand.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #UD If the LOCK prefix is used but the destination is not a memory operand.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used but the destination is not a memory operand.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
 #UD If the LOCK prefix is used but the destination is not a memory operand.
 
-3-208 Vol. 2A
-
 CMPXCHG—Compare and Exchange
 
-INSTRUCTION SET REFERENCE, A-L
 
-## CMPXCHG8B/CMPXCHG16B—Compare and Exchange Bytes
+# CMPXCHG8B/CMPXCHG16B—Compare and Exchange Bytes
 
 |Opcode/<br>Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -7264,7 +6474,7 @@ NOTES:
 
 *See IA-32 Architecture Compatibility section below.
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -7272,7 +6482,7 @@ NOTES:
 
 
 
-#### Description
+## Description
 
 Compares the 64-bit value in EDX:EAX (or 128-bit value in RDX:RAX if operand size is 128 bits) with the operand (destination operand). If the values are equal, the 64-bit value in ECX:EBX (or 128-bit value in RCX:RBX) is stored in the destination operand. Otherwise, the value in the destination operand is loaded into EDX:EAX (or RDX:RAX). The destination operand is an 8-byte memory location (or 16-byte memory location if operand size is 128 bits). For the EDX:EAX and ECX:EBX register pairs, EDX and ECX contain the high-order 32 bits and EAX and EBX contain the low-order 32 bits of a 64-bit value. For the RDX:RAX and RCX:RBX register pairs, RDX and RCX contain the highorder 64 bits and RAX and RBX contain the low-order 64bits of a 128-bit value.
 
@@ -7280,61 +6490,46 @@ This instruction can be used with a LOCK prefix to allow the instruction to be e
 
 In 64-bit mode, default operation size is 64 bits. Use of the REX.W prefix promotes operation to 128 bits. Note that CMPXCHG16B requires that the destination (memory) operand be 16-byte aligned. See the summary chart at the beginning of this section for encoding data and limits. For information on the CPUID flag that indicates CMPXCHG16B, see page 3-241.
 
-#### IA-32 Architecture Compatibility
+## IA-32 Architecture Compatibility
 
 This instruction encoding is not supported on Intel processors earlier than the Pentium processors.
 
-CMPXCHG8B/CMPXCHG16B—Compare and Exchange Bytes
 
-Vol. 2A 3-209
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 IF (64-Bit Mode and OperandSize = 64) THEN TEMP128 := DEST IF (RDX:RAX = TEMP128) THEN ZF := 1; DEST := RCX:RBX; ELSE ZF := 0; RDX:RAX := TEMP128; DEST := TEMP128; FI; FI ELSE TEMP64 := DEST; IF (EDX:EAX = TEMP64) THEN ZF := 1; DEST := ECX:EBX; ELSE ZF := 0; EDX:EAX := TEMP64; DEST := TEMP64; FI; FI;
 
 FI;
 
-#### Flags Affected
+## Flags Affected
 
 The ZF flag is set if the destination operand and EDX:EAX are equal; otherwise it is cleared. The CF, PF, AF, SF, and OF flags are unaffected.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #UD If the destination is not a memory operand. #GP(0) If the destination is located in a non-writable segment. If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register contains a NULL segment selector. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #UD If the destination operand is not a memory location. #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit.
 
-3-210 Vol. 2A
 
-CMPXCHG8B/CMPXCHG16B—Compare and Exchange Bytes
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #UD If the destination operand is not a memory location. #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit.
 
 - #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. If memory operand for CMPXCHG16B is not aligned on a 16-byte boundary. If CPUID.01H:ECX.CMPXCHG16B[bit 13] = 0.
 
 #UD If the destination operand is not a memory location. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
-CMPXCHG8B/CMPXCHG16B—Compare and Exchange Bytes
-
-Vol. 2A 3-211
-
-INSTRUCTION SET REFERENCE, A-L
 
 COMISD—Compare Scalar Ordered Double Precision Floating-Point Values and Set EFLAGS
 
@@ -7346,7 +6541,7 @@ COMISD—Compare Scalar Ordered Double Precision Floating-Point Values and Set E
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -7355,7 +6550,7 @@ COMISD—Compare Scalar Ordered Double Precision Floating-Point Values and Set E
 
 
 
-#### Description
+## Description
 
 Compares the double precision floating-point values in the low quadwords of operand 1 (first operand) and operand 2 (second operand), and sets the ZF, PF, and CF flags in the EFLAGS register according to the result (unordered, greater than, less than, or equal). The OF, SF, and AF flags in the EFLAGS register are set to 0. The unordered result is returned if either source operand is a NaN (QNaN or SNaN).
 
@@ -7367,7 +6562,7 @@ VEX.vvvv and EVEX.vvvv are reserved and must be 1111b, otherwise instructions wi
 
 Software should ensure VCOMISD is encoded with VEX.L=0. Encoding VCOMISD with VEX.L=1 may encounter unpredictable behavior across different processor generations.
 
-#### Operation
+## Operation
 
 COMISD (all versions)
 
@@ -7375,27 +6570,21 @@ RESULT :=  OrderedCompare(DEST[63:0] <> SRC[63:0]) { (* Set EFLAGS *) CASE (R
 
 COMISD—Compare Scalar Ordered Double Precision Floating-Point Values and Set EFLAGS
 
-3-212 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VCOMISD int _mm_comi_round_sd(__m128d a, __m128d b, int imm, int sae); VCOMISD int _mm_comieq_sd (__m128d a, __m128d b) VCOMISD int _mm_comilt_sd (__m128d a, __m128d b) VCOMISD int _mm_comile_sd (__m128d a, __m128d b) VCOMISD int _mm_comigt_sd (__m128d a, __m128d b) VCOMISD int _mm_comige_sd (__m128d a, __m128d b) VCOMISD int _mm_comineq_sd (__m128d a, __m128d b)
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 Invalid (if SNaN or QNaN operands), Denormal.
 
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instructions, see Table 2-20, “Type 3 Class Exception Conditions”. EVEX-encoded instructions, see Table 2-48, “Type E3NF Class Exception Conditions”. Additionally: #UD If VEX.vvvv != 1111B or EVEX.vvvv != 1111B.
 
 COMISD—Compare Scalar Ordered Double Precision Floating-Point Values and Set EFLAGS
 
-Vol. 2A 3-213
-
-INSTRUCTION SET REFERENCE, A-L
 
 COMISS—Compare Scalar Ordered Single Precision Floating-Point Values and Set EFLAGS
 
@@ -7407,7 +6596,7 @@ COMISS—Compare Scalar Ordered Single Precision Floating-Point Values and Set E
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -7416,7 +6605,7 @@ COMISS—Compare Scalar Ordered Single Precision Floating-Point Values and Set E
 
 
 
-#### Description
+## Description
 
 Compares the single precision floating-point values in the low quadwords of operand 1 (first operand) and operand 2 (second operand), and sets the ZF, PF, and CF flags in the EFLAGS register according to the result (unordered, greater than, less than, or equal). The OF, SF, and AF flags in the EFLAGS register are set to 0. The unordered result is returned if either source operand is a NaN (QNaN or SNaN).
 
@@ -7430,7 +6619,7 @@ VEX.vvvv and EVEX.vvvv are reserved and must be 1111b, otherwise instructions wi
 
 Software should ensure VCOMISS is encoded with VEX.L=0. Encoding VCOMISS with VEX.L=1 may encounter unpredictable behavior across different processor generations.
 
-#### Operation
+## Operation
 
 COMISS (all versions)
 
@@ -7438,29 +6627,23 @@ RESULT :=  OrderedCompare(DEST[31:0] <> SRC[31:0]) { (* Set EFLAGS *) CASE (R
 
 COMISS—Compare Scalar Ordered Single Precision Floating-Point Values and Set EFLAGS
 
-3-214 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VCOMISS int _mm_comi_round_ss(__m128 a, __m128 b, int imm, int sae); VCOMISS int _mm_comieq_ss (__m128 a, __m128 b) VCOMISS int _mm_comilt_ss (__m128 a, __m128 b) VCOMISS int _mm_comile_ss (__m128 a, __m128 b) VCOMISS int _mm_comigt_ss (__m128 a, __m128 b) VCOMISS int _mm_comige_ss (__m128 a, __m128 b) VCOMISS int _mm_comineq_ss (__m128 a, __m128 b)
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 Invalid (if SNaN or QNaN operands), Denormal.
 
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instructions, see Table 2-20, “Type 3 Class Exception Conditions”. EVEX-encoded instructions, see Table 2-48, “Type E3NF Class Exception Conditions”. Additionally: #UD If VEX.vvvv != 1111B or EVEX.vvvv != 1111B.
 
 COMISS—Compare Scalar Ordered Single Precision Floating-Point Values and Set EFLAGS
 
-Vol. 2A 3-215
 
-INSTRUCTION SET REFERENCE, A-L
-
-## CPUID—CPU Identification
+# CPUID—CPU Identification
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -7468,7 +6651,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -7476,15 +6659,15 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 The ID flag (bit 21) in the EFLAGS register indicates support for the CPUID instruction. If a software procedure can set and clear this flag, the processor executing the procedure supports the CPUID instruction. This instruction operates the same in non-64-bit modes and 64-bit mode.
 
 CPUID returns processor identification and feature information in the EAX, EBX, ECX, and EDX registers.<sup>1</sup> The instruction’s output is dependent on the contents of the EAX register upon execution (in some cases, ECX as well). For example, the following pseudocode loads EAX with 00H and causes CPUID to return a Maximum Return Value and the Vendor Identification String in the appropriate registers:
 
-##### MOV EAX, 00H
+### MOV EAX, 00H
 
-##### CPUID
+### CPUID
 
 Table 3-8 shows information returned, depending on the initial value loaded into the EAX register.
 
@@ -7502,7 +6685,7 @@ When CPUID returns the highest basic leaf information as a result of an invalid 
 
 CPUID can be executed at any privilege level to serialize instruction execution. Serializing instruction execution guarantees that any modifications to flags, registers, and memory for previous instructions are completed before the next instruction is fetched and executed.
 
-##### **See also:**
+### **See also:**
 
 “Serializing Instructions” in Chapter 9, “Multiple-Processor Management,” in the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 3A_ .
 
@@ -7512,11 +6695,6 @@ CPUID can be executed at any privilege level to serialize instruction execution.
 
 2. CPUID leaf 1FH is a preferred superset to leaf 0BH. Intel recommends first checking for the existence of CPUID leaf 1FH before using leaf 0BH.
 
-CPUID—CPU Identification
-
-3-216 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-8.  Information Returned by CPUID Instruction
 
@@ -7550,11 +6728,6 @@ Table 3-8.  Information Returned by CPUID Instruction
 
 
 
-CPUID—CPU Identification
-
-Vol. 2A 3-217
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
@@ -7573,11 +6746,6 @@ Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
 
 
-CPUID—CPU Identification
-
-3-218 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
@@ -7590,11 +6758,6 @@ Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
 
 
-CPUID—CPU Identification
-
-Vol. 2A 3-219
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
@@ -7609,11 +6772,6 @@ Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
 
 
-CPUID—CPU Identification
-
-3-220 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
@@ -7627,11 +6785,6 @@ Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
 
 
-CPUID—CPU Identification
-
-Vol. 2A 3-221
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
@@ -7644,11 +6797,6 @@ Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
 
 
-CPUID—CPU Identification
-
-3-222 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
@@ -7672,11 +6820,6 @@ Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
 
 
-CPUID—CPU Identification
-
-Vol. 2A 3-223
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
@@ -7695,11 +6838,6 @@ Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
 
 
-CPUID—CPU Identification
-
-3-224 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
@@ -7717,11 +6855,6 @@ Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
 
 
-CPUID—CPU Identification
-
-Vol. 2A 3-225
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
@@ -7743,11 +6876,6 @@ Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
 
 
-CPUID—CPU Identification
-
-3-226 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
@@ -7778,11 +6906,6 @@ Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
 
 
-CPUID—CPU Identification
-
-Vol. 2A 3-227
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
@@ -7810,11 +6933,6 @@ Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
 
 
-CPUID—CPU Identification
-
-3-228 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
@@ -7837,11 +6955,6 @@ Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
 
 
-CPUID—CPU Identification
-
-Vol. 2A 3-229
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
@@ -7869,11 +6982,6 @@ Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
 
 
-CPUID—CPU Identification
-
-3-230 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
@@ -7897,11 +7005,6 @@ Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
 
 
-CPUID—CPU Identification
-
-Vol. 2A 3-231
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
@@ -7922,11 +7025,6 @@ Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
 
 
-CPUID—CPU Identification
-
-3-232 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
@@ -7943,11 +7041,6 @@ Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
 
 
-CPUID—CPU Identification
-
-Vol. 2A 3-233
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
@@ -7971,11 +7064,6 @@ Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
 
 
-CPUID—CPU Identification
-
-3-234 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
@@ -8008,11 +7096,6 @@ Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
 
 
-CPUID—CPU Identification
-
-Vol. 2A 3-235
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
@@ -8037,11 +7120,6 @@ Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
 
 
-CPUID—CPU Identification
-
-3-236 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
@@ -8068,11 +7146,6 @@ Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
 
 
-CPUID—CPU Identification
-
-Vol. 2A 3-237
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
@@ -8096,7 +7169,7 @@ Table 3-8.  Information Returned by CPUID Instruction (Contd.)
 
 
 
-#### INPUT EAX = 0: Returns CPUID’s Highest Value for Basic Processor Information and the Vendor Identification String
+### INPUT EAX = 0: Returns CPUID’s Highest Value for Basic Processor Information and the Vendor Identification String
 
 When CPUID executes with EAX set to 0, the processor returns the highest value the CPUID recognizes for returning basic processor information. The value is returned in the EAX register and is processor specific.
 
@@ -8104,21 +7177,16 @@ A vendor identification string is also returned in EBX, EDX, and ECX. For Intel 
 
 EBX := 756e6547h (* “Genu”, with G in the low eight bits of BL *) EDX := 49656e69h (* “ineI”, with i in the low eight bits of DL *) ECX := 6c65746eh (* “ntel”, with n in the low eight bits of CL *)
 
-#### INPUT EAX = 80000000H: Returns CPUID’s Highest Value for Extended Processor Information
+### INPUT EAX = 80000000H: Returns CPUID’s Highest Value for Extended Processor Information
 
 When CPUID executes with EAX set to 80000000H, the processor returns the highest value the processor recognizes for returning extended processor information. The value is returned in the EAX register and is processor specific.
 
-#### IA32_BIOS_SIGN_ID Returns Microcode Update Signature
+### IA32_BIOS_SIGN_ID Returns Microcode Update Signature
 
 For processors that support the microcode update facility, the IA32_BIOS_SIGN_ID MSR is loaded with the update signature whenever CPUID executes. The signature is returned in the upper DWORD. For details, see Chapter 10 in the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 3A_ .
 
-CPUID—CPU Identification
 
-3-238 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### INPUT EAX = 01H: Returns Model, Family, Stepping Information
+### INPUT EAX = 01H: Returns Model, Family, Stepping Information
 
 When CPUID executes with EAX set to 01H, version information is returned in EAX (see Figure 3-6). For example: model, family, and processor type for the Intel Xeon processor 5100 series is as follows:
 
@@ -8148,13 +7216,13 @@ Table 3-9.  Processor Type Field
 
 
 
-### NOTE
+## NOTE
 
 See Chapter 20 in the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 1_ , for information on identifying earlier IA-32 processors.
 
 The Extended Family ID needs to be examined only when the Family ID is 0FH. Integrate the fields into a display using the following rule:
 
-##### IF Family_ID ≠ 0FH
+#### IF Family_ID ≠ 0FH
 
 THEN DisplayFamily = Family_ID; ELSE DisplayFamily = Extended_Family_ID + Family_ID;
 
@@ -8164,11 +7232,6 @@ FI;
 
 - (* Show DisplayFamily as HEX field. *)
 
-CPUID—CPU Identification
-
-Vol. 2A 3-239
-
-INSTRUCTION SET REFERENCE, A-L
 
 The Extended Model ID needs to be examined only when the Family ID is 06H or 0FH. Integrate the field into a display using the following rule:
 
@@ -8202,15 +7265,10 @@ When CPUID executes with EAX set to 01H, feature information is returned in ECX 
 
 For all feature flags, a 1 indicates that the feature is supported. Use Intel to properly interpret feature flags.
 
-### NOTE
+## NOTE
 
 Software must confirm that a processor feature is present using feature flags returned by CPUID prior to using the feature. Software should not depend on future offerings retaining all features.
 
-CPUID—CPU Identification
-
-3-240 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 
 
@@ -8236,11 +7294,6 @@ Table 3-10.  Feature Information Returned in the ECX Register
 
 
 
-CPUID—CPU Identification
-
-Vol. 2A 3-241
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-10.  Feature Information Returned in the ECX Register  (Contd.)
 
@@ -8271,11 +7324,6 @@ Table 3-10.  Feature Information Returned in the ECX Register  (Contd.)
 
 
 
-CPUID—CPU Identification
-
-3-242 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 
 
@@ -8284,11 +7332,6 @@ INSTRUCTION SET REFERENCE, A-L
 
 Figure 3-8.  Feature Information Returned in the EDX Register
 
-CPUID—CPU Identification
-
-Vol. 2A 3-243
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-11.  More on Feature Information Returned in the EDX Register
 
@@ -8318,11 +7361,6 @@ Table 3-11.  More on Feature Information Returned in the EDX Register
 
 
 
-CPUID—CPU Identification
-
-3-244 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-11.  More on Feature Information Returned in the EDX Register (Contd.)
 
@@ -8342,7 +7380,7 @@ Table 3-11.  More on Feature Information Returned in the EDX Register (Contd.)
 
 
 
-#### INPUT EAX = 02H: TLB/Cache/Prefetch Information Returned in EAX, EBX, ECX, EDX
+### INPUT EAX = 02H: TLB/Cache/Prefetch Information Returned in EAX, EBX, ECX, EDX
 
 When CPUID executes with EAX set to 02H, the processor returns information about the processor’s internal TLBs, cache, and prefetch hardware in the EAX, EBX, ECX, and EDX registers. The information is reported in encoded form and fall into the following categories:
 
@@ -8352,11 +7390,6 @@ When CPUID executes with EAX set to 02H, the processor returns information about
 
 - If a register contains valid information, the information is contained in 1 byte descriptors. There are four types of encoding values for the byte descriptor, the encoding type is noted in the second column of Table 3-12. Table 3-12 lists the encoding of these descriptors. Note that the order of descriptors in the EAX, EBX, ECX, and EDX registers is not defined; that is, specific bytes are not designated to contain descriptors for specific cache, prefetch, or TLB types. The descriptors may appear in any order. Note also a processor may report a general descriptor type (FFH) and not report any byte descriptor of “cache type” via CPUID leaf 2.
 
-CPUID—CPU Identification
-
-Vol. 2A 3-245
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-12.  Encoding of CPUID Leaf 2 Descriptors
 
@@ -8404,11 +7437,6 @@ Table 3-12.  Encoding of CPUID Leaf 2 Descriptors
 
 
 
-CPUID—CPU Identification
-
-3-246 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-12.  Encoding of CPUID Leaf 2 Descriptors  (Contd.)
 
@@ -8457,11 +7485,6 @@ Table 3-12.  Encoding of CPUID Leaf 2 Descriptors  (Contd.)
 
 
 
-CPUID—CPU Identification
-
-Vol. 2A 3-247
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-12.  Encoding of CPUID Leaf 2 Descriptors  (Contd.)
 
@@ -8504,13 +7527,8 @@ Table 3-12.  Encoding of CPUID Leaf 2 Descriptors  (Contd.)
 
 
 
-CPUID—CPU Identification
 
-3-248 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Example 3-1.  Example of Cache and TLB Interpretation
+### Example 3-1.  Example of Cache and TLB Interpretation
 
 The first member of the family of Pentium 4 processors returns the following information about caches and TLBs when the CPUID executes with an input value of 2:
 
@@ -8542,7 +7560,7 @@ Which means:
 
    - 00H - NULL descriptor.
 
-#### INPUT EAX = 04H: Returns Deterministic Cache Parameters for Each Level
+### INPUT EAX = 04H: Returns Deterministic Cache Parameters for Each Level
 
 When CPUID executes with EAX set to 04H and ECX contains an index value, the processor returns encoded data that describe a set of deterministic cache parameters (for the cache level associated with the input in ECX). Valid index values start from 0.
 
@@ -8556,43 +7574,38 @@ This Cache Size in Bytes
 
 The CPUID leaf 04H also reports data that can be used to derive the topology of processor cores in a physical package. This information is constant for all valid index values. Software can query the raw data reported by executing CPUID with EAX=04H and ECX=0 and use it as part of the topology enumeration algorithm described in Chapter 9, “Multiple-Processor Management,” in the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 3A_ .
 
-#### INPUT EAX = 05H: Returns MONITOR and MWAIT Features
+### INPUT EAX = 05H: Returns MONITOR and MWAIT Features
 
 When CPUID executes with EAX set to 05H, the processor returns information about features available to MONITOR/MWAIT instructions. The MONITOR instruction is used for address-range monitoring in conjunction with MWAIT instruction. The MWAIT instruction optionally provides additional extensions for advanced power management. See Table 3-8.
 
-#### INPUT EAX = 06H: Returns Thermal and Power Management Features
+### INPUT EAX = 06H: Returns Thermal and Power Management Features
 
 When CPUID executes with EAX set to 06H, the processor returns information about thermal and power management features. See Table 3-8.
 
-CPUID—CPU Identification
 
-Vol. 2A 3-249
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### INPUT EAX = 07H: Returns Structured Extended Feature Enumeration Information
+### INPUT EAX = 07H: Returns Structured Extended Feature Enumeration Information
 
 When CPUID executes with EAX set to 07H and ECX = 0, the processor returns information about the maximum input value for sub-leaves that contain extended feature flags. See Table 3-8.
 
 When CPUID executes with EAX set to 07H and the input value of ECX is invalid (see leaf 07H entry in Table 3-8), the processor returns 0 in EAX/EBX/ECX/EDX. In subleaf 0, EAX returns the maximum input value of the highest leaf 7 sub-leaf, and EBX, ECX & EDX contain information of extended feature flags.
 
-#### INPUT EAX = 09H: Returns Direct Cache Access Information
+### INPUT EAX = 09H: Returns Direct Cache Access Information
 
 When CPUID executes with EAX set to 09H, the processor returns information about Direct Cache Access capabilities. See Table 3-8.
 
-#### INPUT EAX = 0AH: Returns Architectural Performance Monitoring Features
+### INPUT EAX = 0AH: Returns Architectural Performance Monitoring Features
 
 When CPUID executes with EAX set to 0AH, the processor returns information about support for architectural performance monitoring capabilities. Architectural performance monitoring is supported if the version ID (see Table 3-8) is greater than Pn 0. See Table 3-8.
 
 For each version of architectural performance monitoring capability, software must enumerate this leaf to discover the programming facilities and the architectural performance events available in the processor. The details are described in Chapter 24, “Introduction to Virtual-Machine Extensions,” in the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 3C_ .
 
-#### INPUT EAX = 0BH: Returns Extended Topology Information
+### INPUT EAX = 0BH: Returns Extended Topology Information
 
 _CPUID leaf 1FH is a preferred superset to leaf 0BH. Intel recommends first checking for the existence of Leaf 1FH before using leaf 0BH._
 
 When CPUID executes with EAX set to 0BH, the processor returns information about extended topology enumeration data. Software must detect the presence of CPUID leaf 0BH by verifying (a) the highest leaf index supported by CPUID is >= 0BH, and (b) CPUID.0BH:EBX[15:0] reports a non-zero value. See Table 3-8.
 
-#### INPUT EAX = 0DH: Returns Processor Extended States Enumeration Information
+### INPUT EAX = 0DH: Returns Processor Extended States Enumeration Information
 
 When CPUID executes with EAX set to 0DH and ECX = 0, the processor returns information about the bit-vector representation of all processor state extensions that are supported in the processor and storage size requirements of the XSAVE/XRSTOR area. See Table 3-8.
 
@@ -8604,25 +7617,20 @@ IF (CPUID.(EAX=0DH, ECX=0):VECTOR[i] = 1 ) // VECTOR is the 64-bit value of EDX:
 
 FI;
 
-#### INPUT EAX = 0FH: Returns Intel Resource Director Technology (Intel RDT) Monitoring Enumeration Information
+### INPUT EAX = 0FH: Returns Intel Resource Director Technology (Intel RDT) Monitoring Enumeration Information
 
 When CPUID executes with EAX set to 0FH and ECX = 0, the processor returns information about the bit-vector representation of QoS monitoring resource types that are supported in the processor and maximum range of RMID values the processor can use to monitor of any supported resource types. Each bit, starting from bit 1, corresponds to a specific resource type if the bit is set. The bit position corresponds to the sub-leaf index (or ResID) that software must use to query QoS monitoring capability available for that type. See Table 3-8.
 
 When CPUID executes with EAX set to 0FH and ECX = n (n >= 1, and is a valid ResID), the processor returns information software can use to program IA32_PQR_ASSOC, IA32_QM_EVTSEL MSRs before reading QoS data from the IA32_QM_CTR MSR.
 
-CPUID—CPU Identification
 
-3-250 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### INPUT EAX = 10H: Returns Intel Resource Director Technology (Intel RDT) Allocation Enumeration Information
+### INPUT EAX = 10H: Returns Intel Resource Director Technology (Intel RDT) Allocation Enumeration Information
 
 When CPUID executes with EAX set to 10H and ECX = 0, the processor returns information about the bit-vector representation of QoS Enforcement resource types that are supported in the processor. Each bit, starting from bit 1, corresponds to a specific resource type if the bit is set. The bit position corresponds to the sub-leaf index (or ResID) that software must use to query QoS enforcement capability available for that type. See Table 3-8.
 
 When CPUID executes with EAX set to 10H and ECX = n (n >= 1, and is a valid ResID), the processor returns information about available classes of service and range of QoS mask MSRs that software can use to configure each class of services using capability bit masks in the QoS Mask registers, IA32_resourceType_Mask_n.
 
-#### INPUT EAX = 12H: Returns Intel SGX Enumeration Information
+### INPUT EAX = 12H: Returns Intel SGX Enumeration Information
 
 When CPUID executes with EAX set to 12H and ECX = 0H, the processor returns information about Intel SGX capabilities. See Table 3-8.
 
@@ -8630,73 +7638,68 @@ When CPUID executes with EAX set to 12H and ECX = 1H, the processor returns info
 
 When CPUID executes with EAX set to 12H and ECX = n (n > 1), the processor returns information about Intel SGX Enclave Page Cache. See Table 3-8.
 
-#### INPUT EAX = 14H: Returns Intel Processor Trace Enumeration Information
+### INPUT EAX = 14H: Returns Intel Processor Trace Enumeration Information
 
 When CPUID executes with EAX set to 14H and ECX = 0H, the processor returns information about Intel Processor Trace extensions. See Table 3-8.
 
 When CPUID executes with EAX set to 14H and ECX = n (n > 0 and less than the number of non-zero bits in CPUID.(EAX=14H, ECX= 0H).EAX), the processor returns information about packet generation in Intel Processor Trace. See Table 3-8.
 
-#### INPUT EAX = 15H: Returns Time Stamp Counter and Nominal Core Crystal Clock Information
+### INPUT EAX = 15H: Returns Time Stamp Counter and Nominal Core Crystal Clock Information
 
 When CPUID executes with EAX set to 15H and ECX = 0H, the processor returns information about Time Stamp Counter and Core Crystal Clock. See Table 3-8.
 
-#### INPUT EAX = 16H: Returns Processor Frequency Information
+### INPUT EAX = 16H: Returns Processor Frequency Information
 
 When CPUID executes with EAX set to 16H, the processor returns information about Processor Frequency Information. See Table 3-8.
 
-#### INPUT EAX = 17H: Returns System-On-Chip Information
+### INPUT EAX = 17H: Returns System-On-Chip Information
 
 When CPUID executes with EAX set to 17H, the processor returns information about the System-On-Chip Vendor Attribute Enumeration. See Table 3-8.
 
-#### INPUT EAX = 18H: Returns Deterministic Address Translation Parameters Information
+### INPUT EAX = 18H: Returns Deterministic Address Translation Parameters Information
 
 When CPUID executes with EAX set to 18H, the processor returns information about the Deterministic Address Translation Parameters. See Table 3-8.
 
-#### INPUT EAX = 19H: Returns Key Locker Information
+### INPUT EAX = 19H: Returns Key Locker Information
 
 When CPUID executes with EAX set to 19H, the processor returns information about Key Locker. See Table 3-8.
 
-#### INPUT EAX = 1AH: Returns Native Model ID Information
+### INPUT EAX = 1AH: Returns Native Model ID Information
 
 When CPUID executes with EAX set to 1AH, the processor returns information about Native Model Identification. See Table 3-8.
 
-#### INPUT EAX = 1BH: Returns PCONFIG Information
+### INPUT EAX = 1BH: Returns PCONFIG Information
 
 When CPUID executes with EAX set to 1BH, the processor returns information about PCONFIG capabilities. This information is enumerated in sub-leaves selected by the value of ECX (starting with 0).
 
-CPUID—CPU Identification
-
-Vol. 2A 3-251
-
-INSTRUCTION SET REFERENCE, A-L
 
 Each sub-leaf of CPUID function 1BH enumerates its **sub-leaf type** in EAX. If a sub-leaf type is 0, the sub-leaf is invalid and zero is returned in EBX, ECX, and EDX. In this case, all subsequent sub-leaves (selected by larger input values of ECX) are also invalid.
 
 The only valid sub-leaf type currently defined is 1, meaning **target identifier** , indicating that the sub-leaf enumerates target identifiers for the PCONFIG instruction. Any non-zero value returned in EBX, ECX, or EDX indicates a valid target of the PCONFIG instruction (any value of zero should be ignored). The only target identifier currently defined is 1, indicating MKTME. See the “PCONFIG—Platform Configuration” instruction in Chapter 4 of the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 2B_ for more information.
 
-#### INPUT EAX = 1CH: Returns Last Branch Record Information
+### INPUT EAX = 1CH: Returns Last Branch Record Information
 
 When CPUID executes with EAX set to 1CH, the processor returns information about LBRs (the architectural feature). See Table 3-8.
 
-#### INPUT EAX = 1DH: Returns Tile Information
+### INPUT EAX = 1DH: Returns Tile Information
 
 When CPUID executes with EAX set to 1DH and ECX = 0H, the processor returns information about tile architecture. See Table 3-8.
 
 When CPUID executes with EAX set to 1DH and ECX = 1H, the processor returns information about tile palette 1. See Table 3-8.
 
-#### INPUT EAX = 1EH: Returns TMUL Information
+### INPUT EAX = 1EH: Returns TMUL Information
 
 When CPUID executes with EAX set to 1EH and ECX = 0H, the processor returns information about TMUL capabilities. See Table 3-8.
 
-#### INPUT EAX = 1FH: Returns V2 Extended Topology Information
+### INPUT EAX = 1FH: Returns V2 Extended Topology Information
 
 When CPUID executes with EAX set to 1FH, the processor returns information about extended topology enumeration data. Software must detect the presence of CPUID leaf 1FH by verifying (a) the highest leaf index supported by CPUID is >= 1FH, and (b) CPUID.1FH:EBX[15:0] reports a non-zero value. See Table 3-8.
 
-#### INPUT EAX = 20H: Returns History Reset Information
+### INPUT EAX = 20H: Returns History Reset Information
 
 When CPUID executes with EAX set to 20H, the processor returns information about History Reset. See Table 3-8.
 
-#### METHODS FOR RETURNING BRANDING INFORMATION
+### METHODS FOR RETURNING BRANDING INFORMATION
 
 Use the following techniques to access branding information:
 
@@ -8706,17 +7709,12 @@ Use the following techniques to access branding information:
 
 These two methods are discussed in the following sections. For methods that are available in early processors, see Section: “Identification of Earlier IA-32 Processors” in Chapter 20 of the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 1_ .
 
-#### The Processor Brand String Method
+### The Processor Brand String Method
 
 Figure 3-9 describes the algorithm used for detection of the brand string. Processor brand identification software should execute this algorithm on all Intel 64 and IA-32 processors.
 
 This method (introduced with Pentium 4 processors) returns an ASCII brand identification string and the Processor Base frequency of the processor to the EAX, EBX, ECX, and EDX registers.
 
-CPUID—CPU Identification
-
-3-252 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 
 
@@ -8725,7 +7723,7 @@ Input: EAX=<br>0x80000000<br>CPUID<br>False Processor Brand<br>IF (EAX & 0x80000
 
 Figure 3-9.  Determination of Support for the Processor Brand String
 
-#### How Brand Strings Work
+### How Brand Strings Work
 
 To use the brand string method, execute CPUID with EAX input of 8000002H through 80000004H. For each input value, CPUID returns 16 ASCII characters using EAX, EBX, ECX, and EDX. The returned string will be NULL-terminated.
 
@@ -8746,11 +7744,6 @@ Table 3-13.  Processor Brand String Returned with Pentium 4 Processor
 
 
 
-CPUID—CPU Identification
-
-Vol. 2A 3-253
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-13.  Processor Brand String Returned with Pentium 4 Processor  (Contd.)
 
@@ -8763,7 +7756,7 @@ Table 3-13.  Processor Brand String Returned with Pentium 4 Processor  (Contd.)
 
 
 
-#### Extracting the Processor Frequency from Brand Strings
+### Extracting the Processor Frequency from Brand Strings
 
 Figure 3-10 provides an algorithm which software can use to extract the Processor Base frequency from the processor brand string.
 
@@ -8774,7 +7767,7 @@ Scan "Brand String" in<br>Reverse Byte Order<br>"zHM", or<br>Match<br>"zHG", or<
 
 Figure 3-10.  Algorithm for Extracting Processor Frequency
 
-#### The Processor Brand Index Method
+### The Processor Brand Index Method
 
 The brand index method (introduced with Pentium<sup>®</sup> III Xeon<sup>®</sup> processors) provides an entry point into a brand identification table that is maintained in memory by system software and is accessible from system- and user-level code. In this table, each brand index is associate with an ASCII brand identification string that identifies the official Intel family and model number of a processor.
 
@@ -8782,11 +7775,6 @@ When CPUID executes with EAX set to 1, the processor returns a brand index to th
 
 Table 3-14 shows brand indices that have identification strings associated with them.
 
-CPUID—CPU Identification
-
-3-254 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-14.  Mapping of Brand Indices; and Intel 64 and IA-32 Processor Brand Strings
 
@@ -8821,11 +7809,11 @@ NOTES:
 
 1. Indicates versions of these processors that were introduced after the Pentium III
 
-#### IA-32 Architecture Compatibility
+### IA-32 Architecture Compatibility
 
 CPUID is not supported in early models of the Intel486 processor or in any IA-32 processor earlier than the Intel486 processor.
 
-#### Operation
+### Operation
 
 IA32_BIOS_SIGN_ID MSR := Update with installed microcode revision number;
 
@@ -8835,43 +7823,18 @@ EAX = 0:
 
 EAX := Highest basic function input value understood by CPUID; EBX := Vendor identification string; EDX := Vendor identification string; ECX := Vendor identification string; BREAK; EAX = 1H: EAX[3:0] := Stepping ID; EAX[7:4] := Model; EAX[11:8] := Family;
 
-CPUID—CPU Identification
-
-Vol. 2A 3-255
-
-INSTRUCTION SET REFERENCE, A-L
 
 EAX[13:12] := Processor type; EAX[15:14] := Reserved; EAX[19:16] := Extended Model; EAX[27:20] := Extended Family; EAX[31:28] := Reserved; EBX[7:0] := Brand Index; (* Reserved if the value is zero. *) EBX[15:8] := CLFLUSH Line Size; EBX[16:23] := Reserved; (* Number of threads enabled = 2 if MT enable fuse set. *) EBX[24:31] := Initial APIC ID; ECX := Feature flags; (* See Figure 3-7. *) EDX := Feature flags; (* See Figure 3-8. *) BREAK; EAX = 2H: EAX := Cache and TLB information; EBX := Cache and TLB information; ECX := Cache and TLB information; EDX := Cache and TLB information; BREAK; EAX = 3H: EAX := Reserved; EBX := Reserved; ECX := ProcessorSerialNumber[31:0]; (* Pentium III processors only, otherwise reserved. *) EDX := ProcessorSerialNumber[63:32]; (* Pentium III processors only, otherwise reserved. * BREAK EAX = 4H: EAX := Deterministic Cache Parameters Leaf; (* See Table 3-8. *) EBX := Deterministic Cache Parameters Leaf; ECX := Deterministic Cache Parameters Leaf; EDX := Deterministic Cache Parameters Leaf; BREAK; EAX = 5H: EAX := MONITOR/MWAIT Leaf; (* See Table 3-8. *) EBX := MONITOR/MWAIT Leaf; ECX := MONITOR/MWAIT Leaf; EDX := MONITOR/MWAIT Leaf; BREAK; EAX = 6H: EAX := Thermal and Power Management Leaf; (* See Table 3-8. *) EBX := Thermal and Power Management Leaf; ECX := Thermal and Power Management Leaf; EDX := Thermal and Power Management Leaf; BREAK; EAX = 7H: EAX := Structured Extended Feature Flags Enumeration Leaf; (* See Table 3-8. *) EBX := Structured Extended Feature Flags Enumeration Leaf; ECX := Structured Extended Feature Flags Enumeration Leaf; EDX := Structured Extended Feature Flags Enumeration Leaf; BREAK; EAX = 8H: EAX := Reserved = 0; EBX := Reserved = 0; ECX := Reserved = 0;
 
-CPUID—CPU Identification
-
-3-256 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 EDX := Reserved = 0; BREAK; EAX = 9H: EAX := Direct Cache Access Information Leaf; (* See Table 3-8. *) EBX := Direct Cache Access Information Leaf; ECX := Direct Cache Access Information Leaf; EDX := Direct Cache Access Information Leaf; BREAK; EAX = AH: EAX := Architectural Performance Monitoring Leaf; (* See Table 3-8. *) EBX := Architectural Performance Monitoring Leaf; ECX := Architectural Performance Monitoring Leaf; EDX := Architectural Performance Monitoring Leaf; BREAK EAX = BH: EAX := Extended Topology Enumeration Leaf; (* See Table 3-8. *) EBX := Extended Topology Enumeration Leaf; ECX := Extended Topology Enumeration Leaf; EDX := Extended Topology Enumeration Leaf; BREAK; EAX = CH: EAX := Reserved = 0; EBX := Reserved = 0; ECX := Reserved = 0; EDX := Reserved = 0; BREAK; EAX = DH: EAX := Processor Extended State Enumeration Leaf; (* See Table 3-8. *) EBX := Processor Extended State Enumeration Leaf; ECX := Processor Extended State Enumeration Leaf; EDX := Processor Extended State Enumeration Leaf; BREAK; EAX = EH: EAX := Reserved = 0; EBX := Reserved = 0; ECX := Reserved = 0; EDX := Reserved = 0; BREAK; EAX = FH: EAX := Intel Resource Director Technology Monitoring Enumeration Leaf; (* See Table 3-8. *) EBX := Intel Resource Director Technology Monitoring Enumeration Leaf; ECX := Intel Resource Director Technology Monitoring Enumeration Leaf; EDX := Intel Resource Director Technology Monitoring Enumeration Leaf; BREAK; EAX = 10H: EAX := Intel Resource Director Technology Allocation Enumeration Leaf; (* See Table 3-8. *) EBX := Intel Resource Director Technology Allocation Enumeration Leaf; ECX := Intel Resource Director Technology Allocation Enumeration Leaf; EDX := Intel Resource Director Technology Allocation Enumeration Leaf; BREAK; EAX = 12H: EAX := Intel SGX Enumeration Leaf; (* See Table 3-8. *) EBX := Intel SGX Enumeration Leaf; ECX := Intel SGX Enumeration Leaf;
 
-CPUID—CPU Identification
-
-Vol. 2A 3-257
-
-INSTRUCTION SET REFERENCE, A-L
 
 EDX := Intel SGX Enumeration Leaf; BREAK; EAX = 14H: EAX := Intel Processor Trace Enumeration Leaf; (* See Table 3-8. *) EBX := Intel Processor Trace Enumeration Leaf; ECX := Intel Processor Trace Enumeration Leaf; EDX := Intel Processor Trace Enumeration Leaf; BREAK; EAX = 15H: EAX := Time Stamp Counter and Nominal Core Crystal Clock Information Leaf; (* See Table 3-8. *) EBX := Time Stamp Counter and Nominal Core Crystal Clock Information Leaf; ECX := Time Stamp Counter and Nominal Core Crystal Clock Information Leaf; EDX := Time Stamp Counter and Nominal Core Crystal Clock Information Leaf; BREAK; EAX = 16H: EAX := Processor Frequency Information Enumeration Leaf; (* See Table 3-8. *) EBX := Processor Frequency Information Enumeration Leaf; ECX := Processor Frequency Information Enumeration Leaf; EDX := Processor Frequency Information Enumeration Leaf; BREAK; EAX = 17H: EAX := System-On-Chip Vendor Attribute Enumeration Leaf; (* See Table 3-8. *) EBX := System-On-Chip Vendor Attribute Enumeration Leaf; ECX := System-On-Chip Vendor Attribute Enumeration Leaf; EDX := System-On-Chip Vendor Attribute Enumeration Leaf; BREAK; EAX = 18H: EAX := Deterministic Address Translation Parameters Enumeration Leaf; (* See Table 3-8. *) EBX := Deterministic Address Translation Parameters Enumeration Leaf; ECX := Deterministic Address Translation Parameters Enumeration Leaf; EDX := Deterministic Address Translation Parameters Enumeration Leaf; BREAK; EAX = 19H: EAX := Key Locker Enumeration Leaf; (* See Table 3-8 . *) EBX := Key Locker Enumeration Leaf; ECX := Key Locker Enumeration Leaf; EDX := Key Locker Enumeration Leaf; BREAK; EAX = 1AH: EAX := Native Model ID Enumeration Leaf; (* See Table 3-8. *) EBX := Native Model ID Enumeration Leaf; ECX := Native Model ID Enumeration Leaf; EDX := Native Model ID Enumeration Leaf; BREAK; EAX = 1BH: EAX := PCONFIG Information Enumeration Leaf; (* See “INPUT EAX = 1BH: Returns PCONFIG Information” on page 3-251. *) EBX := PCONFIG Information Enumeration Leaf; ECX := PCONFIG Information Enumeration Leaf; EDX := PCONFIG Information Enumeration Leaf; BREAK; EAX = 1CH: EAX := Last Branch Record Information Enumeration Leaf; (* See Table 3-8. *) EBX := Last Branch Record Information Enumeration Leaf; ECX := Last Branch Record Information Enumeration Leaf;
 
-CPUID—CPU Identification
-
-3-258 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 EDX := Last Branch Record Information Enumeration Leaf; BREAK; EAX = 1DH: EAX := Tile Information Enumeration Leaf; (* See Table 3-8. *) EBX := Tile Information Enumeration Leaf; ECX := Tile Information Enumeration Leaf; EDX := Tile Information Enumeration Leaf; BREAK; EAX = 1EH: EAX := TMUL Information Enumeration Leaf; (* See Table 3-8. *) EBX := TMUL Information Enumeration Leaf; ECX := TMUL Information Enumeration Leaf; EDX := TMUL Information Enumeration Leaf; BREAK; EAX = 1FH: EAX := V2 Extended Topology Enumeration Leaf; (* See Table 3-8. *) EBX := V2 Extended Topology Enumeration Leaf; ECX := V2 Extended Topology Enumeration Leaf; EDX := V2 Extended Topology Enumeration Leaf; BREAK; EAX = 20H: EAX := Processor History Reset Sub-leaf; (* See Table 3-8. *) EBX := Processor History Reset Sub-leaf; ECX := Processor History Reset Sub-leaf; EDX := Processor History Reset Sub-leaf; BREAK; EAX = 80000000H: EAX := Highest extended function input value understood by CPUID; EBX := Reserved; ECX := Reserved; EDX := Reserved; BREAK; EAX = 80000001H: EAX := Reserved; EBX := Reserved; ECX := Extended Feature Bits (* See Table 3-8.*); EDX := Extended Feature Bits (* See Table 3-8. *); BREAK; EAX = 80000002H: EAX := Processor Brand String; EBX := Processor Brand String, continued; ECX := Processor Brand String, continued; EDX := Processor Brand String, continued; BREAK; EAX = 80000003H: EAX := Processor Brand String, continued; EBX := Processor Brand String, continued; ECX := Processor Brand String, continued; EDX := Processor Brand String, continued; BREAK; EAX = 80000004H: EAX := Processor Brand String, continued; EBX := Processor Brand String, continued; ECX := Processor Brand String, continued;
 
-CPUID—CPU Identification
-
-Vol. 2A 3-259
-
-INSTRUCTION SET REFERENCE, A-L
 
 EDX := Processor Brand String, continued; BREAK; EAX = 80000005H: EAX := Reserved = 0; EBX := Reserved = 0; ECX := Reserved = 0; EDX := Reserved = 0; BREAK; EAX = 80000006H: EAX := Reserved = 0; EBX := Reserved = 0; ECX := Cache information; EDX := Reserved = 0; BREAK; EAX = 80000007H: EAX := Reserved = 0; EBX := Reserved = 0; ECX := Reserved = 0; EDX := Reserved = Misc Feature Flags; BREAK; EAX = 80000008H: EAX := Reserved = Physical Address Size Information; EBX := Reserved = Virtual Address Size Information; ECX := Reserved = 0; EDX := Reserved = 0; BREAK; EAX >= 40000000H and EAX <= 4FFFFFFFH: DEFAULT: (* EAX = Value outside of recognized range for CPUID. *) (* If the highest basic information leaf data depend on ECX input value, ECX is honored.*) EAX := Reserved; (* Information returned for highest basic information leaf. *) EBX := Reserved; (* Information returned for highest basic information leaf. *) ECX := Reserved; (* Information returned for highest basic information leaf. *) EDX := Reserved; (* Information returned for highest basic information leaf. *) BREAK; ESAC;
 
@@ -8885,13 +7848,8 @@ Exceptions (All Operating Modes)
 
 In earlier IA-32 processors that do not support the CPUID instruction, execution of the instruction results in an invalid opcode (#UD) exception being generated.
 
-CPUID—CPU Identification
 
-3-260 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-## CRC32—Accumulate CRC32 Value
+# CRC32—Accumulate CRC32 Value
 
 |Opcode/<br>Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -8916,23 +7874,18 @@ Instruction Operand Encoding
 
 
 
-#### Description
+### Description
 
 Starting with an initial value in the first operand (destination operand), accumulates a CRC32 (polynomial 11EDC6F41H) value for the second operand (source operand) and stores the result in the destination operand. The source operand can be a register or a memory location. The destination operand must be an r32 or r64 register. If the destination is an r64 register, then the 32-bit result is stored in the least significant double word and 00000000H is stored in the most significant double word of the r64 register.
 
 The initial value supplied in the destination operand is a double word integer stored in the r32 register or the least significant double word of the r64 register. To incrementally accumulate a CRC32 value, software retains the result of the previous CRC32 operation in the destination operand, then executes the CRC32 instruction again with new input data in the source operand. Data contained in the source operand is processed in reflected bit order. This means that the most significant bit of the source operand is treated as the least significant bit of the quotient, and so on, for all the bits of the source operand. Likewise, the result of the CRC operation is stored in the destination operand in reflected bit order. This means that the most significant bit of the resulting CRC (bit 31) is stored in the least significant bit of the destination operand (bit 0), and so on, for all the bits of the CRC.
 
-#### Operation
+### Operation
 
-#### Notes:
+### Notes:
 
 BIT_REFLECT64: DST[63-0] = SRC[0-63] BIT_REFLECT32: DST[31-0] = SRC[0-31] BIT_REFLECT16: DST[15-0] = SRC[0-15] BIT_REFLECT8: DST[7-0] = SRC[0-7] MOD2: Remainder from Polynomial division modulus 2
 
-CRC32—Accumulate CRC32 Value
-
-Vol. 2A 3-261
-
-INSTRUCTION SET REFERENCE, A-L
 
 CRC32 instruction for 64-bit source operand and 64-bit destination operand:
 
@@ -8958,45 +7911,35 @@ Flags Affected
 
 None
 
-3-262 Vol. 2A
 
-CRC32—Accumulate CRC32 Value
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Intel C/C++ Compiler Intrinsic Equivalent
+### Intel C/C++ Compiler Intrinsic Equivalent
 
 unsigned int _mm_crc32_u8( unsigned int crc, unsigned char data ) unsigned int _mm_crc32_u16( unsigned int crc, unsigned short data ) unsigned int _mm_crc32_u32( unsigned int crc, unsigned int data ) unsigned __int64 _mm_crc32_u64( unsigned __int64 crc, unsigned __int64 data )
 
-#### SIMD Floating-Point Exceptions
+### SIMD Floating-Point Exceptions
 
 None
 
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS or GS segments. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF (fault-code) For a page fault. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If CPUID.01H:ECX.SSE4_2 [Bit 20] = 0. If LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 #GP(0) If any part of the operand lies outside of the effective address space from 0 to 0FFFFH. #SS(0) If a memory operand effective address is outside the SS segment limit. #UD If CPUID.01H:ECX.SSE4_2 [Bit 20] = 0. If LOCK prefix is used.
 
-#### Virtual 8086 Mode Exceptions
+### Virtual 8086 Mode Exceptions
 
 #GP(0) If any part of the operand lies outside of the effective address space from 0 to 0FFFFH. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF (fault-code) For a page fault. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If CPUID.01H:ECX.SSE4_2 [Bit 20] = 0. If LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in Protected Mode.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 #GP(0) If the memory address is in a non-canonical form. #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #PF (fault-code) For a page fault. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If CPUID.01H:ECX.SSE4_2 [Bit 20] = 0. If LOCK prefix is used.
 
-CRC32—Accumulate CRC32 Value
-
-Vol. 2A 3-263
-
-INSTRUCTION SET REFERENCE, A-L
 
 CVTDQ2PD—Convert Packed Doubleword Integers to Packed Double Precision Floating-Point Values
 
@@ -9011,7 +7954,7 @@ CVTDQ2PD—Convert Packed Doubleword Integers to Packed Double Precision Floatin
 
 
 
-#### Instruction Operand Encoding
+### Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -9020,7 +7963,7 @@ CVTDQ2PD—Convert Packed Doubleword Integers to Packed Double Precision Floatin
 
 
 
-#### Description
+### Description
 
 Converts two, four or eight packed signed doubleword integers in the source operand (the second operand) to two, four or eight packed double precision floating-point values in the destination operand (the first operand). EVEX encoded versions: The source operand can be a YMM/XMM/XMM (low 64 bits) register, a 256/128/64-bit memory location or a 256/128/64-bit vector broadcasted from a 32-bit memory location. The destination operand is a ZMM/YMM/XMM register conditionally updated with writemask k1. Attempt to encode this instruction with EVEX embedded rounding is ignored.
 
@@ -9032,11 +7975,6 @@ VEX.128 encoded version: The source operand is an XMM register or 64- bit memory
 
 VEX.vvvv and EVEX.vvvv are reserved and must be 1111b, otherwise instructions will #UD.
 
-CVTDQ2PD—Convert Packed Doubleword Integers to Packed Double Precision Floating-Point Values
-
-3-264 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 
 
@@ -9045,7 +7983,7 @@ SRC X3 X2 X1 X0<br>X3 X2 X1 X0<br>DEST<br><!-- End of picture text -->
 
 Figure 3-11.  CVTDQ2PD (VEX.256 encoded version)
 
-#### Operation
+### Operation
 
 VCVTDQ2PD (EVEX encoded versions) when src operand is a register (KL, VL) = (2, 128), (4, 256), (8, 512) FOR j := 0 TO KL-1
 
@@ -9057,11 +7995,6 @@ ELSE IF *merging-masking* ; merging-masking THEN *DEST[i+63:i] remains unchanged
 
 FI; ENDFOR DEST[MAXVL-1:VL] := 0
 
-CVTDQ2PD—Convert Packed Doubleword Integers to Packed Double Precision Floating-Point Values
-
-Vol. 2A 3-265
-
-INSTRUCTION SET REFERENCE, A-L
 
 VCVTDQ2PD (EVEX encoded versions) when src operand is a memory source
 
@@ -9069,35 +8002,25 @@ VCVTDQ2PD (EVEX encoded versions) when src operand is a memory source
 
 FOR j := 0 TO KL-1 i := j * 64 k := j * 32 IF k1[j] OR *no writemask* THEN IF (EVEX.b = 1) THEN DEST[i+63:i] := Convert_Integer_To_Double_Precision_Floating_Point(SRC[31:0]) ELSE DEST[i+63:i] := Convert_Integer_To_Double_Precision_Floating_Point(SRC[k+31:k]) FI; ELSE IF *merging-masking* ; merging-masking THEN *DEST[i+63:i] remains unchanged* ELSE ; zeroing-masking DEST[i+63:i] := 0 FI FI; ENDFOR DEST[MAXVL-1:VL] := 0
 
-##### VCVTDQ2PD (VEX.256 encoded version)
+#### VCVTDQ2PD (VEX.256 encoded version)
 
 DEST[63:0] := Convert_Integer_To_Double_Precision_Floating_Point(SRC[31:0]) DEST[127:64] := Convert_Integer_To_Double_Precision_Floating_Point(SRC[63:32]) DEST[191:128] := Convert_Integer_To_Double_Precision_Floating_Point(SRC[95:64]) DEST[255:192] := Convert_Integer_To_Double_Precision_Floating_Point(SRC[127:96) DEST[MAXVL-1:256] := 0
 
-##### VCVTDQ2PD (VEX.128 encoded version)
+#### VCVTDQ2PD (VEX.128 encoded version)
 
 DEST[63:0] := Convert_Integer_To_Double_Precision_Floating_Point(SRC[31:0]) DEST[127:64] := Convert_Integer_To_Double_Precision_Floating_Point(SRC[63:32]) DEST[MAXVL-1:128] := 0
 
-##### CVTDQ2PD (128-bit Legacy SSE version)
+#### CVTDQ2PD (128-bit Legacy SSE version)
 
 DEST[63:0] := Convert_Integer_To_Double_Precision_Floating_Point(SRC[31:0]) DEST[127:64] := Convert_Integer_To_Double_Precision_Floating_Point(SRC[63:32]) DEST[MAXVL-1:128] (unmodified)
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+### Intel C/C++ Compiler Intrinsic Equivalent
 
 VCVTDQ2PD __m512d _mm512_cvtepi32_pd( __m256i a); VCVTDQ2PD __m512d _mm512_mask_cvtepi32_pd( __m512d s, __mmask8 k, __m256i a); VCVTDQ2PD __m512d _mm512_maskz_cvtepi32_pd( __mmask8 k, __m256i a); VCVTDQ2PD __m256d _mm256_cvtepi32_pd (__m128i src); VCVTDQ2PD __m256d _mm256_mask_cvtepi32_pd( __m256d s, __mmask8 k, __m256i a); VCVTDQ2PD __m256d _mm256_maskz_cvtepi32_pd( __mmask8 k, __m256i a); VCVTDQ2PD __m128d _mm_mask_cvtepi32_pd( __m128d s, __mmask8 k, __m128i a); VCVTDQ2PD __m128d _mm_maskz_cvtepi32_pd( __mmask8 k, __m128i a); CVTDQ2PD __m128d _mm_cvtepi32_pd (__m128i src)
 
-CVTDQ2PD—Convert Packed Doubleword Integers to Packed Double Precision Floating-Point Values
-
-3-266 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 Other Exceptions VEX-encoded instructions, see Table 2-22, “Type 5 Class Exception Conditions”. EVEX-encoded instructions, see Table 2-51, “Type E5 Class Exception Conditions”. Additionally: #UD If VEX.vvvv != 1111B or EVEX.vvvv != 1111B.
 
-CVTDQ2PD—Convert Packed Doubleword Integers to Packed Double Precision Floating-Point Values
-
-Vol. 2A 3-267
-
-INSTRUCTION SET REFERENCE, A-L
 
 CVTDQ2PS—Convert Packed Doubleword Integers to Packed Single Precision Floating-Point Values
 
@@ -9112,7 +8035,7 @@ CVTDQ2PS—Convert Packed Doubleword Integers to Packed Single Precision Floatin
 
 
 
-#### Instruction Operand Encoding
+### Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -9121,7 +8044,7 @@ CVTDQ2PS—Convert Packed Doubleword Integers to Packed Single Precision Floatin
 
 
 
-#### Description
+### Description
 
 Converts four, eight or sixteen packed signed doubleword integers in the source operand to four, eight or sixteen packed single precision floating-point values in the destination operand.
 
@@ -9131,13 +8054,8 @@ VEX.256 encoded version: The source operand is a YMM register or 256- bit memory
 
 VEX.vvvv and EVEX.vvvv are reserved and must be 1111b, otherwise instructions will #UD.
 
-CVTDQ2PS—Convert Packed Doubleword Integers to Packed Single Precision Floating-Point Values
 
-3-268 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 VCVTDQ2PS (EVEX encoded versions) when SRC operand is a register (KL, VL) = (4, 128), (8, 256), (16, 512) IF (VL = 512) AND (EVEX.b = 1) THEN
 
@@ -9153,41 +8071,31 @@ VCVTDQ2PS (EVEX encoded versions) when SRC operand is a memory source (KL, VL) =
 
 FOR j := 0 TO KL-1 i := j * 32 IF k1[j] OR *no writemask* THEN IF (EVEX.b = 1) THEN DEST[i+31:i] := Convert_Integer_To_Single_Precision_Floating_Point(SRC[31:0]) ELSE DEST[i+31:i] := Convert_Integer_To_Single_Precision_Floating_Point(SRC[i+31:i]) FI; ELSE IF *merging-masking* ; merging-masking THEN *DEST[i+31:i] remains unchanged* ELSE ; zeroing-masking DEST[i+31:i] := 0 FI FI; ENDFOR DEST[MAXVL-1:VL] := 0
 
-CVTDQ2PS—Convert Packed Doubleword Integers to Packed Single Precision Floating-Point Values
 
-Vol. 2A 3-269
-
-INSTRUCTION SET REFERENCE, A-L
-
-##### VCVTDQ2PS (VEX.256 encoded version)
+### VCVTDQ2PS (VEX.256 encoded version)
 
 DEST[31:0] := Convert_Integer_To_Single_Precision_Floating_Point(SRC[31:0]) DEST[63:32] := Convert_Integer_To_Single_Precision_Floating_Point(SRC[63:32]) DEST[95:64] := Convert_Integer_To_Single_Precision_Floating_Point(SRC[95:64]) DEST[127:96] := Convert_Integer_To_Single_Precision_Floating_Point(SRC[127:96) DEST[159:128] := Convert_Integer_To_Single_Precision_Floating_Point(SRC[159:128]) DEST[191:160] := Convert_Integer_To_Single_Precision_Floating_Point(SRC[191:160]) DEST[223:192] := Convert_Integer_To_Single_Precision_Floating_Point(SRC[223:192]) DEST[255:224] := Convert_Integer_To_Single_Precision_Floating_Point(SRC[255:224) DEST[MAXVL-1:256] := 0
 
-##### VCVTDQ2PS (VEX.128 encoded version)
+### VCVTDQ2PS (VEX.128 encoded version)
 
 DEST[31:0] := Convert_Integer_To_Single_Precision_Floating_Point(SRC[31:0]) DEST[63:32] := Convert_Integer_To_Single_Precision_Floating_Point(SRC[63:32]) DEST[95:64] := Convert_Integer_To_Single_Precision_Floating_Point(SRC[95:64]) DEST[127:96] := Convert_Integer_To_Single_Precision_Floating_Point(SRC[127z:96) DEST[MAXVL-1:128] := 0
 
-##### CVTDQ2PS (128-bit Legacy SSE version)
+### CVTDQ2PS (128-bit Legacy SSE version)
 
 DEST[31:0] := Convert_Integer_To_Single_Precision_Floating_Point(SRC[31:0]) DEST[63:32] := Convert_Integer_To_Single_Precision_Floating_Point(SRC[63:32]) DEST[95:64] := Convert_Integer_To_Single_Precision_Floating_Point(SRC[95:64]) DEST[127:96] := Convert_Integer_To_Single_Precision_Floating_Point(SRC[127z:96) DEST[MAXVL-1:128] (unmodified)
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VCVTDQ2PS __m512 _mm512_cvtepi32_ps( __m512i a); VCVTDQ2PS __m512 _mm512_mask_cvtepi32_ps( __m512 s, __mmask16 k, __m512i a); VCVTDQ2PS __m512 _mm512_maskz_cvtepi32_ps( __mmask16 k, __m512i a); VCVTDQ2PS __m512 _mm512_cvt_roundepi32_ps( __m512i a, int r); VCVTDQ2PS __m512 _mm512_mask_cvt_roundepi_ps( __m512 s, __mmask16 k, __m512i a, int r); VCVTDQ2PS __m512 _mm512_maskz_cvt_roundepi32_ps( __mmask16 k, __m512i a, int r); VCVTDQ2PS __m256 _mm256_mask_cvtepi32_ps( __m256 s, __mmask8 k, __m256i a); VCVTDQ2PS __m256 _mm256_maskz_cvtepi32_ps( __mmask8 k, __m256i a); VCVTDQ2PS __m128 _mm_mask_cvtepi32_ps( __m128 s, __mmask8 k, __m128i a); VCVTDQ2PS __m128 _mm_maskz_cvtepi32_ps( __mmask8 k, __m128i a); CVTDQ2PS __m256 _mm256_cvtepi32_ps (__m256i src) CVTDQ2PS __m128 _mm_cvtepi32_ps (__m128i src)
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
-##### Precision
+### Precision
 
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instructions, see Table 2-19, “Type 2 Class Exception Conditions”. EVEX-encoded instructions, see Table 2-46, “Type E2 Class Exception Conditions”. Additionally: #UD If VEX.vvvv != 1111B or EVEX.vvvv != 1111B.
 
-CVTDQ2PS—Convert Packed Doubleword Integers to Packed Single Precision Floating-Point Values
-
-3-270 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 CVTPD2DQ—Convert Packed Double Precision Floating-Point Values to Packed Doubleword Integers
 
@@ -9202,7 +8110,7 @@ CVTPD2DQ—Convert Packed Double Precision Floating-Point Values to Packed Doubl
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -9211,7 +8119,7 @@ CVTPD2DQ—Convert Packed Double Precision Floating-Point Values to Packed Doubl
 
 
 
-#### Description
+## Description
 
 Converts packed double precision floating-point values in the source operand (second operand) to packed signed doubleword integers in the destination operand (first operand).
 
@@ -9227,11 +8135,6 @@ VEX.128 encoded version: The source operand is an XMM register or 128- bit memor
 
 VEX.vvvv and EVEX.vvvv are reserved and must be 1111b, otherwise instructions will #UD.
 
-CVTPD2DQ—Convert Packed Double Precision Floating-Point Values to Packed Doubleword Integers
-
-Vol. 2A 3-271
-
-INSTRUCTION SET REFERENCE, A-L
 
 
 
@@ -9240,15 +8143,10 @@ SRC X3 X2 X1 X0<br>DEST 0 X3 X2 X1 X0<br><!-- End of picture text -->
 
 Figure 3-12.  VCVTPD2DQ (VEX.256 encoded version)
 
-#### Operation
+## Operation
 
 VCVTPD2DQ (EVEX encoded versions) when src operand is a register (KL, VL) = (2, 128), (4, 256), (8, 512) IF (VL = 512) AND (EVEX.b = 1) THEN SET_ROUNDING_MODE_FOR_THIS_INSTRUCTION(EVEX.RC); ELSE SET_ROUNDING_MODE_FOR_THIS_INSTRUCTION(MXCSR.RC); FI; FOR j := 0 TO KL-1 i := j * 32 k := j * 64 IF k1[j] OR *no writemask* THEN DEST[i+31:i] := Convert_Double_Precision_Floating_Point_To_Integer(SRC[k+63:k]) ELSE IF *merging-masking* ; merging-masking THEN *DEST[i+31:i] remains unchanged* ELSE ; zeroing-masking DEST[i+31:i] := 0 FI FI; ENDFOR DEST[MAXVL-1:VL/2] := 0
 
-CVTPD2DQ—Convert Packed Double Precision Floating-Point Values to Packed Doubleword Integers
-
-3-272 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 VCVTPD2DQ (EVEX encoded versions) when src operand is a memory source (KL, VL) = (2, 128), (4, 256), (8, 512) FOR j := 0 TO KL-1
 
@@ -9262,19 +8160,14 @@ VCVTPD2DQ (VEX.256 encoded version)
 
 DEST[31:0] := Convert_Double_Precision_Floating_Point_To_Integer(SRC[63:0]) DEST[63:32] := Convert_Double_Precision_Floating_Point_To_Integer(SRC[127:64]) DEST[95:64] := Convert_Double_Precision_Floating_Point_To_Integer(SRC[191:128]) DEST[127:96] := Convert_Double_Precision_Floating_Point_To_Integer(SRC[255:192) DEST[MAXVL-1:128] := 0
 
-##### VCVTPD2DQ (VEX.128 encoded version)
+### VCVTPD2DQ (VEX.128 encoded version)
 
 DEST[31:0] := Convert_Double_Precision_Floating_Point_To_Integer(SRC[63:0]) DEST[63:32] := Convert_Double_Precision_Floating_Point_To_Integer(SRC[127:64]) DEST[MAXVL-1:64] := 0
 
-##### CVTPD2DQ (128-bit Legacy SSE version)
+### CVTPD2DQ (128-bit Legacy SSE version)
 
 DEST[31:0] := Convert_Double_Precision_Floating_Point_To_Integer(SRC[63:0]) DEST[63:32] := Convert_Double_Precision_Floating_Point_To_Integer(SRC[127:64]) DEST[127:64] := 0 DEST[MAXVL-1:128] (unmodified)
 
-CVTPD2DQ—Convert Packed Double Precision Floating-Point Values to Packed Doubleword Integers
-
-Vol. 2A 3-273
-
-INSTRUCTION SET REFERENCE, A-L
 
 Intel C/C++ Compiler Intrinsic Equivalent VCVTPD2DQ __m256i _mm512_cvtpd_epi32( __m512d a); VCVTPD2DQ __m256i _mm512_mask_cvtpd_epi32( __m256i s, __mmask8 k, __m512d a); VCVTPD2DQ __m256i _mm512_maskz_cvtpd_epi32( __mmask8 k, __m512d a); VCVTPD2DQ __m256i _mm512_cvt_roundpd_epi32( __m512d a, int r); VCVTPD2DQ __m256i _mm512_mask_cvt_roundpd_epi32( __m256i s, __mmask8 k, __m512d a, int r); VCVTPD2DQ __m256i _mm512_maskz_cvt_roundpd_epi32( __mmask8 k, __m512d a, int r); VCVTPD2DQ __m128i _mm256_mask_cvtpd_epi32( __m128i s, __mmask8 k, __m256d a); VCVTPD2DQ __m128i _mm256_maskz_cvtpd_epi32( __mmask8 k, __m256d a); VCVTPD2DQ __m128i _mm_mask_cvtpd_epi32( __m128i s, __mmask8 k, __m128d a); VCVTPD2DQ __m128i _mm_maskz_cvtpd_epi32( __mmask8 k, __m128d a); VCVTPD2DQ __m128i _mm256_cvtpd_epi32 (__m256d src) CVTPD2DQ __m128i _mm_cvtpd_epi32 (__m128d src)
 
@@ -9284,11 +8177,6 @@ Other Exceptions
 
 See Table 2-19, “Type 2 Class Exception Conditions”. EVEX-encoded instructions, see Table 2-46, “Type E2 Class Exception Conditions”. Additionally: #UD If VEX.vvvv != 1111B or EVEX.vvvv != 1111B.
 
-CVTPD2DQ—Convert Packed Double Precision Floating-Point Values to Packed Doubleword Integers
-
-3-274 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 CVTPD2PI—Convert Packed Double Precision Floating-Point Values to Packed Dword Integers
 
@@ -9305,7 +8193,7 @@ CVTPD2PI—Convert Packed Double Precision Floating-Point Values to Packed Dword
 
 
 
-#### Description
+## Description
 
 Converts two packed double precision floating-point values in the source operand (second operand) to two packed signed doubleword integers in the destination operand (first operand).
 
@@ -9317,27 +8205,24 @@ This instruction causes a transition from x87 FPU to MMX technology operation (t
 
 In 64-bit mode, use of the REX.R prefix permits this instruction to access additional registers (XMM8-XMM15).
 
-#### Operation
+## Operation
 
 DEST[31:0] := Convert_Double_Precision_Floating_Point_To_Integer32(SRC[63:0]); DEST[63:32] := Convert_Double_Precision_Floating_Point_To_Integer32(SRC[127:64]);
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 CVTPD1PI: __m64 _mm_cvtpd_pi32(__m128d a)
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 Invalid, Precision.
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 23-4, “Exception Conditions for Legacy SIMD/MMX Instructions with FP Exception and 16-Byte Alignment” in the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 3B_ .
 
 CVTPD2PI—Convert Packed Double Precision Floating-Point Values to Packed Dword Integers
 
-Vol. 2A 3-275
-
-INSTRUCTION SET REFERENCE, A-L
 
 CVTPD2PS—Convert Packed Double Precision Floating-Point Values to Packed Single Precision Floating-Point Values
 
@@ -9352,7 +8237,7 @@ CVTPD2PS—Convert Packed Double Precision Floating-Point Values to Packed Singl
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -9361,7 +8246,7 @@ CVTPD2PS—Convert Packed Double Precision Floating-Point Values to Packed Singl
 
 
 
-#### Description
+## Description
 
 Converts two, four or eight packed double precision floating-point values in the source operand (second operand) to two, four or eight packed single precision floating-point values in the destination operand (first operand).
 
@@ -9377,11 +8262,6 @@ VEX.128 encoded version: The source operand is an XMM register or 128- bit memor
 
 VEX.vvvv and EVEX.vvvv are reserved and must be 1111b otherwise instructions will #UD.
 
-CVTPD2PS—Convert Packed Double Precision Floating-Point Values to Packed Single Precision Floating-Point Values
-
-3-276 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 
 
@@ -9390,7 +8270,7 @@ SRC X3 X2 X1 X0<br>DEST 0 X3 X2 X1 X0<br><!-- End of picture text -->
 
 Figure 3-13.  VCVTPD2PS (VEX.256 encoded version)
 
-#### Operation
+## Operation
 
 VCVTPD2PS (EVEX encoded version) when src operand is a register (KL, VL) = (2, 128), (4, 256), (8, 512) IF (VL = 512) AND (EVEX.b = 1)
 
@@ -9402,11 +8282,6 @@ FI;
 
 FOR j := 0 TO KL-1 i := j * 32 k := j * 64 IF k1[j] OR *no writemask* THEN DEST[i+31:i] := Convert_Double_Precision_Floating_Point_To_Single_Precision_Floating_Point(SRC[k+63:k]) ELSE IF *merging-masking* ; merging-masking THEN *DEST[i+31:i] remains unchanged* ELSE ; zeroing-masking DEST[i+31:i] := 0 FI FI; ENDFOR DEST[MAXVL-1:VL/2] := 0
 
-CVTPD2PS—Convert Packed Double Precision Floating-Point Values to Packed Single Precision Floating-Point Values
-
-Vol. 2A 3-277
-
-INSTRUCTION SET REFERENCE, A-L
 
 VCVTPD2PS (EVEX encoded version) when src operand is a memory source (KL, VL) = (2, 128), (4, 256), (8, 512)
 
@@ -9428,29 +8303,19 @@ CVTPD2PS (128-bit Legacy SSE version)
 
 DEST[31:0] := Convert_Double_Precision_To_Single_Precision_Floating_Point(SRC[63:0]) DEST[63:32] := Convert_Double_Precision_To_Single_Precision_Floating_Point(SRC[127:64]) DEST[127:64] := 0 DEST[MAXVL-1:128] (unmodified)
 
-CVTPD2PS—Convert Packed Double Precision Floating-Point Values to Packed Single Precision Floating-Point Values
 
-3-278 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VCVTPD2PS __m256 _mm512_cvtpd_ps( __m512d a); VCVTPD2PS __m256 _mm512_mask_cvtpd_ps( __m256 s, __mmask8 k, __m512d a); VCVTPD2PS __m256 _mm512_maskz_cvtpd_ps( __mmask8 k, __m512d a); VCVTPD2PS __m256 _mm512_cvt_roundpd_ps( __m512d a, int r); VCVTPD2PS __m256 _mm512_mask_cvt_roundpd_ps( __m256 s, __mmask8 k, __m512d a, int r); VCVTPD2PS __m256 _mm512_maskz_cvt_roundpd_ps( __mmask8 k, __m512d a, int r); VCVTPD2PS __m128 _mm256_mask_cvtpd_ps( __m128 s, __mmask8 k, __m256d a); VCVTPD2PS __m128 _mm256_maskz_cvtpd_ps( __mmask8 k, __m256d a); VCVTPD2PS __m128 _mm_mask_cvtpd_ps( __m128 s, __mmask8 k, __m128d a); VCVTPD2PS __m128 _mm_maskz_cvtpd_ps( __mmask8 k, __m128d a); VCVTPD2PS __m128 _mm256_cvtpd_ps (__m256d a) CVTPD2PS __m128 _mm_cvtpd_ps (__m128d a)
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 Invalid, Precision, Underflow, Overflow, Denormal
 
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instructions, see Table 2-19, “Type 2 Class Exception Conditions”. EVEX-encoded instructions, see Table 2-46, “Type E2 Class Exception Conditions”. Additionally: #UD If VEX.vvvv != 1111B or EVEX.vvvv != 1111B.
 
-CVTPD2PS—Convert Packed Double Precision Floating-Point Values to Packed Single Precision Floating-Point Values
-
-Vol. 2A 3-279
-
-INSTRUCTION SET REFERENCE, A-L
 
 CVTPI2PD—Convert Packed Dword Integers to Packed Double Precision Floating-Point Values
 
@@ -9473,7 +8338,7 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Converts two packed signed doubleword integers in the source operand (second operand) to two packed double precision floating-point values in the destination operand (first operand).
 
@@ -9485,27 +8350,24 @@ The source operand can be an MMX technology register or a 64-bit memory location
 
 In 64-bit mode, use of the REX.R prefix permits this instruction to access additional registers (XMM8-XMM15).
 
-#### Operation
+## Operation
 
 DEST[63:0] := Convert_Integer_To_Double_Precision_Floating_Point(SRC[31:0]); DEST[127:64] := Convert_Integer_To_Double_Precision_Floating_Point(SRC[63:32]);
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 CVTPI2PD: __m128d _mm_cvtpi32_pd(__m64 a)
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 None
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 23-6, “Exception Conditions for Legacy SIMD/MMX Instructions with XMM and without FP Exception” in the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 3B_ .
 
 CVTPI2PD—Convert Packed Dword Integers to Packed Double Precision Floating-Point Values
 
-3-280 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 CVTPI2PS—Convert Packed Dword Integers to Packed Single Precision Floating-Point Values
 
@@ -9523,7 +8385,7 @@ CVTPI2PS—Convert Packed Dword Integers to Packed Single Precision Floating-Poi
 
 
 
-#### Description
+## Description
 
 Converts two packed signed doubleword integers in the source operand (second operand) to two packed single precision floating-point values in the destination operand (first operand).
 
@@ -9533,27 +8395,24 @@ This instruction causes a transition from x87 FPU to MMX technology operation (t
 
 In 64-bit mode, use of the REX.R prefix permits this instruction to access additional registers (XMM8-XMM15).
 
-#### Operation
+## Operation
 
 DEST[31:0] := Convert_Integer_To_Single_Precision_Floating_Point(SRC[31:0]); DEST[63:32] := Convert_Integer_To_Single_Precision_Floating_Point(SRC[63:32]); (* High quadword of destination unchanged *)
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 CVTPI2PS: __m128 _mm_cvtpi32_ps(__m128 a, __m64 b)
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
-##### Precision
+### Precision
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 23-5, “Exception Conditions for Legacy SIMD/MMX Instructions with XMM and FP Exception” in the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 3B_ .
 
 CVTPI2PS—Convert Packed Dword Integers to Packed Single Precision Floating-Point Values
 
-Vol. 2A 3-281
-
-INSTRUCTION SET REFERENCE, A-L
 
 CVTPS2DQ—Convert Packed Single Precision Floating-Point Values to Packed Signed Doubleword Integer Values
 
@@ -9568,7 +8427,7 @@ CVTPS2DQ—Convert Packed Single Precision Floating-Point Values to Packed Signe
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -9577,7 +8436,7 @@ CVTPS2DQ—Convert Packed Single Precision Floating-Point Values to Packed Signe
 
 
 
-#### Description
+## Description
 
 Converts four, eight or sixteen packed single precision floating-point values in the source operand to four, eight or sixteen signed doubleword integers in the destination operand.
 
@@ -9593,13 +8452,8 @@ VEX.128 encoded version: The source operand is an XMM register or 128- bit memor
 
 VEX.vvvv and EVEX.vvvv are reserved and must be 1111b otherwise instructions will #UD.
 
-CVTPS2DQ—Convert Packed Single Precision Floating-Point Values to Packed Signed Doubleword Integer Values
 
-3-282 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 VCVTPS2DQ (encoded versions) when src operand is a register (KL, VL) = (4, 128), (8, 256), (16, 512) IF (VL = 512) AND (EVEX.b = 1) THEN SET_ROUNDING_MODE_FOR_THIS_INSTRUCTION(EVEX.RC); ELSE SET_ROUNDING_MODE_FOR_THIS_INSTRUCTION(MXCSR.RC); FI; FOR j := 0 TO KL-1 i := j * 32 IF k1[j] OR *no writemask* THEN DEST[i+31:i] := Convert_Single_Precision_Floating_Point_To_Integer(SRC[i+31:i]) ELSE IF *merging-masking* ; merging-masking THEN *DEST[i+31:i] remains unchanged* ELSE ; zeroing-masking DEST[i+31:i] := 0 FI FI; ENDFOR DEST[MAXVL-1:VL] := 0
 
@@ -9607,41 +8461,31 @@ VCVTPS2DQ (EVEX encoded versions) when src operand is a memory source (KL, VL) =
 
 FOR j := 0 TO 15 i := j * 32 IF k1[j] OR *no writemask* THEN IF (EVEX.b = 1) THEN DEST[i+31:i] := Convert_Single_Precision_Floating_Point_To_Integer(SRC[31:0]) ELSE DEST[i+31:i] := Convert_Single_Precision_Floating_Point_To_Integer(SRC[i+31:i]) FI; ELSE IF *merging-masking* ; merging-masking THEN *DEST[i+31:i] remains unchanged* ELSE ; zeroing-masking DEST[i+31:i] := 0 FI FI; ENDFOR DEST[MAXVL-1:VL] := 0
 
-CVTPS2DQ—Convert Packed Single Precision Floating-Point Values to Packed Signed Doubleword Integer Values
 
-Vol. 2A 3-283
-
-INSTRUCTION SET REFERENCE, A-L
-
-##### VCVTPS2DQ (VEX.256 encoded version)
+### VCVTPS2DQ (VEX.256 encoded version)
 
 DEST[31:0] := Convert_Single_Precision_Floating_Point_To_Integer(SRC[31:0]) DEST[63:32] := Convert_Single_Precision_Floating_Point_To_Integer(SRC[63:32]) DEST[95:64] := Convert_Single_Precision_Floating_Point_To_Integer(SRC[95:64]) DEST[127:96] := Convert_Single_Precision_Floating_Point_To_Integer(SRC[127:96) DEST[159:128] := Convert_Single_Precision_Floating_Point_To_Integer(SRC[159:128]) DEST[191:160] := Convert_Single_Precision_Floating_Point_To_Integer(SRC[191:160]) DEST[223:192] := Convert_Single_Precision_Floating_Point_To_Integer(SRC[223:192]) DEST[255:224] := Convert_Single_Precision_Floating_Point_To_Integer(SRC[255:224])
 
-##### VCVTPS2DQ (VEX.128 encoded version)
+### VCVTPS2DQ (VEX.128 encoded version)
 
 DEST[31:0] := Convert_Single_Precision_Floating_Point_To_Integer(SRC[31:0]) DEST[63:32] := Convert_Single_Precision_Floating_Point_To_Integer(SRC[63:32]) DEST[95:64] := Convert_Single_Precision_Floating_Point_To_Integer(SRC[95:64]) DEST[127:96] := Convert_Single_Precision_Floating_Point_To_Integer(SRC[127:96]) DEST[MAXVL-1:128] := 0
 
-##### CVTPS2DQ (128-bit Legacy SSE version)
+### CVTPS2DQ (128-bit Legacy SSE version)
 
 DEST[31:0] := Convert_Single_Precision_Floating_Point_To_Integer(SRC[31:0]) DEST[63:32] := Convert_Single_Precision_Floating_Point_To_Integer(SRC[63:32]) DEST[95:64] := Convert_Single_Precision_Floating_Point_To_Integer(SRC[95:64]) DEST[127:96] := Convert_Single_Precision_Floating_Point_To_Integer(SRC[127:96]) DEST[MAXVL-1:128] (unmodified)
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VCVTPS2DQ __m512i _mm512_cvtps_epi32( __m512 a); VCVTPS2DQ __m512i _mm512_mask_cvtps_epi32( __m512i s, __mmask16 k, __m512 a); VCVTPS2DQ __m512i _mm512_maskz_cvtps_epi32( __mmask16 k, __m512 a); VCVTPS2DQ __m512i _mm512_cvt_roundps_epi32( __m512 a, int r); VCVTPS2DQ __m512i _mm512_mask_cvt_roundps_epi32( __m512i s, __mmask16 k, __m512 a, int r); VCVTPS2DQ __m512i _mm512_maskz_cvt_roundps_epi32( __mmask16 k, __m512 a, int r); VCVTPS2DQ __m256i _mm256_mask_cvtps_epi32( __m256i s, __mmask8 k, __m256 a); VCVTPS2DQ __m256i _mm256_maskz_cvtps_epi32( __mmask8 k, __m256 a); VCVTPS2DQ __m128i _mm_mask_cvtps_epi32( __m128i s, __mmask8 k, __m128 a); VCVTPS2DQ __m128i _mm_maskz_cvtps_epi32( __mmask8 k, __m128 a); VCVTPS2DQ __ m256i _mm256_cvtps_epi32 (__m256 a) CVTPS2DQ __m128i _mm_cvtps_epi32 (__m128 a)
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 Invalid, Precision
 
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instructions, see Table 2-19, “Type 2 Class Exception Conditions”. EVEX-encoded instructions, see Table 2-46, “Type E2 Class Exception Conditions”. Additionally: #UD If VEX.vvvv != 1111B or EVEX.vvvv != 1111B.
 
-CVTPS2DQ—Convert Packed Single Precision Floating-Point Values to Packed Signed Doubleword Integer Values
-
-3-284 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 CVTPS2PD—Convert Packed Single Precision Floating-Point Values to Packed Double Precision Floating-Point Values
 
@@ -9656,7 +8500,7 @@ CVTPS2PD—Convert Packed Single Precision Floating-Point Values to Packed Doubl
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -9665,7 +8509,7 @@ CVTPS2PD—Convert Packed Single Precision Floating-Point Values to Packed Doubl
 
 
 
-#### Description
+## Description
 
 Converts two, four or eight packed single precision floating-point values in the source operand (second operand) to two, four or eight packed double precision floating-point values in the destination operand (first operand). EVEX encoded versions: The source operand is a YMM/XMM/XMM (low 64-bits) register, a 256/128/64-bit memory location or a 256/128/64-bit vector broadcasted from a 32-bit memory location. The destination operand is a ZMM/YMM/XMM register conditionally updated with writemask k1.
 
@@ -9675,11 +8519,6 @@ VEX.256 encoded version: The source operand is an XMM register or 128- bit memor
 
 Note: VEX.vvvv and EVEX.vvvv are reserved and must be 1111b otherwise instructions will #UD.
 
-CVTPS2PD—Convert Packed Single Precision Floating-Point Values to Packed Double Precision Floating-Point Values
-
-Vol. 2A 3-285
-
-INSTRUCTION SET REFERENCE, A-L
 
 
 
@@ -9688,7 +8527,7 @@ SRC X3 X2 X1 X0<br>X3 X2 X1 X0<br>DEST<br><!-- End of picture text -->
 
 Figure 3-14.  CVTPS2PD (VEX.256 encoded version)
 
-#### Operation
+## Operation
 
 VCVTPS2PD (EVEX encoded versions) when src operand is a register (KL, VL) = (2, 128), (4, 256), (8, 512) FOR j := 0 TO KL-1 i := j * 64 k := j * 32 IF k1[j] OR *no writemask* THEN DEST[i+63:i] := Convert_Single_Precision_To_Double_Precision_Floating_Point(SRC[k+31:k]) ELSE IF *merging-masking* ; merging-masking THEN *DEST[i+63:i] remains unchanged* ELSE ; zeroing-masking DEST[i+63:i] := 0 FI FI; ENDFOR DEST[MAXVL-1:VL] := 0
 
@@ -9696,11 +8535,6 @@ VCVTPS2PD (EVEX encoded versions) when src operand is a memory source (KL, VL) =
 
 FOR j := 0 TO KL-1 i := j * 64 k := j * 32 IF k1[j] OR *no writemask* THEN IF (EVEX.b = 1) THEN DEST[i+63:i] := Convert_Single_Precision_To_Double_Precision_Floating_Point(SRC[31:0]) ELSE DEST[i+63:i] := Convert_Single_Precision_To_Double_Precision_Floating_Point(SRC[k+31:k]) FI; ELSE
 
-CVTPS2PD—Convert Packed Single Precision Floating-Point Values to Packed Double Precision Floating-Point Values
-
-3-286 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 IF *merging-masking* ; merging-masking THEN *DEST[i+63:i] remains unchanged* ELSE ; zeroing-masking DEST[i+63:i] := 0
 
@@ -9710,19 +8544,19 @@ FI;
 
 ENDFOR DEST[MAXVL-1:VL] := 0
 
-##### VCVTPS2PD (VEX.256 encoded version)
+### VCVTPS2PD (VEX.256 encoded version)
 
 DEST[63:0] := Convert_Single_Precision_To_Double_Precision_Floating_Point(SRC[31:0]) DEST[127:64] := Convert_Single_Precision_To_Double_Precision_Floating_Point(SRC[63:32]) DEST[191:128] := Convert_Single_Precision_To_Double_Precision_Floating_Point(SRC[95:64]) DEST[255:192] := Convert_Single_Precision_To_Double_Precision_Floating_Point(SRC[127:96) DEST[MAXVL-1:256] := 0
 
-##### VCVTPS2PD (VEX.128 encoded version)
+### VCVTPS2PD (VEX.128 encoded version)
 
 DEST[63:0] := Convert_Single_Precision_To_Double_Precision_Floating_Point(SRC[31:0]) DEST[127:64] := Convert_Single_Precision_To_Double_Precision_Floating_Point(SRC[63:32]) DEST[MAXVL-1:128] := 0
 
-##### CVTPS2PD (128-bit Legacy SSE version)
+### CVTPS2PD (128-bit Legacy SSE version)
 
 DEST[63:0] := Convert_Single_Precision_To_Double_Precision_Floating_Point(SRC[31:0]) DEST[127:64] := Convert_Single_Precision_To_Double_Precision_Floating_Point(SRC[63:32]) DEST[MAXVL-1:128] (unmodified)
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VCVTPS2PD __m512d _mm512_cvtps_pd( __m256 a); VCVTPS2PD __m512d _mm512_mask_cvtps_pd( __m512d s, __mmask8 k, __m256 a); VCVTPS2PD __m512d _mm512_maskz_cvtps_pd( __mmask8 k, __m256 a); VCVTPS2PD __m512d _mm512_cvt_roundps_pd( __m256 a, int sae); VCVTPS2PD __m512d _mm512_mask_cvt_roundps_pd( __m512d s, __mmask8 k, __m256 a, int sae); VCVTPS2PD __m512d _mm512_maskz_cvt_roundps_pd( __mmask8 k, __m256 a, int sae); VCVTPS2PD __m256d _mm256_mask_cvtps_pd( __m256d s, __mmask8 k, __m128 a); VCVTPS2PD __m256d _mm256_maskz_cvtps_pd( __mmask8 k, __m128a); VCVTPS2PD __m128d _mm_mask_cvtps_pd( __m128d s, __mmask8 k, __m128 a); VCVTPS2PD __m128d _mm_maskz_cvtps_pd( __mmask8 k, __m128 a); VCVTPS2PD __m256d _mm256_cvtps_pd (__m128 a) CVTPS2PD __m128d _mm_cvtps_pd (__m128 a)
 
@@ -9730,15 +8564,10 @@ SIMD Floating-Point Exceptions
 
 Invalid, Denormal
 
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instructions, see Table 2-20, “Type 3 Class Exception Conditions”. EVEX-encoded instructions, see Table 2-47, “Type E3 Class Exception Conditions”. Additionally: #UD If VEX.vvvv != 1111B or EVEX.vvvv != 1111B.
 
-CVTPS2PD—Convert Packed Single Precision Floating-Point Values to Packed Double Precision Floating-Point Values
-
-Vol. 2A 3-287
-
-INSTRUCTION SET REFERENCE, A-L
 
 CVTPS2PI—Convert Packed Single Precision Floating-Point Values to Packed Dword Integers
 
@@ -9757,7 +8586,7 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Converts two packed single precision floating-point values in the source operand (second operand) to two packed signed doubleword integers in the destination operand (first operand).
 
@@ -9767,7 +8596,7 @@ CVTPS2PI causes a transition from x87 FPU to MMX technology operation (that is, 
 
 In 64-bit mode, use of the REX.R prefix permits this instruction to access additional registers (XMM8-XMM15).
 
-#### Operation
+## Operation
 
 DEST[31:0] := Convert_Single_Precision_Floating_Point_To_Integer(SRC[31:0]); DEST[63:32] := Convert_Single_Precision_Floating_Point_To_Integer(SRC[63:32]);
 
@@ -9775,19 +8604,16 @@ Intel C/C++ Compiler Intrinsic Equivalent
 
 CVTPS2PI: __m64 _mm_cvtps_pi32(__m128 a)
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 Invalid, Precision
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 23-5, “Exception Conditions for Legacy SIMD/MMX Instructions with XMM and FP Exception” in the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 3B_ .
 
 CVTPS2PI—Convert Packed Single Precision Floating-Point Values to Packed Dword Integers
 
-3-288 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 CVTSD2SI—Convert Scalar Double Precision Floating-Point Value to Doubleword Integer
 
@@ -9802,7 +8628,7 @@ CVTSD2SI—Convert Scalar Double Precision Floating-Point Value to Doubleword In
 
 
 
-##### NOTES:
+### NOTES:
 
 1. Software should ensure VCVTSD2SI is encoded with VEX.L=0. Encoding VCVTSD2SI with VEX.L=1 may encounter unpredictable behavior across different processor generations.
 
@@ -9817,7 +8643,7 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Converts a double precision floating-point value in the source operand (the second operand) to a signed doubleword integer in the destination operand (first operand). The source operand can be an XMM register or a 64-bit memory location. The destination operand is a general-purpose register. When the source operand is an XMM register, the double precision floating-point value is contained in the low quadword of the register.
 
@@ -9835,15 +8661,12 @@ Software should ensure VCVTSD2SI is encoded with VEX.L=0. Encoding VCVTSD2SI wit
 
 CVTSD2SI—Convert Scalar Double Precision Floating-Point Value to Doubleword Integer
 
-Vol. 2A 3-289
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 VCVTSD2SI (EVEX encoded version) IF SRC *is register* AND (EVEX.b = 1) THEN SET_ROUNDING_MODE_FOR_THIS_INSTRUCTION(EVEX.RC); ELSE SET_ROUNDING_MODE_FOR_THIS_INSTRUCTION(MXCSR.RC); FI; IF 64-Bit Mode and OperandSize = 64 THEN DEST[63:0] := Convert_Double_Precision_Floating_Point_To_Integer(SRC[63:0]); ELSE DEST[31:0] := Convert_Double_Precision_Floating_Point_To_Integer(SRC[63:0]); FI
 
-##### (V)CVTSD2SI
+### (V)CVTSD2SI
 
 IF 64-Bit Mode and OperandSize = 64 THEN DEST[63:0] := Convert_Double_Precision_Floating_Point_To_Integer(SRC[63:0]); ELSE DEST[31:0] := Convert_Double_Precision_Floating_Point_To_Integer(SRC[63:0]); FI;
 
@@ -9853,15 +8676,12 @@ SIMD Floating-Point Exceptions
 
 Invalid, Precision
 
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instructions, see Table 2-20, “Type 3 Class Exception Conditions”. EVEX-encoded instructions, see Table 2-48, “Type E3NF Class Exception Conditions”. Additionally: #UD If VEX.vvvv != 1111B or EVEX.vvvv != 1111B.
 
 CVTSD2SI—Convert Scalar Double Precision Floating-Point Value to Doubleword Integer
 
-3-290 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 CVTSD2SS—Convert Scalar Double Precision Floating-Point Value to Scalar Single Precision Floating-Point Value
 
@@ -9873,7 +8693,7 @@ CVTSD2SS—Convert Scalar Double Precision Floating-Point Value to Scalar Single
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -9883,7 +8703,7 @@ CVTSD2SS—Convert Scalar Double Precision Floating-Point Value to Scalar Single
 
 
 
-#### Description
+## Description
 
 Converts a double precision floating-point value in the “convert-from” source operand (the second operand in SSE2 version, otherwise the third operand) to a single precision floating-point value in the destination operand.
 
@@ -9899,11 +8719,8 @@ Software should ensure VCVTSD2SS is encoded with VEX.L=0. Encoding VCVTSD2SS wit
 
 CVTSD2SS—Convert Scalar Double Precision Floating-Point Value to Scalar Single Precision Floating-Point Value
 
-Vol. 2A 3-291
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 VCVTSD2SS (EVEX encoded version) IF (SRC2 *is register*) AND (EVEX.b = 1)
 
@@ -9919,23 +8736,20 @@ CVTSD2SS (128-bit Legacy SSE version)
 
 DEST[31:0] := Convert_Double_Precision_To_Single_Precision_Floating_Point(SRC[63:0]); (* DEST[MAXVL-1:32] Unmodified *)
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VCVTSD2SS __m128 _mm_mask_cvtsd_ss(__m128 s, __mmask8 k, __m128 a, __m128d b); VCVTSD2SS __m128 _mm_maskz_cvtsd_ss( __mmask8 k, __m128 a,__m128d b); VCVTSD2SS __m128 _mm_cvt_roundsd_ss(__m128 a, __m128d b, int r); VCVTSD2SS __m128 _mm_mask_cvt_roundsd_ss(__m128 s, __mmask8 k, __m128 a, __m128d b, int r); VCVTSD2SS __m128 _mm_maskz_cvt_roundsd_ss( __mmask8 k, __m128 a,__m128d b, int r); CVTSD2SS __m128_mm_cvtsd_ss(__m128 a, __m128d b)
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 Overflow, Underflow, Invalid, Precision, Denormal
 
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instructions, see Table 2-20, “Type 3 Class Exception Conditions”. EVEX-encoded instructions, see Table 2-47, “Type E3 Class Exception Conditions”.
 
 CVTSD2SS—Convert Scalar Double Precision Floating-Point Value to Scalar Single Precision Floating-Point Value
 
-3-292 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 CVTSI2SD—Convert Doubleword Integer to Scalar Double Precision Floating-Point Value
 
@@ -9964,7 +8778,7 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Converts a signed doubleword integer (or signed quadword integer if operand size is 64 bits) in the “convert-from” source operand to a double precision floating-point value in the destination operand. The result is stored in the low quadword of the destination operand, and the high quadword left unchanged. When conversion is inexact, the value returned is rounded according to the rounding control bits in the MXCSR register.
 
@@ -9982,21 +8796,18 @@ Software should ensure VCVTSI2SD is encoded with VEX.L=0. Encoding VCVTSI2SD wit
 
 CVTSI2SD—Convert Doubleword Integer to Scalar Double Precision Floating-Point Value
 
-Vol. 2A 3-293
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 VCVTSI2SD (EVEX encoded version) IF (SRC2 *is register*) AND (EVEX.b = 1) THEN SET_ROUNDING_MODE_FOR_THIS_INSTRUCTION(EVEX.RC); ELSE SET_ROUNDING_MODE_FOR_THIS_INSTRUCTION(MXCSR.RC); FI; IF 64-Bit Mode And OperandSize = 64 THEN DEST[63:0] := Convert_Integer_To_Double_Precision_Floating_Point(SRC2[63:0]); ELSE DEST[63:0] := Convert_Integer_To_Double_Precision_Floating_Point(SRC2[31:0]); FI; DEST[127:64] := SRC1[127:64] DEST[MAXVL-1:128] := 0
 
 VCVTSI2SD (VEX.128 encoded version) IF 64-Bit Mode And OperandSize = 64 THEN DEST[63:0] := Convert_Integer_To_Double_Precision_Floating_Point(SRC2[63:0]); ELSE DEST[63:0] := Convert_Integer_To_Double_Precision_Floating_Point(SRC2[31:0]); FI; DEST[127:64] := SRC1[127:64] DEST[MAXVL-1:128] := 0
 
-##### CVTSI2SD
+### CVTSI2SD
 
 IF 64-Bit Mode And OperandSize = 64 THEN DEST[63:0] := Convert_Integer_To_Double_Precision_Floating_Point(SRC[63:0]); ELSE DEST[63:0] := Convert_Integer_To_Double_Precision_Floating_Point(SRC[31:0]); FI; DEST[MAXVL-1:64] (Unmodified)
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VCVTSI2SD __m128d _mm_cvti32_sd(__m128d s, int a); VCVTSI2SD __m128d _mm_cvti64_sd(__m128d s, __int64 a); VCVTSI2SD __m128d _mm_cvt_roundi64_sd(__m128d s, __int64 a, int r); CVTSI2SD __m128d _mm_cvtsi64_sd(__m128d s, __int64 a); CVTSI2SD __m128d_mm_cvtsi32_sd(__m128d a, int b)
 
@@ -10004,7 +8815,7 @@ SIMD Floating-Point Exceptions
 
 Precision
 
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instructions, see Table 2-20, “Type 3 Class Exception Conditions” if W1; else see Table 2-22, “Type 5 Class Exception Conditions”.
 
@@ -10012,9 +8823,6 @@ EVEX-encoded instructions, see Table 2-48, “Type E3NF Class Exception Conditio
 
 CVTSI2SD—Convert Doubleword Integer to Scalar Double Precision Floating-Point Value
 
-3-294 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 CVTSI2SS—Convert Doubleword Integer to Scalar Single Precision Floating-Point Value
 
@@ -10043,7 +8851,7 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Converts a signed doubleword integer (or signed quadword integer if operand size is 64 bits) in the “convert-from” source operand to a single precision floating-point value in the destination operand (first operand). The “convertfrom” source operand can be a general-purpose register or a memory location. The destination operand is an XMM register. The result is stored in the low doubleword of the destination operand, and the upper three doublewords are left unchanged. When a conversion is inexact, the value returned is rounded according to the rounding control bits in the MXCSR register or the embedded rounding control bits.
 
@@ -10057,11 +8865,8 @@ Software should ensure VCVTSI2SS is encoded with VEX.L=0. Encoding VCVTSI2SS wit
 
 CVTSI2SS—Convert Doubleword Integer to Scalar Single Precision Floating-Point Value
 
-Vol. 2A 3-295
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 VCVTSI2SS (EVEX encoded version) IF (SRC2 *is register*) AND (EVEX.b = 1) THEN SET_ROUNDING_MODE_FOR_THIS_INSTRUCTION(EVEX.RC); ELSE SET_ROUNDING_MODE_FOR_THIS_INSTRUCTION(MXCSR.RC); FI; IF 64-Bit Mode And OperandSize = 64 THEN DEST[31:0] := Convert_Integer_To_Single_Precision_Floating_Point(SRC[63:0]); ELSE DEST[31:0] := Convert_Integer_To_Single_Precision_Floating_Point(SRC[31:0]); FI; DEST[127:32] := SRC1[127:32] DEST[MAXVL-1:128] := 0
 
@@ -10069,7 +8874,7 @@ VCVTSI2SS (VEX.128 encoded version) IF 64-Bit Mode And OperandSize = 64 THEN DES
 
 CVTSI2SS (128-bit Legacy SSE version) IF 64-Bit Mode And OperandSize = 64 THEN DEST[31:0] := Convert_Integer_To_Single_Precision_Floating_Point(SRC[63:0]); ELSE DEST[31:0] :=Convert_Integer_To_Single_Precision_Floating_Point(SRC[31:0]); FI; DEST[MAXVL-1:32] (Unmodified)
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VCVTSI2SS __m128 _mm_cvti32_ss(__m128 s, int a); VCVTSI2SS __m128 _mm_cvt_roundi32_ss(__m128 s, int a, int r); VCVTSI2SS __m128 _mm_cvti64_ss(__m128 s, __int64 a); VCVTSI2SS __m128 _mm_cvt_roundi64_ss(__m128 s, __int64 a, int r); CVTSI2SS __m128 _mm_cvtsi64_ss(__m128 s, __int64 a); CVTSI2SS __m128 _mm_cvtsi32_ss(__m128 a, int b);
 
@@ -10077,15 +8882,12 @@ SIMD Floating-Point Exceptions
 
 Precision
 
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instructions, see Table 2-20, “Type 3 Class Exception Conditions”. EVEX-encoded instructions, see Table 2-48, “Type E3NF Class Exception Conditions”.
 
 CVTSI2SS—Convert Doubleword Integer to Scalar Single Precision Floating-Point Value
 
-3-296 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 CVTSS2SD—Convert Scalar Single Precision Floating-Point Value to Scalar Double Precision Floating-Point Value
 
@@ -10097,7 +8899,7 @@ CVTSS2SD—Convert Scalar Single Precision Floating-Point Value to Scalar Double
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -10107,7 +8909,7 @@ CVTSS2SD—Convert Scalar Single Precision Floating-Point Value to Scalar Double
 
 
 
-#### Description
+## Description
 
 Converts a single precision floating-point value in the “convert-from” source operand to a double precision floatingpoint value in the destination operand. When the “convert-from” source operand is an XMM register, the single precision floating-point value is contained in the low doubleword of the register. The result is stored in the low quadword of the destination operand.
 
@@ -10117,7 +8919,7 @@ VEX.128 and EVEX encoded versions: The “convert-from” source operand (the th
 
 Software should ensure VCVTSS2SD is encoded with VEX.L=0. Encoding VCVTSS2SD with VEX.L=1 may encounter unpredictable behavior across different processor generations.
 
-#### Operation
+## Operation
 
 VCVTSS2SD (EVEX encoded version)
 
@@ -10129,11 +8931,8 @@ FI; DEST[127:64] := SRC1[127:64] DEST[MAXVL-1:128] := 0
 
 CVTSS2SD—Convert Scalar Single Precision Floating-Point Value to Scalar Double Precision Floating-Point Value
 
-Vol. 2A 3-297
 
-INSTRUCTION SET REFERENCE, A-L
-
-##### VCVTSS2SD (VEX.128 encoded version)
+### VCVTSS2SD (VEX.128 encoded version)
 
 DEST[63:0] := Convert_Single_Precision_To_Double_Precision_Floating_Point(SRC2[31:0]) DEST[127:64] := SRC1[127:64] DEST[MAXVL-1:128] := 0
 
@@ -10141,23 +8940,20 @@ CVTSS2SD (128-bit Legacy SSE version)
 
 DEST[63:0] := Convert_Single_Precision_To_Double_Precision_Floating_Point(SRC[31:0]); DEST[MAXVL-1:64] (Unmodified)
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VCVTSS2SD __m128d _mm_cvt_roundss_sd(__m128d a, __m128 b, int r); VCVTSS2SD __m128d _mm_mask_cvt_roundss_sd(__m128d s, __mmask8 m, __m128d a,__m128 b, int r); VCVTSS2SD __m128d _mm_maskz_cvt_roundss_sd(__mmask8 k, __m128d a, __m128 a, int r); VCVTSS2SD __m128d _mm_mask_cvtss_sd(__m128d s, __mmask8 m, __m128d a,__m128 b); VCVTSS2SD __m128d _mm_maskz_cvtss_sd(__mmask8 m, __m128d a,__m128 b); CVTSS2SD __m128d_mm_cvtss_sd(__m128d a, __m128 a);
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 Invalid, Denormal
 
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instructions, see Table 2-20, “Type 3 Class Exception Conditions”. EVEX-encoded instructions, see Table 2-47, “Type E3 Class Exception Conditions”.
 
 CVTSS2SD—Convert Scalar Single Precision Floating-Point Value to Scalar Double Precision Floating-Point Value
 
-3-298 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 CVTSS2SI—Convert Scalar Single Precision Floating-Point Value to Doubleword Integer
 
@@ -10187,7 +8983,7 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Converts a single precision floating-point value in the source operand (the second operand) to a signed doubleword integer (or signed quadword integer if operand size is 64 bits) in the destination operand (the first operand). The source operand can be an XMM register or a memory location. The destination operand is a general-purpose register. When the source operand is an XMM register, the single precision floating-point value is contained in the low doubleword of the register.
 
@@ -10203,11 +8999,8 @@ Software should ensure VCVTSS2SI is encoded with VEX.L=0. Encoding VCVTSS2SI wit
 
 CVTSS2SI—Convert Scalar Single Precision Floating-Point Value to Doubleword Integer
 
-Vol. 2A 3-299
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 VCVTSS2SI (EVEX encoded version) IF (SRC *is register*) AND (EVEX.b = 1)
 
@@ -10219,15 +9012,15 @@ SET_ROUNDING_MODE_FOR_THIS_INSTRUCTION(MXCSR.RC); FI; IF 64-bit Mode and Operand
 
 (V)CVTSS2SI (Legacy and VEX.128 encoded version) IF 64-bit Mode and OperandSize = 64 THEN DEST[63:0] := Convert_Single_Precision_Floating_Point_To_Integer(SRC[31:0]); ELSE DEST[31:0] := Convert_Single_Precision_Floating_Point_To_Integer(SRC[31:0]); FI;
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VCVTSS2SI int _mm_cvtss_i32( __m128 a); VCVTSS2SI int _mm_cvt_roundss_i32( __m128 a, int r); VCVTSS2SI __int64 _mm_cvtss_i64( __m128 a); VCVTSS2SI __int64 _mm_cvt_roundss_i64( __m128 a, int r);
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 Invalid, Precision
 
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instructions, see Table 2-20, “Type 3 Class Exception Conditions”; additionally: #UD If VEX.vvvv != 1111B.
 
@@ -10235,9 +9028,6 @@ EVEX-encoded instructions, see Table 2-48, “Type E3NF Class Exception Conditio
 
 CVTSS2SI—Convert Scalar Single Precision Floating-Point Value to Doubleword Integer
 
-3-300 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 CVTTPD2DQ—Convert with Truncation Packed Double Precision Floating-Point Values to Packed Doubleword Integers
 
@@ -10252,7 +9042,7 @@ CVTTPD2DQ—Convert with Truncation Packed Double Precision Floating-Point Value
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -10261,7 +9051,7 @@ CVTTPD2DQ—Convert with Truncation Packed Double Precision Floating-Point Value
 
 
 
-#### Description
+## Description
 
 Converts two, four or eight packed double precision floating-point values in the source operand (second operand) to two, four or eight packed signed doubleword integers in the destination operand (first operand).
 
@@ -10277,11 +9067,6 @@ VEX.128 encoded version: The source operand is an XMM register or 128- bit memor
 
 Note: VEX.vvvv and EVEX.vvvv are reserved and must be 1111b, otherwise instructions will #UD.
 
-CVTTPD2DQ—Convert with Truncation Packed Double Precision Floating-Point Values to Packed Doubleword Integers
-
-Vol. 2A 3-301
-
-INSTRUCTION SET REFERENCE, A-L
 
 
 
@@ -10290,7 +9075,7 @@ SRC X3 X2 X1 X0<br>DEST 0 X3 X2 X1 X0<br><!-- End of picture text -->
 
 Figure 3-15.  VCVTTPD2DQ (VEX.256 encoded version)
 
-#### Operation
+## Operation
 
 VCVTTPD2DQ (EVEX encoded versions) when src operand is a register (KL, VL) = (2, 128), (4, 256), (8, 512)
 
@@ -10298,35 +9083,25 @@ FOR j := 0 TO KL-1 i := j * 32 k := j * 64 IF k1[j] OR *no writemask* THEN DEST[
 
 FI; ENDFOR DEST[MAXVL-1:VL/2] := 0
 
-CVTTPD2DQ—Convert with Truncation Packed Double Precision Floating-Point Values to Packed Doubleword Integers
-
-3-302 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 VCVTTPD2DQ (EVEX encoded versions) when src operand is a memory source (KL, VL) = (2, 128), (4, 256), (8, 512)
 
 FOR j := 0 TO KL-1 i := j * 32 k := j * 64 IF k1[j] OR *no writemask* THEN IF (EVEX.b = 1) THEN DEST[i+31:i] := Convert_Double_Precision_Floating_Point_To_Integer_Truncate(SRC[63:0]) ELSE DEST[i+31:i] := Convert_Double_Precision_Floating_Point_To_Integer_Truncate(SRC[k+63:k]) FI; ELSE IF *merging-masking* ; merging-masking THEN *DEST[i+31:i] remains unchanged* ELSE ; zeroing-masking DEST[i+31:i] := 0 FI FI; ENDFOR DEST[MAXVL-1:VL/2] := 0
 
-##### VCVTTPD2DQ (VEX.256 encoded version)
+### VCVTTPD2DQ (VEX.256 encoded version)
 
 DEST[31:0] := Convert_Double_Precision_Floating_Point_To_Integer_Truncate(SRC[63:0]) DEST[63:32] := Convert_Double_Precision_Floating_Point_To_Integer_Truncate(SRC[127:64]) DEST[95:64] := Convert_Double_Precision_Floating_Point_To_Integer_Truncate(SRC[191:128]) DEST[127:96] := Convert_Double_Precision_Floating_Point_To_Integer_Truncate(SRC[255:192) DEST[MAXVL-1:128] := 0
 
-##### VCVTTPD2DQ (VEX.128 encoded version)
+### VCVTTPD2DQ (VEX.128 encoded version)
 
 DEST[31:0] := Convert_Double_Precision_Floating_Point_To_Integer_Truncate(SRC[63:0]) DEST[63:32] := Convert_Double_Precision_Floating_Point_To_Integer_Truncate(SRC[127:64]) DEST[MAXVL-1:64] := 0
 
-##### CVTTPD2DQ (128-bit Legacy SSE version)
+### CVTTPD2DQ (128-bit Legacy SSE version)
 
 DEST[31:0] := Convert_Double_Precision_Floating_Point_To_Integer_Truncate(SRC[63:0]) DEST[63:32] := Convert_Double_Precision_Floating_Point_To_Integer_Truncate(SRC[127:64]) DEST[127:64] := 0 DEST[MAXVL-1:128] (unmodified)
 
-CVTTPD2DQ—Convert with Truncation Packed Double Precision Floating-Point Values to Packed Doubleword Integers
 
-Vol. 2A 3-303
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VCVTTPD2DQ __m256i _mm512_cvttpd_epi32( __m512d a); VCVTTPD2DQ __m256i _mm512_mask_cvttpd_epi32( __m256i s, __mmask8 k, __m512d a); VCVTTPD2DQ __m256i _mm512_maskz_cvttpd_epi32( __mmask8 k, __m512d a); VCVTTPD2DQ __m256i _mm512_cvtt_roundpd_epi32( __m512d a, int sae); VCVTTPD2DQ __m256i _mm512_mask_cvtt_roundpd_epi32( __m256i s, __mmask8 k, __m512d a, int sae); VCVTTPD2DQ __m256i _mm512_maskz_cvtt_roundpd_epi32( __mmask8 k, __m512d a, int sae); VCVTTPD2DQ __m128i _mm256_mask_cvttpd_epi32( __m128i s, __mmask8 k, __m256d a); VCVTTPD2DQ __m128i _mm256_maskz_cvttpd_epi32( __mmask8 k, __m256d a); VCVTTPD2DQ __m128i _mm_mask_cvttpd_epi32( __m128i s, __mmask8 k, __m128d a); VCVTTPD2DQ __m128i _mm_maskz_cvttpd_epi32( __mmask8 k, __m128d a); VCVTTPD2DQ __m128i _mm256_cvttpd_epi32 (__m256d src); CVTTPD2DQ __m128i _mm_cvttpd_epi32 (__m128d src);
 
@@ -10336,11 +9111,6 @@ Other Exceptions
 
 VEX-encoded instructions, see Table 2-19, “Type 2 Class Exception Conditions”. EVEX-encoded instructions, see Table 2-46, “Type E2 Class Exception Conditions”. Additionally: #UD If VEX.vvvv != 1111B or EVEX.vvvv != 1111B.
 
-CVTTPD2DQ—Convert with Truncation Packed Double Precision Floating-Point Values to Packed Doubleword Integers
-
-3-304 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 CVTTPD2PI—Convert With Truncation Packed Double Precision Floating-Point Values to Packed Dword Integers
 
@@ -10350,7 +9120,7 @@ CVTTPD2PI—Convert With Truncation Packed Double Precision Floating-Point Value
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -10358,7 +9128,7 @@ CVTTPD2PI—Convert With Truncation Packed Double Precision Floating-Point Value
 
 
 
-#### Description
+## Description
 
 Converts two packed double precision floating-point values in the source operand (second operand) to two packed signed doubleword integers in the destination operand (first operand). The source operand can be an XMM register or a 128-bit memory location. The destination operand is an MMX technology register.
 
@@ -10368,13 +9138,13 @@ This instruction causes a transition from x87 FPU to MMX technology operation (t
 
 In 64-bit mode, use of the REX.R prefix permits this instruction to access additional registers (XMM8-XMM15).
 
-#### Operation
+## Operation
 
 DEST[31:0] := Convert_Double_Precision_Floating_Point_To_Integer32_Truncate(SRC[63:0]); DEST[63:32] := Convert_Double_Precision_Floating_Point_To_Integer32_
 
 Truncate(SRC[127:64]);
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 CVTTPD1PI: __m64 _mm_cvttpd_pi32(__m128d a)
 
@@ -10382,15 +9152,12 @@ SIMD Floating-Point Exceptions
 
 Invalid, Precision
 
-#### Other Mode Exceptions
+## Other Mode Exceptions
 
 See Table 23-4, “Exception Conditions for Legacy SIMD/MMX Instructions with FP Exception and 16-Byte Alignment” in the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 3B_ .
 
 CVTTPD2PI—Convert With Truncation Packed Double Precision Floating-Point Values to Packed Dword Integers
 
-Vol. 2A 3-305
-
-INSTRUCTION SET REFERENCE, A-L
 
 CVTTPS2DQ—Convert With Truncation Packed Single Precision Floating-Point Values to Packed Signed Doubleword Integer Values
 
@@ -10405,7 +9172,7 @@ CVTTPS2DQ—Convert With Truncation Packed Single Precision Floating-Point Value
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -10414,7 +9181,7 @@ CVTTPS2DQ—Convert With Truncation Packed Single Precision Floating-Point Value
 
 
 
-#### Description
+## Description
 
 Converts four, eight or sixteen packed single precision floating-point values in the source operand to four, eight or sixteen signed doubleword integers in the destination operand.
 
@@ -10432,9 +9199,8 @@ Note: VEX.vvvv and EVEX.vvvv are reserved and must be 1111b otherwise instructio
 
 3-306 Vol. 2A CVTTPS2DQ—Convert With Truncation Packed Single Precision Floating-Point Values to Packed Signed Doubleword Integer Values
 
-INSTRUCTION SET REFERENCE, A-L
 
-#### Operation
+## Operation
 
 VCVTTPS2DQ (EVEX encoded versions) when src operand is a register (KL, VL) = (4, 128), (8, 256), (16, 512)
 
@@ -10450,19 +9216,16 @@ DEST[31:0] := Convert_Single_Precision_Floating_Point_To_Integer_Truncate(SRC[31
 
 CVTTPS2DQ—Convert With Truncation Packed Single Precision Floating-Point Values to Packed Signed Doubleword Integer Values
 
-Vol. 2A 3-307
 
-INSTRUCTION SET REFERENCE, A-L
-
-##### VCVTTPS2DQ (VEX.128 encoded version)
+### VCVTTPS2DQ (VEX.128 encoded version)
 
 DEST[31:0] := Convert_Single_Precision_Floating_Point_To_Integer_Truncate(SRC[31:0]) DEST[63:32] := Convert_Single_Precision_Floating_Point_To_Integer_Truncate(SRC[63:32]) DEST[95:64] := Convert_Single_Precision_Floating_Point_To_Integer_Truncate(SRC[95:64]) DEST[127:96] := Convert_Single_Precision_Floating_Point_To_Integer_Truncate(SRC[127:96]) DEST[MAXVL-1:128] := 0
 
-##### CVTTPS2DQ (128-bit Legacy SSE version)
+### CVTTPS2DQ (128-bit Legacy SSE version)
 
 DEST[31:0] := Convert_Single_Precision_Floating_Point_To_Integer_Truncate(SRC[31:0]) DEST[63:32] := Convert_Single_Precision_Floating_Point_To_Integer_Truncate(SRC[63:32]) DEST[95:64] := Convert_Single_Precision_Floating_Point_To_Integer_Truncate(SRC[95:64]) DEST[127:96] := Convert_Single_Precision_Floating_Point_To_Integer_Truncate(SRC[127:96]) DEST[MAXVL-1:128] (unmodified)
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VCVTTPS2DQ __m512i _mm512_cvttps_epi32( __m512 a); VCVTTPS2DQ __m512i _mm512_mask_cvttps_epi32( __m512i s, __mmask16 k, __m512 a); VCVTTPS2DQ __m512i _mm512_maskz_cvttps_epi32( __mmask16 k, __m512 a); VCVTTPS2DQ __m512i _mm512_cvtt_roundps_epi32( __m512 a, int sae); VCVTTPS2DQ __m512i _mm512_mask_cvtt_roundps_epi32( __m512i s, __mmask16 k, __m512 a, int sae); VCVTTPS2DQ __m512i _mm512_maskz_cvtt_roundps_epi32( __mmask16 k, __m512 a, int sae); VCVTTPS2DQ __m256i _mm256_mask_cvttps_epi32( __m256i s, __mmask8 k, __m256 a); VCVTTPS2DQ __m256i _mm256_maskz_cvttps_epi32( __mmask8 k, __m256 a); VCVTTPS2DQ __m128i _mm_mask_cvttps_epi32( __m128i s, __mmask8 k, __m128 a); VCVTTPS2DQ __m128i _mm_maskz_cvttps_epi32( __mmask8 k, __m128 a); VCVTTPS2DQ __m256i _mm256_cvttps_epi32 (__m256 a) CVTTPS2DQ __m128i _mm_cvttps_epi32 (__m128 a)
 
@@ -10470,13 +9233,12 @@ SIMD Floating-Point Exceptions
 
 Invalid, Precision
 
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instructions, see Table 2-19, “Type 2 Class Exception Conditions”. EVEX-encoded instructions, see Table 2-46, “Type E2 Class Exception Conditions”. Additionally: #UD If VEX.vvvv != 1111B or EVEX.vvvv != 1111B.
 
 3-308 Vol. 2A CVTTPS2DQ—Convert With Truncation Packed Single Precision Floating-Point Values to Packed Signed Doubleword Integer Values
 
-INSTRUCTION SET REFERENCE, A-L
 
 CVTTPS2PI—Convert With Truncation Packed Single Precision Floating-Point Values to Packed Dword Integers
 
@@ -10494,7 +9256,7 @@ CVTTPS2PI—Convert With Truncation Packed Single Precision Floating-Point Value
 
 
 
-#### Description
+## Description
 
 Converts two packed single precision floating-point values in the source operand (second operand) to two packed signed doubleword integers in the destination operand (first operand). The source operand can be an XMM register or a 64-bit memory location. The destination operand is an MMX technology register. When the source operand is an XMM register, the two single precision floating-point values are contained in the low quadword of the register.
 
@@ -10504,27 +9266,24 @@ This instruction causes a transition from x87 FPU to MMX technology operation (t
 
 In 64-bit mode, use of the REX.R prefix permits this instruction to access additional registers (XMM8-XMM15).
 
-#### Operation
+## Operation
 
 DEST[31:0] := Convert_Single_Precision_Floating_Point_To_Integer_Truncate(SRC[31:0]); DEST[63:32] := Convert_Single_Precision_Floating_Point_To_Integer_Truncate(SRC[63:32]);
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 CVTTPS2PI: __m64 _mm_cvttps_pi32(__m128 a)
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 Invalid, Precision
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 23-5, “Exception Conditions for Legacy SIMD/MMX Instructions with XMM and FP Exception” in the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 3B_ .
 
 CVTTPS2PI—Convert With Truncation Packed Single Precision Floating-Point Values to Packed Dword Integers
 
-Vol. 2A 3-309
-
-INSTRUCTION SET REFERENCE, A-L
 
 CVTTSD2SI—Convert With Truncation Scalar Double Precision Floating-Point Value to Signed Integer
 
@@ -10554,7 +9313,7 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Converts a double precision floating-point value in the source operand (the second operand) to a signed doubleword integer (or signed quadword integer if operand size is 64 bits) in the destination operand (the first operand). The source operand can be an XMM register or a 64-bit memory location. The destination operand is a general purpose register. When the source operand is an XMM register, the double precision floating-point value is contained in the low quadword of the register.
 
@@ -10570,15 +9329,12 @@ VEX.W1 and EVEX.W1 versions: promotes the instruction to produce 64-bit data in 
 
 CVTTSD2SI—Convert With Truncation Scalar Double Precision Floating-Point Value to Signed Integer
 
-3-310 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 Note: VEX.vvvv and EVEX.vvvv are reserved and must be 1111b, otherwise instructions will #UD. Software should ensure VCVTTSD2SI is encoded with VEX.L=0. Encoding VCVTTSD2SI with VEX.L=1 may encounter unpredictable behavior across different processor generations.
 
-#### Operation
+## Operation
 
-##### (V)CVTTSD2SI (All versions)
+### (V)CVTTSD2SI (All versions)
 
 IF 64-Bit Mode and OperandSize = 64
 
@@ -10592,15 +9348,15 @@ DEST[31:0] := Convert_Double_Precision_Floating_Point_To_Integer_Truncate(SRC[63
 
 FI;
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VCVTTSD2SI int _mm_cvttsd_i32( __m128d a); VCVTTSD2SI int _mm_cvtt_roundsd_i32( __m128d a, int sae); VCVTTSD2SI __int64 _mm_cvttsd_i64( __m128d a); VCVTTSD2SI __int64 _mm_cvtt_roundsd_i64( __m128d a, int sae); CVTTSD2SI int _mm_cvttsd_si32( __m128d a); CVTTSD2SI __int64 _mm_cvttsd_si64( __m128d a);
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 Invalid, Precision
 
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instructions, see Table 2-20, “Type 3 Class Exception Conditions”; additionally: #UD If VEX.vvvv != 1111B.
 
@@ -10608,9 +9364,6 @@ EVEX-encoded instructions, see Table 2-48, “Type E3NF Class Exception Conditio
 
 CVTTSD2SI—Convert With Truncation Scalar Double Precision Floating-Point Value to Signed Integer
 
-Vol. 2A 3-311
-
-INSTRUCTION SET REFERENCE, A-L
 
 CVTTSS2SI—Convert With Truncation Scalar Single Precision Floating-Point Value to Integer
 
@@ -10625,7 +9378,7 @@ CVTTSS2SI—Convert With Truncation Scalar Single Precision Floating-Point Value
 
 
 
-##### NOTES:
+### NOTES:
 
 1. Software should ensure VCVTTSS2SI is encoded with VEX.L=0. Encoding VCVTTSS2SI with VEX.L=1 may encounter unpredictable behavior across different processor generations.
 
@@ -10640,7 +9393,7 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Converts a single precision floating-point value in the source operand (the second operand) to a signed doubleword integer (or signed quadword integer if operand size is 64 bits) in the destination operand (the first operand). The source operand can be an XMM register or a 32-bit memory location. The destination operand is a general purpose register. When the source operand is an XMM register, the single precision floating-point value is contained in the low doubleword of the register.
 
@@ -10654,11 +9407,8 @@ Software should ensure VCVTTSS2SI is encoded with VEX.L=0. Encoding VCVTTSS2SI w
 
 CVTTSS2SI—Convert With Truncation Scalar Single Precision Floating-Point Value to Integer
 
-3-312 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 (V)CVTTSS2SI (All versions) IF 64-Bit Mode and OperandSize = 64 THEN
 
@@ -10668,15 +9418,15 @@ DEST[31:0] := Convert_Single_Precision_Floating_Point_To_Integer_Truncate(SRC[31
 
 FI;
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VCVTTSS2SI int _mm_cvttss_i32( __m128 a); VCVTTSS2SI int _mm_cvtt_roundss_i32( __m128 a, int sae); VCVTTSS2SI __int64 _mm_cvttss_i64( __m128 a); VCVTTSS2SI __int64 _mm_cvtt_roundss_i64( __m128 a, int sae); CVTTSS2SI int _mm_cvttss_si32( __m128 a); CVTTSS2SI __int64 _mm_cvttss_si64( __m128 a);
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 Invalid, Precision
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-20, “Type 3 Class Exception Conditions”; additionally: #UD If VEX.vvvv != 1111B.
 
@@ -10684,11 +9434,8 @@ EVEX-encoded instructions, see Table 2-48, “Type E3NF Class Exception Conditio
 
 CVTTSS2SI—Convert With Truncation Scalar Single Precision Floating-Point Value to Integer
 
-Vol. 2A 3-313
 
-INSTRUCTION SET REFERENCE, A-L
-
-## CWD/CDQ/CQO—Convert Word to Doubleword/Convert Doubleword to Quadword
+# CWD/CDQ/CQO—Convert Word to Doubleword/Convert Doubleword to Quadword
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -10698,7 +9445,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -10706,7 +9453,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Doubles the size of the operand in register AX, EAX, or RAX (depending on the operand size) by means of sign extension and stores the result in registers DX:AX, EDX:EAX, or RDX:RAX, respectively. The CWD instruction copies the sign (bit 15) of the value in the AX register into every bit position in the DX register. The CDQ instruction copies the sign (bit 31) of the value in the EAX register into every bit position in the EDX register. The CQO instruction (available in 64-bit mode only) copies the sign (bit 63) of the value in the RAX register into every bit position in the RDX register.
 
@@ -10716,7 +9463,7 @@ The CWD and CDQ mnemonics reference the same opcode. The CWD instruction is inte
 
 In 64-bit mode, use of the REX.W prefix promotes operation to 64 bits. The CQO mnemonics reference the same opcode as CWD/CDQ. See the summary chart at the beginning of this section for encoding data and limits.
 
-#### Operation
+## Operation
 
 IF OperandSize = 16 (* CWD instruction *) THEN DX := SignExtend(AX); ELSE IF OperandSize = 32 (* CDQ instruction *) EDX := SignExtend(EAX); FI; ELSE IF 64-Bit Mode and OperandSize = 64 (* CQO instruction*) RDX := SignExtend(RAX); FI;
 
@@ -10728,13 +9475,10 @@ None
 
 Exceptions (All Operating Modes) #UD If the LOCK prefix is used.
 
-3-314 Vol. 2A
-
 CWD/CDQ/CQO—Convert Word to Doubleword/Convert Doubleword to Quadword
 
-INSTRUCTION SET REFERENCE, A-L
 
-## DAA—Decimal Adjust AL After Addition
+# DAA—Decimal Adjust AL After Addition
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -10742,7 +9486,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -10750,23 +9494,20 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Adjusts the sum of two packed BCD values to create a packed BCD result. The AL register is the implied source and destination operand. The DAA instruction is only useful when it follows an ADD instruction that adds (binary addition) two 2-digit, packed BCD values and stores a byte result in the AL register. The DAA instruction then adjusts the contents of the AL register to contain the correct 2-digit, packed BCD result. If a decimal carry is detected, the CF and AF flags are set accordingly.
 
 This instruction executes as described above in compatibility mode and legacy mode. It is not valid in 64-bit mode.
 
-#### Operation
+## Operation
 
 IF 64-Bit Mode THEN #UD; ELSE old_AL := AL; old_CF := CF; CF := 0; IF (((AL AND 0FH) > 9) or AF = 1) THEN AL := AL + 6; CF := old_CF or (Carry from AL := AL + 6); AF := 1; ELSE AF := 0; FI; IF ((old_AL > 99H) or (old_CF = 1)) THEN AL := AL + 60H; CF := 1; ELSE CF := 0; FI; FI; Example ADD AL, BL Before: AL=79H BL=35H EFLAGS(OSZAPC)=XXXXXX After: AL=AEH BL=35H EFLAGS(0SZAPC)=110000 DAA Before: AL=AEH BL=35H EFLAGS(OSZAPC)=110000 After: AL=14H BL=35H EFLAGS(0SZAPC)=X00111 DAA Before: AL=2EH BL=35H EFLAGS(OSZAPC)=110000 After: AL=34H BL=35H EFLAGS(0SZAPC)=X00101
 
 DAA—Decimal Adjust AL After Addition
 
-Vol. 2A 3-315
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Flags Affected
+## Flags Affected
 
 The CF and AF flags are set if the adjustment of the value results in a decimal carry in either digit of the result (see the “Operation” section above). The SF, ZF, and PF flags are set according to the result. The OF flag is undefined.
 
@@ -10776,9 +9517,6 @@ Protected Mode Exceptions
 
 DAA—Decimal Adjust AL After Addition
 
-3-316 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 DAS—Decimal Adjust AL After Subtraction
 
@@ -10788,7 +9526,7 @@ DAS—Decimal Adjust AL After Subtraction
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -10796,35 +9534,29 @@ DAS—Decimal Adjust AL After Subtraction
 
 
 
-#### Description
+## Description
 
 Adjusts the result of the subtraction of two packed BCD values to create a packed BCD result. The AL register is the implied source and destination operand. The DAS instruction is only useful when it follows a SUB instruction that subtracts (binary subtraction) one 2-digit, packed BCD value from another and stores a byte result in the AL register. The DAS instruction then adjusts the contents of the AL register to contain the correct 2-digit, packed BCD result. If a decimal borrow is detected, the CF and AF flags are set accordingly.
 
 This instruction executes as described above in compatibility mode and legacy mode. It is not valid in 64-bit mode.
 
-#### Operation
+## Operation
 
 IF 64-Bit Mode THEN #UD; ELSE old_AL := AL; old_CF := CF; CF := 0; IF (((AL AND 0FH) > 9) or AF = 1) THEN AL := AL - 6; CF := old_CF or (Borrow from AL := AL − 6); AF := 1; ELSE AF := 0; FI; IF ((old_AL > 99H) or (old_CF = 1)) THEN AL := AL − 60H; CF := 1; FI; FI; Example SUB AL, BL Before: AL = 35H, BL = 47H, EFLAGS(OSZAPC) = XXXXXX After: AL = EEH, BL = 47H, EFLAGS(0SZAPC) = 010111 DAA Before: AL = EEH, BL = 47H, EFLAGS(OSZAPC) = 010111 After: AL = 88H, BL = 47H, EFLAGS(0SZAPC) = X10111
 
-#### Flags Affected
+## Flags Affected
 
 The CF and AF flags are set if the adjustment of the value results in a decimal borrow in either digit of the result (see the “Operation” section above). The SF, ZF, and PF flags are set according to the result. The OF flag is undefined.
 
 DAS—Decimal Adjust AL After Subtraction
 
-Vol. 2A 3-317
-
-INSTRUCTION SET REFERENCE, A-L
 
 Protected Mode Exceptions #UD If the LOCK prefix is used. Real-Address Mode Exceptions #UD If the LOCK prefix is used. Virtual-8086 Mode Exceptions #UD If the LOCK prefix is used. Compatibility Mode Exceptions #UD If the LOCK prefix is used. 64-Bit Mode Exceptions #UD If in 64-bit mode.
 
 DAS—Decimal Adjust AL After Subtraction
 
-3-318 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## DEC—Decrement by 1
+# DEC—Decrement by 1
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -10851,7 +9583,7 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Subtracts 1 from the destination operand, while preserving the state of the CF flag. The destination operand can be a register or a memory location. This instruction allows a loop counter to be updated without disturbing the CF flag. (To perform a decrement operation that updates the CF flag, use a SUB instruction with an immediate operand of 1.)
 
@@ -10861,49 +9593,43 @@ In 64-bit mode, DEC r16 and DEC r32 are not encodable (because opcodes 48H throu
 
 See the summary chart at the beginning of this section for encoding data and limits.
 
-#### Operation
+## Operation
 
 DEST := DEST – 1;
 
-#### Flags Affected
+## Flags Affected
 
 The CF flag is not affected. The OF, SF, ZF, AF, and PF flags are set according to the result.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If the destination operand is located in a non-writable segment. If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register contains a NULL segment selector. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used but the destination is not a memory operand.
 
 DEC—Decrement by 1
 
-Vol. 2A 3-319
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #UD If the LOCK prefix is used but the destination is not a memory operand.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used but the destination is not a memory operand.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
 #UD If the LOCK prefix is used but the destination is not a memory operand.
 
-3-320 Vol. 2A
-
 DEC—Decrement by 1
 
-INSTRUCTION SET REFERENCE, A-L
 
-## DIV—Unsigned Divide
+# DIV—Unsigned Divide
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -10927,7 +9653,7 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Divides unsigned the value in the AX, DX:AX, EDX:EAX, or RDX:RAX registers (dividend) by the source operand (divisor) and stores the result in the AX (AH:AL), DX:AX, EDX:EAX, or RDX:RAX registers. The source operand can be a general-purpose register or a memory location. The action of this instruction depends on the operand size (dividend/divisor). Division using 64-bit operand is available only in 64-bit mode.
 
@@ -10948,11 +9674,6 @@ Table 3-15.  DIV Action
 
 
 
-DIV—Unsigned Divide
-
-Vol. 2A 3-321
-
-INSTRUCTION SET REFERENCE, A-L
 
 Operation
 
@@ -10960,13 +9681,8 @@ IF SRC = 0 THEN #DE; FI; (* Divide Error *) IF OperandSize = 8 (* Word/Byte Oper
 
 Flags Affected The CF, OF, SF, ZF, AF, and PF flags are undefined.
 
-DIV—Unsigned Divide
 
-3-322 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #DE If the source operand (divisor) is 0
 
@@ -10976,13 +9692,13 @@ If the quotient is too large for the designated register.
 
 #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #DE If the source operand (divisor) is 0. If the quotient is too large for the designated register. #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register contains a NULL segment selector.
 
 #SS(0) If a memory operand effective address is outside the SS segment limit. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #DE If the source operand (divisor) is 0.
 
@@ -10990,19 +9706,14 @@ If the quotient is too large for the designated register.
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #DE If the source operand (divisor) is 0 If the quotient is too large for the designated register. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-DIV—Unsigned Divide
-
-Vol. 2A 3-323
-
-INSTRUCTION SET REFERENCE, A-L
 
 DIVPD—Divide Packed Double Precision Floating-Point Values
 
@@ -11017,7 +9728,7 @@ DIVPD—Divide Packed Double Precision Floating-Point Values
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -11027,7 +9738,7 @@ DIVPD—Divide Packed Double Precision Floating-Point Values
 
 
 
-#### Description
+## Description
 
 Performs a SIMD divide of the double precision floating-point values in the first source operand by the floatingpoint values in the second source operand (the third operand). Results are written to the destination operand (the first operand).
 
@@ -11039,13 +9750,8 @@ VEX.128 encoded version: The first source operand (the second operand) is a XMM 
 
 128-bit Legacy SSE version: The second source operand (the second operand) can be an XMM register or an 128bit memory location. The destination is the same as the first source operand. The upper bits (MAXVL-1:128) of the corresponding destination are unmodified.
 
-DIVPD—Divide Packed Double Precision Floating-Point Values
 
-3-324 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 VDIVPD (EVEX encoded versions) (KL, VL) = (2, 128), (4, 256), (8, 512) IF (VL = 512) AND (EVEX.b = 1) AND SRC2 *is a register* THEN
 
@@ -11057,31 +9763,21 @@ VDIVPD (VEX.128 encoded version) DEST[63:0] := SRC1[63:0] / SRC2[63:0] DEST[127:
 
 DIVPD (128-bit Legacy SSE version) DEST[63:0] := SRC1[63:0] / SRC2[63:0] DEST[127:64] := SRC1[127:64] / SRC2[127:64] DEST[MAXVL-1:128] (Unmodified)
 
-DIVPD—Divide Packed Double Precision Floating-Point Values
 
-Vol. 2A 3-325
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VDIVPD __m512d _mm512_div_pd( __m512d a, __m512d b); VDIVPD __m512d _mm512_mask_div_pd(__m512d s, __mmask8 k, __m512d a, __m512d b); VDIVPD __m512d _mm512_maskz_div_pd( __mmask8 k, __m512d a, __m512d b); VDIVPD __m256d _mm256_mask_div_pd(__m256d s, __mmask8 k, __m256d a, __m256d b); VDIVPD __m256d _mm256_maskz_div_pd( __mmask8 k, __m256d a, __m256d b); VDIVPD __m128d _mm_mask_div_pd(__m128d s, __mmask8 k, __m128d a, __m128d b); VDIVPD __m128d _mm_maskz_div_pd( __mmask8 k, __m128d a, __m128d b); VDIVPD __m512d _mm512_div_round_pd( __m512d a, __m512d b, int); VDIVPD __m512d _mm512_mask_div_round_pd(__m512d s, __mmask8 k, __m512d a, __m512d b, int); VDIVPD __m512d _mm512_maskz_div_round_pd( __mmask8 k, __m512d a, __m512d b, int); VDIVPD __m256d _mm256_div_pd (__m256d a, __m256d b); DIVPD __m128d _mm_div_pd (__m128d a, __m128d b);
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 Overflow, Underflow, Invalid, Divide-by-Zero, Precision, Denormal
 
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instructions, see Table 2-19, “Type 2 Class Exception Conditions”. EVEX-encoded instructions, see Table 2-46, “Type E2 Class Exception Conditions”.
 
-DIVPD—Divide Packed Double Precision Floating-Point Values
 
-3-326 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-## DIVPS—Divide Packed Single Precision Floating-Point Values
+# DIVPS—Divide Packed Single Precision Floating-Point Values
 
 |Opcode/<br>Instruction|Op /<br>En|64/32<br>bit Mode<br>Support|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -11094,7 +9790,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -11104,7 +9800,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Performs a SIMD divide of the four, eight or sixteen packed single precision floating-point values in the first source operand (the second operand) by the four, eight or sixteen packed single precision floating-point values in the second source operand (the third operand). Results are written to the destination operand (the first operand).
 
@@ -11116,13 +9812,8 @@ VEX.128 encoded version: The first source operand is a XMM register. The second 
 
 128-bit Legacy SSE version: The second source can be an XMM register or an 128-bit memory location. The destination is not distinct from the first source XMM register and the upper bits (MAXVL-1:128) of the corresponding ZMM register destination are unmodified.
 
-DIVPS—Divide Packed Single Precision Floating-Point Values
 
-Vol. 2A 3-327
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 VDIVPS (EVEX encoded versions) (KL, VL) = (4, 128), (8, 256), (16, 512) IF (VL = 512) AND (EVEX.b = 1) AND SRC2 *is a register* THEN SET_ROUNDING_MODE_FOR_THIS_INSTRUCTION(EVEX.RC); ELSE SET_ROUNDING_MODE_FOR_THIS_INSTRUCTION(MXCSR.RC); FI; FOR j := 0 TO KL-1 i := j * 32 IF k1[j] OR *no writemask* THEN IF (EVEX.b = 1) AND (SRC2 *is memory*) THEN DEST[i+31:i] := SRC1[i+31:i] / SRC2[31:0] ELSE DEST[i+31:i] := SRC1[i+31:i] / SRC2[i+31:i] FI; ELSE IF *merging-masking* ; merging-masking THEN *DEST[i+31:i] remains unchanged* ELSE ; zeroing-masking DEST[i+31:i] := 0 FI FI; ENDFOR DEST[MAXVL-1:VL] := 0
 
@@ -11130,31 +9821,21 @@ VDIVPS (VEX.256 encoded version) DEST[31:0] := SRC1[31:0] / SRC2[31:0] DEST[63:3
 
 VDIVPS (VEX.128 encoded version) DEST[31:0] := SRC1[31:0] / SRC2[31:0] DEST[63:32] := SRC1[63:32] / SRC2[63:32] DEST[95:64] := SRC1[95:64] / SRC2[95:64] DEST[127:96] := SRC1[127:96] / SRC2[127:96] DEST[MAXVL-1:128] := 0
 
-DIVPS—Divide Packed Single Precision Floating-Point Values
-
-3-328 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 DIVPS (128-bit Legacy SSE version) DEST[31:0] := SRC1[31:0] / SRC2[31:0] DEST[63:32] := SRC1[63:32] / SRC2[63:32] DEST[95:64] := SRC1[95:64] / SRC2[95:64] DEST[127:96] := SRC1[127:96] / SRC2[127:96] DEST[MAXVL-1:128] (Unmodified)
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VDIVPS __m512 _mm512_div_ps( __m512 a, __m512 b); VDIVPS __m512 _mm512_mask_div_ps(__m512 s, __mmask16 k, __m512 a, __m512 b); VDIVPS __m512 _mm512_maskz_div_ps(__mmask16 k, __m512 a, __m512 b); VDIVPD __m256d _mm256_mask_div_pd(__m256d s, __mmask8 k, __m256d a, __m256d b); VDIVPD __m256d _mm256_maskz_div_pd( __mmask8 k, __m256d a, __m256d b); VDIVPD __m128d _mm_mask_div_pd(__m128d s, __mmask8 k, __m128d a, __m128d b); VDIVPD __m128d _mm_maskz_div_pd( __mmask8 k, __m128d a, __m128d b); VDIVPS __m512 _mm512_div_round_ps( __m512 a, __m512 b, int); VDIVPS __m512 _mm512_mask_div_round_ps(__m512 s, __mmask16 k, __m512 a, __m512 b, int); VDIVPS __m512 _mm512_maskz_div_round_ps(__mmask16 k, __m512 a, __m512 b, int); VDIVPS __m256 _mm256_div_ps (__m256 a, __m256 b); DIVPS __m128 _mm_div_ps (__m128 a, __m128 b);
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 Overflow, Underflow, Invalid, Divide-by-Zero, Precision, Denormal
 
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instructions, see Table 2-19, “Type 2 Class Exception Conditions”. EVEX-encoded instructions, see Table 2-46, “Type E2 Class Exception Conditions”.
 
-DIVPS—Divide Packed Single Precision Floating-Point Values
-
-Vol. 2A 3-329
-
-INSTRUCTION SET REFERENCE, A-L
 
 DIVSD—Divide Scalar Double Precision Floating-Point Value
 
@@ -11166,7 +9847,7 @@ DIVSD—Divide Scalar Double Precision Floating-Point Value
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -11176,7 +9857,7 @@ DIVSD—Divide Scalar Double Precision Floating-Point Value
 
 
 
-#### Description
+## Description
 
 Divides the low double precision floating-point value in the first source operand by the low double precision floating-point value in the second source operand, and stores the double precision floating-point result in the destination operand. The second source operand can be an XMM register or a 64-bit memory location. The first source and destination are XMM registers.
 
@@ -11192,11 +9873,8 @@ Software should ensure VDIVSD is encoded with VEX.L=0. Encoding VDIVSD with VEX.
 
 DIVSD—Divide Scalar Double Precision Floating-Point Value
 
-3-330 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 VDIVSD (EVEX encoded version) IF (EVEX.b = 1) AND SRC2 *is a register*
 
@@ -11206,23 +9884,20 @@ VDIVSD (VEX.128 encoded version) DEST[63:0] := SRC1[63:0] / SRC2[63:0] DEST[127:
 
 DIVSD (128-bit Legacy SSE version) DEST[63:0] := DEST[63:0] / SRC[63:0] DEST[MAXVL-1:64] (Unmodified)
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VDIVSD __m128d _mm_mask_div_sd(__m128d s, __mmask8 k, __m128d a, __m128d b); VDIVSD __m128d _mm_maskz_div_sd( __mmask8 k, __m128d a, __m128d b); VDIVSD __m128d _mm_div_round_sd( __m128d a, __m128d b, int); VDIVSD __m128d _mm_mask_div_round_sd(__m128d s, __mmask8 k, __m128d a, __m128d b, int); VDIVSD __m128d _mm_maskz_div_round_sd( __mmask8 k, __m128d a, __m128d b, int); DIVSD __m128d _mm_div_sd (__m128d a, __m128d b);
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 Overflow, Underflow, Invalid, Divide-by-Zero, Precision, Denormal
 
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instructions, see Table 2-20, “Type 3 Class Exception Conditions”. EVEX-encoded instructions, see Table 2-47, “Type E3 Class Exception Conditions”.
 
 DIVSD—Divide Scalar Double Precision Floating-Point Value
 
-Vol. 2A 3-331
-
-INSTRUCTION SET REFERENCE, A-L
 
 DIVSS—Divide Scalar Single Precision Floating-Point Values
 
@@ -11234,7 +9909,7 @@ DIVSS—Divide Scalar Single Precision Floating-Point Values
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -11244,7 +9919,7 @@ DIVSS—Divide Scalar Single Precision Floating-Point Values
 
 
 
-#### Description
+## Description
 
 Divides the low single precision floating-point value in the first source operand by the low single precision floatingpoint value in the second source operand, and stores the single precision floating-point result in the destination operand. The second source operand can be an XMM register or a 32-bit memory location.
 
@@ -11260,11 +9935,8 @@ Software should ensure VDIVSS is encoded with VEX.L=0. Encoding VDIVSS with VEX.
 
 DIVSS—Divide Scalar Single Precision Floating-Point Values
 
-3-332 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 VDIVSS (EVEX encoded version) IF (EVEX.b = 1) AND SRC2 *is a register*
 
@@ -11274,25 +9946,22 @@ VDIVSS (VEX.128 encoded version) DEST[31:0] := SRC1[31:0] / SRC2[31:0] DEST[127:
 
 DIVSS (128-bit Legacy SSE version) DEST[31:0] := DEST[31:0] / SRC[31:0] DEST[MAXVL-1:32] (Unmodified)
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VDIVSS __m128 _mm_mask_div_ss(__m128 s, __mmask8 k, __m128 a, __m128 b); VDIVSS __m128 _mm_maskz_div_ss( __mmask8 k, __m128 a, __m128 b); VDIVSS __m128 _mm_div_round_ss( __m128 a, __m128 b, int); VDIVSS __m128 _mm_mask_div_round_ss(__m128 s, __mmask8 k, __m128 a, __m128 b, int); VDIVSS __m128 _mm_maskz_div_round_ss( __mmask8 k, __m128 a, __m128 b, int); DIVSS __m128 _mm_div_ss(__m128 a, __m128 b);
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 Overflow, Underflow, Invalid, Divide-by-Zero, Precision, Denormal
 
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instructions, see Table 2-20, “Type 3 Class Exception Conditions”. EVEX-encoded instructions, see Table 2-47, “Type E3 Class Exception Conditions”.
 
 DIVSS—Divide Scalar Single Precision Floating-Point Values
 
-Vol. 2A 3-333
 
-INSTRUCTION SET REFERENCE, A-L
-
-## DPPD—Dot Product of Packed Double Precision Floating-Point Values
+# DPPD—Dot Product of Packed Double Precision Floating-Point Values
 
 |Opcode/<br>Instruction|Op/<br>En|64/32-bit<br>Mode|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -11301,7 +9970,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -11310,7 +9979,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Conditionally multiplies the packed double precision floating-point values in the destination operand (first operand) with the packed double precision floating-point values in the source (second operand) depending on a mask extracted from bits [5:4] of the immediate operand (third operand). If a condition mask bit is zero, the corresponding multiplication is replaced by a value of 0.0 in the manner described by Section 12.8.4 of _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 1_ .
 
@@ -11326,11 +9995,8 @@ If VDPPD is encoded with VEX.L= 1, an attempt to execute the instruction encoded
 
 DPPD—Dot Product of Packed Double Precision Floating-Point Values
 
-3-334 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 DP_primitive (SRC1, SRC2) IF (imm8[4] = 1) THEN Temp1[63:0] := DEST[63:0] * SRC[63:0]; // update SIMD exception flags ELSE Temp1[63:0] := +0.0; FI; IF (imm8[5] = 1) THEN Temp1[127:64] := DEST[127:64] * SRC[127:64]; // update SIMD exception flags ELSE Temp1[127:64] := +0.0; FI;
 
@@ -11358,17 +10024,14 @@ Overflow, Underflow, Invalid, Precision, Denormal
 
 Exceptions are determined separately for each add and multiply operation. Unmasked exceptions will leave the destination untouched.
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-19, “Type 2 Class Exception Conditions”; additionally: #UD If VEX.L= 1.
 
 DPPD—Dot Product of Packed Double Precision Floating-Point Values
 
-Vol. 2A 3-335
 
-INSTRUCTION SET REFERENCE, A-L
-
-## DPPS—Dot Product of Packed Single Precision Floating-Point Values
+# DPPS—Dot Product of Packed Single Precision Floating-Point Values
 
 |Opcode/<br>Instruction|Op/<br>En|64/32-bit<br>Mode|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -11378,7 +10041,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -11387,7 +10050,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Conditionally multiplies the packed single precision floating-point values in the destination operand (first operand) with the packed single precision floats in the source (second operand) depending on a mask extracted from the high 4 bits of the immediate byte (third operand). If a condition mask bit in imm8[7:4] is zero, the corresponding multiplication is replaced by a value of 0.0 in the manner described by Section 12.8.4 of _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 1_ .
 
@@ -11403,13 +10066,8 @@ VEX.128 encoded version: the first source operand is an XMM register or 128-bit 
 
 VEX.256 encoded version: The first source operand is a YMM register. The second source operand can be a YMM register or a 256-bit memory location. The destination operand is a YMM register.
 
-DPPS—Dot Product of Packed Single Precision Floating-Point Values
 
-3-336 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 DP_primitive (SRC1, SRC2) IF (imm8[4] = 1) THEN Temp1[31:0] := DEST[31:0] * SRC[31:0]; // update SIMD exception flags ELSE Temp1[31:0] := +0.0; FI; IF (imm8[5] = 1) THEN Temp1[63:32] := DEST[63:32] * SRC[63:32]; // update SIMD exception flags ELSE Temp1[63:32] := +0.0; FI; IF (imm8[6] = 1) THEN Temp1[95:64] := DEST[95:64] * SRC[95:64]; // update SIMD exception flags ELSE Temp1[95:64] := +0.0; FI; IF (imm8[7] = 1) THEN Temp1[127:96] := DEST[127:96] * SRC[127:96]; // update SIMD exception flags ELSE Temp1[127:96] := +0.0; FI;
 
@@ -11423,7 +10081,7 @@ DPPS (128-bit Legacy SSE version)
 
 DEST[127:0] := DP_Primitive(SRC1[127:0], SRC2[127:0]); DEST[MAXVL-1:128] (Unmodified)
 
-##### VDPPS (VEX.128 encoded version)
+### VDPPS (VEX.128 encoded version)
 
 DEST[127:0] := DP_Primitive(SRC1[127:0], SRC2[127:0]); DEST[MAXVL-1:128] := 0
 
@@ -11435,11 +10093,6 @@ Flags Affected
 
 None
 
-DPPS—Dot Product of Packed Single Precision Floating-Point Values
-
-Vol. 2A 3-337
-
-INSTRUCTION SET REFERENCE, A-L
 
 Intel C/C++ Compiler Intrinsic Equivalent
 
@@ -11451,17 +10104,12 @@ Overflow, Underflow, Invalid, Precision, Denormal
 
 Exceptions are determined separately for each add and multiply operation, in the order of their execution. Unmasked exceptions will leave the destination operands unchanged.
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-19, “Type 2 Class Exception Conditions”.
 
-DPPS—Dot Product of Packed Single Precision Floating-Point Values
 
-3-338 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-## EMMS—Empty MMX Technology State
+# EMMS—Empty MMX Technology State
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -11469,7 +10117,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -11477,7 +10125,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Sets the values of all the tags in the x87 FPU tag word to empty (all 1s). This operation marks the x87 FPU data registers (which are aliased to the MMX technology registers) as available for use by x87 FPU floating-point instructions. (See Figure 8-7 in the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 1_ , for the format of the x87 FPU tag word.) All other MMX instructions (other than the EMMS instruction) set all the tags in x87 FPU tag word to valid (all 0s).
 
@@ -11485,45 +10133,42 @@ The EMMS instruction must be used to clear the MMX technology state at the end o
 
 EMMS operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+## Operation
 
 x87FPUTagWord := FFFFH;
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 void _mm_empty()
 
-#### Flags Affected
+## Flags Affected
 
 None
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #UD If CR0.EM[bit 2] = 1. #NM If CR0.TS[bit 3] = 1. #MF If there is a pending FPU exception. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 Same exceptions as in protected mode.
 
 EMMS—Empty MMX Technology State
 
-Vol. 2A 3-339
 
-INSTRUCTION SET REFERENCE, A-L
-
-## ENCODEKEY128—Encode 128-Bit Key With Key Locker
+# ENCODEKEY128—Encode 128-Bit Key With Key Locker
 
 |Opcode/<br>Instruction|Op/<br>En|64/32-bit<br>Mode|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -11532,7 +10177,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple|Operand 1|Operand 2|Operand 3|Operands 4—5|Operands 6—7|
 |---|---|---|---|---|---|---|
@@ -11540,7 +10185,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 The ENCODEKEY128<sup>1</sup> instruction wraps a 128-bit AES key from the implicit operand XMM0 into a key handle that is then stored in the implicit destination operands XMM0-2.
 
@@ -11548,7 +10193,7 @@ The explicit source operand specifies handle restrictions, if any.
 
 The explicit destination operand is populated with information on the source of the key and its attributes. XMM4 through XMM6 are reserved for future usages and software should not rely upon them being zeroed.
 
-#### Operation
+## Operation
 
 ENCODEKEY128 #GP (0) if a reserved bit<sup>2</sup> in SRC[31:0] is set InputKey[127:0] := XMM0; KeyMetadata[2:0] = SRC[2:0]; KeyMetadata[23:3] = 0; // Reserved for future usage KeyMetadata[27:24] = 0; // KeyType is AES-128 (value of 0) KeyMetadata[127:28] = 0; // Reserved for future usage
 
@@ -11556,7 +10201,7 @@ ENCODEKEY128 #GP (0) if a reserved bit<sup>2</sup> in SRC[31:0] is set InputKey[
 
 DEST[0] := IWKey.NoBackup; DEST[4:1] := IWKey.KeySource[3:0]; DEST[31:5] = 0; XMM0 := Handle[127:0]; // AAD XMM1 := Handle[255:128]; // Integrity Tag XMM2 := Handle[383:256]; // CipherText XMM4 := 0; // Reserved for future usage XMM5 := 0; // Reserved for future usage XMM6 := 0; // Reserved for future usage RFLAGS.OF, SF, ZF, AF, PF, CF := 0;
 
-#### Flags Affected
+## Flags Affected
 
 All arithmetic flags (OF, SF, ZF, AF, PF, CF) are cleared to 0. Although they are cleared for the currently defined operations, future extensions may report information in the flags.
 
@@ -11566,11 +10211,6 @@ All arithmetic flags (OF, SF, ZF, AF, PF, CF) are cleared to 0. Although they ar
 
 2. SRC[31:3] are currently reserved for future usages. SRC[2], which indicates a no-decrypt restriction, is reserved if CPUID.19H:EAX[2] is 0. SRC[1], which indicates a no-encrypt restriction, is reserved if CPUID.19H:EAX[1] is 0. SRC[0], which indicates a CPL0-only restriction, is reserved if CPUID.19H:EAX[0] is 0.
 
-ENCODEKEY128—Encode 128-Bit Key With Key Locker
-
-3-340 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 Intel C/C++ Compiler Intrinsic Equivalent
 
@@ -11578,13 +10218,8 @@ ENCODEKEY128 unsigned int _mm_encodekey128_u32(unsigned int htype, __m128i key, 
 
 #GP If reserved bit is set in source register value. #UD If the LOCK prefix is used. If CPUID.07H:ECX.KL [bit 23] = 0. If CR4.KL = 0. If CPUID.19H:EBX.AESKLE [bit 0] = 0. If CR0.EM = 1. If CR4.OSFXSR = 0. #NM If CR0.TS = 1.
 
-ENCODEKEY128—Encode 128-Bit Key With Key Locker
 
-Vol. 2A 3-341
-
-INSTRUCTION SET REFERENCE, A-L
-
-## ENCODEKEY256—Encode 256-Bit Key With Key Locker
+# ENCODEKEY256—Encode 256-Bit Key With Key Locker
 
 |Opcode/<br>Instruction|Op/<br>En|64/32-bit<br>Mode|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -11593,7 +10228,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple|Operand 1|Operand 2|Operands 3—4|Operands 5—9|
 |---|---|---|---|---|---|
@@ -11601,7 +10236,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 The ENCODEKEY256<sup>1</sup> instruction wraps a 256-bit AES key from the implicit operand XMM1:XMM0 into a key handle that is then stored in the implicit destination operands XMM0-3.
 
@@ -11609,7 +10244,7 @@ The explicit source operand is a general-purpose register and specifies what han
 
 The explicit destination operand is populated with information on the source of the key and its attributes. XMM4 through XMM6 are reserved for future usages and software should not rely upon them being zeroed.
 
-#### Operation
+## Operation
 
 ENCODEKEY256 #GP (0) if a reserved bit<sup>2</sup> in SRC[31:0] is set InputKey[255:0] := XMM1:XMM0; KeyMetadata[2:0] = SRC[2:0]; KeyMetadata[23:3] = 0; // Reserved for future usage KeyMetadata[27:24] = 1; // KeyType is AES-256 (value of 1) KeyMetadata[127:28] = 0; // Reserved for future usage
 
@@ -11625,25 +10260,15 @@ RFLAGS.OF, SF, ZF, AF, PF, CF := 0;
 
 2. SRC[31:3] are currently reserved for future usages. SRC[2], which indicates a no-decrypt restriction, is reserved if CPUID.19H:EAX[2] is 0. SRC[1], which indicates a no-encrypt restriction, is reserved if CPUID.19H:EAX[1] is 0. SRC[0], which indicates a CPL0-only restriction, is reserved if CPUID.19H:EAX[0] is 0.
 
-ENCODEKEY256—Encode 256-Bit Key With Key Locker
 
-3-342 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Flags Affected
+## Flags Affected
 
 All arithmetic flags (OF, SF, ZF, AF, PF, CF) are cleared to 0. Although they are cleared for the currently defined operations, future extensions may report information in the flags.
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 ENCODEKEY256 unsigned int _mm_encodekey256_u32(unsigned int htype, __m128i key_lo, __m128i key_hi, void* h); Exceptions (All Operating Modes) #GP If reserved bit is set in source register value. #UD If the LOCK prefix is used. If CPUID.07H:ECX.KL [bit 23] = 0. If CR4.KL = 0. If CPUID.19H:EBX.AESKLE [bit 0] = 0. If CR0.EM = 1. If CR4.OSFXSR = 0. #NM If CR0.TS = 1.
 
-ENCODEKEY256—Encode 256-Bit Key With Key Locker
-
-Vol. 2A 3-343
-
-INSTRUCTION SET REFERENCE, A-L
 
 ENDBR32—Terminate an Indirect Branch in 32-bit and Compatibility Mode
 
@@ -11654,7 +10279,7 @@ ENDBR32—Terminate an Indirect Branch in 32-bit and Compatibility Mode
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -11662,17 +10287,17 @@ ENDBR32—Terminate an Indirect Branch in 32-bit and Compatibility Mode
 
 
 
-#### Description
+## Description
 
 Terminate an indirect branch in 32 bit and compatibility mode.
 
-#### Operation
+## Operation
 
 IF EndbranchEnabled(CPL) & (IA32_EFER.LMA = 0 | (IA32_EFER.LMA=1 & CS.L = 0)
 
 IF CPL = 3 THEN IA32_U_CET.TRACKER = IDLE IA32_U_CET.SUPPRESS = 0
 
-##### ELSE
+### ELSE
 
 IA32_S_CET.TRACKER = IDLE IA32_S_CET.SUPPRESS = 0
 
@@ -11680,21 +10305,18 @@ FI;
 
 FI;
 
-#### Flags Affected
+## Flags Affected
 
 None.
 
-#### Exceptions
+## Exceptions
 
 None.
 
 ENDBR32—Terminate an Indirect Branch in 32-bit and Compatibility Mode
 
-3-344 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## ENDBR64—Terminate an Indirect Branch in 64-bit Mode
+# ENDBR64—Terminate an Indirect Branch in 64-bit Mode
 
 |Opcode/<br>Instruction|Op /<br>En|64/32<br>bit Mode<br>Support|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -11702,7 +10324,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -11710,11 +10332,11 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Terminate an indirect branch in 64 bit mode.
 
-#### Operation
+## Operation
 
 IF EndbranchEnabled(CPL) & IA32_EFER.LMA = 1 & CS.L = 1
 
@@ -11722,7 +10344,7 @@ IF CPL = 3 THEN
 
 IA32_U_CET.TRACKER = IDLE IA32_U_CET.SUPPRESS = 0
 
-##### ELSE
+### ELSE
 
 IA32_S_CET.TRACKER = IDLE IA32_S_CET.SUPPRESS = 0
 
@@ -11730,21 +10352,18 @@ FI;
 
 FI;
 
-#### Flags Affected
+## Flags Affected
 
 None.
 
-#### Exceptions
+## Exceptions
 
 None.
 
 ENDBR64—Terminate an Indirect Branch in 64-bit Mode
 
-Vol. 2A 3-345
 
-INSTRUCTION SET REFERENCE, A-L
-
-## ENTER—Make Stack Frame for Procedure Parameters
+# ENTER—Make Stack Frame for Procedure Parameters
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -11754,7 +10373,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -11762,7 +10381,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Creates a stack frame (comprising of space for dynamic storage and 1-32 frame pointer storage) for a procedure. The first operand (imm16) specifies the size of the dynamic storage in the stack frame (that is, the number of bytes of dynamically allocated on the stack for the procedure). The second operand (imm8) gives the lexical nesting level (0 to 31) of the procedure. The nesting level (imm8 mod 32) and the OperandSize attribute determine the size in bytes of the storage space for frame pointers.
 
@@ -11782,13 +10401,8 @@ When the 66H prefix is used and causing the OperandSize attribute to be less tha
 
 - The value in the RBP/EBP register prior to executing “66H ENTER” must be within the same 16KByte region of the current stack pointer (RSP/ESP), such that the value of RBP/EBP after “66H ENTER” remains a valid address in the stack. This ensures “66H LEAVE” can restore 16-bits of data from the stack.
 
-ENTER—Make Stack Frame for Procedure Parameters
 
-3-346 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 AllocSize := imm16; NestingLevel := imm8 MOD 32; IF (OperandSize = 64) THEN Push(RBP); (* RSP decrements by 8 *) FrameTemp := RSP; ELSE IF OperandSize = 32 THEN Push(EBP); (* (E)SP decrements by 4 *) FrameTemp := ESP; FI; ELSE (* OperandSize = 16 *) Push(BP); (* RSP or (E)SP decrements by 2 *) FrameTemp := SP; FI; IF NestingLevel = 0 THEN GOTO CONTINUE; FI; IF (NestingLevel > 1) THEN FOR i := 1 to (NestingLevel - 1) DO IF (OperandSize = 64) THEN RBP := RBP - 8; Push([RBP]); (* Quadword push *) ELSE IF OperandSize = 32 THEN IF StackSize = 32 EBP := EBP - 4; Push([EBP]); (* Doubleword push *) ELSE (* StackSize = 16 *) BP := BP - 4; Push([BP]); (* Doubleword push *) FI; FI; ELSE (* OperandSize = 16 *) IF StackSize = 64 THEN RBP := RBP - 2; Push([RBP]); (* Word push *) ELSE IF StackSize = 32 THEN EBP := EBP - 2; Push([EBP]); (* Word push *) ELSE (* StackSize = 16 *) BP := BP - 2; Push([BP]); (* Word push *) FI; FI;
 
@@ -11796,11 +10410,6 @@ OD;
 
 FI;
 
-ENTER—Make Stack Frame for Procedure Parameters
-
-Vol. 2A 3-347
-
-INSTRUCTION SET REFERENCE, A-L
 
 IF (OperandSize = 64) (* nestinglevel 1 *) THEN Push(FrameTemp); (* Quadword push and RSP decrements by 8 *) ELSE IF OperandSize = 32 THEN Push(FrameTemp); FI; (* Doubleword push and (E)SP decrements by 4 *) ELSE (* OperandSize = 16 *) Push(FrameTemp); (* Word push and RSP|ESP|SP decrements by 2 *) FI;
 
@@ -11810,29 +10419,24 @@ Flags Affected
 
 None.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #SS(0) If the new value of the SP or ESP register is outside the stack segment limit. #PF(fault-code) If a page fault occurs or if a write using the final value of the stack pointer (within the current stack segment) would cause a page fault. #UD If the LOCK prefix is used. Real-Address Mode Exceptions #SS If the new value of the SP or ESP register is outside the stack segment limit. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #SS(0) If the new value of the SP or ESP register is outside the stack segment limit. #PF(fault-code) If a page fault occurs or if a write using the final value of the stack pointer (within the current stack segment) would cause a page fault. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If the stack address is in a non-canonical form. #PF(fault-code) If a page fault occurs or if a write using the final value of the stack pointer (within the current stack segment) would cause a page fault. #UD If the LOCK prefix is used.
 
-ENTER—Make Stack Frame for Procedure Parameters
 
-3-348 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-## ENQCMD—Enqueue Command
+# ENQCMD—Enqueue Command
 
 |Opcode/<br>Instruction|Op/<br>En|64/32<br>bit Mode<br>Support|CPUID Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -11840,7 +10444,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -11848,7 +10452,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-##### Description
+### Description
 
 The ENQCMD instruction allows software to write commands to **enqueue registers** , which are special device registers accessed using memory-mapped I/O (MMIO).
 
@@ -11879,11 +10483,6 @@ The ENQCMD instruction uses an **enqueue store** (defined below) to write this c
 
 2. In 64-bit mode, the width of the register operand is 64 bits (32 bits with a 67H prefix). Outside 64-bit mode when CS.D = 1, the width is 32 bits (16 bits with a 67H prefix). Outside 64-bit mode when CS.D=0, the width is 16 bits (32 bits with a 67H prefix).
 
-ENQCMD—Enqueue Command
-
-Vol. 2A 3-349
-
-INSTRUCTION SET REFERENCE, A-L
 
 An enqueue store is not ordered relative to older stores to WB or WC memory (including non-temporal stores) or to executions of the CLFLUSHOPT or CLWB (when applied to addresses other than that of the enqueue store). Software can enforce such ordering by executing a fencing instruction such as SFENCE or MFENCE before the enqueue store.
 
@@ -11897,7 +10496,7 @@ Unlike other stores, an enqueue store returns a status, which the ENQCMD instruc
 
 Availability of the ENQCMD instruction is indicated by the presence of the CPUID feature flag ENQCMD (CPUID.(EAX=07H, ECX=0H):ECX[bit 29]).
 
-##### Operation
+### Operation
 
 IF IA32_PASID[31] = 0 THEN #GP; ELSE COMMAND := (SRC & ~FFFFFFFFH) | (IA32_PASID & FFFFFH); DEST := COMMAND;
 
@@ -11907,7 +10506,7 @@ Intel C/C++ Compiler Intrinsic Equivalent
 
 ENQCMD int_enqcmd(void *dst, const void *src)
 
-##### Flags Affected
+### Flags Affected
 
 The ZF flag is set if the enqueue-store completion returns the retry status; otherwise it is cleared. All other flags are cleared.
 
@@ -11919,13 +10518,8 @@ Protected Mode Exceptions
 
 #GP(0) For an illegal memory operand effective address in the CS, DS, ES, FS or GS segments. If destination linear address is not aligned to a 64-byte boundary. If the PASID Valid field (bit 31) is 0 in IA32_PASID MSR. If bits 31:0 of the source operand are not all zero. #SS(0) For an illegal address in the SS segment. #PF(fault-code) For a page fault. #UD If CPUID.07H.0H:ECX.ENQCMD[bit 29] = 0. If the LOCK prefix is used.
 
-3-350 Vol. 2A
 
-ENQCMD—Enqueue Command
-
-INSTRUCTION SET REFERENCE, A-L
-
-##### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 #GP If any part of the operand lies outside the effective address space from 0 to FFFFH. If destination linear address is not aligned to a 64-byte boundary. If the PASID Valid field (bit 31) is 0 in IA32_PASID MSR. If bits 31:0 of the source operand are not all zero. #UD If CPUID.07H.0H:ECX.ENQCMD[bit 29] = 0. If the LOCK prefix is used.
 
@@ -11935,17 +10529,12 @@ Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-##### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in non-canonical form. #GP(0) If the memory address is in non-canonical form. If destination linear address is not aligned to a 64-byte boundary. If the PASID Valid field (bit 31) is 0 in IA32_PASID MSR. If bits 31:0 of the source operand are not all zero. #PF(fault-code) For a page fault. #UD If CPUID.07H.0H:ECX.ENQCMD[bit 29]. If the LOCK prefix is used.
 
-ENQCMD—Enqueue Command
 
-Vol. 2A 3-351
-
-INSTRUCTION SET REFERENCE, A-L
-
-## ENQCMDS—Enqueue Command Supervisor
+# ENQCMDS—Enqueue Command Supervisor
 
 |Opcode/<br>Instruction|Op/<br>En|64/32<br>bit Mode<br>Support|CPUID Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -11953,7 +10542,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -11961,7 +10550,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-##### Description
+### Description
 
 The ENQCMDS instruction allows system software to write commands to **enqueue registers** , which are special device registers accessed using memory-mapped I/O (MMIO).
 
@@ -11991,67 +10580,52 @@ Unlike other stores, an enqueue store returns a status, which the ENQCMDS instru
 
 1. In 64-bit mode, the width of the register operand is 64 bits (32 bits with a 67H prefix). Outside 64-bit mode when CS.D = 1, the width is 32 bits (16 bits with a 67H prefix). Outside 64-bit mode when CS.D=0, the width is 16 bits (32 bits with a 67H prefix).
 
-ENQCMDS—Enqueue Command Supervisor
-
-3-352 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 This status is also returned if the destination address was not an enqueue register (including the case of a memory address); in these cases, the store is dropped and is written neither to MMIO nor to memory.
 
 The ENQCMDS instruction may be executed only if CPL = 0. Availability of the ENQCMDS instruction is indicated by the presence of the CPUID feature flag ENQCMD (CPUID.(EAX=07H, ECX=0H):ECX[bit 29]).
 
-##### Operation
+### Operation
 
 DEST := SRC;
 
-##### Intel C/C++ Compiler Intrinsic Equivalent
+### Intel C/C++ Compiler Intrinsic Equivalent
 
 ENQCMDS int_enqcmds(void *dst, const void *src)
 
-##### Flags Affected
+### Flags Affected
 
 The ZF flag is set if the enqueue-store completion returns the retry status; otherwise it is cleared. All other flags are cleared.
 
-##### SIMD Floating-Point Exceptions
+### SIMD Floating-Point Exceptions
 
 None.
 
-##### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #GP(0) For an illegal memory operand effective address in the CS, DS, ES, FS or GS segments. If destination linear address is not aligned to a 64-byte boundary. If the current privilege level is not 0. If bits 30:20 of the source operand are not all zero. #SS(0) For an illegal address in the SS segment. #PF(fault-code) For a page fault. #UD If CPUID.07H.0H:ECX.ENQCMD[bit 29] = 0. If the LOCK prefix is used.
 
-##### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 #GP If any part of the operand lies outside the effective address space from 0 to FFFFH. If destination linear address is not aligned to a 64-byte boundary. If bits 30:20 of the source operand are not all zero. #UD If CPUID.07H.0H:ECX.ENQCMD[bit 29] = 0. If the LOCK prefix is used.
 
-##### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 #GP(0) The ENQCMDS instruction is not recognized in virtual-8086 mode.
 
-##### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-##### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in non-canonical form. #GP(0) If the memory address is in non-canonical form. If destination linear address is not aligned to a 64-byte boundary. If the current privilege level is not 0. If bits 30:20 of the source operand are not all zero. #PF(fault-code) For a page fault.
 
-ENQCMDS—Enqueue Command Supervisor
-
-Vol. 2A 3-353
-
-INSTRUCTION SET REFERENCE, A-L
 
 #UD If CPUID.07H.0H:ECX.ENQCMD[bit 29]. If the LOCK prefix is used.
 
-ENQCMDS—Enqueue Command Supervisor
 
-3-354 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-## EXTRACTPS—Extract Packed Floating-Point Values
+# EXTRACTPS—Extract Packed Floating-Point Values
 
 |Opcode/<br>Instruction|Op /<br>En|64/32<br>bit Mode<br>Support|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -12061,7 +10635,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -12070,7 +10644,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Extracts a single precision floating-point value from the source operand (second operand) at the 32-bit offset specified from imm8. Immediate bits higher than the most significant offset for the vector length are ignored.
 
@@ -12088,7 +10662,7 @@ The source register is an XMM register. Imm8[1:0] determine the starting DWORD o
 
 If VEXTRACTPS is encoded with VEX.L= 1, an attempt to execute the instruction encoded with VEX.L= 1 will cause an #UD exception.
 
-#### Operation
+## Operation
 
 VEXTRACTPS (EVEX and VEX.128 encoded version)
 
@@ -12096,7 +10670,7 @@ SRC_OFFSET := IMM8[1:0] IF (64-Bit Mode and DEST is register)
 
 DEST[31:0] := (SRC[127:0] >> (SRC_OFFSET*32)) AND 0FFFFFFFFh DEST[63:32] := 0
 
-##### ELSE
+### ELSE
 
 DEST[31:0] := (SRC[127:0] >> (SRC_OFFSET*32)) AND 0FFFFFFFFh
 
@@ -12104,9 +10678,6 @@ FI
 
 EXTRACTPS—Extract Packed Floating-Point Values
 
-Vol. 2A 3-355
-
-INSTRUCTION SET REFERENCE, A-L
 
 EXTRACTPS (128-bit Legacy SSE version) SRC_OFFSET := IMM8[1:0] IF (64-Bit Mode and DEST is register) DEST[31:0] := (SRC[127:0] >> (SRC_OFFSET*32)) AND 0FFFFFFFFh DEST[63:32] := 0
 
@@ -12120,17 +10691,14 @@ SIMD Floating-Point Exceptions
 
 None
 
-#### Other Exceptions
+## Other Exceptions
 
 VEX-encoded instructions, see Table 2-22, “Type 5 Class Exception Conditions”. EVEX-encoded instructions, see Table 2-57, “Type E9NF Class Exception Conditions”. Additionally: #UD IF VEX.L = 0. #UD If VEX.vvvv != 1111B or EVEX.vvvv != 1111B.
 
 EXTRACTPS—Extract Packed Floating-Point Values
 
-3-356 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## F2XM1—Compute 2<sup>x</sup> –1
+# F2XM1—Compute 2<sup>x</sup> –1
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -12138,7 +10706,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Computes the exponential value of 2 to the power of the source operand minus 1. The source operand is located in register ST(0) and the result is also stored in ST(0). The value of the source operand must lie in the range –1.0 to + 1.0. If the source value is outside this range, the result is undefined.
 
@@ -12161,35 +10729,32 @@ x<sup>y</sup> := 2<sup>(y∗ log</sup> 2<sup>x)</sup>
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+## Operation
 
 ST(0) := (2<sup>ST(0)</sup> − 1);
 
-#### FPU Flags Affected
+## FPU Flags Affected
 
 C1 Set to 0 if stack underflow occurred. Set if result was rounded up; cleared otherwise. C0, C2, C3 Undefined.
 
-#### Floating-Point Exceptions
+## Floating-Point Exceptions
 
 #IS Stack underflow occurred. #IA Source operand is an SNaN value or unsupported format. #D Source is a denormal value. #U Result is too small for destination format. #P Value cannot be represented exactly in destination format.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
-
-Vol. 2A 3-357
 
 F2XM1—Compute 2x–1
 
-INSTRUCTION SET REFERENCE, A-L
 
 Compatibility Mode Exceptions Same exceptions as in protected mode.
 
@@ -12197,11 +10762,8 @@ Compatibility Mode Exceptions Same exceptions as in protected mode.
 
 Same exceptions as in protected mode.
 
-3-358 Vol. 2A
-
 F2XM1—Compute 2x–1
 
-INSTRUCTION SET REFERENCE, A-L
 
 FABS—Absolute Value
 
@@ -12211,7 +10773,7 @@ FABS—Absolute Value
 
 
 
-#### Description
+## Description
 
 Clears the sign bit of ST(0) to create the absolute value of the operand. The following table shows the results obtained when creating the absolute value of various classes of numbers.
 
@@ -12235,45 +10797,42 @@ F Means finite floating-point value.
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+## Operation
 
-##### ST(0) := |ST(0)|;
+### ST(0) := |ST(0)|;
 
-#### FPU Flags Affected
+## FPU Flags Affected
 
 C1 Set to 0. C0, C2, C3 Undefined.
 
-#### Floating-Point Exceptions
+## Floating-Point Exceptions
 
 #IS Stack underflow occurred.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 Same exceptions as in protected mode.
 
 FABS—Absolute Value
 
-Vol. 2A 3-359
 
-INSTRUCTION SET REFERENCE, A-L
-
-## FADD/FADDP/FIADD—Add
+# FADD/FADDP/FIADD—Add
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -12288,13 +10847,13 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Adds the destination and source operands and stores the sum in the destination location. The destination operand is always an FPU register; the source operand can be a register or a memory location. Source operands in memory can be in single precision or double precision floating-point format or in word or doubleword integer format.
 
 The no-operand version of the instruction adds the contents of the ST(0) register to the ST(1) register. The oneoperand version adds the contents of a memory location (either a floating-point or an integer value) to the contents of the ST(0) register. The two-operand version, adds the contents of the ST(0) register to the ST(i) register or vice versa. The value in ST(0) can be doubled by coding:
 
-##### FADD ST(0), ST(0);
+### FADD ST(0), ST(0);
 
 The FADDP instructions perform the additional operation of popping the FPU register stack after storing the result. To pop the register stack, the processor marks the ST(0) register as empty and increments the stack pointer (TOP) by 1. (The no-operand version of the floating-point add instructions always results in the register stack being popped. In some assemblers, the mnemonic for this instruction is FADD rather than FADDP.)
 
@@ -12306,11 +10865,6 @@ When the sum of two operands with opposite signs is 0, the result is + 0, except
 
 When both operand are infinities of the same sign, the result is ∞ of the expected sign. If both operands are infinities of opposite signs, an invalid-operation exception is generated. See Table 3-18.
 
-3-360 Vol. 2A
-
-FADD/FADDP/FIADD—Add
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-18.  FADD/FADDP/FIADD Results
 
@@ -12337,7 +10891,7 @@ F Means finite floating-point value.
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+## Operation
 
 IF Instruction = FIADD THEN
 
@@ -12349,21 +10903,16 @@ IF Instruction = FADDP THEN PopRegisterStack;
 
 FI;
 
-#### FPU Flags Affected
+## FPU Flags Affected
 
 C1 Set to 0 if stack underflow occurred. Set if result was rounded up; cleared otherwise. C0, C2, C3 Undefined.
 
-#### Floating-Point Exceptions
+## Floating-Point Exceptions
 
 #IS Stack underflow occurred. #IA Operand is an SNaN value or unsupported format. Operands are infinities of unlike sign. #D Source operand is a denormal value. #U Result is too small for destination format. #O Result is too large for destination format. #P Value cannot be represented exactly in destination format.
 
-FADD/FADDP/FIADD—Add
 
-Vol. 2A 3-361
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register contains a NULL segment selector. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs.
 
@@ -12371,31 +10920,26 @@ INSTRUCTION SET REFERENCE, A-L
 
 #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
 #UD If the LOCK prefix is used.
 
-3-362 Vol. 2A
 
-FADD/FADDP/FIADD—Add
-
-INSTRUCTION SET REFERENCE, A-L
-
-## FBLD—Load Binary Coded Decimal
+# FBLD—Load Binary Coded Decimal
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -12403,7 +10947,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Converts the BCD source operand into double extended-precision floating-point format and pushes the value onto the FPU stack. The source operand is loaded without rounding errors. The sign of the source operand is preserved, including that of − 0.
 
@@ -12411,37 +10955,34 @@ The packed BCD digits are assumed to be in the range 0 through 9; the instructio
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+## Operation
 
 TOP := TOP − 1; ST(0) := ConvertToDoubleExtendedPrecisionFP(SRC);
 
-#### FPU Flags Affected
+## FPU Flags Affected
 
 C1 Set to 1 if stack overflow occurred; otherwise, set to 0. C0, C2, C3 Undefined.
 
-#### Floating-Point Exceptions
+## Floating-Point Exceptions
 
 #IS Stack overflow occurred.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register contains a NULL segment selector. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
 FBLD—Load Binary Coded Decimal
 
-Vol. 2A 3-363
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
@@ -12459,9 +11000,6 @@ Same exceptions as in protected mode.
 
 FBLD—Load Binary Coded Decimal
 
-3-364 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 FBSTP—Store BCD Integer and Pop
 
@@ -12471,7 +11009,7 @@ FBSTP—Store BCD Integer and Pop
 
 
 
-#### Description
+## Description
 
 Converts the value in the ST(0) register to an 18-digit packed BCD integer, stores the result in the destination operand, and pops the register stack. If the source value is a non-integral value, it is rounded to an integer value, according to rounding mode specified by the RC field of the FPU control word. To pop the register stack, the processor marks the ST(0) register as empty and increments the stack pointer (TOP) by 1.
 
@@ -12495,7 +11033,7 @@ Table 3-19.  FBSTP Results
 
 
 
-##### NOTES:
+### NOTES:
 
 F Means finite floating-point value.
 
@@ -12509,25 +11047,22 @@ If the converted value is too large for the destination format, or if the source
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+## Operation
 
 DEST := BCD(ST(0)); PopRegisterStack;
 
-#### FPU Flags Affected
+## FPU Flags Affected
 
 C1 Set to 0 if stack underflow occurred. Set if result was rounded up; cleared otherwise. C0, C2, C3 Undefined.
 
 FBSTP—Store BCD Integer and Pop
 
-Vol. 2A 3-365
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Floating-Point Exceptions
+## Floating-Point Exceptions
 
 #IS Stack underflow occurred. #IA Converted value that exceeds 18 BCD digits in length. Source operand is an SNaN, QNaN, ±∞ , or in an unsupported format. #P Value cannot be represented exactly in destination format.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If a segment register is being loaded with a segment selector that points to a non-writable segment.
 
@@ -12541,27 +11076,24 @@ If a memory operand effective address is outside the CS, DS, ES, FS, or GS segme
 
 #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-3-366 Vol. 2A
-
 FBSTP—Store BCD Integer and Pop
 
-INSTRUCTION SET REFERENCE, A-L
 
 FCHS—Change Sign
 
@@ -12571,7 +11103,7 @@ FCHS—Change Sign
 
 
 
-#### Description
+## Description
 
 Complements the sign bit of ST(0). This operation changes a positive value into a negative value of equal magnitude or vice versa. The following table shows the results obtained when changing the sign of various classes of numbers.
 
@@ -12594,49 +11126,43 @@ Table 3-20.  FCHS Results
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+## Operation
 
 SignBit(ST(0)) := NOT (SignBit(ST(0)));
 
-#### FPU Flags Affected
+## FPU Flags Affected
 
 C1 Set to 0. C0, C2, C3 Undefined.
 
 Floating-Point Exceptions #IS Stack underflow occurred.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Compatibility Mode Exceptions
-
-Same exceptions as in protected mode.
-
-FCHS—Change Sign
-
-Vol. 2A 3-367
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### 64-Bit Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
 FCHS—Change Sign
 
-3-368 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
+## 64-Bit Mode Exceptions
 
-## FCLEX/FNCLEX—Clear Exceptions
+Same exceptions as in protected mode.
+
+FCHS—Change Sign
+
+
+# FCLEX/FNCLEX—Clear Exceptions
 
 |Opcode<sup>1</sup>|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -12649,13 +11175,13 @@ NOTES:
 
 1. See IA-32 Architecture Compatibility section below.
 
-#### Description
+### Description
 
 Clears the floating-point exception flags (PE, UE, OE, ZE, DE, and IE), the exception summary status flag (ES), the stack fault flag (SF), and the busy flag (B) in the FPU status word. The FCLEX instruction checks for and handles any pending unmasked floating-point exceptions before clearing the exception flags; the FNCLEX instruction does not.
 
 The assembler issues two instructions for the FCLEX instruction (an FWAIT instruction followed by an FNCLEX instruction), and the processor executes each of these instructions separately. If an exception is generated for either of these instructions, the save EIP points to the instruction that caused the exception.
 
-#### IA-32 Architecture Compatibility
+### IA-32 Architecture Compatibility
 
 When operating a Pentium or Intel486 processor in MS-DOS* compatibility mode, it is possible (under unusual circumstances) for an FNCLEX instruction to be interrupted prior to being executed to handle a pending FPU exception. See the section titled “No-Wait FPU Instructions Can Get FPU Interrupt in Window” in Appendix D of the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 1_ , for a description of these circumstances. An FNCLEX instruction cannot be interrupted in this way on later Intel processors, except for the Intel Quark<sup>TM</sup> X1000 processor.
 
@@ -12663,31 +11189,28 @@ This instruction affects only the x87 FPU floating-point exception flags. It doe
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+### Operation
 
 FPUStatusWord[0:7] := 0; FPUStatusWord[15] := 0;
 
-#### FPU Flags Affected
+### FPU Flags Affected
 
 The PE, UE, OE, ZE, DE, IE, ES, SF, and B flags in the FPU status word are cleared. The C0, C1, C2, and C3 flags are undefined.
 
-#### Floating-Point Exceptions
+### Floating-Point Exceptions
 
 None
 
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
 FCLEX/FNCLEX—Clear Exceptions
 
-Vol. 2A 3-369
-
-INSTRUCTION SET REFERENCE, A-L
 
 Virtual-8086 Mode Exceptions Same exceptions as in protected mode.
 
@@ -12701,11 +11224,8 @@ Same exceptions as in protected mode.
 
 FCLEX/FNCLEX—Clear Exceptions
 
-3-370 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## FCMOV _cc_ —Floating-Point Conditional Move
+# FCMOV _cc_ —Floating-Point Conditional Move
 
 |Opcode<sup>1</sup>|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode<sup>1</sup>|Description|
 |---|---|---|---|---|
@@ -12724,7 +11244,7 @@ NOTES:
 
 1. See IA-32 Architecture Compatibility section below.
 
-#### Description
+### Description
 
 Tests the status flags in the EFLAGS register and moves the source operand (second operand) to the destination operand (first operand) if the given test condition is true. The condition for each mnemonic os given in the Description column above and in Chapter 8 in the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 1_ . The source operand is always in the ST(i) register and the destination operand is always ST(0).
 
@@ -12734,11 +11254,11 @@ A processor may not support the FCMOV _cc_ instructions. Software can check if t
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### IA-32 Architecture Compatibility
+### IA-32 Architecture Compatibility
 
 The FCMOVcc instructions were introduced to the IA-32 Architecture in the P6 family processors and are not available in earlier IA-32 processors.
 
-#### Operation
+### Operation
 
 IF condition TRUE THEN ST(0) := ST(i); FI;
 
@@ -12752,35 +11272,29 @@ None.
 
 FCMOVcc—Floating-Point Conditional Move
 
-Vol. 2A 3-371
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 Same exceptions as in protected mode.
 
 FCMOVcc—Floating-Point Conditional Move
 
-3-372 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 FCOM/FCOMP/FCOMPP—Compare Floating-Point Values
 
@@ -12798,7 +11312,7 @@ FCOM/FCOMP/FCOMPP—Compare Floating-Point Values
 
 
 
-#### Description
+### Description
 
 Compares the contents of register ST(0) and source value and sets condition code flags C0, C2, and C3 in the FPU status word according to the results (see the table below). The source operand can be a data register or a memory location. If no source operand is given, the value in ST(0) is compared with the value in ST(1). The sign of zero is ignored, so that –0.0 is equal to + 0.0.
 
@@ -12825,49 +11339,34 @@ The FCOM instructions perform the same operation as the FUCOM instructions. The 
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-FCOM/FCOMP/FCOMPP—Compare Floating-Point Values
 
-Vol. 2A 3-373
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+### Operation
 
 CASE (relation of operands) OF ST > SRC: C3, C2, C0 := 000; ST < SRC: C3, C2, C0 := 001; ST = SRC: C3, C2, C0 := 100; ESAC;
 
 IF ST(0) or SRC = NaN or unsupported format THEN #IA IF FPUControlWord.IM = 1 THEN C3, C2, C0 := 111; FI; FI; IF Instruction = FCOMP THEN PopRegisterStack; FI; IF Instruction = FCOMPP THEN PopRegisterStack; PopRegisterStack; FI; FPU Flags Affected C1 Set to 0. C0, C2, C3 See table on previous page. Floating-Point Exceptions #IS Stack underflow occurred. #IA One or both operands are NaN values or have unsupported formats. Register is marked empty. #D One or both operands are denormal values.
 
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register contains a NULL segment selector. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #UD If the LOCK prefix is used.
 
-FCOM/FCOMP/FCOMPP—Compare Floating-Point Values
 
-3-374 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-FCOM/FCOMP/FCOMPP—Compare Floating-Point Values
-
-Vol. 2A 3-375
-
-INSTRUCTION SET REFERENCE, A-L
 
 FCOMI/FCOMIP/FUCOMI/FUCOMIP—Compare Floating-Point Values and Set EFLAGS
 
@@ -12880,7 +11379,7 @@ FCOMI/FCOMIP/FUCOMI/FUCOMIP—Compare Floating-Point Values and Set EFLAGS
 
 
 
-#### Description
+### Description
 
 Performs an unordered comparison of the contents of registers ST(0) and ST(i) and sets the status flags ZF, PF, and CF in the EFLAGS register according to the results (see the table below). The sign of zero is ignored for comparisons, so that –0.0 is equal to + 0.0.
 
@@ -12895,7 +11394,7 @@ Table 3-22.  FCOMI/FCOMIP/ FUCOMI/FUCOMIP Results
 
 
 
-##### NOTES:
+#### NOTES:
 
 * See the IA-32 Architecture Compatibility section below.
 
@@ -12911,53 +11410,38 @@ The FCOMIP and FUCOMIP instructions also pop the register stack following the co
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### IA-32 Architecture Compatibility
+### IA-32 Architecture Compatibility
 
 The FCOMI/FCOMIP/FUCOMI/FUCOMIP instructions were introduced to the IA-32 Architecture in the P6 family processors and are not available in earlier IA-32 processors.
 
-FCOMI/FCOMIP/ FUCOMI/FUCOMIP—Compare Floating-Point Values and Set EFLAGS
 
-3-376 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+### Operation
 
 CASE (relation of operands) OF ST(0) > ST(i): ZF, PF, CF := 000; ST(0) < ST(i): ZF, PF, CF := 001; ST(0) = ST(i): ZF, PF, CF := 100; ESAC; IF Instruction is FCOMI or FCOMIP THEN IF ST(0) or ST(i) = NaN or unsupported format THEN #IA IF FPUControlWord.IM = 1 THEN ZF, PF, CF := 111; FI; FI; FI; IF Instruction is FUCOMI or FUCOMIP THEN IF ST(0) or ST(i) = QNaN, but not SNaN or unsupported format THEN ZF, PF, CF := 111; ELSE (* ST(0) or ST(i) is SNaN or unsupported format *) #IA; IF FPUControlWord.IM = 1 THEN ZF, PF, CF := 111; FI; FI; FI; IF Instruction is FCOMIP or FUCOMIP THEN PopRegisterStack; FI; FPU Flags Affected C1 Set to 0. C0, C2, C3 Not affected. Floating-Point Exceptions #IS Stack underflow occurred. #IA (FCOMI or FCOMIP instruction) One or both operands are NaN values or have unsupported formats. (FUCOMI or FUCOMIP instruction) One or both operands are SNaN values (but not QNaNs) or have undefined formats. Detection of a QNaN value does not raise an invalid-operand exception.
 
-FCOMI/FCOMIP/ FUCOMI/FUCOMIP—Compare Floating-Point Values and Set EFLAGS
 
-Vol. 2A 3-377
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 Same exceptions as in protected mode.
 
-FCOMI/FCOMIP/ FUCOMI/FUCOMIP—Compare Floating-Point Values and Set EFLAGS
 
-3-378 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-## FCOS—Cosine
+# FCOS—Cosine
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -12965,7 +11449,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+### Description
 
 Computes the approximate cosine of the source operand in register ST(0) and stores the result in ST(0). The source operand must be given in radians and must be within the range − 2<sup>63</sup> to + 2<sup>63</sup> . The following table shows the results obtained when taking the cosine of various classes of numbers.
 
@@ -12993,7 +11477,7 @@ If the source operand is outside the acceptable range, the C2 flag in the FPU st
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+### Operation
 
 IF |ST(0)| < 2<sup>63</sup> THEN C2 := 0; ST(0) := FCOS(ST(0)); // approximation of cosine ELSE (* Source operand is out-of-range *) C2 := 1;
 
@@ -13001,45 +11485,39 @@ FI;
 
 FCOS—Cosine
 
-Vol. 2A 3-379
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### FPU Flags Affected
+### FPU Flags Affected
 
 C1 Set to 0 if stack underflow occurred. Set if result was rounded up; cleared otherwise. Undefined if C2 is 1. C2 Set to 1 if outside range ( − 2<sup>63</sup> < source operand < + 2<sup>63</sup> ); otherwise, set to 0. C0, C3 Undefined.
 
-#### Floating-Point Exceptions
+### Floating-Point Exceptions
 
 #IS Stack underflow occurred. #IA Source operand is an SNaN value, ∞ , or unsupported format. #D Source is a denormal value. #P Value cannot be represented exactly in destination format.
 
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 Same exceptions as in protected mode.
 
 FCOS—Cosine
 
-3-380 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## FDECSTP—Decrement Stack-Top Pointer
+# FDECSTP—Decrement Stack-Top Pointer
 
 |Opcode|Instruction|64-Bit|Compat/|Description|
 |---|---|---|---|---|
@@ -13048,53 +11526,50 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+### Description
 
 Subtracts one from the TOP field of the FPU status word (decrements the top-of-stack pointer). If the TOP field contains a 0, it is set to 7. The effect of this instruction is to rotate the stack by one position. The contents of the FPU data registers and tag register are not affected.
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+### Operation
 
 IF TOP = 0 THEN TOP := 7; ELSE TOP := TOP – 1;
 
 FI;
 
-#### FPU Flags Affected
+### FPU Flags Affected
 
 The C1 flag is set to 0. The C0, C2, and C3 flags are undefined.
 
-#### Floating-Point Exceptions
+### Floating-Point Exceptions
 
 None.
 
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 Same exceptions as in protected mode.
 
 FDECSTP—Decrement Stack-Top Pointer
 
-Vol. 2A 3-381
 
-INSTRUCTION SET REFERENCE, A-L
-
-## FDIV/FDIVP/FIDIV—Divide
+# FDIV/FDIVP/FIDIV—Divide
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -13109,7 +11584,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+### Description
 
 Divides the destination operand by the source operand and stores the result in the destination location. The destination operand (dividend) is always in an FPU register; the source operand (divisor) can be a register or a memory location. Source operands in memory can be in single precision or double precision floating-point format, word or doubleword integer format.
 
@@ -13123,11 +11598,6 @@ If an unmasked divide-by-zero exception (#Z) is generated, no result is stored; 
 
 The following table shows the results obtained when dividing various classes of numbers, assuming that neither overflow nor underflow occurs.
 
-FDIV/FDIVP/FIDIV—Divide
-
-3-382 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-24.  FDIV/FDIVP/FIDIV Results
 
@@ -13146,7 +11616,7 @@ Table 3-24.  FDIV/FDIVP/FIDIV Results
 
 
 
-##### NOTES:
+#### NOTES:
 
 F Means finite floating-point value.
 
@@ -13158,7 +11628,7 @@ F Means finite floating-point value.
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+### Operation
 
 IF SRC = 0 THEN #Z; ELSE IF Instruction is FIDIV THEN DEST := DEST / ConvertToDoubleExtendedPrecisionFP(SRC); ELSE (* Source operand is floating-point value *) DEST := DEST / SRC; FI;
 
@@ -13168,47 +11638,37 @@ IF Instruction = FDIVP THEN PopRegisterStack;
 
 FI;
 
-#### FPU Flags Affected
+### FPU Flags Affected
 
 C1 Set to 0 if stack underflow occurred. Set if result was rounded up; cleared otherwise. C0, C2, C3 Undefined.
 
-FDIV/FDIVP/FIDIV—Divide
 
-Vol. 2A 3-383
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Floating-Point Exceptions
+### Floating-Point Exceptions
 
 #IS Stack underflow occurred. #IA Operand is an SNaN value or unsupported format. ±∞ / ±∞ ; ± 0 / ± 0 #D Source is a denormal value. #Z DEST / ± 0, where DEST is not equal to ± 0. #U Result is too small for destination format. #O Result is too large for destination format. #P Value cannot be represented exactly in destination format.
 
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register contains a NULL segment selector. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-FDIV/FDIVP/FIDIV—Divide
 
-3-384 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-## FDIVR/FDIVRP/FIDIVR—Reverse Divide
+# FDIVR/FDIVRP/FIDIVR—Reverse Divide
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -13223,7 +11683,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+### Description
 
 Divides the source operand by the destination operand and stores the result in the destination location. The destination operand (divisor) is always in an FPU register; the source operand (dividend) can be a register or a memory location. Source operands in memory can be in single precision or double precision floating-point format, word or doubleword integer format.
 
@@ -13239,11 +11699,6 @@ If an unmasked divide-by-zero exception (#Z) is generated, no result is stored; 
 
 The following table shows the results obtained when dividing various classes of numbers, assuming that neither overflow nor underflow occurs.
 
-FDIVR/FDIVRP/FIDIVR—Reverse Divide
-
-Vol. 2A 3-385
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-25.  FDIVR/FDIVRP/FIDIVR Results
 
@@ -13262,7 +11717,7 @@ Table 3-25.  FDIVR/FDIVRP/FIDIVR Results
 
 
 
-##### NOTES:
+#### NOTES:
 
 F Means finite floating-point value.
 
@@ -13274,7 +11729,7 @@ F Means finite floating-point value.
 
 When the source operand is an integer 0, it is treated as a + 0. This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+### Operation
 
 IF DEST = 0 THEN #Z; ELSE IF Instruction = FIDIVR THEN DEST := ConvertToDoubleExtendedPrecisionFP(SRC) / DEST; ELSE (* Source operand is floating-point value *) DEST := SRC / DEST; FI;
 
@@ -13282,43 +11737,33 @@ FI;
 
 IF Instruction = FDIVRP THEN PopRegisterStack; FI; FPU Flags Affected C1 Set to 0 if stack underflow occurred. Set if result was rounded up; cleared otherwise. C0, C2, C3 Undefined.
 
-FDIVR/FDIVRP/FIDIVR—Reverse Divide
 
-3-386 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Floating-Point Exceptions
+### Floating-Point Exceptions
 
 #IS Stack underflow occurred. #IA Operand is an SNaN value or unsupported format. ±∞ / ±∞ ; ± 0 / ± 0 #D Source is a denormal value. #Z SRC / ± 0, where SRC is not equal to ± 0. #U Result is too small for destination format. #O Result is too large for destination format. #P Value cannot be represented exactly in destination format.
 
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register contains a NULL segment selector. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-FDIVR/FDIVRP/FIDIVR—Reverse Divide
 
-Vol. 2A 3-387
-
-INSTRUCTION SET REFERENCE, A-L
-
-## FFREE—Free Floating-Point Register
+# FFREE—Free Floating-Point Register
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -13326,17 +11771,17 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+### Description
 
 Sets the tag in the FPU tag register associated with register ST(i) to empty (11B). The contents of ST(i) and the FPU stack-top pointer (TOP) are not affected.
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+### Operation
 
 TAG(i) := 11B;
 
-#### FPU Flags Affected
+### FPU Flags Affected
 
 C0, C1, C2, C3 undefined.
 
@@ -13348,29 +11793,26 @@ Protected Mode Exceptions
 
 #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 Same exceptions as in protected mode.
 
 FFREE—Free Floating-Point Register
 
-3-388 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## FICOM/FICOMP—Compare Integer
+# FICOM/FICOMP—Compare Integer
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -13381,7 +11823,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+### Description
 
 Compares the value in ST(0) with an integer source operand and sets the condition code flags C0, C2, and C3 in the FPU status word according to the results (see table below). The integer value is converted to double extendedprecision floating-point format before the comparison is made.
 
@@ -13404,7 +11846,7 @@ The FICOMP instructions pop the register stack following the comparison. To pop 
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+### Operation
 
 CASE (relation of operands) OF
 
@@ -13426,21 +11868,18 @@ PopRegisterStack;
 
 FI;
 
-#### FPU Flags Affected
+### FPU Flags Affected
 
 C1 Set to 0. C0, C2, C3 See table on previous page.
 
-#### Floating-Point Exceptions
+### Floating-Point Exceptions
 
 #IS Stack underflow occurred. #IA One or both operands are NaN values or have unsupported formats. #D One or both operands are denormal values.
 
-Vol. 2A 3-389
-
 FICOM/FICOMP—Compare Integer
 
-INSTRUCTION SET REFERENCE, A-L
 
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register contains a NULL segment selector. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs.
 
@@ -13448,31 +11887,28 @@ INSTRUCTION SET REFERENCE, A-L
 
 #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
 #UD If the LOCK prefix is used.
 
-3-390 Vol. 2A
-
 FICOM/FICOMP—Compare Integer
 
-INSTRUCTION SET REFERENCE, A-L
 
-## FILD—Load Integer
+# FILD—Load Integer
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -13482,17 +11918,17 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+### Description
 
 Converts the signed-integer source operand into double extended-precision floating-point format and pushes the value onto the FPU register stack. The source operand can be a word, doubleword, or quadword integer. It is loaded without rounding errors. The sign of the source operand is preserved.
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+### Operation
 
 TOP := TOP − 1; ST(0) := ConvertToDoubleExtendedPrecisionFP(SRC);
 
-#### FPU Flags Affected
+### FPU Flags Affected
 
 C1 Set to 1 if stack overflow occurred; set to 0 otherwise. C0, C2, C3 Undefined.
 
@@ -13500,25 +11936,22 @@ Floating-Point Exceptions
 
 #IS Stack overflow occurred.
 
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register contains a NULL segment selector. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
 FILD—Load Integer
 
-Vol. 2A 3-391
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
@@ -13534,13 +11967,10 @@ Same exceptions as in protected mode.
 
 
 
-3-392 Vol. 2A
-
 FILD—Load Integer
 
-INSTRUCTION SET REFERENCE, A-L
 
-## FINCSTP—Increment Stack-Top Pointer
+# FINCSTP—Increment Stack-Top Pointer
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -13548,53 +11978,50 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+### Description
 
 Adds one to the TOP field of the FPU status word (increments the top-of-stack pointer). If the TOP field contains a 7, it is set to 0. The effect of this instruction is to rotate the stack by one position. The contents of the FPU data registers and tag register are not affected. This operation is not equivalent to popping the stack, because the tag for the previous top-of-stack register is not marked empty.
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+### Operation
 
 IF TOP = 7 THEN TOP := 0; ELSE TOP := TOP + 1;
 
 FI;
 
-#### FPU Flags Affected
+### FPU Flags Affected
 
 The C1 flag is set to 0. The C0, C2, and C3 flags are undefined.
 
-#### Floating-Point Exceptions
+### Floating-Point Exceptions
 
 None
 
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 Same exceptions as in protected mode.
 
 FINCSTP—Increment Stack-Top Pointer
 
-Vol. 2A 3-393
 
-INSTRUCTION SET REFERENCE, A-L
-
-## FINIT/FNINIT—Initialize Floating-Point Unit
+# FINIT/FNINIT—Initialize Floating-Point Unit
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -13607,7 +12034,7 @@ NOTES:
 
 1. See IA-32 Architecture Compatibility section below.
 
-#### Description
+### Description
 
 Sets the FPU control, status, tag, instruction pointer, and data pointer registers to their default states. The FPU control word is set to 037FH (round to nearest, all exceptions masked, 64-bit precision). The status word is cleared (no exception flags set, TOP is set to 0). The data registers in the register stack are left unchanged, but they are all tagged as empty (11B). Both the instruction and data pointers are cleared.
 
@@ -13617,7 +12044,7 @@ The assembler issues two instructions for the FINIT instruction (an FWAIT instru
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### IA-32 Architecture Compatibility
+### IA-32 Architecture Compatibility
 
 When operating a Pentium or Intel486 processor in MS-DOS compatibility mode, it is possible (under unusual circumstances) for an FNINIT instruction to be interrupted prior to being executed to handle a pending FPU exception. See the section titled “No-Wait FPU Instructions Can Get FPU Interrupt in Window” in Appendix D of the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 1_ , for a description of these circumstances. An FNINIT instruction cannot be interrupted in this way on later Intel processors, except for the Intel Quark<sup>TM</sup> X1000 processor.
 
@@ -13625,11 +12052,11 @@ In the Intel387 math coprocessor, the FINIT/FNINIT instruction does not clear th
 
 This instruction affects only the x87 FPU. It does not affect the XMM and MXCSR registers.
 
-#### Operation
+### Operation
 
 FPUControlWord := 037FH; FPUStatusWord := 0; FPUTagWord := FFFFH; FPUDataPointer := 0; FPUInstructionPointer := 0; FPULastInstructionOpcode := 0;
 
-#### FPU Flags Affected
+### FPU Flags Affected
 
 C0, C1, C2, C3 set to 0.
 
@@ -13639,37 +12066,31 @@ None
 
 FINIT/FNINIT—Initialize Floating-Point Unit
 
-3-394 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 Same exceptions as in protected mode.
 
 FINIT/FNINIT—Initialize Floating-Point Unit
 
-Vol. 2A 3-395
 
-INSTRUCTION SET REFERENCE, A-L
-
-## FIST/FISTP—Store Integer
+# FIST/FISTP—Store Integer
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -13681,7 +12102,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+### Description
 
 The FIST instruction converts the value in the ST(0) register to a signed integer and stores the result in the destination operand. Values can be stored in word or doubleword integer format. The destination operand specifies the address where the first byte of the destination value is to be stored.
 
@@ -13720,13 +12141,8 @@ If the converted value is too large for the destination format, or if the source
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-3-396 Vol. 2A
 
-FIST/FISTP—Store Integer
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+### Operation
 
 DEST := Integer(ST(0));
 
@@ -13734,17 +12150,17 @@ IF Instruction = FISTP THEN PopRegisterStack;
 
 FI;
 
-#### FPU Flags Affected
+### FPU Flags Affected
 
 C1 Set to 0 if stack underflow occurred. Indicates rounding direction of if the inexact exception (#P) is generated: 0 := not roundup; 1 := roundup.
 
 Set to 0 otherwise. C0, C2, C3 Undefined.
 
-#### Floating-Point Exceptions
+### Floating-Point Exceptions
 
 #IS Stack underflow occurred. #IA Converted value is too large for the destination format. Source operand is an SNaN, QNaN, ±∞ , or unsupported format. #P Value cannot be represented exactly in destination format.
 
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #GP(0) If the destination is located in a non-writable segment.
 
@@ -13752,23 +12168,18 @@ If a memory operand effective address is outside the CS, DS, ES, FS, or GS segme
 
 #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-Vol. 2A 3-397
-
-FIST/FISTP—Store Integer
-
-INSTRUCTION SET REFERENCE, A-L
 
 |64-Bit Mode Excep|tions|
 |---|---|
@@ -13782,13 +12193,8 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-3-398 Vol. 2A
 
-FIST/FISTP—Store Integer
-
-INSTRUCTION SET REFERENCE, A-L
-
-## FISTTP—Store Integer With Truncation
+# FISTTP—Store Integer With Truncation
 
 |Opcode|Instruction|64-Bit Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -13798,7 +12204,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+### Description
 
 FISTTP converts the value in ST into a signed integer using truncation (chop) as rounding mode, transfers the result to the destination, and pop ST. FISTTP accepts word, short integer, and long integer destinations.
 
@@ -13827,45 +12233,42 @@ F Means finite floating-point value.
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+### Operation
 
 DEST := ST; pop ST;
 
-#### Flags Affected
+### Flags Affected
 
 C1 is cleared; C0, C2, C3 undefined.
 
-#### Numeric Exceptions
+### Numeric Exceptions
 
 Invalid, Stack Invalid (stack underflow), Precision.
 
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #GP(0) If the destination is in a nonwritable segment. For an illegal memory operand effective address in the CS, DS, ES, FS or GS segments. #SS(0) For an illegal address in the SS segment. #PF(fault-code) For a page fault. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #NM If CR0.EM[bit 2] = 1. If CR0.TS[bit 3] = 1. #UD If CPUID.01H:ECX.SSE3[bit 0] = 0. If the LOCK prefix is used.
 
 FISTTP—Store Integer With Truncation
 
-Vol. 2A 3-399
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Real Address Mode Exceptions
+### Real Address Mode Exceptions
 
 GP(0) If any part of the operand would lie outside of the effective address space from 0 to 0FFFFH. #NM If CR0.EM[bit 2] = 1. If CR0.TS[bit 3] = 1. #UD If CPUID.01H:ECX.SSE3[bit 0] = 0.
 
 If the LOCK prefix is used.
 
-#### Virtual 8086 Mode Exceptions
+### Virtual 8086 Mode Exceptions
 
 GP(0) If any part of the operand would lie outside of the effective address space from 0 to 0FFFFH. #NM If CR0.EM[bit 2] = 1. If CR0.TS[bit 3] = 1. #UD If CPUID.01H:ECX.SSE3[bit 0] = 0. If the LOCK prefix is used.
 
 #PF(fault-code) For a page fault. #AC(0) For unaligned memory reference if the current privilege is 3.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
@@ -13873,11 +12276,8 @@ If the LOCK prefix is used.
 
 FISTTP—Store Integer With Truncation
 
-3-400 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## FLD—Load Floating-Point Value
+# FLD—Load Floating-Point Value
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -13888,29 +12288,26 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+### Description
 
 Pushes the source operand onto the FPU register stack. The source operand can be in single precision, double precision, or double extended-precision floating-point format. If the source operand is in single precision or double precision floating-point format, it is automatically converted to the double extended-precision floating-point format before being pushed on the stack.
 
 The FLD instruction can also push the value in a selected FPU register [ST(i)] onto the stack. Here, pushing register ST(0) duplicates the stack top.
 
-### NOTE
+## NOTE
 
 When the FLD instruction loads a denormal value and the DM bit in the CW is not masked, an exception is flagged but the value is still pushed onto the x87 stack.
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+### Operation
 
 IF SRC is ST(i) THEN temp := ST(i); FI; TOP := TOP − 1; IF SRC is memory-operand THEN ST(0) := ConvertToDoubleExtendedPrecisionFP(SRC); ELSE (* SRC is ST(i) *) ST(0) := temp; FI; FPU Flags Affected C1 Set to 1 if stack overflow occurred; otherwise, set to 0. C0, C2, C3 Undefined. Floating-Point Exceptions #IS Stack underflow or overflow occurred. #IA Source operand is an SNaN. Does not occur if the source operand is in double extended-precision floating-point format (FLD m80fp or FLD ST(i)). #D Source operand is a denormal value. Does not occur if the source operand is in double extended-precision floating-point format.
 
 FLD—Load Floating-Point Value
 
-Vol. 2A 3-401
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #GP(0) If destination is located in a non-writable segment.
 
@@ -13918,29 +12315,26 @@ If a memory operand effective address is outside the CS, DS, ES, FS, or GS segme
 
 #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
 FLD—Load Floating-Point Value
 
-3-402 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## FLD1/FLDL2T/FLDL2E/FLDPI/FLDLG2/FLDLN2/FLDZ—Load Constant
+# FLD1/FLDL2T/FLDL2E/FLDPI/FLDLG2/FLDLN2/FLDZ—Load Constant
 
 |Opcode*|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -13958,7 +12352,7 @@ NOTES:
 
 * See IA-32 Architecture Compatibility section below.
 
-#### Description
+### Description
 
 Push one of seven commonly used constants (in double extended-precision floating-point format) onto the FPU register stack. The constants that can be loaded with these instructions include + 1.0, + 0.0, log210, log2e, π , log102, and loge2. For each constant, an internal 66-bit constant is rounded (as specified by the RC field in the FPU control word) to double extended-precision floating-point format. The inexact-result exception (#P) is not generated as a result of the rounding, nor is the C1 flag set in the x87 FPU status word if the value is rounded up.
 
@@ -13966,39 +12360,36 @@ See the section titled “Approximation of Pi” in Chapter 8 of the _Intel® 64
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### IA-32 Architecture Compatibility
+### IA-32 Architecture Compatibility
 
 When the RC field is set to round-to-nearest, the FPU produces the same constants that is produced by the Intel 8087 and Intel 287 math coprocessors.
 
-#### Operation
+### Operation
 
 TOP := TOP − 1; ST(0) := CONSTANT;
 
-#### FPU Flags Affected
+### FPU Flags Affected
 
 C1 Set to 1 if stack overflow occurred; otherwise, set to 0. C0, C2, C3 Undefined.
 
-#### Floating-Point Exceptions
+### Floating-Point Exceptions
 
 #IS Stack overflow occurred.
 
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
 
 FLD1/FLDL2T/FLDL2E/FLDPI/FLDLG2/FLDLN2/FLDZ—Load Constant
 
-Vol. 2A 3-403
-
-INSTRUCTION SET REFERENCE, A-L
 
 Virtual-8086 Mode Exceptions Same exceptions as in protected mode.
 
@@ -14010,13 +12401,10 @@ Same exceptions as in protected mode.
 
 Same exceptions as in protected mode.
 
-3-404 Vol. 2A
-
 FLD1/FLDL2T/FLDL2E/FLDPI/FLDLG2/FLDLN2/FLDZ—Load Constant
 
-INSTRUCTION SET REFERENCE, A-L
 
-## FLDCW—Load x87 FPU Control Word
+# FLDCW—Load x87 FPU Control Word
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -14024,7 +12412,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+### Description
 
 Loads the 16-bit source operand into the FPU control word. The source operand is a memory location. This instruction is typically used to establish or change the FPU’s mode of operation.
 
@@ -14032,55 +12420,49 @@ If one or more exception flags are set in the FPU status word prior to loading a
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+### Operation
 
 FPUControlWord := SRC;
 
-#### FPU Flags Affected
+### FPU Flags Affected
 
 C0, C1, C2, C3 undefined.
 
-#### Floating-Point Exceptions
+### Floating-Point Exceptions
 
 None; however, this operation might unmask a pending exception in the FPU status word. That exception is then generated upon execution of the next “waiting” floating-point instruction.
 
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register is used to access memory and it contains a NULL segment selector.
 
 #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #UD If the LOCK prefix is used.
 
 FLDCW—Load x87 FPU Control Word
 
-Vol. 2A 3-405
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
 #UD If the LOCK prefix is used.
 
-3-406 Vol. 2A
-
 FLDCW—Load x87 FPU Control Word
 
-INSTRUCTION SET REFERENCE, A-L
 
-## FLDENV—Load x87 FPU Environment
+# FLDENV—Load x87 FPU Environment
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -14088,7 +12470,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+### Description
 
 Loads the complete x87 FPU operating environment from memory into the FPU registers. The source operand specifies the first byte of the operating-environment data in memory. This data is typically written to the specified memory location by a FSTENV or FNSTENV instruction.
 
@@ -14102,53 +12484,47 @@ If a page or limit fault occurs during the execution of this instruction, the st
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+### Operation
 
 FPUControlWord := SRC[FPUControlWord]; FPUStatusWord := SRC[FPUStatusWord]; FPUTagWord := SRC[FPUTagWord]; FPUDataPointer := SRC[FPUDataPointer]; FPUInstructionPointer := SRC[FPUInstructionPointer]; FPULastInstructionOpcode := SRC[FPULastInstructionOpcode];
 
-#### FPU Flags Affected
+### FPU Flags Affected
 
 The C0, C1, C2, C3 flags are loaded.
 
-#### Floating-Point Exceptions
+### Floating-Point Exceptions
 
 None; however, if an unmasked exception is loaded in the status word, it is generated upon execution of the next “waiting” floating-point instruction.
 
 FLDENV—Load x87 FPU Environment
 
-Vol. 2A 3-407
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register is used to access memory and it contains a NULL segment selector.
 
 #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
 FLDENV—Load x87 FPU Environment
 
-3-408 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## FMUL/FMULP/FIMUL—Multiply
+# FMUL/FMULP/FIMUL—Multiply
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -14163,7 +12539,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+### Description
 
 Multiplies the destination and source operands and stores the product in the destination location. The destination operand is always an FPU data register; the source operand can be an FPU data register or a memory location. Source operands in memory can be in single precision or double precision floating-point format or in word or doubleword integer format.
 
@@ -14177,11 +12553,6 @@ The sign of the result is always the exclusive-OR of the source signs, even if o
 
 The following table shows the results obtained when multiplying various classes of numbers, assuming that neither overflow nor underflow occurs.
 
-FMUL/FMULP/FIMUL—Multiply
-
-Vol. 2A 3-409
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-29.  FMUL/FMULP/FIMUL Results
 
@@ -14200,7 +12571,7 @@ Table 3-29.  FMUL/FMULP/FIMUL Results
 
 
 
-##### NOTES:
+#### NOTES:
 
 F Means finite floating-point value.
 
@@ -14210,7 +12581,7 @@ I Means Integer.
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+### Operation
 
 IF Instruction = FIMUL THEN DEST := DEST ∗ ConvertToDoubleExtendedPrecisionFP(SRC); ELSE (* Source operand is floating-point value *) DEST := DEST ∗ SRC;
 
@@ -14220,7 +12591,7 @@ IF Instruction = FMULP THEN PopRegisterStack;
 
 FI;
 
-#### FPU Flags Affected
+### FPU Flags Affected
 
 C1 Set to 0 if stack underflow occurred. Set if result was rounded up; cleared otherwise. C0, C2, C3 Undefined.
 
@@ -14228,39 +12599,29 @@ Floating-Point Exceptions
 
 #IS Stack underflow occurred. #IA Operand is an SNaN value or unsupported format. One operand is ± 0 and the other is ±∞ . #D Source operand is a denormal value. #U Result is too small for destination format. #O Result is too large for destination format. #P Value cannot be represented exactly in destination format.
 
-FMUL/FMULP/FIMUL—Multiply
 
-3-410 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register is used to access memory and it contains a NULL segment selector. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-FMUL/FMULP/FIMUL—Multiply
 
-Vol. 2A 3-411
-
-INSTRUCTION SET REFERENCE, A-L
-
-## FNOP—No Operation
+# FNOP—No Operation
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -14268,17 +12629,17 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+### Description
 
 Performs no FPU operation. This instruction takes up space in the instruction stream but does not affect the FPU or machine context, except the EIP register and the FPU Instruction Pointer.
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### FPU Flags Affected
+### FPU Flags Affected
 
 C0, C1, C2, C3 undefined.
 
-#### Floating-Point Exceptions
+### Floating-Point Exceptions
 
 None
 
@@ -14286,29 +12647,26 @@ Protected Mode Exceptions
 
 #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 Same exceptions as in protected mode.
 
 FNOP—No Operation
 
-3-412 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## FPATAN—Partial Arctangent
+# FPATAN—Partial Arctangent
 
 |Opcode<sup>1</sup>|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -14320,7 +12678,7 @@ NOTES:
 
 1. See IA-32 Architecture Compatibility section below.
 
-#### Description
+### Description
 
 Computes the arctangent of the source operand in register ST(1) divided by the source operand in register ST(0), stores the result in ST(1), and pops the FPU register stack. The result in register ST(0) has the same sign as the source operand ST(1) and a magnitude less than +π .
 
@@ -14352,55 +12710,49 @@ There is no restriction on the range of source operands that FPATAN can accept.
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### IA-32 Architecture Compatibility
+### IA-32 Architecture Compatibility
 
 The source operands for this instruction are restricted for the 80287 math coprocessor to the following range: 0 ≤ |ST(1)| < |ST(0)| < +∞
 
 FPATAN—Partial Arctangent
 
-Vol. 2A 3-413
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+### Operation
 
 ST(1) := arctan(ST(1) / ST(0)); PopRegisterStack;
 
-#### FPU Flags Affected
+### FPU Flags Affected
 
 C1 Set to 0 if stack underflow occurred. Set if result was rounded up; cleared otherwise. C0, C2, C3 Undefined.
 
-#### Floating-Point Exceptions
+### Floating-Point Exceptions
 
 #IS Stack underflow occurred. #IA Source operand is an SNaN value or unsupported format. #D Source operand is a denormal value. #U Result is too small for destination format. #P Value cannot be represented exactly in destination format.
 
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 Same exceptions as in protected mode.
 
 FPATAN—Partial Arctangent
 
-3-414 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## FPREM—Partial Remainder
+# FPREM—Partial Remainder
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -14408,7 +12760,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+### Description
 
 Computes the remainder obtained from dividing the value in the ST(0) register (the dividend) by the value in the ST(1) register (the divisor or **modulus** ), and stores the result in ST(0). The remainder represents the following value:
 
@@ -14432,7 +12784,7 @@ Table 3-31.  FPREM Results
 
 
 
-##### NOTES:
+#### NOTES:
 
 - F Means finite floating-point value.
 
@@ -14450,15 +12802,12 @@ An important use of the FPREM instruction is to reduce the arguments of periodic
 
 FPREM—Partial Remainder
 
-Vol. 2A 3-415
-
-INSTRUCTION SET REFERENCE, A-L
 
 status word. This information is important in argument reduction for the tangent function (using a modulus of π /4), because it locates the original angle in the correct one of eight sectors of the unit circle.
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+### Operation
 
 D := exponent(ST(0)) – exponent(ST(1));
 
@@ -14472,41 +12821,38 @@ C2 := 1; N := An implementation-dependent number between 32 and 63; QQ := Intege
 
 FI;
 
-#### FPU Flags Affected
+### FPU Flags Affected
 
 C0 Set to bit 2 (Q2) of the quotient. C1 Set to 0 if stack underflow occurred; otherwise, set to least significant bit of quotient (Q0). C2 Set to 0 if reduction complete; set to 1 if incomplete. C3 Set to bit 1 (Q1) of the quotient.
 
-#### Floating-Point Exceptions
+### Floating-Point Exceptions
 
 #IS Stack underflow occurred. #IA Source operand is an SNaN value, modulus is 0, dividend is ∞ , or unsupported format. #D Source operand is a denormal value. #U Result is too small for destination format.
 
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 Same exceptions as in protected mode.
 
 FPREM—Partial Remainder
 
-3-416 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## FPREM1—Partial Remainder
+# FPREM1—Partial Remainder
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -14514,7 +12860,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+### Description
 
 Computes the IEEE remainder obtained from dividing the value in the ST(0) register (the dividend) by the value in the ST(1) register (the divisor or **modulus** ), and stores the result in ST(0). The remainder represents the following value:
 
@@ -14556,15 +12902,12 @@ An important use of the FPREM1 instruction is to reduce the arguments of periodi
 
 FPREM1—Partial Remainder
 
-Vol. 2A 3-417
-
-INSTRUCTION SET REFERENCE, A-L
 
 status word. This information is important in argument reduction for the tangent function (using a modulus of π /4), because it locates the original angle in the correct one of eight sectors of the unit circle.
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+### Operation
 
 D := exponent(ST(0)) – exponent(ST(1));
 
@@ -14572,47 +12915,44 @@ IF D < 64 THEN
 
 Q := Integer(RoundTowardNearestInteger(ST(0) / ST(1))); ST(0) := ST(0) – (ST(1) ∗ Q); C2 := 0; C0, C3, C1 := LeastSignificantBits(Q); (* Q2, Q1, Q0 *)
 
-##### ELSE
+#### ELSE
 
 C2 := 1; N := An implementation-dependent number between 32 and 63; QQ := Integer(TruncateTowardZero((ST(0)  / ST(1)) / 2<sup>(D − N)</sup> )); ST(0) := ST(0) – (ST(1) ∗ QQ ∗ 2<sup>(D − N)</sup> );
 
 FI;
 
-#### FPU Flags Affected
+### FPU Flags Affected
 
 C0 Set to bit 2 (Q2) of the quotient. C1 Set to 0 if stack underflow occurred; otherwise, set to least significant bit of quotient (Q0). C2 Set to 0 if reduction complete; set to 1 if incomplete. C3 Set to bit 1 (Q1) of the quotient.
 
-#### Floating-Point Exceptions
+### Floating-Point Exceptions
 
 #IS Stack underflow occurred. #IA Source operand is an SNaN value, modulus (divisor) is 0, dividend is ∞ , or unsupported format. #D Source operand is a denormal value. #U Result is too small for destination format.
 
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 Same exceptions as in protected mode.
 
 FPREM1—Partial Remainder
 
-3-418 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## FPTAN—Partial Tangent
+# FPTAN—Partial Tangent
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -14620,7 +12960,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Computes the approximate tangent of the source operand in register ST(0), stores the result in ST(0), and pushes a 1.0 onto the FPU register stack. The source operand must be given in radians and must be less than ±2<sup>63</sup> . The following table shows the unmasked results obtained when computing the partial tangent of various classes of numbers, assuming that underflow does not occur.
 
@@ -14652,11 +12992,8 @@ This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
 FPTAN—Partial Tangent
 
-Vol. 2A 3-419
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 IF ST(0) < 2<sup>63</sup> THEN C2 := 0; ST(0) := fptan(ST(0)); // approximation of tan TOP := TOP − 1; ST(0) := 1.0; ELSE (* Source operand is out-of-range *) C2 := 1; FI;
 
@@ -14664,37 +13001,34 @@ FPU Flags Affected
 
 C1 Set to 0 if stack underflow occurred; set to 1 if stack overflow occurred. Set if result was rounded up; cleared otherwise. C2 Set to 1 if outside range ( − 2<sup>63</sup> < source operand < + 2<sup>63</sup> ); otherwise, set to 0. C0, C3 Undefined.
 
-#### Floating-Point Exceptions
+## Floating-Point Exceptions
 
 #IS Stack underflow or overflow occurred. #IA Source operand is an SNaN value, ∞ , or unsupported format. #D Source operand is a denormal value. #U Result is too small for destination format. #P Value cannot be represented exactly in destination format.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 Same exceptions as in protected mode.
 
 FPTAN—Partial Tangent
 
-3-420 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## FRNDINT—Round to Integer
+# FRNDINT—Round to Integer
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -14702,7 +13036,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Rounds the source value in the ST(0) register to the nearest integral value, depending on the current rounding mode (setting of the RC field of the FPU control word), and stores the result in ST(0).
 
@@ -14710,45 +13044,42 @@ If the source value is ∞ , the value is not changed. If the source value is no
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+## Operation
 
 ST(0) := RoundToIntegralValue(ST(0));
 
-#### FPU Flags Affected
+## FPU Flags Affected
 
 C1 Set to 0 if stack underflow occurred. Set if result was rounded up; cleared otherwise. C0, C2, C3 Undefined.
 
-#### Floating-Point Exceptions
+## Floating-Point Exceptions
 
 #IS Stack underflow occurred. #IA Source operand is an SNaN value or unsupported format. #D Source operand is a denormal value. #P Source operand is not an integral value.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 Same exceptions as in protected mode.
 
 FRNDINT—Round to Integer
 
-Vol. 2A 3-421
 
-INSTRUCTION SET REFERENCE, A-L
-
-## FRSTOR—Restore x87 FPU State
+# FRSTOR—Restore x87 FPU State
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -14756,7 +13087,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Loads the FPU state (operating environment and register stack) from the memory area specified with the source operand. This state data is typically written to the specified memory location by a previous FSAVE/FNSAVE instruction.
 
@@ -14768,55 +13099,49 @@ If one or more unmasked exception bits are set in the new FPU status word, a flo
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+## Operation
 
 FPUControlWord := SRC[FPUControlWord]; FPUStatusWord := SRC[FPUStatusWord]; FPUTagWord := SRC[FPUTagWord]; FPUDataPointer := SRC[FPUDataPointer]; FPUInstructionPointer := SRC[FPUInstructionPointer]; FPULastInstructionOpcode := SRC[FPULastInstructionOpcode];
 
 ST(0) := SRC[ST(0)]; ST(1) := SRC[ST(1)]; ST(2) := SRC[ST(2)]; ST(3) := SRC[ST(3)]; ST(4) := SRC[ST(4)]; ST(5) := SRC[ST(5)]; ST(6) := SRC[ST(6)]; ST(7) := SRC[ST(7)];
 
-#### FPU Flags Affected
+## FPU Flags Affected
 
 The C0, C1, C2, C3 flags are loaded.
 
-#### Floating-Point Exceptions
+## Floating-Point Exceptions
 
 None; however, if an unmasked exception is loaded in the status word, it is generated upon execution of the next “waiting” floating-point instruction.
 
-3-422 Vol. 2A
-
 FRSTOR—Restore x87 FPU State
 
-INSTRUCTION SET REFERENCE, A-L
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register is used to access memory and it contains a NULL segment selector. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
 #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-Vol. 2A 3-423
-
 FRSTOR—Restore x87 FPU State
 
-INSTRUCTION SET REFERENCE, A-L
 
-## FSAVE/FNSAVE—Store x87 FPU State
+# FSAVE/FNSAVE—Store x87 FPU State
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -14829,7 +13154,7 @@ NOTES:
 
 1. See IA-32 Architecture Compatibility section below.
 
-#### Description
+## Description
 
 Stores the current FPU state (operating environment and register stack) at the specified destination in memory, and then re-initializes the FPU. The FSAVE instruction checks for and handles pending unmasked floating-point exceptions before storing the FPU state; the FNSAVE instruction does not.
 
@@ -14845,19 +13170,14 @@ The assembler issues two instructions for the FSAVE instruction (an FWAIT instru
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### IA-32 Architecture Compatibility
+## IA-32 Architecture Compatibility
 
 For Intel math coprocessors and FPUs prior to the Intel Pentium processor, an FWAIT instruction should be executed before attempting to read from the memory image stored with a prior FSAVE/FNSAVE instruction. This FWAIT instruction helps ensure that the storage operation has been completed.
 
 When operating a Pentium or Intel486 processor in MS-DOS compatibility mode, it is possible (under unusual circumstances) for an FNSAVE instruction to be interrupted prior to being executed to handle a pending FPU exception. See the section titled “No-Wait FPU Instructions Can Get FPU Interrupt in Window” in Appendix D of the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 1_ , for a description of these circumstances. An FNSAVE instruction cannot be interrupted in this way on later Intel processors, except for the Intel Quark<sup>TM</sup> X1000 processor.
 
-3-424 Vol. 2A
 
-FSAVE/FNSAVE—Store x87 FPU State
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 (* Save FPU State and Registers *)
 
@@ -14865,33 +13185,28 @@ DEST[FPUControlWord] := FPUControlWord; DEST[FPUStatusWord] := FPUStatusWord; DE
 
 DEST[ST(0)] := ST(0); DEST[ST(1)] := ST(1); DEST[ST(2)] := ST(2); DEST[ST(3)] := ST(3); DEST[ST(4)]:= ST(4); DEST[ST(5)] := ST(5); DEST[ST(6)] := ST(6); DEST[ST(7)] := ST(7);
 
-##### (* Initialize FPU *)
+### (* Initialize FPU *)
 
 FPUControlWord := 037FH; FPUStatusWord := 0; FPUTagWord := FFFFH; FPUDataPointer := 0; FPUInstructionPointer := 0; FPULastInstructionOpcode := 0;
 
-#### FPU Flags Affected
+## FPU Flags Affected
 
 The C0, C1, C2, and C3 flags are saved and then cleared.
 
-#### Floating-Point Exceptions
+## Floating-Point Exceptions
 
 None.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If destination is located in a non-writable segment. If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register is used to access memory and it contains a NULL segment selector. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #UD If the LOCK prefix is used.
 
-Vol. 2A 3-425
 
-FSAVE/FNSAVE—Store x87 FPU State
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1.
 
@@ -14899,21 +13214,16 @@ INSTRUCTION SET REFERENCE, A-L
 
 #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
-3-426 Vol. 2A
 
-FSAVE/FNSAVE—Store x87 FPU State
-
-INSTRUCTION SET REFERENCE, A-L
-
-## FSCALE—Scale
+# FSCALE—Scale
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -14921,7 +13231,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Truncates the value in the source operand (toward 0) to an integral value and adds that value to the exponent of the destination operand. The destination and source operands are floating-point values located in registers ST(0) and ST(1), respectively. This instruction provides rapid multiplication or division by integral powers of 2. The following table shows the results obtained when scaling various classes of numbers, assuming that neither overflow nor underflow occurs.
 
@@ -14957,51 +13267,45 @@ In this example, the FXTRACT instruction extracts the significand and exponent f
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+## Operation
 
 ST(0) := ST(0) ∗ 2<sup>RoundTowardZero(ST(1))</sup> ;
 
-#### FPU Flags Affected
+## FPU Flags Affected
 
 C1 Set to 0 if stack underflow occurred. Set if result was rounded up; cleared otherwise. C0, C2, C3 Undefined.
 
 FSCALE—Scale
 
-Vol. 2A 3-427
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Floating-Point Exceptions
+## Floating-Point Exceptions
 
 #IS Stack underflow occurred. #IA Source operand is an SNaN value or unsupported format. #D Source operand is a denormal value. #U Result is too small for destination format. #O Result is too large for destination format. #P Value cannot be represented exactly in destination format.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 Same exceptions as in protected mode.
-
-3-428 Vol. 2A
 
 FSCALE—Scale
 
-INSTRUCTION SET REFERENCE, A-L
 
-## FSIN—Sine
+# FSIN—Sine
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -15009,7 +13313,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Computes an approximation of the sine of the source operand in register ST(0) and stores the result in ST(0). The source operand must be given in radians and must be within the range − 2<sup>63</sup> to + 2<sup>63</sup> . The following table shows the results obtained when taking the sine of various classes of numbers, assuming that underflow does not occur.
 
@@ -15037,47 +13341,41 @@ If the source operand is outside the acceptable range, the C2 flag in the FPU st
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+## Operation
 
 IF -2<sup>63</sup> < ST(0) < 2<sup>63</sup> THEN C2 := 0; ST(0) := fsin(ST(0)); // approximation of the mathematical sin function ELSE (* Source operand out of range *) C2 := 1; FI; FPU Flags Affected C1 Set to 0 if stack underflow occurred. Set if result was rounded up; cleared otherwise. C2 Set to 1 if outside range ( − 2<sup>63</sup> < source operand < + 2<sup>63</sup> ); otherwise, set to 0. C0, C3 Undefined.
 
 FSIN—Sine
 
-Vol. 2A 3-429
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Floating-Point Exceptions
+## Floating-Point Exceptions
 
 #IS Stack underflow occurred. #IA Source operand is an SNaN value, ∞ , or unsupported format. #D Source operand is a denormal value. #P Value cannot be represented exactly in destination format.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 Same exceptions as in protected mode.
 
 FSIN—Sine
 
-3-430 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## FSINCOS—Sine and Cosine
+# FSINCOS—Sine and Cosine
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -15085,7 +13383,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Computes both the approximate sine and the cosine of the source operand in register ST(0), stores the sine in ST(0), and pushes the cosine onto the top of the FPU register stack. (This instruction is faster than executing the FSIN and FCOS instructions in succession.)
 
@@ -15118,51 +13416,45 @@ This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
 FSINCOS—Sine and Cosine
 
-Vol. 2A 3-431
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 IF ST(0) < 2<sup>63</sup> THEN C2 := 0; TEMP := fcos(ST(0)); // approximation of cosine ST(0) := fsin(ST(0)); // approximation of sine TOP := TOP − 1; ST(0) := TEMP; ELSE (* Source operand out of range *) C2 := 1;
 
 FI;
 
-#### FPU Flags Affected
+## FPU Flags Affected
 
 C1 Set to 0 if stack underflow occurred; set to 1 of stack overflow occurs. Set if result was rounded up; cleared otherwise. C2 Set to 1 if outside range ( − 2<sup>63</sup> < source operand < + 2<sup>63</sup> ); otherwise, set to 0. C0, C3 Undefined.
 
-#### Floating-Point Exceptions
+## Floating-Point Exceptions
 
 #IS Stack underflow or overflow occurred. #IA Source operand is an SNaN value, ∞ , or unsupported format. #D Source operand is a denormal value. #U Result is too small for destination format. #P Value cannot be represented exactly in destination format.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 Same exceptions as in protected mode.
 
 FSINCOS—Sine and Cosine
 
-3-432 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## FSQRT—Square Root
+# FSQRT—Square Root
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -15170,7 +13462,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Computes the square root of the source value in the ST(0) register and stores the result in ST(0).
 
@@ -15198,31 +13490,28 @@ F Means finite floating-point value.
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+## Operation
 
 ST(0) := SquareRoot(ST(0));
 
-#### FPU Flags Affected
+## FPU Flags Affected
 
 C1 Set to 0 if stack underflow occurred. Set if result was rounded up; cleared otherwise. C0, C2, C3 Undefined.
 
-#### Floating-Point Exceptions
+## Floating-Point Exceptions
 
 #IS Stack underflow occurred. #IA Source operand is an SNaN value or unsupported format. Source operand is a negative value (except for − 0). #D Source operand is a denormal value. #P Value cannot be represented exactly in destination format.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
-Vol. 2A 3-433
-
 FSQRT—Square Root
 
-INSTRUCTION SET REFERENCE, A-L
 
 Virtual-8086 Mode Exceptions Same exceptions as in protected mode.
 
@@ -15234,13 +13523,10 @@ Same exceptions as in protected mode.
 
 Same exceptions as in protected mode.
 
-3-434 Vol. 2A
-
 FSQRT—Square Root
 
-INSTRUCTION SET REFERENCE, A-L
 
-## FST/FSTP—Store Floating-Point Value
+# FST/FSTP—Store Floating-Point Value
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -15254,7 +13540,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 The FST instruction copies the value in the ST(0) register to the destination operand, which can be a memory location or another register in the FPU register stack. When storing the value in memory, the value is converted to single precision or double precision floating-point format.
 
@@ -15270,7 +13556,7 @@ If the destination operand is a non-empty register, the invalid-operation except
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+## Operation
 
 DEST := ST(0);
 
@@ -15278,21 +13564,18 @@ IF Instruction = FSTP THEN PopRegisterStack;
 
 FI;
 
-#### FPU Flags Affected
+## FPU Flags Affected
 
 C1 Set to 0 if stack underflow occurred. Indicates rounding direction of if the floating-point inexact exception (#P) is generated: 0 := not roundup; 1 := roundup. C0, C2, C3 Undefined.
 
 FST/FSTP—Store Floating-Point Value
 
-Vol. 2A 3-435
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Floating-Point Exceptions
+## Floating-Point Exceptions
 
 #IS Stack underflow occurred. #IA If destination result is an SNaN value or unsupported format, except when the destination format is in double extended-precision floating-point format. #U Result is too small for the destination format. #O Result is too large for the destination format. #P Value cannot be represented exactly in destination format.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If the destination is located in a non-writable segment.
 
@@ -15302,29 +13585,26 @@ If a memory operand effective address is outside the CS, DS, ES, FS, or GS segme
 
 #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
 FST/FSTP—Store Floating-Point Value
 
-3-436 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## FSTCW/FNSTCW—Store x87 FPU Control Word
+# FSTCW/FNSTCW—Store x87 FPU Control Word
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -15337,7 +13617,7 @@ NOTES:
 
 1. See IA-32 Architecture Compatibility section below.
 
-#### Description
+## Description
 
 Stores the current value of the FPU control word at the specified destination in memory. The FSTCW instruction checks for and handles pending unmasked floating-point exceptions before storing the control word; the FNSTCW instruction does not.
 
@@ -15345,55 +13625,49 @@ The assembler issues two instructions for the FSTCW instruction (an FWAIT instru
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### IA-32 Architecture Compatibility
+## IA-32 Architecture Compatibility
 
 When operating a Pentium or Intel486 processor in MS-DOS compatibility mode, it is possible (under unusual circumstances) for an FNSTCW instruction to be interrupted prior to being executed to handle a pending FPU exception. See the section titled “No-Wait FPU Instructions Can Get FPU Interrupt in Window” in Appendix D of the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 1_ , for a description of these circumstances. An FNSTCW instruction cannot be interrupted in this way on later Intel processors, except for the Intel Quark<sup>TM</sup> X1000 processor.
 
-#### Operation
+## Operation
 
 DEST := FPUControlWord;
 
-#### FPU Flags Affected
+## FPU Flags Affected
 
 The C0, C1, C2, and C3 flags are undefined.
 
-#### Floating-Point Exceptions
+## Floating-Point Exceptions
 
 None.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If the destination is located in a non-writable segment. If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register is used to access memory and it contains a NULL segment selector. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
 FSTCW/FNSTCW—Store x87 FPU Control Word
 
-Vol. 2A 3-437
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-3-438 Vol. 2A
-
 FSTCW/FNSTCW—Store x87 FPU Control Word
 
-INSTRUCTION SET REFERENCE, A-L
 
-## FSTENV/FNSTENV—Store x87 FPU Environment
+# FSTENV/FNSTENV—Store x87 FPU Environment
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -15402,11 +13676,11 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-##### NOTES:
+### NOTES:
 
 1. See IA-32 Architecture Compatibility section below.
 
-#### Description
+## Description
 
 Saves the current FPU operating environment at the memory location specified with the destination operand, and then masks all floating-point exceptions. The FPU operating environment consists of the FPU control word, status word, tag word, instruction pointer, data pointer, and last opcode. Figures 8-9 through 8-12 in the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 1_ , show the layout in memory of the stored environment, depending on the operating mode of the processor (protected or real) and the current operand-size attribute (16-bit or 32-bit). In virtual-8086 mode, the real mode layouts are used.
 
@@ -15418,29 +13692,26 @@ The assembler issues two instructions for the FSTENV instruction (an FWAIT instr
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### IA-32 Architecture Compatibility
+## IA-32 Architecture Compatibility
 
 When operating a Pentium or Intel486 processor in MS-DOS compatibility mode, it is possible (under unusual circumstances) for an FNSTENV instruction to be interrupted prior to being executed to handle a pending FPU exception. See the section titled “No-Wait FPU Instructions Can Get FPU Interrupt in Window” in Appendix D of the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 1_ , for a description of these circumstances. An FNSTENV instruction cannot be interrupted in this way on later Intel processors, except for the Intel Quark<sup>TM</sup> X1000 processor.
 
-#### Operation
+## Operation
 
 DEST[FPUControlWord] := FPUControlWord; DEST[FPUStatusWord] := FPUStatusWord; DEST[FPUTagWord] := FPUTagWord; DEST[FPUDataPointer] := FPUDataPointer; DEST[FPUInstructionPointer] := FPUInstructionPointer; DEST[FPULastInstructionOpcode] := FPULastInstructionOpcode;
 
-#### FPU Flags Affected
+## FPU Flags Affected
 
 The C0, C1, C2, and C3 are undefined.
 
 FSTENV/FNSTENV—Store x87 FPU Environment
 
-Vol. 2A 3-439
 
-INSTRUCTION SET REFERENCE, A-L
+## Floating-Point Exceptions
 
-#### Floating-Point Exceptions
+### None
 
-##### None
-
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If the destination is located in a non-writable segment.
 
@@ -15452,19 +13723,19 @@ If a memory operand effective address is outside the CS, DS, ES, FS, or GS segme
 
 #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
@@ -15472,11 +13743,8 @@ Same exceptions as in protected mode.
 
 FSTENV/FNSTENV—Store x87 FPU Environment
 
-3-440 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## FSTSW/FNSTSW—Store x87 FPU Status Word
+# FSTSW/FNSTSW—Store x87 FPU Status Word
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -15491,7 +13759,7 @@ NOTES:
 
 1. See IA-32 Architecture Compatibility section below.
 
-#### Description
+## Description
 
 Stores the current value of the x87 FPU status word in the destination location. The destination operand can be either a two-byte memory location or the AX register. The FSTSW instruction checks for and handles pending unmasked floating-point exceptions before storing the status word; the FNSTSW instruction does not.
 
@@ -15501,59 +13769,53 @@ The assembler issues two instructions for the FSTSW instruction (an FWAIT instru
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### IA-32 Architecture Compatibility
+## IA-32 Architecture Compatibility
 
 When operating a Pentium or Intel486 processor in MS-DOS compatibility mode, it is possible (under unusual circumstances) for an FNSTSW instruction to be interrupted prior to being executed to handle a pending FPU exception. See the section titled “No-Wait FPU Instructions Can Get FPU Interrupt in Window” in Appendix D of the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 1_ , for a description of these circumstances. An FNSTSW instruction cannot be interrupted in this way on later Intel processors, except for the Intel Quark<sup>TM</sup> X1000 processor.
 
-#### Operation
+## Operation
 
 DEST := FPUStatusWord;
 
-#### FPU Flags Affected
+## FPU Flags Affected
 
 The C0, C1, C2, and C3 are undefined.
 
-#### Floating-Point Exceptions
+## Floating-Point Exceptions
 
 None
 
 FSTSW/FNSTSW—Store x87 FPU Status Word
 
-Vol. 2A 3-441
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If the destination is located in a non-writable segment.
 
 If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register is used to access memory and it contains a NULL segment selector. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
 #UD If the LOCK prefix is used.
 
-3-442 Vol. 2A
-
 FSTSW/FNSTSW—Store x87 FPU Status Word
 
-INSTRUCTION SET REFERENCE, A-L
 
-## FSUB/FSUBP/FISUB—Subtract
+# FSUB/FSUBP/FISUB—Subtract
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -15568,7 +13830,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Subtracts the source operand from the destination operand and stores the difference in the destination location. The destination operand is always an FPU data register; the source operand can be a register or a memory location. Source operands in memory can be in single precision or double precision floating-point format or in word or doubleword integer format.
 
@@ -15584,11 +13846,6 @@ When the difference between two operands of like sign is 0, the result is + 0, e
 
 When one operand is ∞ , the result is ∞ of the expected sign. If both operands are ∞ of the same sign, an invalidoperation exception is generated.
 
-FSUB/FSUBP/FISUB—Subtract
-
-Vol. 2A 3-443
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-38.  FSUB/FSUBP/FISUB Results
 
@@ -15615,7 +13872,7 @@ F Means finite floating-point value.
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+## Operation
 
 IF Instruction = FISUB THEN
 
@@ -15627,47 +13884,37 @@ IF Instruction = FSUBP THEN PopRegisterStack;
 
 FI;
 
-#### FPU Flags Affected
+## FPU Flags Affected
 
 C1 Set to 0 if stack underflow occurred. Set if result was rounded up; cleared otherwise. C0, C2, C3 Undefined.
 
-#### Floating-Point Exceptions
+## Floating-Point Exceptions
 
 #IS Stack underflow occurred. #IA Operand is an SNaN value or unsupported format. Operands are infinities of like sign. #D Source operand is a denormal value. #U Result is too small for destination format. #O Result is too large for destination format. #P Value cannot be represented exactly in destination format.
 
-3-444 Vol. 2A
 
-FSUB/FSUBP/FISUB—Subtract
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register is used to access memory and it contains a NULL segment selector. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-FSUB/FSUBP/FISUB—Subtract
 
-Vol. 2A 3-445
-
-INSTRUCTION SET REFERENCE, A-L
-
-## FSUBR/FSUBRP/FISUBR—Reverse Subtract
+# FSUBR/FSUBRP/FISUBR—Reverse Subtract
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -15682,7 +13929,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Subtracts the destination operand from the source operand and stores the difference in the destination location. The destination operand is always an FPU register; the source operand can be a register or a memory location. Source operands in memory can be in single precision or double precision floating-point format or in word or doubleword integer format.
 
@@ -15700,11 +13947,6 @@ When the difference between two operands of like sign is 0, the result is + 0, e
 
 When one operand is ∞ , the result is ∞ of the expected sign. If both operands are ∞ of the same sign, an invalidoperation exception is generated.
 
-3-446 Vol. 2A
-
-FSUBR/FSUBRP/FISUBR—Reverse Subtract
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-39.  FSUBR/FSUBRP/FISUBR Results
 
@@ -15730,49 +13972,39 @@ F Means finite floating-point value.
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+## Operation
 
 IF Instruction = FISUBR THEN DEST := ConvertToDoubleExtendedPrecisionFP(SRC) − DEST; ELSE (* Source operand is floating-point value *) DEST := SRC − DEST; FI; IF Instruction = FSUBRP THEN PopRegisterStack; FI;
 
-#### FPU Flags Affected
+## FPU Flags Affected
 
 C1 Set to 0 if stack underflow occurred. Set if result was rounded up; cleared otherwise. C0, C2, C3 Undefined. Floating-Point Exceptions #IS Stack underflow occurred. #IA Operand is an SNaN value or unsupported format. Operands are infinities of like sign. #D Source operand is a denormal value. #U Result is too small for destination format. #O Result is too large for destination format. #P Value cannot be represented exactly in destination format.
 
-FSUBR/FSUBRP/FISUBR—Reverse Subtract
 
-Vol. 2A 3-447
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register is used to access memory and it contains a NULL segment selector.
 
 #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-3-448 Vol. 2A
 
-FSUBR/FSUBRP/FISUBR—Reverse Subtract
-
-INSTRUCTION SET REFERENCE, A-L
-
-## FTST—TEST
+# FTST—TEST
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -15780,7 +14012,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Compares the value in the ST(0) register with 0.0 and sets the condition code flags C0, C2, and C3 in the FPU status word according to the results (see table below).
 
@@ -15801,33 +14033,30 @@ The sign of zero is ignored, so that (– 0.0 := + 0.0).
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+## Operation
 
 CASE (relation of operands) OF
 
 Not comparable: C3, C2, C0 := 111; ST(0) > 0.0: C3, C2, C0 := 000; ST(0) < 0.0: C3, C2, C0 := 001; ST(0) = 0.0: C3, C2, C0 := 100; ESAC;
 
-#### FPU Flags Affected
+## FPU Flags Affected
 
 C1 Set to 0. C0, C2, C3 See Table 3-40.
 
-#### Floating-Point Exceptions
+## Floating-Point Exceptions
 
 #IS Stack underflow occurred. #IA The source operand is a NaN value or is in an unsupported format. #D The source operand is a denormal value.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
-Vol. 2A 3-449
-
 FTST—TEST
 
-INSTRUCTION SET REFERENCE, A-L
 
 Virtual-8086 Mode Exceptions Same exceptions as in protected mode.
 
@@ -15839,11 +14068,8 @@ Same exceptions as in protected mode.
 
 Same exceptions as in protected mode.
 
-3-450 Vol. 2A
-
 FTST—TEST
 
-INSTRUCTION SET REFERENCE, A-L
 
 FUCOM/FUCOMP/FUCOMPP—Unordered Compare Floating-Point Values
 
@@ -15857,7 +14083,7 @@ FUCOM/FUCOMP/FUCOMPP—Unordered Compare Floating-Point Values
 
 
 
-#### Description
+## Description
 
 Performs an unordered comparison of the contents of register ST(0) and ST(i) and sets condition code flags C0, C2, and C3 in the FPU status word according to the results (see the table below). If no operand is specified, the contents of registers ST(0) and ST(1) are compared. The sign of zero is ignored, so that –0.0 is equal to + 0.0.
 
@@ -15884,13 +14110,8 @@ The FUCOMP instruction pops the register stack following the comparison operatio
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-FUCOM/FUCOMP/FUCOMPP—Unordered Compare Floating-Point Values
 
-Vol. 2A 3-451
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 CASE (relation of operands) OF ST > SRC: C3, C2, C0 := 000; ST < SRC: C3, C2, C0 := 001; ST = SRC: C3, C2, C0 := 100; ESAC; IF ST(0) or SRC = QNaN, but not SNaN or unsupported format THEN C3, C2, C0 := 111; ELSE (* ST(0) or SRC is SNaN or unsupported format *) #IA; IF FPUControlWord.IM = 1 THEN C3, C2, C0 := 111; FI; FI; IF Instruction = FUCOMP THEN PopRegisterStack; FI; IF Instruction = FUCOMPP THEN PopRegisterStack; FI; FPU Flags Affected C1 Set to 0 if stack underflow occurred. C0, C2, C3 See Table 3-41. Floating-Point Exceptions #IS Stack underflow occurred. #IA One or both operands are SNaN values or have unsupported formats. Detection of a QNaN value in and of itself does not raise an invalid-operand exception. #D One or both operands are denormal values. Protected Mode Exceptions #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #UD If the LOCK prefix is used.
 
@@ -15902,25 +14123,15 @@ Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-FUCOM/FUCOMP/FUCOMPP—Unordered Compare Floating-Point Values
-
-3-452 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 64-Bit Mode Exceptions Same exceptions as in protected mode.
 
-FUCOM/FUCOMP/FUCOMPP—Unordered Compare Floating-Point Values
 
-Vol. 2A 3-453
-
-INSTRUCTION SET REFERENCE, A-L
-
-## FXAM—Examine Floating-Point
+# FXAM—Examine Floating-Point
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -15928,7 +14139,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Examines the contents of the ST(0) register and sets the condition code flags C0, C2, and C3 in the FPU status word to indicate the class of value or number in the register (see the table below).
 
@@ -15948,7 +14159,7 @@ Table 3-42.  FXAM Results
 
 The C1 flag is set to the sign of the value in ST(0), regardless of whether the register is empty or full. This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+## Operation
 
 C1 := sign bit of ST; (* 0 for positive, 1 for negative *)
 
@@ -15958,27 +14169,24 @@ Unsupported:C3, C2, C0 := 000; NaN: C3, C2, C0 := 001; Normal: C3, C2, C0 := 010
 
 ESAC;
 
-#### FPU Flags Affected
+## FPU Flags Affected
 
 C1 Sign of value in ST(0). C0, C2, C3 See Table 3-42.
 
-#### Floating-Point Exceptions
+## Floating-Point Exceptions
 
 None
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
 FXAM—Examine Floating-Point
 
-3-454 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 Virtual-8086 Mode Exceptions Same exceptions as in protected mode.
 
@@ -15990,11 +14198,8 @@ Same exceptions as in protected mode.
 
 FXAM—Examine Floating-Point
 
-Vol. 2A 3-455
 
-INSTRUCTION SET REFERENCE, A-L
-
-## FXCH—Exchange Register Contents
+# FXCH—Exchange Register Contents
 
 |Opcode|Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|
@@ -16003,7 +14208,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Exchanges the contents of registers ST(0) and ST(i). If no source operand is specified, the contents of ST(0) and ST(1) are exchanged.
 
@@ -16013,7 +14218,7 @@ FXCH ST(3); FSQRT; FXCH ST(3);
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+## Operation
 
 IF (Number-of-operands) is 1 THEN temp := ST(0); ST(0) := SRC; SRC := temp; ELSE temp := ST(0); ST(0) := ST(1); ST(1) := temp; FI; FPU Flags Affected C1 Set to 0. C0, C2, C3 Undefined. Floating-Point Exceptions #IS Stack underflow occurred. Protected Mode Exceptions #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #UD If the LOCK prefix is used.
 
@@ -16027,9 +14232,6 @@ Same exceptions as in protected mode.
 
 FXCH—Exchange Register Contents
 
-3-456 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 Compatibility Mode Exceptions Same exceptions as in protected mode.
 
@@ -16037,9 +14239,6 @@ Compatibility Mode Exceptions Same exceptions as in protected mode.
 
 FXCH—Exchange Register Contents
 
-Vol. 2A 3-457
-
-INSTRUCTION SET REFERENCE, A-L
 
 FXRSTOR—Restore x87 FPU, MMX, XMM, and MXCSR State
 
@@ -16051,7 +14250,7 @@ FXRSTOR—Restore x87 FPU, MMX, XMM, and MXCSR State
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -16059,7 +14258,7 @@ FXRSTOR—Restore x87 FPU, MMX, XMM, and MXCSR State
 
 
 
-#### Description
+## Description
 
 Reloads the x87 FPU, MMX technology, XMM, and MXCSR registers from the 512-byte memory image specified in the source operand. This data should have been written to memory previously using the FXSAVE instruction, and in the same format as required by the operating modes. The first byte of the data should be located on a 16-byte boundary. There are three distinct layouts of the FXSAVE state map: one for legacy and compatibility mode, a second format for 64-bit mode FXSAVE/FXRSTOR with REX.W=0, and the third format is for 64-bit mode with FXSAVE64/FXRSTOR64. Table 3-43 shows the layout of the legacy/compatibility mode state information in memory and describes the fields in the memory image for the FXRSTOR and FXSAVE instructions. Table 3-46 shows the layout of the 64-bit mode state information when REX.W is set (FXSAVE64/FXRSTOR64). Table 3-47 shows the layout of the 64-bit mode state information when REX.W is clear (FXSAVE/FXRSTOR).
 
@@ -16073,7 +14272,7 @@ If the MXCSR state contains an unmasked exception with a corresponding status fl
 
 Bits 16 through 32 of the MXCSR register are defined as reserved and should be set to 0. Attempting to write a 1 in any of these bits from the saved state image will result in a general protection exception (#GP) being generated. Bytes 464:511 of an FXSAVE image are available for software use. FXRSTOR ignores the content of bytes 464:511 in an FXSAVE state image.
 
-#### Operation
+## Operation
 
 IF 64-Bit Mode THEN (x87 FPU, MMX, XMM15-XMM0, MXCSR)     Load(SRC); ELSE
 
@@ -16085,13 +14284,8 @@ x87 FPU and SIMD Floating-Point Exceptions
 
 None.
 
-3-458 Vol. 2A
 
-FXRSTOR—Restore x87 FPU, MMX, XMM, and MXCSR State
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) For an illegal memory operand effective address in the CS, DS, ES, FS or GS segments. If a memory operand is not aligned on a 16-byte boundary, regardless of segment. (See alignment check exception [#AC] below.) For an attempt to set reserved bits in MXCSR. #SS(0) For an illegal address in the SS segment. #PF(fault-code) For a page fault. #NM If CR0.TS[bit 3] = 1. If CR0.EM[bit 2] = 1. #UD If CPUID.01H:EDX.FXSR[bit 24] = 0. If instruction is preceded by a LOCK prefix.
 
@@ -16099,33 +14293,23 @@ INSTRUCTION SET REFERENCE, A-L
 
 #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand is not aligned on a 16-byte boundary, regardless of segment. If any part of the operand lies outside the effective address space from 0 to FFFFH. For an attempt to set reserved bits in MXCSR. #NM If CR0.TS[bit 3] = 1. If CR0.EM[bit 2] = 1. #UD If CPUID.01H:EDX.FXSR[bit 24] = 0. If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 Same exceptions as in real address mode.
 
 #PF(fault-code) For a page fault. #AC For unaligned memory reference. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-FXRSTOR—Restore x87 FPU, MMX, XMM, and MXCSR State
-
-Vol. 2A 3-459
-
-INSTRUCTION SET REFERENCE, A-L
 
 64-Bit Mode Exceptions #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. If memory operand is not aligned on a 16-byte boundary, regardless of segment. For an attempt to set reserved bits in MXCSR. #PF(fault-code) For a page fault. #NM If CR0.TS[bit 3] = 1. If CR0.EM[bit 2] = 1. #UD If CPUID.01H:EDX.FXSR[bit 24] = 0. If instruction is preceded by a LOCK prefix. #AC If this exception is disabled a general protection exception (#GP) is signaled if the memory operand is not aligned on a 16-byte boundary, as described above. If the alignment check exception (#AC) is enabled (and the CPL is 3), signaling of #AC is not guaranteed and may vary with implementation, as follows. In all implementations where #AC is not signaled, a general protection exception is signaled in its place. In addition, the width of the alignment check may also vary with implementation. For instance, for a given implementation, an alignment check exception might be signaled for a 2-byte misalignment, whereas a general protection exception might be signaled for all other misalignments (4-, 8-, or 16-byte misalignments).
 
-3-460 Vol. 2A
-
-FXRSTOR—Restore x87 FPU, MMX, XMM, and MXCSR State
-
-INSTRUCTION SET REFERENCE, A-L
 
 FXSAVE—Save x87 FPU, MMX Technology, and SSE State
 
@@ -16146,13 +14330,13 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Saves the current state of the x87 FPU, MMX technology, XMM, and MXCSR registers to a 512-byte memory location specified in the destination operand. The content layout of the 512 byte region depends on whether the processor is operating in non-64-bit operating modes or 64-bit sub-mode of IA-32e mode.
 
 Bytes 464:511 are available to software use. The processor does not write to bytes 464:511 of an FXSAVE area. The operation of FXSAVE in non-64-bit modes is described first.
 
-#### Non-64-Bit Mode Operation
+## Non-64-Bit Mode Operation
 
 Table 3-43 shows the layout of the state information in memory when the processor is operating in legacy modes.
 
@@ -16182,11 +14366,6 @@ Table 3-43.  Non-64-Bit-Mode Layout of FXSAVE and FXRSTOR Memory Region
 
 
 
-FXSAVE—Save x87 FPU, MMX Technology, and SSE State
-
-Vol. 2A 3-461
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-43.  Non-64-Bit-Mode Layout of FXSAVE and FXRSTOR Memory Region (Contd.)
 
@@ -16227,11 +14406,6 @@ Table 3-44.  Field Definitions
 
 
 
-3-462 Vol. 2A
-
-FXSAVE—Save x87 FPU, MMX Technology, and SSE State
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-44.  Field Definitions  (Contd.)
 
@@ -16266,11 +14440,6 @@ The operation of the FXSAVE instruction differs from that of the FSAVE instructi
 
 - After the FXSAVE instruction has saved the state of the x87 FPU, MMX technology, XMM, and MXCSR registers, the processor retains the contents of the registers. Because of this behavior, the FXSAVE instruction cannot be used by an application program to pass a “clean” x87 FPU state to a procedure, since it retains the current state. To clean the x87 FPU state, an application must explicitly execute an FINIT instruction after an FXSAVE instruction to reinitialize the x87 FPU state.
 
-FXSAVE—Save x87 FPU, MMX Technology, and SSE State
-
-Vol. 2A 3-463
-
-INSTRUCTION SET REFERENCE, A-L
 
 - The format of the memory image saved with the FXSAVE instruction is the same regardless of the current addressing mode (32-bit or 16-bit) and operating mode (protected, real address, or system management). This behavior differs from the FSAVE instructions, where the memory image format is different depending on the addressing mode and operating mode. Because of the different image formats, the memory image saved with the FXSAVE instruction cannot be restored correctly with the FRSTOR instruction, and likewise the state saved with the FSAVE instruction cannot be restored correctly with the FXRSTOR instruction.
 
@@ -16300,15 +14469,10 @@ The J-bit is defined to be the 1-bit binary integer to the left of the decimal p
 
 When the M-bit is the most significant bit of the fractional portion of the significand, it must be 0 if the fraction is all 0’s.
 
-#### IA-32e Mode Operation
+## IA-32e Mode Operation
 
 In compatibility sub-mode of IA-32e mode, legacy SSE registers, XMM0 through XMM7, are saved according to the legacy FXSAVE map. In 64-bit mode, all of the SSE registers, XMM0 through XMM15, are saved. Additionally, there are two different layouts of the FXSAVE map in 64-bit mode, corresponding to FXSAVE64 (which requires REX.W=1) and FXSAVE (REX.W=0). In the FXSAVE64 map (Table 3-46), the FPU IP and FPU DP pointers are 64-bit wide. In the FXSAVE map for 64-bit mode (Table 3-47), the FPU IP and FPU DP pointers are 32-bits.
 
-3-464 Vol. 2A
-
-FXSAVE—Save x87 FPU, MMX Technology, and SSE State
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-46.  Layout of the 64-Bit Mode FXSAVE64 Map <u>(Requires REX.W = 1)</u>
 
@@ -16349,11 +14513,6 @@ Table 3-46.  Layout of the 64-Bit Mode FXSAVE64 Map <u>(Requires REX.W = 1)</u>
 
 
 
-FXSAVE—Save x87 FPU, MMX Technology, and SSE State
-
-Vol. 2A 3-465
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-47.  Layout of the 64-Bit Mode FXSAVE Map <u>(REX.W = 0)</u>
 
@@ -16394,13 +14553,8 @@ Table 3-47.  Layout of the 64-Bit Mode FXSAVE Map <u>(REX.W = 0)</u>
 
 
 
-3-466 Vol. 2A
 
-FXSAVE—Save x87 FPU, MMX Technology, and SSE State
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 IF 64-Bit Mode THEN IF REX.W = 1 THEN DEST := Save64BitPromotedFxsave(x87 FPU, MMX, XMM15-XMM0, MXCSR);
 
@@ -16414,31 +14568,26 @@ DEST := SaveLegacyFxsave(x87 FPU, MMX, XMM7-XMM0, MXCSR);
 
 FI;
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) For an illegal memory operand effective address in the CS, DS, ES, FS or GS segments. If a memory operand is not aligned on a 16-byte boundary, regardless of segment. (See the description of the alignment check exception [#AC] below.) #SS(0) For an illegal address in the SS segment. #PF(fault-code) For a page fault. #NM If CR0.TS[bit 3] = 1. If CR0.EM[bit 2] = 1. #UD If CPUID.01H:EDX.FXSR[bit 24] = 0. #UD If the LOCK prefix is used. #AC If this exception is disabled a general protection exception (#GP) is signaled if the memory operand is not aligned on a 16-byte boundary, as described above. If the alignment check exception (#AC) is enabled (and the CPL is 3), signaling of #AC is not guaranteed and may vary with implementation, as follows. In all implementations where #AC is not signaled, a general protection exception is signaled in its place. In addition, the width of the alignment check may also vary with implementation. For instance, for a given implementation, an alignment check exception might be signaled for a 2-byte misalignment, whereas a general protection exception might be signaled for all other misalignments (4-, 8-, or 16-byte misalignments).
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand is not aligned on a 16-byte boundary, regardless of segment. If any part of the operand lies outside the effective address space from 0 to FFFFH. #NM If CR0.TS[bit 3] = 1. If CR0.EM[bit 2] = 1. #UD If CPUID.01H:EDX.FXSR[bit 24] = 0. If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 Same exceptions as in real address mode.
 
 #PF(fault-code) For a page fault. #AC For unaligned memory reference. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-FXSAVE—Save x87 FPU, MMX Technology, and SSE State
 
-Vol. 2A 3-467
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 |#SS(0)|If a memory address referencing the SS segment is in a non-canonical form.|
 |---|---|
@@ -16450,17 +14599,12 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Implementation Note
+## Implementation Note
 
 The order in which the processor signals general-protection (#GP) and page-fault (#PF) exceptions when they both occur on an instruction boundary is given in Table 5-2 in the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 3B_ . This order vary for FXSAVE for different processor implementations.
 
-3-468 Vol. 2A
 
-FXSAVE—Save x87 FPU, MMX Technology, and SSE State
-
-INSTRUCTION SET REFERENCE, A-L
-
-## FXTRACT—Extract Exponent and Significand
+# FXTRACT—Extract Exponent and Significand
 
 |Opcode/<br>Instruction|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|
@@ -16469,7 +14613,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Separates the source value in the ST(0) register into its exponent and significand, stores the exponent in ST(0), and pushes the significand onto the register stack. Following this operation, the new top-of-stack register ST(0) contains the value of the original significand expressed as a floating-point value. The sign and significand of this value are the same as those found in the source operand, and the exponent is 3FFFH (biased value for a true exponent of zero). The ST(1) register contains the value of the original operand’s true (unbiased) exponent expressed as a floating-point value. (The operation performed by this instruction is a superset of the IEEE-recommended logb( _x_ ) function.)
 
@@ -16479,35 +14623,32 @@ If the floating-point zero-divide exception (#Z) is masked and the source operan
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+## Operation
 
 TEMP := Significand(ST(0)); ST(0) := Exponent(ST(0)); TOP := TOP − 1; ST(0) := TEMP;
 
-#### FPU Flags Affected
+## FPU Flags Affected
 
 C1 Set to 0 if stack underflow occurred; set to 1 if stack overflow occurred. C0, C2, C3 Undefined.
 
-#### Floating-Point Exceptions
+## Floating-Point Exceptions
 
 #IS Stack underflow or overflow occurred. #IA Source operand is an SNaN value or unsupported format. #Z ST(0) operand is ± 0. #D Source operand is a denormal value.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
 
 FXTRACT—Extract Exponent and Significand
 
-Vol. 2A 3-469
-
-INSTRUCTION SET REFERENCE, A-L
 
 Compatibility Mode Exceptions Same exceptions as in protected mode.
 
@@ -16515,9 +14656,6 @@ Compatibility Mode Exceptions Same exceptions as in protected mode.
 
 FXTRACT—Extract Exponent and Significand
 
-3-470 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 FYL2X—Compute y ∗ log2x
 
@@ -16527,7 +14665,7 @@ FYL2X—Compute y ∗ log2x
 
 
 
-#### Description
+## Description
 
 Computes (ST(1) ∗ log2 (ST(0))), stores the result in register ST(1), and pops the FPU register stack. The source operand in ST(0) must be a non-zero positive number.
 
@@ -16563,49 +14701,43 @@ logbx := (log2b)<sup>–1</sup> ∗ log2x
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+## Operation
 
 ST(1) := ST(1) ∗ log2ST(0); PopRegisterStack;
 
-#### FPU Flags Affected
+## FPU Flags Affected
 
 C1 Set to 0 if stack underflow occurred. Set if result was rounded up; cleared otherwise. C0, C2, C3 Undefined.
 
 FYL2X—Compute y * log2x
 
-Vol. 2A 3-471
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Floating-Point Exceptions
+## Floating-Point Exceptions
 
 #IS Stack underflow occurred. #IA Either operand is an SNaN or unsupported format. Source operand in register ST(0) is a negative finite value (not -0). #Z Source operand in register ST(0) is ± 0. #D Source operand is a denormal value. #U Result is too small for destination format. #O Result is too large for destination format. #P Value cannot be represented exactly in destination format.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 Same exceptions as in protected mode.
-
-3-472 Vol. 2A
 
 FYL2X—Compute y * log2x
 
-INSTRUCTION SET REFERENCE, A-L
 
 FYL2XP1—Compute y ∗ log2(x +1)
 
@@ -16615,7 +14747,7 @@ FYL2XP1—Compute y ∗ log2(x +1)
 
 
 
-#### Description
+## Description
 
 Computes (ST(1) ∗ log2(ST(0) + 1.0)), stores the result in register ST(1), and pops the FPU register stack. The source operand in ST(0) must be in the range:
 
@@ -16651,51 +14783,45 @@ scale factor := logn 2
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+## Operation
 
 ST(1) := ST(1) ∗ log2(ST(0) + 1.0); PopRegisterStack;
 
 FYL2XP1—Compute y * log2(x +1)
 
-Vol. 2A 3-473
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### FPU Flags Affected
+## FPU Flags Affected
 
 C1 Set to 0 if stack underflow occurred. Set if result was rounded up; cleared otherwise. C0, C2, C3 Undefined.
 
-#### Floating-Point Exceptions
+## Floating-Point Exceptions
 
 #IS Stack underflow occurred. #IA Either operand is an SNaN value or unsupported format. #D Source operand is a denormal value. #U Result is too small for destination format. #O Result is too large for destination format. #P Value cannot be represented exactly in destination format.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #NM CR0.EM[bit 2] or CR0.TS[bit 3] = 1. #MF If there is a pending x87 FPU exception. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 Same exceptions as in protected mode.
-
-3-474 Vol. 2A
 
 FYL2XP1—Compute y * log2(x +1)
 
-INSTRUCTION SET REFERENCE, A-L
 
-## GF2P8AFFINEINVQB—Galois Field Affine Transformation Inverse
+# GF2P8AFFINEINVQB—Galois Field Affine Transformation Inverse
 
 |Opcode/<br>Instruction|Op/<br>En|64/32<br>bit Mode<br>Support|CPUID Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -16708,7 +14834,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -16718,7 +14844,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-##### Description
+### Description
 
 The AFFINEINVB instruction computes an affine transformation in the Galois Field 2<sup>8</sup> . For this instruction, an affine transformation is defined by A * inv(x) + b where “A” is an 8 by 8 bit matrix, and “x” and “b” are 8-bit vectors. The inverse of the bytes in x is defined with respect to the reduction polynomial x<sup>8</sup> + x<sup>4</sup> + x<sup>3</sup> + x + 1.
 
@@ -16728,11 +14854,6 @@ The EVEX encoded form of this instruction does not support memory fault suppress
 
 The inverse of each byte is given by the following table. The upper nibble is on the vertical axis and the lower nibble is on the horizontal axis. For example, the inverse of 0x95 is 0x8A.
 
-GF2P8AFFINEINVQB—Galois Field Affine Transformation Inverse
-
-Vol. 2A 3-475
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-50.  Inverse Byte Listings
 
@@ -16757,7 +14878,7 @@ Table 3-50.  Inverse Byte Listings
 
 
 
-##### Operation
+### Operation
 
 define affine_inverse_byte(tsrc2qw, src1byte, imm):
 
@@ -16771,7 +14892,7 @@ retbyte.bit[i] := parity(tsrc2qw.byte[7-i] AND inverse(src1byte)) XOR imm8.bit[i
 
 return retbyte
 
-##### VGF2P8AFFINEINVQB dest, src1, src2, imm8 (EVEX encoded version)
+### VGF2P8AFFINEINVQB dest, src1, src2, imm8 (EVEX encoded version)
 
 (KL, VL) = (2, 128), (4, 256), (8, 512) FOR j := 0 TO KL-1:
 
@@ -16795,11 +14916,6 @@ DEST.qword[j].byte[b] := 0
 
 *ELSE DEST.qword[j].byte[b] remains unchanged* DEST[MAX_VL-1:VL] := 0
 
-GF2P8AFFINEINVQB—Galois Field Affine Transformation Inverse
-
-3-476 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 VGF2P8AFFINEINVQB dest, src1, src2, imm8 (128b and 256b VEX encoded versions) (KL, VL) = (2, 128), (4, 256) FOR j := 0 TO KL-1:
 
@@ -16813,7 +14929,7 @@ FOR b := 0 to 7:
 
 SRCDEST.qword[j].byte[b] := affine_inverse_byte(SRC1.qword[j], SRCDEST.qword[j].byte[b], imm8)
 
-##### Intel C/C++ Compiler Intrinsic Equivalent
+### Intel C/C++ Compiler Intrinsic Equivalent
 
 (V)GF2P8AFFINEINVQB __m128i _mm_gf2p8affineinv_epi64_epi8(__m128i, __m128i, int); (V)GF2P8AFFINEINVQB __m128i _mm_mask_gf2p8affineinv_epi64_epi8(__m128i, __mmask16, __m128i, __m128i, int); (V)GF2P8AFFINEINVQB __m128i _mm_maskz_gf2p8affineinv_epi64_epi8(__mmask16, __m128i, __m128i, int); VGF2P8AFFINEINVQB __m256i _mm256_gf2p8affineinv_epi64_epi8(__m256i, __m256i, int); VGF2P8AFFINEINVQB __m256i _mm256_mask_gf2p8affineinv_epi64_epi8(__m256i, __mmask32, __m256i, __m256i, int); VGF2P8AFFINEINVQB __m256i _mm256_maskz_gf2p8affineinv_epi64_epi8(__mmask32, __m256i, __m256i, int); VGF2P8AFFINEINVQB __m512i _mm512_gf2p8affineinv_epi64_epi8(__m512i, __m512i, int); VGF2P8AFFINEINVQB __m512i _mm512_mask_gf2p8affineinv_epi64_epi8(__m512i, __mmask64, __m512i, __m512i, int); VGF2P8AFFINEINVQB __m512i _mm512_maskz_gf2p8affineinv_epi64_epi8(__mmask64, __m512i, __m512i, int);
 
@@ -16821,17 +14937,12 @@ SIMD Floating-Point Exceptions
 
 None.
 
-##### Other Exceptions
+### Other Exceptions
 
 Legacy-encoded and VEX-encoded: See Table 2-21, “Type 4 Class Exception Conditions”. EVEX-encoded: See Table 2-50, “Type E4NF Class Exception Conditions”.
 
-GF2P8AFFINEINVQB—Galois Field Affine Transformation Inverse
 
-Vol. 2A 3-477
-
-INSTRUCTION SET REFERENCE, A-L
-
-## GF2P8AFFINEQB—Galois Field Affine Transformation
+# GF2P8AFFINEQB—Galois Field Affine Transformation
 
 |Opcode/<br>Instruction|Op/<br>En|64/32<br>bit Mode<br>Support|CPUID Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -16844,7 +14955,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -16854,13 +14965,13 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-##### Description
+### Description
 
 The AFFINEB instruction computes an affine transformation in the Galois Field 2<sup>8</sup> . For this instruction, an affine transformation is defined by A * x + b where “A” is an 8 by 8 bit matrix, and “x” and “b” are 8-bit vectors. One SIMD register (operand 1) holds “x” as either 16, 32 or 64 8-bit vectors. A second SIMD (operand 2) register or memory operand contains 2, 4, or 8 “A” values, which are operated upon by the correspondingly aligned 8 “x” values in the first register. The “b” vector is constant for all calculations and contained in the immediate byte.
 
 The EVEX encoded form of this instruction does not support memory fault suppression. The SSE encoded forms of the instruction require16B alignment on their memory operations.
 
-##### Operation
+### Operation
 
 define parity(x): t := 0 // single bit FOR i := 0 to 7: t = t xor x.bit[i] return t
 
@@ -16870,9 +14981,6 @@ define affine_byte(tsrc2qw, src1byte, imm): FOR i := 0 to 7:
 
 GF2P8AFFINEQB—Galois Field Affine Transformation
 
-3-478 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 VGF2P8AFFINEQB dest, src1, src2, imm8 (EVEX encoded version) (KL, VL) = (2, 128), (4, 256), (8, 512) FOR j := 0 TO KL-1: IF SRC2 is memory and EVEX.b==1: tsrc2 := SRC2.qword[0] ELSE: tsrc2 := SRC2.qword[j]
 
@@ -16894,17 +15002,14 @@ SIMD Floating-Point Exceptions
 
 None.
 
-##### Other Exceptions
+### Other Exceptions
 
 Legacy-encoded and VEX-encoded: See Table 2-21, “Type 4 Class Exception Conditions”. EVEX-encoded: See Table 2-50, “Type E4NF Class Exception Conditions”.
 
 GF2P8AFFINEQB—Galois Field Affine Transformation
 
-Vol. 2A 3-479
 
-INSTRUCTION SET REFERENCE, A-L
-
-## GF2P8MULB—Galois Field Multiply Bytes
+# GF2P8MULB—Galois Field Multiply Bytes
 
 |Opcode/<br>Instruction|Op/<br>En|64/32<br>bit Mode<br>Support|CPUID Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -16917,7 +15022,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -16927,7 +15032,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-##### Description
+### Description
 
 The instruction multiplies elements in the finite field GF(2<sup>8</sup> ), operating on a byte (field element) in the first source operand and the corresponding byte in a second source operand. The field GF(2<sup>8</sup> ) is represented in polynomial representation with the reduction polynomial x<sup>8</sup> + x<sup>4</sup> + x<sup>3</sup> + x + 1.
 
@@ -16935,7 +15040,7 @@ This instruction does not support broadcasting.
 
 The EVEX encoded form of this instruction supports memory fault suppression. The SSE encoded forms of the instruction require16B alignment on their memory operations.
 
-##### Operation
+### Operation
 
 define gf2p8mul_byte(src1byte, src2byte):
 
@@ -16947,9 +15052,6 @@ p := 0x11B << (i-8) *0x11B = 0000_0001_0001_1011 in binary* IF tword.bit[i]: two
 
 GF2P8MULB—Galois Field Multiply Bytes
 
-3-480 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 VGF2P8MULB dest, src1, src2 (EVEX encoded version) (KL, VL) = (16, 128), (32, 256), (64, 512) FOR j := 0 TO KL-1:
 
@@ -16971,17 +15073,14 @@ SIMD Floating-Point Exceptions
 
 None.
 
-##### Other Exceptions
+### Other Exceptions
 
 Legacy-encoded and VEX-encoded: See Table 2-21, “Type 4 Class Exception Conditions”. EVEX-encoded: See Table 2-49, “Type E4 Class Exception Conditions”.
 
 GF2P8MULB—Galois Field Multiply Bytes
 
-Vol. 2A 3-481
 
-INSTRUCTION SET REFERENCE, A-L
-
-## HADDPD—Packed Double Precision Floating-Point Horizontal Add
+# HADDPD—Packed Double Precision Floating-Point Horizontal Add
 
 |Opcode/<br>Instruction|Op/<br>En|64/32-bit<br>Mode|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -16991,7 +15090,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -17000,7 +15099,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Adds the double precision floating-point values in the high and low quadwords of the destination operand and stores the result in the low quadword of the destination operand.
 
@@ -17015,11 +15114,6 @@ HADDPD xmm1, xmm2/m128<br>xmm2<br>[127:64] [63:0]<br>/m128<br>[127:64] [63:0] xm
 
 Figure 3-17.  HADDPD—Packed Double Precision Floating-Point Horizontal Add
 
-HADDPD—Packed Double Precision Floating-Point Horizontal Add
-
-3-482 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 
 
@@ -17034,7 +15128,7 @@ VEX.128 encoded version: the first source operand is an XMM register or 128-bit 
 
 VEX.256 encoded version: The first source operand is a YMM register. The second source operand can be a YMM register or a 256-bit memory location. The destination operand is a YMM register.
 
-#### Operation
+## Operation
 
 HADDPD (128-bit Legacy SSE version) DEST[63:0] := SRC1[127:64] + SRC1[63:0] DEST[127:64] := SRC2[127:64] + SRC2[63:0] DEST[MAXVL-1:128] (Unmodified)
 
@@ -17048,15 +15142,10 @@ VHADDPD: __m256d _mm256_hadd_pd (__m256d a, __m256d b);
 
 HADDPD: __m128d _mm_hadd_pd (__m128d a, __m128d b);
 
-#### Exceptions
+## Exceptions
 
 When the source operand is a memory operand, the operand must be aligned on a 16-byte boundary or a generalprotection exception (#GP) will be generated.
 
-HADDPD—Packed Double Precision Floating-Point Horizontal Add
-
-Vol. 2A 3-483
-
-INSTRUCTION SET REFERENCE, A-L
 
 Numeric Exceptions
 
@@ -17064,13 +15153,8 @@ Overflow, Underflow, Invalid, Precision, Denormal
 
 Other Exceptions See Table 2-19, “Type 2 Class Exception Conditions”.
 
-HADDPD—Packed Double Precision Floating-Point Horizontal Add
 
-3-484 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-## HADDPS—Packed Single Precision Floating-Point Horizontal Add
+# HADDPS—Packed Single Precision Floating-Point Horizontal Add
 
 |Opcode/<br>Instruction|Op/<br>En|64/32-bit<br>Mode|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -17080,7 +15164,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -17089,7 +15173,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Adds the single precision floating-point values in the first and second dwords of the destination operand and stores the result in the first dword of the destination operand.
 
@@ -17101,11 +15185,6 @@ Adds single precision floating-point values in the third and fourth dword of the
 
 In 64-bit mode, use of the REX.R prefix permits this instruction to access additional registers (XMM8-XMM15).
 
-HADDPS—Packed Single Precision Floating-Point Horizontal Add
-
-Vol. 2A 3-485
-
-INSTRUCTION SET REFERENCE, A-L
 
 See Figure 3-19 for HADDPS; see Figure 3-20 for VHADDPS.
 
@@ -17129,13 +15208,8 @@ VEX.128 encoded version: the first source operand is an XMM register or 128-bit 
 
 VEX.256 encoded version: The first source operand is a YMM register. The second source operand can be a YMM register or a 256-bit memory location. The destination operand is a YMM register.
 
-HADDPS—Packed Single Precision Floating-Point Horizontal Add
 
-3-486 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 HADDPS (128-bit Legacy SSE version) DEST[31:0] := SRC1[63:32] + SRC1[31:0] DEST[63:32] := SRC1[127:96] + SRC1[95:64] DEST[95:64] := SRC2[63:32] + SRC2[31:0] DEST[127:96] := SRC2[127:96] + SRC2[95:64] DEST[MAXVL-1:128] (Unmodified)
 
@@ -17143,31 +15217,26 @@ VHADDPS (VEX.128 encoded version) DEST[31:0] := SRC1[63:32] + SRC1[31:0] DEST[63
 
 VHADDPS (VEX.256 encoded version) DEST[31:0] := SRC1[63:32] + SRC1[31:0] DEST[63:32] := SRC1[127:96] + SRC1[95:64] DEST[95:64] := SRC2[63:32] + SRC2[31:0] DEST[127:96] := SRC2[127:96] + SRC2[95:64] DEST[159:128] := SRC1[191:160] + SRC1[159:128] DEST[191:160] := SRC1[255:224] + SRC1[223:192] DEST[223:192] := SRC2[191:160] + SRC2[159:128] DEST[255:224] := SRC2[255:224] + SRC2[223:192]
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 HADDPS: __m128 _mm_hadd_ps (__m128 a, __m128 b);
 
 VHADDPS: __m256 _mm256_hadd_ps (__m256 a, __m256 b);
 
-#### Exceptions
+## Exceptions
 
 When the source operand is a memory operand, the operand must be aligned on a 16-byte boundary or a generalprotection exception (#GP) will be generated.
 
-#### Numeric Exceptions
+## Numeric Exceptions
 
 Overflow, Underflow, Invalid, Precision, Denormal
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-19, “Type 2 Class Exception Conditions”.
 
-HADDPS—Packed Single Precision Floating-Point Horizontal Add
 
-Vol. 2A 3-487
-
-INSTRUCTION SET REFERENCE, A-L
-
-## HLT—Halt
+# HLT—Halt
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -17175,7 +15244,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -17183,7 +15252,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Stops instruction execution and places the processor in a HALT state. An enabled interrupt (including NMI and SMI), a debug exception, the BINIT# signal, the INIT# signal, or the RESET# signal will resume execution. If an interrupt (including NMI) is used to resume execution after a HLT instruction, the saved instruction pointer (CS:EIP) points to the instruction following the HLT instruction.
 
@@ -17193,41 +15262,38 @@ The HLT instruction is a privileged instruction. When the processor is running i
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+## Operation
 
 Enter Halt state;
 
-#### Flags Affected
+## Flags Affected
 
 None
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If the current privilege level is not 0. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 None.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 Same exceptions as in protected mode.
-
-3-488 Vol. 2A
 
 HLT—Halt
 
-INSTRUCTION SET REFERENCE, A-L
 
-## HRESET—History Reset
+# HRESET—History Reset
 
 |Opcode/<br>Instruction|Op/<br>En|64/32<br>bit Mode<br>Support|CPUID Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -17236,7 +15302,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -17244,7 +15310,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-##### Description
+### Description
 
 Requests the processor to selectively reset selected components of hardware history maintained by the current logical processor. HRESET operation is controlled by the implicit EAX operand. The value of the explicit imm8 operand is ignored. This instruction can only be executed at privilege level 0.
 
@@ -17256,7 +15322,7 @@ The HRESET instruction can be used to request reset of multiple components of ha
 
 Any attempt to execute the HRESET instruction inside a transactional region will result in a transaction abort.
 
-##### Operation
+### Operation
 
 IF EAX = 0 THEN NOP ELSE FOREACH i such that EAX[i] = 1 Reset prediction history for feature i
 
@@ -17266,37 +15332,31 @@ Flags Affected
 
 None.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If CPL > 0 or (EAX AND NOT IA32_HRESET_ENABLE) ≠0. #UD If CPUID.07H.01H:EAX.HRESET[bit 22] = 0.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
 Virtual-8086 Mode Exceptions #GP(0) HRESET instruction is not recognized in virtual-8086 mode.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
 HRESET—History Reset
 
-Vol. 2A 3-489
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 Same exceptions as in protected mode.
 
 HRESET—History Reset
 
-3-490 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## HSUBPD—Packed Double Precision Floating-Point Horizontal Subtract
+# HSUBPD—Packed Double Precision Floating-Point Horizontal Subtract
 
 |Opcode/<br>Instruction|Op/<br>En|64/32-bit<br>Mode|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -17314,7 +15374,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 The HSUBPD instruction subtracts horizontally the packed double precision floating-point numbers of both operands.
 
@@ -17333,11 +15393,6 @@ HSUBPD xmm1, xmm2/m128<br>xmm2<br>[127:64] [63:0]<br>/m128<br>[127:64] [63:0] xm
 
 Figure 3-21.  HSUBPD—Packed Double Precision Floating-Point Horizontal Subtract
 
-HSUBPD—Packed Double Precision Floating-Point Horizontal Subtract
-
-Vol. 2A 3-491
-
-INSTRUCTION SET REFERENCE, A-L
 
 
 
@@ -17352,7 +15407,7 @@ VEX.128 encoded version: the first source operand is an XMM register or 128-bit 
 
 VEX.256 encoded version: The first source operand is a YMM register. The second source operand can be a YMM register or a 256-bit memory location. The destination operand is a YMM register.
 
-#### Operation
+## Operation
 
 HSUBPD (128-bit Legacy SSE version) DEST[63:0] := SRC1[63:0] - SRC1[127:64] DEST[127:64] := SRC2[63:0] - SRC2[127:64] DEST[MAXVL-1:128] (Unmodified)
 
@@ -17364,29 +15419,19 @@ Intel C/C++ Compiler Intrinsic Equivalent
 
 HSUBPD: __m128d _mm_hsub_pd(__m128d a, __m128d b) VHSUBPD: __m256d _mm256_hsub_pd (__m256d a, __m256d b);
 
-#### Exceptions
+## Exceptions
 
 When the source operand is a memory operand, the operand must be aligned on a 16-byte boundary or a generalprotection exception (#GP) will be generated.
 
-#### Numeric Exceptions
+## Numeric Exceptions
 
 Overflow, Underflow, Invalid, Precision, Denormal
 
-HSUBPD—Packed Double Precision Floating-Point Horizontal Subtract
 
-3-492 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-19, “Type 2 Class Exception Conditions”.
 
-HSUBPD—Packed Double Precision Floating-Point Horizontal Subtract
-
-Vol. 2A 3-493
-
-INSTRUCTION SET REFERENCE, A-L
 
 HSUBPS—Packed Single Precision Floating-Point Horizontal Subtract
 
@@ -17398,7 +15443,7 @@ HSUBPS—Packed Single Precision Floating-Point Horizontal Subtract
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -17407,7 +15452,7 @@ HSUBPS—Packed Single Precision Floating-Point Horizontal Subtract
 
 
 
-#### Description
+## Description
 
 Subtracts the single precision floating-point value in the second dword of the destination operand from the first dword of the destination operand and stores the result in the first dword of the destination operand.
 
@@ -17419,11 +15464,6 @@ Subtracts the single precision floating-point value in the fourth dword of the s
 
 In 64-bit mode, use of the REX.R prefix permits this instruction to access additional registers (XMM8-XMM15). See Figure 3-23 for HSUBPS; see Figure 3-24 for VHSUBPS.
 
-HSUBPS—Packed Single Precision Floating-Point Horizontal Subtract
-
-3-494 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 
 
@@ -17445,13 +15485,8 @@ VEX.128 encoded version: the first source operand is an XMM register or 128-bit 
 
 VEX.256 encoded version: The first source operand is a YMM register. The second source operand can be a YMM register or a 256-bit memory location. The destination operand is a YMM register.
 
-HSUBPS—Packed Single Precision Floating-Point Horizontal Subtract
 
-Vol. 2A 3-495
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 HSUBPS (128-bit Legacy SSE version) DEST[31:0] := SRC1[31:0] - SRC1[63:32] DEST[63:32] := SRC1[95:64] - SRC1[127:96] DEST[95:64] := SRC2[31:0] - SRC2[63:32] DEST[127:96] := SRC2[95:64] - SRC2[127:96] DEST[MAXVL-1:128] (Unmodified)
 
@@ -17459,29 +15494,24 @@ VHSUBPS (VEX.128 encoded version) DEST[31:0] := SRC1[31:0] - SRC1[63:32] DEST[63
 
 VHSUBPS (VEX.256 encoded version) DEST[31:0] := SRC1[31:0] - SRC1[63:32] DEST[63:32] := SRC1[95:64] - SRC1[127:96] DEST[95:64] := SRC2[31:0] - SRC2[63:32] DEST[127:96] := SRC2[95:64] - SRC2[127:96] DEST[159:128] := SRC1[159:128] - SRC1[191:160] DEST[191:160] := SRC1[223:192] - SRC1[255:224] DEST[223:192] := SRC2[159:128] - SRC2[191:160] DEST[255:224] := SRC2[223:192] - SRC2[255:224]
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 HSUBPS: __m128 _mm_hsub_ps(__m128 a, __m128 b); VHSUBPS: __m256 _mm256_hsub_ps (__m256 a, __m256 b);
 
-#### Exceptions
+## Exceptions
 
 When the source operand is a memory operand, the operand must be aligned on a 16-byte boundary or a generalprotection exception (#GP) will be generated.
 
-#### Numeric Exceptions
+## Numeric Exceptions
 
 Overflow, Underflow, Invalid, Precision, Denormal
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-19, “Type 2 Class Exception Conditions”.
 
-HSUBPS—Packed Single Precision Floating-Point Horizontal Subtract
 
-3-496 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-## IDIV—Signed Divide
+# IDIV—Signed Divide
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -17505,7 +15535,7 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Divides the (signed) value in the AX, DX:AX, or EDX:EAX (dividend) by the source operand (divisor) and stores the result in the AX (AH:AL), DX:AX, or EDX:EAX registers. The source operand can be a general-purpose register or a memory location. The action of this instruction depends on the operand size (dividend/divisor).
 
@@ -17526,27 +15556,17 @@ Table 3-51.  IDIV Results
 
 
 
-IDIV—Signed Divide
-
-Vol. 2A 3-497
-
-INSTRUCTION SET REFERENCE, A-L
 
 Operation
 
 IF SRC = 0 THEN #DE; (* Divide error *) FI; IF OperandSize = 8 (* Word/byte operation *) THEN temp := AX / SRC; (* Signed division *) IF (temp > 7FH) or (temp < 80H) (* If a positive result is greater than 7FH or a negative result is less than 80H *) THEN #DE; (* Divide error *) ELSE AL := temp; AH := AX SignedModulus SRC; FI; ELSE IF OperandSize = 16 (* Doubleword/word operation *) THEN temp := DX:AX / SRC; (* Signed division *) IF (temp > 7FFFH) or (temp < 8000H) (* If a positive result is greater than 7FFFH or a negative result is less than 8000H *) THEN #DE; (* Divide error *) ELSE AX := temp; DX := DX:AX SignedModulus SRC; FI; FI; ELSE IF OperandSize = 32 (* Quadword/doubleword operation *) temp := EDX:EAX / SRC; (* Signed division *) IF (temp > 7FFFFFFFH) or (temp < 80000000H) (* If a positive result is greater than 7FFFFFFFH or a negative result is less than 80000000H *) THEN #DE; (* Divide error *) ELSE EAX := temp; EDX := EDXE:AX SignedModulus SRC; FI; FI; ELSE IF OperandSize = 64 (* Doublequadword/quadword operation *) temp := RDX:RAX / SRC; (* Signed division *) IF (temp > 7FFFFFFFFFFFFFFFH) or (temp < 8000000000000000H) (* If a positive result is greater than 7FFFFFFFFFFFFFFFH or a negative result is less than 8000000000000000H *) THEN #DE; (* Divide error *) ELSE RAX := temp; RDX := RDE:RAX SignedModulus SRC; FI; FI; FI;
 
-IDIV—Signed Divide
 
-3-498 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Flags Affected
+## Flags Affected
 
 The CF, OF, SF, ZF, AF, and PF flags are undefined.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #DE If the source operand (divisor) is 0.
 
@@ -17558,7 +15578,7 @@ The signed result (quotient) is too large for the destination.
 
 #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #DE If the source operand (divisor) is 0.
 
@@ -17566,7 +15586,7 @@ The signed result (quotient) is too large for the destination.
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #DE If the source operand (divisor) is 0.
 
@@ -17574,21 +15594,16 @@ The signed result (quotient) is too large for the destination.
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #DE If the source operand (divisor) is 0 If the quotient is too large for the designated register. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-IDIV—Signed Divide
 
-Vol. 2A 3-499
-
-INSTRUCTION SET REFERENCE, A-L
-
-## IMUL—Signed Multiply
+# IMUL—Signed Multiply
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -17612,7 +15627,7 @@ NOTES:
 
 1. In 64-bit mode, r/m8 can not be encoded to access the following byte registers if a REX prefix is used: AH, BH, CH, DH.
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -17622,7 +15637,7 @@ NOTES:
 
 
 
-#### Description
+## Description
 
 Performs a signed multiplication of two operands. This instruction has three forms, depending on the number of operands.
 
@@ -17632,11 +15647,6 @@ Performs a signed multiplication of two operands. This instruction has three for
 
 - **Three-operand form** — This form requires a destination operand (the first operand) and two source operands (the second and the third operands). Here, the first source operand (which can be a general-purpose register or a memory location) is multiplied by the second source operand (an immediate value). The intermediate product (twice the size of the first source operand) is truncated and stored in the destination operand (a general-purpose register).
 
-IMUL—Signed Multiply
-
-3-500 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 When an immediate value is used as an operand, it is sign-extended to the length of the destination operand format.
 
@@ -17654,15 +15664,10 @@ In 64-bit mode, the instruction’s default operation size is 32 bits. Use of th
 
 - **Three-operand form** — The first source operand (either a register or a memory location) and destination operand are promoted to 64 bits. If the source operand is an immediate, it is sign extended to 64 bits.
 
-#### Operation
+## Operation
 
 IF (NumberOfOperands = 1) THEN IF (OperandSize = 8) THEN TMP_XP := AL ∗ SRC (* Signed multiplication; TMP_XP is a signed integer at twice the width of the SRC *); AX := TMP_XP[15:0]; IF SignExtend(TMP_XP[7:0]) = TMP_XP THEN CF := 0; OF := 0; ELSE CF := 1; OF := 1; FI; ELSE IF OperandSize = 16 THEN TMP_XP := AX ∗ SRC (* Signed multiplication; TMP_XP is a signed integer at twice the width of the SRC *) DX:AX := TMP_XP[31:0]; IF SignExtend(TMP_XP[15:0]) = TMP_XP THEN CF := 0; OF := 0; ELSE CF := 1; OF := 1; FI; ELSE IF OperandSize = 32 THEN TMP_XP := EAX ∗ SRC (* Signed multiplication; TMP_XP is a signed integer at twice the width of the SRC*) EDX:EAX := TMP_XP[63:0]; IF SignExtend(TMP_XP[31:0]) = TMP_XP THEN CF := 0; OF := 0; ELSE CF := 1; OF := 1; FI; ELSE (* OperandSize = 64 *) TMP_XP := RAX ∗ SRC (* Signed multiplication; TMP_XP is a signed integer at twice the width of the SRC *) EDX:EAX := TMP_XP[127:0]; IF SignExtend(TMP_XP[63:0]) = TMP_XP THEN CF := 0; OF := 0; ELSE CF := 1; OF := 1; FI; FI;
 
-IMUL—Signed Multiply
-
-Vol. 2A 3-501
-
-INSTRUCTION SET REFERENCE, A-L
 
 FI; ELSE IF (NumberOfOperands = 2) THEN
 
@@ -17672,31 +15677,26 @@ FI;
 
 FI;
 
-#### Flags Affected
+## Flags Affected
 
 For the one operand form of the instruction, the CF and OF flags are set when significant bits are carried into the upper half of the result and cleared when the result fits exactly in the lower half of the result. For the two- and three-operand forms of the instruction, the CF and OF flags are set when the result must be truncated to fit in the destination operand size and cleared when the result fits exactly in the destination operand size. The SF, ZF, AF, and PF flags are undefined.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register is used to access memory and it contains a NULL NULL segment selector. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-IMUL—Signed Multiply
-
-3-502 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 |64-Bit Mode Exce|ptions|
 |---|---|
@@ -17708,13 +15708,8 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-IMUL—Signed Multiply
 
-Vol. 2A 3-503
-
-INSTRUCTION SET REFERENCE, A-L
-
-## IN—Input From Port
+# IN—Input From Port
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -17727,7 +15722,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -17736,7 +15731,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Copies the value from the I/O port specified with the second operand (source operand) to the destination operand (first operand). The source operand can be a byte-immediate or the DX register; the destination operand can be register AL, AX, or EAX, depending on the size of the port being accessed (8, 16, or 32 bits, respectively). Using the DX register as a source operand allows I/O port addresses from 0 to 65,535 to be accessed; using a byte immediate allows I/O port addresses 0 to 255 to be accessed.
 
@@ -17746,7 +15741,7 @@ This instruction is only useful for accessing I/O ports located in the processor
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+## Operation
 
 IF ((PE = 1) and ((CPL > IOPL) or (VM = 1)))
 
@@ -17764,17 +15759,14 @@ ELSE (Real Mode or Protected Mode with CPL ≤ IOPL *) DEST := SRC; (* Read from
 
 FI;
 
-#### Flags Affected
+## Flags Affected
 
 None
 
-3-504 Vol. 2A
-
 IN—Input From Port
 
-INSTRUCTION SET REFERENCE, A-L
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If the CPL is greater than (has less privilege) the I/O privilege level (IOPL) and any of the corresponding I/O permission bits in TSS for the I/O port being accessed is 1. #PF(fault-code) If a page fault occurs. #UD If the LOCK prefix is used.
 
@@ -17782,25 +15774,22 @@ Real-Address Mode Exceptions
 
 #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If any of the I/O permission bits in the TSS for the I/O port being accessed is 1. #PF(fault-code) If a page fault occurs. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #GP(0) If the CPL is greater than (has less privilege) the I/O privilege level (IOPL) and any of the corresponding I/O permission bits in TSS for the I/O port being accessed is 1. #PF(fault-code) If a page fault occurs. #UD If the LOCK prefix is used.
 
-Vol. 2A 3-505
-
 IN—Input From Port
 
-INSTRUCTION SET REFERENCE, A-L
 
-## INC—Increment by 1
+# INC—Increment by 1
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -17814,7 +15803,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-##### NOTES:
+### NOTES:
 
 1. In 64-bit mode, r/m8 can not be encoded to access the following byte registers if a REX prefix is used: AH, BH, CH, DH.
 
@@ -17829,7 +15818,7 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Adds 1 to the destination operand, while preserving the state of the CF flag. The destination operand can be a register or a memory location. This instruction allows a loop counter to be updated without disturbing the CF flag. (Use a ADD instruction with an immediate operand of 1 to perform an increment operation that does updates the CF flag.)
 
@@ -17837,37 +15826,34 @@ This instruction can be used with a LOCK prefix to allow the instruction to be e
 
 In 64-bit mode, INC r16 and INC r32 are not encodable (because opcodes 40H through 47H are REX prefixes). Otherwise, the instruction’s 64-bit mode default operation size is 32 bits. Use of the REX.R prefix permits access to additional registers (R8-R15). Use of the REX.W prefix promotes operation to 64 bits.
 
-#### Operation
+## Operation
 
 DEST := DEST + 1;
 
-#### Flags Affected
+## Flags Affected
 
 The CF flag is not affected. The OF, SF, ZF, AF, and PF flags are set according to the result.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If the destination operand is located in a non-writable segment. If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register is used to access memory and it contains a NULLsegment selector. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used but the destination is not a memory operand.
 
-3-506 Vol. 2A
-
 INC—Increment by 1
 
-INSTRUCTION SET REFERENCE, A-L
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #UD If the LOCK prefix is used but the destination is not a memory operand.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used but the destination is not a memory operand.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
@@ -17875,11 +15861,8 @@ Same exceptions as in protected mode.
 
 INC—Increment by 1
 
-Vol. 2A 3-507
 
-INSTRUCTION SET REFERENCE, A-L
-
-## INCSSPD/INCSSPQ—Increment Shadow Stack Pointer
+# INCSSPD/INCSSPQ—Increment Shadow Stack Pointer
 
 |Opcode/<br>Instruction|Op /<br>En|64/32<br>bit Mode<br>Support|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -17896,11 +15879,11 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 This instruction can be used to increment the current shadow stack pointer by the operand size of the instruction times the unsigned 8-bit value specified by bits 7:0 in the source operand. The instruction performs a pop and discard of the first and last element on the shadow stack in the range specified by the unsigned 8-bit value in bits 7:0 of the source operand.
 
-#### Operation
+## Operation
 
 IF CPL = 3 IF (CR4.CET & IA32_U_CET.SH_STK_EN) = 0 THEN #UD; FI; ELSE IF (CR4.CET & IA32_S_CET.SH_STK_EN) = 0 THEN #UD; FI; FI;
 
@@ -17908,29 +15891,23 @@ IF (operand size is 64-bit) THEN Range := R64[7:0]; shadow_stack_load 8 bytes fr
 
 INCSSPD/INCSSPQ—Increment Shadow Stack Pointer
 
-3-508 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #UD If the LOCK prefix is used. If CR4.CET = 0. IF CPL = 3 and IA32_U_CET.SH_STK_EN = 0. IF CPL < 3 and IA32_S_CET.SH_STK_EN = 0. #PF(fault-code) If a page fault occurs. Real-Address Mode Exceptions #UD The INCSSP instruction is not recognized in real-address mode. Virtual-8086 Mode Exceptions #UD The INCSSP instruction is not recognized in virtual-8086 mode.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 Same exceptions as in protected mode.
 
 INCSSPD/INCSSPQ—Increment Shadow Stack Pointer
 
-Vol. 2A 3-509
 
-INSTRUCTION SET REFERENCE, A-L
-
-## INS/INSB/INSW/INSD—Input from Port to String
+# INS/INSB/INSW/INSD—Input from Port to String
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -17947,7 +15924,7 @@ NOTES:
 
 1. In 64-bit mode, only 64-bit (RDI) and 32-bit (EDI) address sizes are supported. In non-64-bit mode, only 32-bit (EDI) and 16-bit (DI) address sizes are supported.
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -17955,7 +15932,7 @@ NOTES:
 
 
 
-#### Description
+## Description
 
 Copies the data from the I/O port specified with the source operand (second operand) to the destination operand (first operand). The source operand is an I/O port address (from 0 to 65,535) that is read from the DX register. The destination operand is a memory location, the address of which is read from either the ES:DI, ES:EDI or the RDI registers (depending on the address-size attribute of the instruction, 16, 32 or 64, respectively). (The ES segment cannot be overridden with a segment override prefix.) The size of the I/O port being accessed (that is, the size of the source and destination operands) is determined by the opcode for an 8-bit I/O port or by the operand-size attribute of the instruction for a 16- or 32-bit I/O port.
 
@@ -17965,11 +15942,6 @@ The no-operands form provides “short forms” of the byte, word, and doublewor
 
 After the byte, word, or doubleword is transfer from the I/O port to the memory location, the DI/EDI/RDI register is incremented or decremented automatically according to the setting of the DF flag in the EFLAGS register. (If the DF flag is 0, the (E)DI register is incremented; if the DF flag is 1, the (E)DI register is decremented.) The (E)DI register is incremented or decremented by 1 for byte operations, by 2 for word operations, or by 4 for doubleword operations.
 
-INS/INSB/INSW/INSD—Input from Port to String
-
-3-510 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 The INS, INSB, INSW, and INSD instructions can be preceded by the REP prefix for block input of ECX bytes, words, or doublewords. See “REP/REPE/REPZ /REPNE/REPNZ—Repeat String Operation Prefix” in Chapter 4 of the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 2B_ , for a description of the REP prefix.
 
@@ -17983,11 +15955,6 @@ Operation
 
 IF ((PE = 1) and ((CPL > IOPL) or (VM = 1))) THEN (* Protected mode with CPL > IOPL or virtual-8086 mode *) IF (Any I/O Permission Bit for I/O port being accessed = 1) THEN (* I/O operation is not allowed *) #GP(0); ELSE (* I/O operation is allowed *) DEST := SRC; (* Read from I/O port *) FI; ELSE (Real Mode or Protected Mode with CPL IOPL *) DEST := SRC; (* Read from I/O port *) FI; Non-64-bit Mode: IF (Byte transfer) THEN IF DF = 0 THEN (E)DI := (E)DI + 1; ELSE (E)DI := (E)DI – 1; FI; ELSE IF (Word transfer) THEN IF DF = 0 THEN (E)DI := (E)DI + 2; ELSE (E)DI := (E)DI – 2; FI; ELSE (* Doubleword transfer *) THEN IF DF = 0 THEN (E)DI := (E)DI + 4; ELSE (E)DI := (E)DI – 4; FI; FI; FI; FI64-bit Mode: IF (Byte transfer) THEN IF DF = 0 THEN (E|R)DI := (E|R)DI + 1; ELSE (E|R)DI := (E|R)DI – 1; FI; ELSE IF (Word transfer) THEN IF DF = 0 THEN (E)DI := (E)DI + 2; ELSE (E)DI := (E)DI – 2; FI; ELSE (* Doubleword transfer *)
 
-INS/INSB/INSW/INSD—Input from Port to String
-
-Vol. 2A 3-511
-
-INSTRUCTION SET REFERENCE, A-L
 
 THEN IF DF = 0 THEN (E|R)DI := (E|R)DI + 4; ELSE (E|R)DI := (E|R)DI – 4; FI;
 
@@ -17995,39 +15962,34 @@ FI;
 
 FI;
 
-#### Flags Affected
+## Flags Affected
 
 None
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If the CPL is greater than (has less privilege) the I/O privilege level (IOPL) and any of the corresponding I/O permission bits in TSS for the I/O port being accessed is 1. If the destination is located in a non-writable segment. If an illegal memory operand effective address in the ES segments is given. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If any of the I/O permission bits in the TSS for the I/O port being accessed is 1. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the CPL is greater than (has less privilege) the I/O privilege level (IOPL) and any of the corresponding I/O permission bits in TSS for the I/O port being accessed is 1. If the memory address is in a non-canonical form.
 
 #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-INS/INSB/INSW/INSD—Input from Port to String
 
-3-512 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-## INSERTPS—Insert Scalar Single Precision Floating-Point Value
+# INSERTPS—Insert Scalar Single Precision Floating-Point Value
 
 |Opcode/<br>Instruction|Op /<br>En|64/32<br>bit Mode<br>Support|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -18037,7 +15999,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -18047,13 +16009,13 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
-##### (register source form)
+### (register source form)
 
 Copy a single precision scalar floating-point element into a 128-bit vector register. The immediate operand has three fields, where the ZMask bits specify which elements of the destination will be set to zero, the Count_D bits specify which element of the destination will be overwritten with the scalar value, and for vector register sources the Count_S bits specify which element of the source will be copied. When the scalar source is a memory operand the Count_S bits are ignored.
 
-##### (memory source form)
+### (memory source form)
 
 Load a floating-point element from a 32-bit memory location and destination operand it into the first source at the location indicated by the Count_D bits of the immediate operand. Store in the destination and zero out destination elements based on the ZMask bits of the immediate operand.
 
@@ -18063,19 +16025,9 @@ VEX.128 and EVEX encoded version: The destination and first source register is a
 
 If VINSERTPS is encoded with VEX.L= 1, an attempt to execute the instruction encoded with VEX.L= 1 will cause an #UD exception.
 
-INSERTPS—Insert Scalar Single Precision Floating-Point Value
-
-Vol. 2A 3-513
-
-INSTRUCTION SET REFERENCE, A-L
 
 Operation VINSERTPS (VEX.128 and EVEX encoded version) IF (SRC = REG) THEN COUNT_S := imm8[7:6] ELSE COUNT_S := 0 COUNT_D := imm8[5:4] ZMASK := imm8[3:0] CASE (COUNT_S) OF 0: TMP := SRC2[31:0] 1: TMP := SRC2[63:32] 2: TMP := SRC2[95:64] 3: TMP := SRC2[127:96] ESAC; CASE (COUNT_D) OF 0: TMP2[31:0] := TMP TMP2[127:32] := SRC1[127:32] 1: TMP2[63:32] := TMP TMP2[31:0] := SRC1[31:0] TMP2[127:64] := SRC1[127:64] 2: TMP2[95:64] := TMP TMP2[63:0] := SRC1[63:0] TMP2[127:96] := SRC1[127:96] 3: TMP2[127:96] := TMP TMP2[95:0] := SRC1[95:0] ESAC; IF (ZMASK[0] = 1) THEN DEST[31:0] := 00000000H ELSE DEST[31:0] := TMP2[31:0] IF (ZMASK[1] = 1) THEN DEST[63:32] := 00000000H ELSE DEST[63:32] := TMP2[63:32] IF (ZMASK[2] = 1) THEN DEST[95:64] := 00000000H ELSE DEST[95:64] := TMP2[95:64] IF (ZMASK[3] = 1) THEN DEST[127:96] := 00000000H ELSE DEST[127:96] := TMP2[127:96] DEST[MAXVL-1:128] := 0 INSERTPS (128-bit Legacy SSE version) IF (SRC = REG) THEN COUNT_S :=imm8[7:6] ELSE COUNT_S :=0 COUNT_D := imm8[5:4] ZMASK := imm8[3:0] CASE (COUNT_S) OF 0: TMP := SRC[31:0] 1: TMP := SRC[63:32] 2: TMP := SRC[95:64] 3: TMP := SRC[127:96] ESAC; CASE (COUNT_D) OF 0: TMP2[31:0] := TMP TMP2[127:32] := DEST[127:32] 1: TMP2[63:32] := TMP TMP2[31:0] := DEST[31:0] TMP2[127:64] := DEST[127:64] 2: TMP2[95:64] := TMP
 
-3-514 Vol. 2A
-
-INSERTPS—Insert Scalar Single Precision Floating-Point Value
-
-INSTRUCTION SET REFERENCE, A-L
 
 TMP2[63:0] := DEST[63:0] TMP2[127:96] := DEST[127:96] 3: TMP2[127:96] := TMP TMP2[95:0] := DEST[95:0]
 
@@ -18087,7 +16039,7 @@ IF (ZMASK[3] = 1) THEN DEST[127:96] := 00000000H ELSE DEST[127:96] := TMP2[127:9
 
 DEST[MAXVL-1:128] (Unmodified)
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 VINSERTPS __m128 _mm_insert_ps(__m128 dst, __m128 src, const int nidx); INSETRTPS __m128 _mm_insert_ps(__m128 dst, __m128 src, const int nidx);
 
@@ -18095,17 +16047,12 @@ SIMD Floating-Point Exceptions
 
 None
 
-#### Other Exceptions
+## Other Exceptions
 
 Non-EVEX-encoded instruction, see Table 2-22, “Type 5 Class Exception Conditions”; additionally: #UD If VEX.L = 0.
 
 EVEX-encoded instruction, see Table 2-57, “Type E9NF Class Exception Conditions”.
 
-INSERTPS—Insert Scalar Single Precision Floating-Point Value
-
-Vol. 2A 3-515
-
-INSTRUCTION SET REFERENCE, A-L
 
 INT _n_ /INTO/INT3/INT1—Call to Interrupt Procedure
 
@@ -18118,7 +16065,7 @@ INT _n_ /INTO/INT3/INT1—Call to Interrupt Procedure
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -18127,7 +16074,7 @@ INT _n_ /INTO/INT3/INT1—Call to Interrupt Procedure
 
 
 
-#### Description
+## Description
 
 The INT _n_ instruction generates a call to the interrupt or exception handler specified with the destination operand (see the section titled “Interrupts and Exceptions” in Chapter 6 of the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 1_ ). The destination operand specifies a vector from 0 to 255, encoded as an 8-bit unsigned intermediate value. Each vector provides an index to a gate descriptor in the IDT. The first 32 vectors are reserved by Intel for system use. Some of these vectors are used for internally generated exceptions.
 
@@ -18151,11 +16098,6 @@ Each of the INT _n_ , INTO, and INT3 instructions generates a general-protection
 
 1. The mnemonic ICEBP has also been used for the instruction with opcode F1.
 
-3-516 Vol. 2A
-
-INT n/INTO/INT3/INT1—Call to Interrupt Procedure
-
-INSTRUCTION SET REFERENCE, A-L
 
 even if the CPL is greater than the DPL of descriptor 1 in the IDT. (This behavior supports the use of INT1 by hardware vendors performing hardware debug.)
 
@@ -18199,15 +16141,10 @@ The interrupt descriptor table register (IDTR) specifies the base linear address
 
 Refer to Chapter 6, “Procedure Calls, Interrupts, and Exceptions” and Chapter 17, “Control-Flow Enforcement Technology (CET)” in the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 1_ for CET details.
 
-INT n/INTO/INT3/INT1—Call to Interrupt Procedure
-
-Vol. 2A 3-517
-
-INSTRUCTION SET REFERENCE, A-L
 
 **Instruction ordering.** Instructions following an INT _n_ may be fetched from memory before earlier instructions complete execution, but they will not execute (even speculatively) until all instructions prior to the INT n have completed execution (the later instructions may execute before data stored by the earlier instructions have become globally visible). This applies also to the INTO, INT3, and INT1 instructions, but not to executions of INTO when EFLAGS.OF = 0.
 
-#### Operation
+## Operation
 
 The following operational description applies not only to the INT _n,_ INTO, INT3, or INT1 instructions, but also to external interrupts, nonmaskable interrupts (NMIs), and exceptions. Some of these events push onto the stack an error code.
 
@@ -18219,11 +16156,6 @@ In many cases, the pseudofunction error_code is invoked with a pseudovariable EX
 
 IF PE = 0 THEN GOTO REAL-ADDRESS-MODE; ELSE (* PE = 1 *) IF (EFLAGS.VM = 1 AND CR4.VME = 0 AND IOPL < 3 AND INT _n_ ) THEN #GP(0); (* Bit 0 of error code is 0 because INT _n *_ ) ELSE IF (EFLAGS.VM = 1 AND CR4.VME = 1 AND INT _n_ ) THEN Consult bit _n_ of the software interrupt redirection bit map in the TSS; IF bit _n_ is clear THEN (* redirect interrupt to 8086 program interrupt handler *) Push EFLAGS[15:0]; (* if IOPL < 3, save VIF in IF position and save IOPL position as 3 *) Push CS; Push IP; IF IOPL = 3 THEN IF := 0; (* Clear interrupt flag *) ELSE VIF := 0; (* Clear virtual interrupt flag *) FI; TF := 0; (* Clear trap flag *) load CS and EIP (lower 16 bits only) from entry _n_ in interrupt vector table referenced from TSS; ELSE IF IOPL = 3 THEN GOTO PROTECTED-MODE; ELSE #GP(0); (* Bit 0 of error code is 0 because INT _n *_ ) FI; FI; ELSE (* Protected mode, IA-32e mode, or virtual-8086 mode interrupt *) IF (IA32_EFER.LMA = 0) THEN (* Protected mode, or virtual-8086 mode interrupt *) GOTO PROTECTED-MODE; ELSE (* IA-32e mode interrupt *) GOTO IA-32e-MODE;
 
-3-518 Vol. 2A
-
-INT n/INTO/INT3/INT1—Call to Interrupt Procedure
-
-INSTRUCTION SET REFERENCE, A-L
 
 FI;
 
@@ -18239,53 +16171,23 @@ IF gate not present THEN #NP(error_code(vector_number,1,EXT)); FI; (* idt operan
 
 IF ((vector_number « 4) + 15) is not in IDT limits or selected IDT descriptor is not an interrupt-, or trap-gate type THEN #GP(error_code(vector_number,1,EXT)); (* idt operand to error_code set because vector is used *) FI; IF software interrupt (* Generated by INT _n_ , INT3, or INTO; does not apply to INT1 *) THEN IF gate DPL < CPL (* PE = 1, DPL < CPL, software interrupt *) THEN #GP(error_code(vector_number,1,0)); (* idt operand to error_code set because vector is used *) (* ext operand to error_code is 0 because INT _n_ , INT3, or INTO*)
 
-INT n/INTO/INT3/INT1—Call to Interrupt Procedure
-
-Vol. 2A 3-519
-
-INSTRUCTION SET REFERENCE, A-L
 
 FI; FI; IF gate not present THEN #NP(error_code(vector_number,1,EXT)); (* idt operand to error_code set because vector is used *) FI; GOTO TRAP-OR-INTERRUPT-GATE; (* Trap/interrupt gate *) END; TASK-GATE: (* PE = 1, task gate *) Read TSS selector in task gate (IDT descriptor); IF local/global bit is set to local or index not within GDT limits THEN #GP(error_code(TSS selector,0,EXT)); FI; (* idt operand to error_code is 0 because selector is used *) Access TSS descriptor in GDT; IF TSS descriptor specifies that the TSS is busy (low-order 5 bits set to 00001) THEN #GP(error_code(TSS selector,0,EXT)); FI; (* idt operand to error_code is 0 because selector is used *) IF TSS not present THEN #NP(error_code(TSS selector,0,EXT)); FI; (* idt operand to error_code is 0 because selector is used *) SWITCH-TASKS (with nesting) to TSS; IF interrupt caused by fault with error code THEN IF stack limit does not allow push of error code THEN #SS(EXT); FI; Push(error code); FI; IF EIP not within code segment limit THEN #GP(EXT); FI; END;
 
 TRAP-OR-INTERRUPT-GATE: Read new code-segment selector for trap or interrupt gate (IDT descriptor); IF new code-segment selector is NULL THEN #GP(EXT); FI; (* Error code contains NULL selector *) IF new code-segment selector is not within its descriptor table limits THEN #GP(error_code(new code-segment selector,0,EXT)); FI; (* idt operand to error_code is 0 because selector is used *) Read descriptor referenced by new code-segment selector; IF descriptor does not indicate a code segment or new code-segment DPL > CPL THEN #GP(error_code(new code-segment selector,0,EXT)); FI; (* idt operand to error_code is 0 because selector is used *) IF new code-segment descriptor is not present, THEN #NP(error_code(new code-segment selector,0,EXT)); FI; (* idt operand to error_code is 0 because selector is used *) IF new code segment is non-conforming with DPL < CPL THEN IF VM = 0 THEN GOTO INTER-PRIVILEGE-LEVEL-INTERRUPT; (* PE = 1, VM = 0, interrupt or trap gate, nonconforming code segment, DPL < CPL *) ELSE (* VM = 1 *) IF new code-segment DPL ≠ 0 THEN #GP(error_code(new code-segment selector,0,EXT));
 
-3-520 Vol. 2A
-
-INT n/INTO/INT3/INT1—Call to Interrupt Procedure
-
-INSTRUCTION SET REFERENCE, A-L
 
 (* idt operand to error_code is 0 because selector is used *) GOTO INTERRUPT-FROM-VIRTUAL-8086-MODE; FI; (* PE = 1, interrupt or trap gate, DPL < CPL, VM = 1 *) FI; ELSE (* PE = 1, interrupt or trap gate, DPL ≥ CPL *) IF VM = 1 THEN #GP(error_code(new code-segment selector,0,EXT)); (* idt operand to error_code is 0 because selector is used *) IF new code segment is conforming or new code-segment DPL = CPL THEN GOTO INTRA-PRIVILEGE-LEVEL-INTERRUPT; ELSE (* PE = 1, interrupt or trap gate, nonconforming code segment, DPL > CPL *) #GP(error_code(new code-segment selector,0,EXT)); (* idt operand to error_code is 0 because selector is used *) FI; FI; END; INTER-PRIVILEGE-LEVEL-INTERRUPT: (* PE = 1, interrupt or trap gate, non-conforming code segment, DPL < CPL *) IF (IA32_EFER.LMA = 0) (* Not IA-32e mode *) THEN (* Identify stack-segment selector for new privilege level in current TSS *) IF current TSS is 32-bit THEN TSSstackAddress := (new code-segment DPL « 3) + 4; IF (TSSstackAddress + 5) > current TSS limit THEN #TS(error_code(current TSS selector,0,EXT)); FI; (* idt operand to error_code is 0 because selector is used *) NewSS := 2 bytes loaded from (TSS base + TSSstackAddress + 4); NewESP := 4 bytes loaded from (TSS base + TSSstackAddress); ELSE (* current TSS is 16-bit *) TSSstackAddress := (new code-segment DPL « 2) + 2 IF (TSSstackAddress + 3) > current TSS limit THEN #TS(error_code(current TSS selector,0,EXT)); FI; (* idt operand to error_code is 0 because selector is used *) NewSS := 2 bytes loaded from (TSS base + TSSstackAddress + 2); NewESP := 2 bytes loaded from (TSS base + TSSstackAddress); FI; IF NewSS is NULL THEN #TS(EXT); FI; IF NewSS index is not within its descriptor-table limits or NewSS RPL ≠ new code-segment DPL THEN #TS(error_code(NewSS,0,EXT)); FI; (* idt operand to error_code is 0 because selector is used *) Read new stack-segment descriptor for NewSS in GDT or LDT; IF new stack-segment DPL ≠ new code-segment DPL or new stack-segment Type does not indicate writable data segment THEN #TS(error_code(NewSS,0,EXT)); FI; (* idt operand to error_code is 0 because selector is used *) IF NewSS is not present THEN #SS(error_code(NewSS,0,EXT)); FI; (* idt operand to error_code is 0 because selector is used *) NewSSP := IA32_PLi_SSP (* where i = new code-segment DPL *) ELSE (* IA-32e mode *)
 
-INT n/INTO/INT3/INT1—Call to Interrupt Procedure
-
-Vol. 2A 3-521
-
-INSTRUCTION SET REFERENCE, A-L
 
 IF IDT-gate IST = 0 THEN TSSstackAddress := (new code-segment DPL « 3) + 4; ELSE TSSstackAddress := (IDT gate IST « 3) + 28; FI; IF (TSSstackAddress + 7) > current TSS limit THEN #TS(error_code(current TSS selector,0,EXT); FI; (* idt operand to error_code is 0 because selector is used *) NewRSP := 8 bytes loaded from (current TSS base + TSSstackAddress); NewSS := new code-segment DPL; (* NULL selector with RPL = new CPL *) IF IDT-gate IST = 0 THEN NewSSP := IA32_PLi_SSP (* where i = new code-segment DPL *) ELSE NewSSPAddress = IA32_INTERRUPT_SSP_TABLE_ADDR + (IDT-gate IST « 3) (* Check if shadow stacks are enabled at CPL 0 *) IF ShadowStackEnabled(CPL 0) THEN NewSSP := 8 bytes loaded from NewSSPAddress; FI; FI; FI; IF IDT gate is 32-bit THEN IF new stack does not have room for 24 bytes (error code pushed) or 20 bytes (no error code pushed) THEN #SS(error_code(NewSS,0,EXT)); FI; (* idt operand to error_code is 0 because selector is used *) FI ELSE IF IDT gate is 16-bit THEN IF new stack does not have room for 12 bytes (error code pushed) or 10 bytes (no error code pushed); THEN #SS(error_code(NewSS,0,EXT)); FI; (* idt operand to error_code is 0 because selector is used *) ELSE (* 64-bit IDT gate*) IF StackAddress is non-canonical THEN #SS(EXT); FI; (* Error code contains NULL selector *) FI; FI; IF (IA32_EFER.LMA = 0) (* Not IA-32e mode *) THEN IF instruction pointer from IDT gate is not within new code-segment limits THEN #GP(EXT); FI; (* Error code contains NULL selector *) ESP := NewESP; SS := NewSS; (* Segment descriptor information also loaded *) ELSE (* IA-32e mode *) IF instruction pointer from IDT gate contains a non-canonical address THEN #GP(EXT); FI; (* Error code contains NULL selector *) RSP := NewRSP & FFFFFFFFFFFFFFF0H; SS := NewSS; FI; IF IDT gate is 32-bit THEN CS:EIP := Gate(CS:EIP); (* Segment descriptor information also loaded *) ELSE
 
-3-522 Vol. 2A
-
-INT n/INTO/INT3/INT1—Call to Interrupt Procedure
-
-INSTRUCTION SET REFERENCE, A-L
 
 IF IDT gate 16-bit THEN CS:IP := Gate(CS:IP); (* Segment descriptor information also loaded *) ELSE (* 64-bit IDT gate *) CS:RIP := Gate(CS:RIP); (* Segment descriptor information also loaded *) FI; FI; IF IDT gate is 32-bit THEN Push(far pointer to old stack); (* Old SS and ESP, 3 words padded to 4 *) Push(EFLAGS); Push(far pointer to return instruction); (* Old CS and EIP, 3 words padded to 4 *) Push(ErrorCode); (* If needed, 4 bytes *) ELSE IF IDT gate 16-bit THEN Push(far pointer to old stack); (* Old SS and SP, 2 words *) Push(EFLAGS(15:0]); Push(far pointer to return instruction); (* Old CS and IP, 2 words *) Push(ErrorCode); (* If needed, 2 bytes *) ELSE (* 64-bit IDT gate *) Push(far pointer to old stack); (* Old SS and SP, each an 8-byte push *) Push(RFLAGS); (* 8-byte push *) Push(far pointer to return instruction); (* Old CS and RIP, each an 8-byte push *) Push(ErrorCode); (* If needed, 8-bytes *) FI; FI; IF ShadowStackEnabled(CPL) AND CPL = 3 THEN IF IA32_EFER.LMA = 0 THEN IA32_PL3_SSP := SSP; ELSE (* adjust so bits 63:N get the value of bit N–1, where N is the CPU’s maximum linear-address width *) IA32_PL3_SSP := LA_adjust(SSP); FI; FI; CPL := new code-segment DPL; CS(RPL) := CPL; IF ShadowStackEnabled(CPL) oldSSP := SSP SSP := NewSSP IF SSP & 0x07 != 0 THEN #GP(0); FI; (* Token and CS:LIP:oldSSP pushed on shadow stack must be contained in a naturally aligned 32-byte region *) IF (SSP & ~0x1F) != ((SSP – 24) & ~0x1F) #GP(0); FI; IF ((IA32_EFER.LMA and CS.L) = 0 AND SSP[63:32] != 0)
 
-INT n/INTO/INT3/INT1—Call to Interrupt Procedure
-
-Vol. 2A 3-523
-
-INSTRUCTION SET REFERENCE, A-L
 
 THEN #GP(0); FI; expected_token_value = SSP (* busy bit - bit position 0 - must be clear *) new_token_value = SSP | BUSY_BIT (* Set the busy bit *) IF shadow_stack_lock_cmpxchg8b(SSP, new_token_value, expected_token_value) != expected_token_value THEN #GP(0); FI; IF oldSS.DPL != 3 ShadowStackPush8B(oldCS); (* Padded with 48 high-order bits of 0 *) ShadowStackPush8B(oldCSBASE + oldRIP); (* Padded with 32 high-order bits of 0 for 32 bit LIP*) ShadowStackPush8B(oldSSP); FI; FI; IF EndbranchEnabled (CPL) IA32_S_CET.TRACKER = WAIT_FOR_ENDBRANCH; IA32_S_CET.SUPPRESS = 0 FI; IF IDT gate is interrupt gate THEN IF := 0 (* Interrupt flag set to 0, interrupts disabled *); FI; TF := 0; VM := 0; RF := 0; NT := 0; END; INTERRUPT-FROM-VIRTUAL-8086-MODE: (* Identify stack-segment selector for privilege level 0 in current TSS *) IF current TSS is 32-bit THEN IF TSS limit < 9 THEN #TS(error_code(current TSS selector,0,EXT)); FI; (* idt operand to error_code is 0 because selector is used *) NewSS := 2 bytes loaded from (current TSS base + 8); NewESP := 4 bytes loaded from (current TSS base + 4); ELSE (* current TSS is 16-bit *) IF TSS limit < 5 THEN #TS(error_code(current TSS selector,0,EXT)); FI; (* idt operand to error_code is 0 because selector is used *) NewSS := 2 bytes loaded from (current TSS base + 4); NewESP := 2 bytes loaded from (current TSS base + 2); FI; IF NewSS is NULL THEN #TS(EXT); FI; (* Error code contains NULL selector *) IF NewSS index is not within its descriptor table limits or NewSS RPL ≠ 0 THEN #TS(error_code(NewSS,0,EXT)); FI; (* idt operand to error_code is 0 because selector is used *) Read new stack-segment descriptor for NewSS in GDT or LDT; IF new stack-segment DPL ≠ 0 or stack segment does not indicate writable data segment THEN #TS(error_code(NewSS,0,EXT)); FI; (* idt operand to error_code is 0 because selector is used *) IF new stack segment not present THEN #SS(error_code(NewSS,0,EXT)); FI; (* idt operand to error_code is 0 because selector is used *) NewSSP := IA32_PL0_SSP (* the new code-segment DPL must be 0 *) IF IDT gate is 32-bit THEN
 
-3-524 Vol. 2A
-
-INT n/INTO/INT3/INT1—Call to Interrupt Procedure
-
-INSTRUCTION SET REFERENCE, A-L
 
 IF new stack does not have room for 40 bytes (error code pushed) or 36 bytes (no error code pushed) THEN #SS(error_code(NewSS,0,EXT)); FI; (* idt operand to error_code is 0 because selector is used *) ELSE (* IDT gate is 16-bit) IF new stack does not have room for 20 bytes (error code pushed) or 18 bytes (no error code pushed) THEN #SS(error_code(NewSS,0,EXT)); FI; (* idt operand to error_code is 0 because selector is used *)
 
@@ -18293,11 +16195,6 @@ FI;
 
 IF instruction pointer from IDT gate is not within new code-segment limits THEN #GP(EXT); FI; (* Error code contains NULL selector *) tempEFLAGS := EFLAGS; VM := 0; TF := 0; RF := 0; NT := 0; IF service through interrupt gate THEN IF = 0; FI; TempSS := SS; TempESP := ESP; SS := NewSS; ESP := NewESP; (* Following pushes are 16 bits for 16-bit IDT gates and 32 bits for 32-bit IDT gates; Segment selector pushes in 32-bit mode are padded to two words *) Push(GS); Push(FS); Push(DS); Push(ES); Push(TempSS); Push(TempESP); Push(TempEFlags); Push(CS); Push(EIP); GS := 0; (* Segment registers made NULL, invalid for use in protected mode *) FS := 0; DS := 0; ES := 0; CS := Gate(CS); (* Segment descriptor information also loaded *) CS(RPL) := 0; CPL := 0; IF IDT gate is 32-bit THEN EIP := Gate(instruction pointer); ELSE (* IDT gate is 16-bit *) EIP := Gate(instruction pointer) AND 0000FFFFH; FI; IF ShadowStackEnabled(0) oldSSP := SSP SSP := NewSSP IF SSP & 0x07 != 0 THEN #GP(0); FI; (* Token and CS:LIP:oldSSP pushed on shadow stack must be contained in a naturally aligned 32-byte region *) IF (SSP & ~0x1F) != ((SSP – 24) & ~0x1F)
 
-INT n/INTO/INT3/INT1—Call to Interrupt Procedure
-
-Vol. 2A 3-525
-
-INSTRUCTION SET REFERENCE, A-L
 
 #GP(0); FI;
 
@@ -18305,11 +16202,6 @@ IF ((IA32_EFER.LMA and CS.L) = 0 AND SSP[63:32] != 0) THEN #GP(0); FI; expected_
 
 INTRA-PRIVILEGE-LEVEL-INTERRUPT: NewSSP = SSP; CHECK_SS_TOKEN = 0 (* PE = 1, DPL = CPL or conforming segment *) IF IA32_EFER.LMA = 1 (* IA-32e mode *) IF IDT-descriptor IST ≠ 0 THEN TSSstackAddress := (IDT-descriptor IST « 3) + 28; IF (TSSstackAddress + 7) > TSS limit THEN #TS(error_code(current TSS selector,0,EXT)); FI; (* idt operand to error_code is 0 because selector is used *) NewRSP := 8 bytes loaded from (current TSS base + TSSstackAddress); ELSE NewRSP := RSP; FI; IF IDT-descriptor IST ≠ 0 IF ShadowStackEnabled(CPL) THEN NewSSPAddress = IA32_INTERRUPT_SSP_TABLE_ADDR + (IDT gate IST « 3) NewSSP := 8 bytes loaded from NewSSPAddress CHECK_SS_TOKEN = 1 FI; FI; FI; IF 32-bit gate (* implies IA32_EFER.LMA = 0 *) THEN IF current stack does not have room for 16 bytes (error code pushed) or 12 bytes (no error code pushed) THEN #SS(EXT); FI; (* Error code contains NULL selector *) ELSE IF 16-bit gate (* implies IA32_EFER.LMA = 0 *) IF current stack does not have room for 8 bytes (error code pushed) or 6 bytes (no error code pushed) THEN #SS(EXT); FI; (* Error code contains NULL selector *) ELSE (* IA32_EFER.LMA = 1, 64-bit gate*) IF NewRSP contains a non-canonical address THEN #SS(EXT); (* Error code contains NULL selector *) FI; FI; IF (IA32_EFER.LMA = 0) (* Not IA-32e mode *) THEN
 
-3-526 Vol. 2A
-
-INT n/INTO/INT3/INT1—Call to Interrupt Procedure
-
-INSTRUCTION SET REFERENCE, A-L
 
 IF instruction pointer from IDT gate is not within new code-segment limit THEN #GP(EXT); FI; (* Error code contains NULL selector *)
 
@@ -18317,11 +16209,6 @@ ELSE
 
 IF instruction pointer from IDT gate contains a non-canonical address THEN #GP(EXT); FI; (* Error code contains NULL selector *) RSP := NewRSP & FFFFFFFFFFFFFFF0H; FI; IF IDT gate is 32-bit (* implies IA32_EFER.LMA = 0 *) THEN Push (EFLAGS); Push (far pointer to return instruction); (* 3 words padded to 4 *) CS:EIP := Gate(CS:EIP); (* Segment descriptor information also loaded *) Push (ErrorCode); (* If any *) ELSE IF IDT gate is 16-bit (* implies IA32_EFER.LMA = 0 *) THEN Push (FLAGS); Push (far pointer to return location); (* 2 words *) CS:IP := Gate(CS:IP); (* Segment descriptor information also loaded *) Push (ErrorCode); (* If any *) ELSE (* IA32_EFER.LMA = 1, 64-bit gate*) Push(far pointer to old stack); (* Old SS and SP, each an 8-byte push *) Push(RFLAGS); (* 8-byte push *) Push(far pointer to return instruction); (* Old CS and RIP, each an 8-byte push *) Push(ErrorCode); (* If needed, 8 bytes *) CS:RIP := GATE(CS:RIP); (* Segment descriptor information also loaded *) FI; FI; CS(RPL) := CPL; IF ShadowStackEnabled(CPL) IF CHECK_SS_TOKEN == 1 THEN IF NewSSP & 0x07 != 0 THEN #GP(0); FI; (* Token and CS:LIP:oldSSP pushed on shadow stack must be contained in a naturally aligned 32-byte region *) IF (NewSSP & ~0x1F) != ((NewSSP – 24) & ~0x1F) #GP(0); FI; IF ((IA32_EFER.LMA and CS.L) = 0 AND NewSSP[63:32] != 0) THEN #GP(0); FI; expected_token_value = NewSSP (* busy bit - bit position 0 - must be clear *) new_token_value = NewSSP | BUSY_BIT (* Set the busy bit *) IF shadow_stack_lock_cmpxchg8b(NewSSP, new_token_value, expected_token_value) != expected_token_value THEN #GP(0); FI; FI; (* Align to next 8 byte boundary *) tempSSP = SSP; Shadow_stack_store 4 bytes of 0 to (NewSSP − 4) SSP = newSSP & 0xFFFFFFFFFFFFFFF8H; (* push cs:lip:ssp on shadow stack *)
 
-INT n/INTO/INT3/INT1—Call to Interrupt Procedure
-
-Vol. 2A 3-527
-
-INSTRUCTION SET REFERENCE, A-L
 
 ShadowStackPush8B(oldCS); (* Padded with 48 high-order bits of 0 *) ShadowStackPush8B(oldCSBASE + oldRIP); (* Padded with 32 high-order bits of 0 for 32 bit LIP*) ShadowStackPush8B(tempSSP);
 
@@ -18329,11 +16216,11 @@ FI; IF EndbranchEnabled (CPL) IF CPL = 3 THEN IA32_U_CET.TRACKER = WAIT_FOR_ENDB
 
 END;
 
-#### Flags Affected
+## Flags Affected
 
 The EFLAGS register is pushed onto the stack. The IF, TF, NT, AC, RF, and VM flags may be cleared, depending on the mode of operation of the processor when the INT instruction is executed (see the “Operation” section). If the interrupt uses a task gate, any flags may be set or cleared, controlled by the EFLAGS image in the new task’s TSS.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(error_code) If the instruction pointer in the IDT or in the interrupt, trap, or task gate is beyond the code segment limits.
 
@@ -18363,11 +16250,6 @@ If destination mode is 32-bit or compatibility mode, but SSP address in “super
 
 If SSP address in “supervisor shadow stack” token does not match SSP address in IA32_PLi_SSP (where i is the new CPL).
 
-3-528 Vol. 2A
-
-INT n/INTO/INT3/INT1—Call to Interrupt Procedure
-
-INSTRUCTION SET REFERENCE, A-L
 
 #SS(error_code) If pushing the return address, flags, or error code onto the stack exceeds the bounds of the stack segment and no stack switch occurs.
 
@@ -18391,7 +16273,7 @@ If segment-selector index for stack segment is outside descriptor table limits.
 
 #AC(EXT) If alignment checking is enabled, the gate DPL is 3, and a stack push is unaligned.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the interrupt vector number is outside the IDT limits.
 
@@ -18401,7 +16283,7 @@ If pushing the return address, flags, or error code onto the stack exceeds the b
 
 #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(error_code) (For INT _n,_ INTO, or BOUND instruction) If the IOPL is less than 3 or the DPL of the interrupt, trap, or task gate is not equal to 3.
 
@@ -18427,11 +16309,6 @@ If pushing the return address, flags, error code, stack segment pointer, or data
 
 #NP(error_code) If code segment, interrupt gate, trap gate, task gate, or TSS is not present.
 
-INT n/INTO/INT3/INT1—Call to Interrupt Procedure
-
-Vol. 2A 3-529
-
-INSTRUCTION SET REFERENCE, A-L
 
 - #TS(error_code) If the RPL of the stack segment selector in the TSS is not equal to the DPL of the code segment being accessed by the interrupt or trap gate.
 
@@ -18449,11 +16326,11 @@ If segment-selector index for stack segment is outside descriptor table limits.
 
 #AC(EXT) If alignment checking is enabled, the gate DPL is 3, and a stack push is unaligned.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #GP(error_code) If the instruction pointer in the 64-bit interrupt gate or trap gate is non-canonical.
 
@@ -18499,13 +16376,8 @@ If a push of the old SS selector, ESP, EFLAGS, CS selector, EIP, or error code i
 
 #AC(EXT) If alignment checking is enabled, the gate DPL is 3, and a stack push is unaligned.
 
-3-530 Vol. 2A
 
-INT n/INTO/INT3/INT1—Call to Interrupt Procedure
-
-INSTRUCTION SET REFERENCE, A-L
-
-## INVD—Invalidate Internal Caches
+# INVD—Invalidate Internal Caches
 
 |Opcode<sup>~~1~~</sup>|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -18513,7 +16385,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-##### NOTES:
+### NOTES:
 
 1. See the IA-32 Architecture Compatibility section below.
 
@@ -18525,7 +16397,7 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Invalidates (flushes) the processor’s internal caches and issues a special-function bus cycle that directs external caches to also flush themselves. Data held in internal caches is not written back to main memory.
 
@@ -18539,27 +16411,24 @@ Use this instruction with care. Data cached internally and not written back to m
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### IA-32 Architecture Compatibility
+## IA-32 Architecture Compatibility
 
 The INVD instruction is implementation dependent; it may be implemented differently on different families of Intel 64 or IA-32 processors. This instruction is not supported on IA-32 processors earlier than the Intel486 processor.
 
-#### Operation
+## Operation
 
 Flush(InternalCaches); SignalFlush(ExternalCaches); Continue (* Continue execution *)
 
-#### Flags Affected
+## Flags Affected
 
-##### None
+### None
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If the current privilege level is not 0. If the processor reserved memory protections are activated. #UD If the LOCK prefix is used.
 
 INVD—Invalidate Internal Caches
 
-Vol. 2A 3-531
-
-INSTRUCTION SET REFERENCE, A-L
 
 Real-Address Mode Exceptions #UD If the LOCK prefix is used. Virtual-8086 Mode Exceptions #GP(0) The INVD instruction cannot be executed in virtual-8086 mode.
 
@@ -18569,11 +16438,8 @@ Compatibility Mode Exceptions Same exceptions as in protected mode.
 
 INVD—Invalidate Internal Caches
 
-3-532 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## INVLPG—Invalidate TLB Entries
+# INVLPG—Invalidate TLB Entries
 
 |Opcode<sup>~~1~~</sup>|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -18585,7 +16451,7 @@ NOTES:
 
 1. See the IA-32 Architecture Compatibility section below.
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -18593,7 +16459,7 @@ NOTES:
 
 
 
-#### Description
+## Description
 
 Invalidates any translation lookaside buffer (TLB) entries specified with the source operand. The source operand is a memory address. The processor determines the page that contains that address and flushes all TLB entries for that page.<sup>1</sup>
 
@@ -18605,21 +16471,21 @@ For more details on operations that flush the TLB, see “MOV—Move to/from Con
 
 This instruction’s operation is the same in all non-64-bit modes. It also operates the same in 64-bit mode, except if the memory address is in non-canonical form. In this case, INVLPG is the same as a NOP.
 
-#### IA-32 Architecture Compatibility
+## IA-32 Architecture Compatibility
 
 The INVLPG instruction is implementation dependent, and its function may be implemented differently on different families of Intel 64 or IA-32 processors. This instruction is not supported on IA-32 processors earlier than the Intel486 processor.
 
-#### Operation
+## Operation
 
 Invalidate(RelevantTLBEntries);
 
 Continue; (* Continue execution *)
 
-#### Flags Affected
+## Flags Affected
 
 None.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If the current privilege level is not 0. #UD Operand is a register. If the LOCK prefix is used.
 
@@ -18627,9 +16493,6 @@ None.
 
 INVLPG—Invalidate TLB Entries
 
-Vol. 2A 3-533
-
-INSTRUCTION SET REFERENCE, A-L
 
 Real-Address Mode Exceptions #UD Operand is a register. If the LOCK prefix is used.
 
@@ -18641,11 +16504,8 @@ Virtual-8086 Mode Exceptions
 
 INVLPG—Invalidate TLB Entries
 
-3-534 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## INVPCID—Invalidate Process-Context Identifier
+# INVPCID—Invalidate Process-Context Identifier
 
 |Opcode/Instruction|Op/<br>En|64/32-<br>bit<br>Mode|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -18661,7 +16521,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Invalidates mappings in the translation lookaside buffers (TLBs) and paging-structure caches based on processcontext identifier (PCID). (See Section 4.10, “Caching Translation Information,” in _Intel 64 and IA-32 Architecture Software Developer’s Manual, Volume 3A_ .) Invalidation is based on the INVPCID type specified in the register operand and the INVPCID descriptor specified in the memory operand.
 
@@ -18689,15 +16549,10 @@ Figure 3-25.  INVPCID Descriptor
 
 1. If the paging structures map the linear address using a page larger than 4 KBytes and there are multiple TLB entries for that page (see Section 4.10.2.3, “Details of TLB Use,” in the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 3A_ ), the instruction invalidates all of them.
 
-INVPCID—Invalidate Process-Context Identifier
-
-Vol. 2A 3-535
-
-INSTRUCTION SET REFERENCE, A-L
 
 If CR4.PCIDE = 0, a logical processor does not cache information for any PCID other than 000H. In this case, executions with INVPCID types 0 and 1 are allowed only if the PCID specified in the INVPCID descriptor is 000H; executions with INVPCID types 2 and 3 invalidate mappings only for PCID 000H. Note that CR4.PCIDE must be 0 outside IA-32e mode (see Chapter 4.10.1, “Process-Context Identifiers (PCIDs)‚” of the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 3A_ ).
 
-#### Operation
+## Operation
 
 INVPCID_TYPE := value of register operand; // must be in the range of 0–3 INVPCID_DESC := value of memory operand; CASE INVPCID_TYPE OF 0: // individual-address invalidation PCID := INVPCID_DESC[11:0]; L_ADDR := INVPCID_DESC[127:64]; Invalidate mappings for L_ADDR associated with PCID except global translations; BREAK; 1: // single PCID invalidation PCID := INVPCID_DESC[11:0]; Invalidate all mappings associated with PCID except global translations; BREAK; 2: // all PCID invalidation including global translations Invalidate all mappings for all PCIDs, including global translations; BREAK; 3: // all PCID invalidation retaining global translations Invalidate all mappings for all PCIDs except global translations; BREAK;
 
@@ -18713,25 +16568,20 @@ None
 
 Protected Mode Exceptions #GP(0) If the current privilege level is not 0. If the memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register contains an unusable segment. If the source operand is located in an execute-only code segment. If an invalid type is specified in the register operand, i.e., INVPCID_TYPE > 3. If bits 63:12 of INVPCID_DESC are not all zero. If INVPCID_TYPE is either 0 or 1 and INVPCID_DESC[11:0] is not zero. If INVPCID_TYPE is 0 and the linear address in INVPCID_DESC[127:64] is not canonical. #PF(fault-code) If a page fault occurs in accessing the memory operand. #SS(0) If the memory operand effective address is outside the SS segment limit. If the SS register contains an unusable segment. #UD If if CPUID.(EAX=07H, ECX=0H):EBX.INVPCID (bit 10) = 0. If the LOCK prefix is used.
 
-INVPCID—Invalidate Process-Context Identifier
 
-3-536 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If an invalid type is specified in the register operand, i.e., INVPCID_TYPE > 3. If bits 63:12 of INVPCID_DESC are not all zero. If INVPCID_TYPE is either 0 or 1 and INVPCID_DESC[11:0] is not zero. If INVPCID_TYPE is 0 and the linear address in INVPCID_DESC[127:64] is not canonical. #UD If CPUID.(EAX=07H, ECX=0H):EBX.INVPCID (bit 10) = 0. If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) The INVPCID instruction is not recognized in virtual-8086 mode.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #GP(0) If the current privilege level is not 0.
 
@@ -18747,13 +16597,8 @@ If CR4.PCIDE=0, INVPCID_TYPE is either 0 or 1, and INVPCID_DESC[11:0] is not zer
 
 If CPUID.(EAX=07H, ECX=0H):EBX.INVPCID (bit 10) = 0.
 
-INVPCID—Invalidate Process-Context Identifier
 
-Vol. 2A 3-537
-
-INSTRUCTION SET REFERENCE, A-L
-
-## IRET/IRETD/IRETQ—Interrupt Return
+# IRET/IRETD/IRETQ—Interrupt Return
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -18763,7 +16608,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -18771,7 +16616,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Returns program control from an exception or interrupt handler to a program or procedure that was interrupted by an exception, an external interrupt, or a software-generated interrupt. These instructions are also used to perform a return from a nested task. (A nested task is created when a CALL instruction is used to initiate a task switch or when an interrupt or exception causes a task switch to an interrupt or exception handler.) See the section titled “Task Linking” in Chapter 8 of the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 3A_ .
 
@@ -18801,11 +16646,6 @@ If the NT flag is set and the processor is in IA-32e mode, the IRET instruction 
 
 If nonmaskable interrupts (NMIs) are blocked (see Section 6.7.1, “Handling Multiple NMIs” in the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 3A_ ), execution of the IRET instruction unblocks NMIs.
 
-3-538 Vol. 2A
-
-IRET/IRETD/IRETQ—Interrupt Return
-
-INSTRUCTION SET REFERENCE, A-L
 
 This unblocking occurs even if the instruction causes a fault. In such a case, NMIs are unmasked before the exception handler is invoked.
 
@@ -18823,65 +16663,35 @@ IF PE = 0 THEN GOTO REAL-ADDRESS-MODE; ELSIF (IA32_EFER.LMA = 0) THEN IF (EFLAGS
 
 RETURN-FROM-VIRTUAL-8086-MODE: (* Processor is in virtual-8086 mode when IRET is executed and stays in virtual-8086 mode *) IF IOPL = 3 (* Virtual mode: PE = 1, VM = 1, IOPL = 3 *) THEN IF OperandSize = 32 THEN EIP := Pop(); CS := Pop(); (* 32-bit pop, high-order 16 bits discarded *) EFLAGS := Pop(); (* VM, IOPL,VIP and VIF EFLAG bits not modified by pop *) IF EIP not within CS limit THEN #GP(0); FI; ELSE (* OperandSize = 16 *) EIP := Pop(); (* 16-bit pop; clear upper 16 bits *) CS := Pop(); (* 16-bit pop *)
 
-Vol. 2A 3-539
-
-IRET/IRETD/IRETQ—Interrupt Return
-
-INSTRUCTION SET REFERENCE, A-L
 
 EFLAGS[15:0] := Pop(); (* IOPL in EFLAGS not modified by pop *) IF EIP not within CS limit THEN #GP(0); FI; FI; ELSE #GP(0); (* Trap to virtual-8086 monitor: PE = 1, VM = 1, IOPL < 3 *) FI; END; PROTECTED-MODE: IF NT = 1 THEN GOTO TASK-RETURN; (* PE = 1, VM = 0, NT = 1 *) FI; IF OperandSize = 32 THEN EIP := Pop(); CS := Pop(); (* 32-bit pop, high-order 16 bits discarded *) tempEFLAGS := Pop(); ELSE (* OperandSize = 16 *) EIP := Pop(); (* 16-bit pop; clear upper bits *) CS := Pop(); (* 16-bit pop *) tempEFLAGS := Pop(); (* 16-bit pop; clear upper bits *) FI; IF tempEFLAGS(VM) = 1 and CPL = 0 THEN GOTO RETURN-TO-VIRTUAL-8086-MODE; ELSE GOTO PROTECTED-MODE-RETURN; FI; TASK-RETURN: (* PE = 1, VM = 0, NT = 1 *) SWITCH-TASKS (without nesting) to TSS specified in link field of current TSS; Mark the task just abandoned as NOT BUSY; IF EIP is not within CS limit THEN #GP(0); FI; END;
 
 RETURN-TO-VIRTUAL-8086-MODE: (* Interrupted procedure was in virtual-8086 mode: PE = 1, CPL=0, VM = 1 in flag image *) (* If shadow stack or indirect branch tracking at CPL3 then #GP(0) *) IF CR4.CET AND (IA32_U_CET.ENDBR_EN OR IA32_U_CET.SHSTK_EN) THEN #GP(0); FI; shadowStackEnabled = ShadowStackEnabled(CPL) IF EIP not within CS limit THEN #GP(0); FI; EFLAGS := tempEFLAGS; ESP := Pop(); SS := Pop(); (* Pop 2 words; throw away high-order word *) ES := Pop(); (* Pop 2 words; throw away high-order word *) DS := Pop(); (* Pop 2 words; throw away high-order word *) FS := Pop(); (* Pop 2 words; throw away high-order word *) GS := Pop(); (* Pop 2 words; throw away high-order word *) IF shadowStackEnabled (* check if 8 byte aligned *) IF SSP AND 0x7 != 0 THEN #CP(FAR-RET/IRET); FI;
 
-3-540 Vol. 2A
-
-IRET/IRETD/IRETQ—Interrupt Return
-
-INSTRUCTION SET REFERENCE, A-L
 
 FI;
 
 CPL := 3; (* Resume execution in Virtual-8086 mode *) tempOldSSP = SSP; (* Now past all faulting points; safe to free the token. The token free is done using the old SSP * and using a supervisor override as old CPL was a supervisor privilege level *) IF shadowStackEnabled expected_token_value = tempOldSSP | BUSY_BIT (* busy bit - bit position 0 - must be set *) new_token_value = tempOldSSP (* clear the busy bit *) shadow_stack_lock_cmpxchg8b(tempOldSSP, new_token_value, expected_token_value) FI; END; PROTECTED-MODE-RETURN: (* PE = 1 *) IF CS(RPL) > CPL THEN GOTO RETURN-TO-OUTER-PRIVILEGE-LEVEL; ELSE GOTO RETURN-TO-SAME-PRIVILEGE-LEVEL; FI; END; RETURN-TO-OUTER-PRIVILEGE-LEVEL: IF OperandSize = 32 THEN tempESP := Pop(); tempSS := Pop(); (* 32-bit pop, high-order 16 bits discarded *) ELSE IF OperandSize = 16 THEN tempESP := Pop(); (* 16-bit pop; clear upper bits *) tempSS := Pop(); (* 16-bit pop *) ELSE (* OperandSize = 64 *) tempRSP := Pop(); tempSS := Pop(); (* 64-bit pop, high-order 48 bits discarded *) FI; IF new mode ≠ 64-Bit Mode THEN IF EIP is not within CS limit THEN #GP(0); FI; ELSE (* new mode = 64-bit mode *) IF RIP is non-canonical THEN #GP(0); FI; FI; EFLAGS (CF, PF, AF, ZF, SF, TF, DF, OF, NT) := tempEFLAGS; IF OperandSize = 32 or OperandSize = 64 THEN EFLAGS(RF, AC, ID) := tempEFLAGS; FI; IF CPL ≤ IOPL THEN EFLAGS(IF) := tempEFLAGS; FI; IF CPL = 0 THEN EFLAGS(IOPL) := tempEFLAGS; IF OperandSize = 32 or OperandSize = 64 THEN EFLAGS(VIF, VIP) := tempEFLAGS; FI; FI; IF ShadowStackEnabled(CPL) (* check if 8 byte aligned *)
 
-Vol. 2A 3-541
-
-IRET/IRETD/IRETQ—Interrupt Return
-
-INSTRUCTION SET REFERENCE, A-L
 
 IF SSP AND 0x7 != 0 THEN #CP(FAR-RET/IRET); FI; IF CS(RPL) != 3 THEN tempSsCS = shadow_stack_load 8 bytes from SSP+16; tempSsLIP = shadow_stack_load 8 bytes from SSP+8; tempSSP = shadow_stack_load 8 bytes from SSP; SSP = SSP + 24; (* Do 64 bit compare to detect bits beyond 15 being set *) tempCS = CS; (* zero padded to 64 bit *) IF tempCS != tempSsCS THEN #CP(FAR-RET/IRET); FI; (* Do 64 bit compare; pad CSBASE+RIP with 0 for 32 bit LIP *) IF CSBASE + RIP != tempSsEIP THEN #CP(FAR-RET/IRET); FI; (* check if 4 byte aligned *) IF tempSSP AND 0x3 != 0 THEN #CP(FAR-RET/IRET); FI; FI; FI; tempOldCPL = CPL; CPL := CS(RPL); IF OperandSize = 64 THEN RSP := tempRSP; SS := tempSS; ELSE ESP := tempESP; SS := tempSS; FI; IF new mode != 64-Bit Mode THEN IF EIP is not within CS limit THEN #GP(0); FI; ELSE (* new mode = 64-bit mode *) IF RIP is non-canonical THEN #GP(0); FI; FI; tempOldSSP = SSP; IF ShadowStackEnabled(CPL) IF CPL = 3 THEN tempSSP := IA32_PL3_SSP; FI; IF ((IA32_EFER.LMA AND CS.L) = 0 AND tempSSP[63:32] != 0) OR ((IA32_EFER.LMA AND CS.L) = 1 AND tempSSP is not canonical relative to the current paging mode) THEN #GP(0); FI; SSP := tempSSP FI; (* Now past all faulting points; safe to free the token. The token free is done using the old SSP * and using a supervisor override as old CPL was a supervisor privilege level *) IF ShadowStackEnabled(tempOldCPL) expected_token_value = tempOldSSP | BUSY_BIT (* busy bit - bit position 0 - must be set *) new_token_value = tempOldSSP (* clear the busy bit *) shadow_stack_lock_cmpxchg8b(tempOldSSP, new_token_value, expected_token_value) FI;
 
-3-542 Vol. 2A
-
-IRET/IRETD/IRETQ—Interrupt Return
-
-INSTRUCTION SET REFERENCE, A-L
 
 FOR each SegReg in (ES, FS, GS, and DS) DO tempDesc := descriptor cache for SegReg (* hidden part of segment register *) IF (SegmentSelector == NULL) OR (tempDesc(DPL) < CPL AND tempDesc(Type) is (data or non-conforming code))) THEN (* Segment register invalid *) SegmentSelector := 0; (*Segment selector becomes null*) FI; OD; END;
 
 RETURN-TO-SAME-PRIVILEGE-LEVEL: (* PE = 1, RPL = CPL *) IF new mode ≠ 64-Bit Mode THEN IF EIP is not within CS limit THEN #GP(0); FI; ELSE (* new mode = 64-bit mode *) IF RIP is non-canonical THEN #GP(0); FI; FI; EFLAGS (CF, PF, AF, ZF, SF, TF, DF, OF, NT) := tempEFLAGS; IF OperandSize = 32 or OperandSize = 64 THEN EFLAGS(RF, AC, ID) := tempEFLAGS; FI; IF CPL ≤ IOPL THEN EFLAGS(IF) := tempEFLAGS; FI; IF CPL = 0 THEN EFLAGS(IOPL) := tempEFLAGS; IF OperandSize = 32 or OperandSize = 64 THEN EFLAGS(VIF, VIP) := tempEFLAGS; FI; FI; IF ShadowStackEnabled(CPL) IF SSP AND 0x7 != 0 (* check if aligned to 8 bytes *) THEN #CP(FAR-RET/IRET); FI; tempSsCS = shadow_stack_load 8 bytes from SSP+16; tempSsLIP = shadow_stack_load 8 bytes from SSP+8; tempSSP = shadow_stack_load 8 bytes from SSP; SSP = SSP + 24; tempCS = CS; (* zero padded to 64 bit *) IF tempCS != tempSsCS (* 64 bit compare; CS zero padded to 64 bits *) THEN #CP(FAR-RET/IRET); FI; IF CSBASE + RIP != tempSsLIP (* 64 bit compare; CSBASE+RIP zero padded to 64 bit for 32 bit LIP *) THEN #CP(FAR-RET/IRET); FI; IF tempSSP AND 0x3 != 0 (* check if aligned to 4 bytes *) THEN #CP(FAR-RET/IRET); FI; IF ((IA32_EFER.LMA AND CS.L) = 0 AND tempSSP[63:32] != 0) OR ((IA32_EFER.LMA AND CS.L) = 1 AND tempSSP is not canonical relative to the current paging mode) THEN #GP(0); FI; FI; IF ShadowStackEnabled(CPL) IF IA32_EFER.LMA = 1 (* In IA-32e-mode the IRET may be switching stacks if the interrupt/exception was delivered through an IDT with a non-zero IST *) (* In IA-32e mode for same CPL IRET there is always a stack switch. The below check verifies if the
 
-Vol. 2A 3-543
-
-IRET/IRETD/IRETQ—Interrupt Return
-
-INSTRUCTION SET REFERENCE, A-L
 
 stack switch was to self stack and if so, do not try to free the token on this shadow stack. If the tempSSP was not to same stack then there was a stack switch so do attempt to free the token *) IF tempSSP != SSP THEN expected_token_value = SSP | BUSY_BIT (* busy bit - bit position 0 - must be set *) new_token_value = SSP (* clear the busy bit *) shadow_stack_lock_cmpxchg8b(SSP, new_token_value, expected_token_value) FI; FI; SSP := tempSSP FI; END; IA-32e-MODE: IF NT = 1 THEN #GP(0); ELSE IF OperandSize = 32 THEN EIP := Pop(); CS := Pop(); tempEFLAGS := Pop(); ELSE IF OperandSize = 16 THEN EIP := Pop(); (* 16-bit pop; clear upper bits *) CS := Pop(); (* 16-bit pop *) tempEFLAGS := Pop(); (* 16-bit pop; clear upper bits *) FI; ELSE (* OperandSize = 64 *) THEN RIP := Pop(); CS := Pop(); (* 64-bit pop, high-order 48 bits discarded *) tempRFLAGS := Pop(); FI; IF CS.RPL > CPL THEN GOTO RETURN-TO-OUTER-PRIVILEGE-LEVEL; ELSE IF instruction began in 64-Bit Mode THEN IF OperandSize = 32 THEN ESP := Pop(); SS := Pop(); (* 32-bit pop, high-order 16 bits discarded *) ELSE IF OperandSize = 16 THEN ESP := Pop(); (* 16-bit pop; clear upper bits *) SS := Pop(); (* 16-bit pop *) ELSE (* OperandSize = 64 *) RSP := Pop(); SS := Pop(); (* 64-bit pop, high-order 48 bits discarded *) FI; FI; GOTO RETURN-TO-SAME-PRIVILEGE-LEVEL; FI;
 
 END;
 
-3-544 Vol. 2A
 
-IRET/IRETD/IRETQ—Interrupt Return
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Flags Affected
+## Flags Affected
 
 All the flags and fields in the EFLAGS register are potentially modified, depending on the mode of operation of the processor. If performing a return from a nested task to a previous task, the EFLAGS register will be modified according to the EFLAGS image stored in the previous task’s TSS.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 |#GP(0)|If the return code or stack segment selector is NULL.<br>If the return instruction pointer is not within the return code segment limit.|
 |---|---|
@@ -18895,29 +16705,19 @@ All the flags and fields in the EFLAGS register are potentially modified, depend
 
 
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If the return instruction pointer is not within the return code segment limit. #SS If the top bytes of stack are not within stack limits.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If the return instruction pointer is not within the return code segment limit. IF IOPL not equal to 3. #PF(fault-code) If a page fault occurs. #SS(0) If the top bytes of stack are not within stack limits. #AC(0) If an unaligned memory reference occurs and alignment checking is enabled. #UD If the LOCK prefix is used.
 
-Vol. 2A 3-545
-
-IRET/IRETD/IRETQ—Interrupt Return
-
-INSTRUCTION SET REFERENCE, A-L
 
 Compatibility Mode Exceptions #GP(0) If EFLAGS.NT[bit 14] = 1. Other exceptions same as in Protected Mode. 64-Bit Mode Exceptions #GP(0) If EFLAGS.NT[bit 14] = 1. If the return code segment selector is NULL. If the stack segment selector is NULL going back to compatibility mode. If the stack segment selector is NULL going back to CPL3 64-bit mode. If a NULL stack segment selector RPL is not equal to CPL going back to non-CPL3 64-bit mode. If the return instruction pointer is not within the return code segment limit. If the return instruction pointer is non-canonical. #GP(Selector) If a segment selector index is outside its descriptor table limits. If a segment descriptor memory address is non-canonical. If the segment descriptor for a code segment does not indicate it is a code segment. If the proposed new code segment descriptor has both the D-bit and L-bit set. If the DPL for a nonconforming-code segment is not equal to the RPL of the code segment selector. If CPL is greater than the RPL of the code segment selector. If the DPL of a conforming-code segment is greater than the return code segment selector RPL. If the stack segment is not a writable data segment. If the stack segment descriptor DPL is not equal to the RPL of the return code segment selector. If the stack segment selector RPL is not equal to the RPL of the return code segment selector. #SS(0) If an attempt to pop a value off the stack violates the SS limit. If an attempt to pop a value off the stack causes a non-canonical address to be referenced. If the return stack segment is not present. #NP (selector) If the return code segment is not present. #PF(fault-code) If a page fault occurs. #AC(0) If an unaligned memory reference occurs when the CPL is 3 and alignment checking is enabled. #UD If the LOCK prefix is used. #CP (Far-RET/IRET)If the previous SSP from shadow stack (when returning to CPL <3) or from IA32_PL3_SSP (returning to CPL 3) is not 4 byte aligned. If returning to 32-bit or compatibility mode and the previous SSP from shadow stack (when returning to CPL <3) or from IA32_PL3_SSP (returning to CPL 3) is beyond 4GB. If return instruction pointer from stack and shadow stack do not match.
 
-3-546 Vol. 2A
 
-IRET/IRETD/IRETQ—Interrupt Return
-
-INSTRUCTION SET REFERENCE, A-L
-
-## J _cc_ —Jump if Condition Is Met
+# J _cc_ —Jump if Condition Is Met
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -18961,11 +16761,6 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-Jcc—Jump if Condition Is Met
-
-Vol. 2A 3-547
-
-INSTRUCTION SET REFERENCE, A-L
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -19001,11 +16796,6 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-Jcc—Jump if Condition Is Met
-
-3-548 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -19041,11 +16831,6 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-Jcc—Jump if Condition Is Met
-
-Vol. 2A 3-549
-
-INSTRUCTION SET REFERENCE, A-L
 
 Instruction Operand Encoding
 
@@ -19055,7 +16840,7 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Checks the state of one or more of the status flags in the EFLAGS register (CF, OF, PF, SF, and ZF) and, if the flags are in the specified state (condition), performs a jump to the target instruction specified by the destination operand. A condition code ( _cc_ ) is associated with each instruction to indicate the condition being tested for. If the condition is not satisfied, the jump is not performed and execution continues with the instruction following the J _cc_ instruction.
 
@@ -19079,13 +16864,8 @@ All conditional jumps are converted to code fetches of one or two cache lines, r
 
 In 64-bit mode, operand size is fixed at 64 bits. JMP Short is RIP = RIP + 8-bit offset sign extended to 64 bits. JMP Near is RIP = RIP + 32-bit offset sign extended to 64 bits.
 
-Jcc—Jump if Condition Is Met
 
-3-550 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 IF condition THEN
 
@@ -19099,37 +16879,32 @@ FI;
 
 FI;
 
-#### Flags Affected
+## Flags Affected
 
 None
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If the offset being jumped to is beyond the limits of the CS segment. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If the offset being jumped to is beyond the limits of the CS segment or is outside of the effective address space from 0 to FFFFH. This condition can occur if a 32-bit address size override prefix is used.
 
 #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 Same exceptions as in real address mode.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #GP(0) If the memory address is in a non-canonical form. #UD If the LOCK prefix is used.
 
-Jcc—Jump if Condition Is Met
-
-Vol. 2A 3-551
-
-INSTRUCTION SET REFERENCE, A-L
 
 <u>JMP—Jump</u>
 
@@ -19149,7 +16924,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -19159,7 +16934,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Transfers program control to a different point in the instruction stream without recording return information. The destination (target) operand specifies the address of the instruction being jumped to. This operand can be an immediate value, a general-purpose register, or a memory location.
 
@@ -19177,11 +16952,6 @@ A task switch can only be executed in protected mode (see Chapter 8, in the _Int
 
 **Near and Short Jumps.** When executing a near jump, the processor jumps to the address (within the current code segment) that is specified with the target operand. The target operand specifies either an absolute offset (that is an offset from the base of the code segment) or a relative offset (a signed displacement relative to the current
 
-3-552 Vol. 2A
-
-JMP—Jump
-
-INSTRUCTION SET REFERENCE, A-L
 
 value of the instruction pointer in the EIP register). A near jump to a relative offset of 8-bits ( _rel8_ ) is referred to as a short jump. The CS register is not changed on near and short jumps.
 
@@ -19211,11 +16981,6 @@ Executing a task switch with the JMP instruction is somewhat similar to executin
 
 The JMP instruction can also specify the segment selector of the TSS directly, which eliminates the indirection of the task gate. See Chapter 8 in _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 3A_ , for detailed information on the mechanics of a task switch.
 
-Vol. 2A 3-553
-
-JMP—Jump
-
-INSTRUCTION SET REFERENCE, A-L
 
 Note that when you execute at task switch with a JMP instruction, the nested task flag (NT) is not set in the EFLAGS register and the new TSS’s previous task link field is not loaded with the old task’s TSS selector. A return to the previous task can thus not be carried out by executing the IRET instruction. Switching tasks with the JMP instruction differs in this regard from the CALL instruction which does set the NT flag and save the previous task link information, allowing a return to the calling task with an IRET instruction.
 
@@ -19233,11 +16998,6 @@ Operation
 
 IF near jump IF 64-bit Mode THEN IF near relative jump THEN tempRIP := RIP + DEST; (* RIP is instruction following JMP instruction*) ELSE (* Near absolute jump *) tempRIP := DEST; FI; ELSE IF near relative jump THEN tempEIP := EIP + DEST; (* EIP is instruction following JMP instruction*) ELSE (* Near absolute jump *) tempEIP := DEST; FI; FI; IF (IA32_EFER.LMA = 0 or target mode = Compatibility mode) and tempEIP outside code segment limit THEN #GP(0); FI IF 64-bit mode and tempRIP is not canonical THEN #GP(0); FI; IF OperandSize = 32 THEN EIP := tempEIP; ELSE IF OperandSize = 16 THEN (* OperandSize = 16 *) EIP := tempEIP AND 0000FFFFH; ELSE (* OperandSize = 64) RIP := tempRIP;
 
-3-554 Vol. 2A
-
-JMP—Jump
-
-INSTRUCTION SET REFERENCE, A-L
 
 FI;
 
@@ -19245,45 +17005,25 @@ FI; IF (JMP near indirect, absolute indirect) IF EndbranchEnabledAndNotSuppresse
 
 IF segment type is not a conforming or nonconforming code segment, call gate, task gate, or TSS THEN #GP(segment selector); FI; ELSE IF segment type is not a conforming or nonconforming code segment call gate THEN #GP(segment selector); FI; FI; Depending on type and access rights: GO TO CONFORMING-CODE-SEGMENT; GO TO NONCONFORMING-CODE-SEGMENT;
 
-Vol. 2A 3-555
-
-JMP—Jump
-
-INSTRUCTION SET REFERENCE, A-L
 
 GO TO CALL-GATE; GO TO TASK-GATE; GO TO TASK-STATE-SEGMENT; ELSE #GP(segment selector); FI; CONFORMING-CODE-SEGMENT: IF L-Bit = 1 and D-BIT = 1 and IA32_EFER.LMA = 1 THEN GP(new code segment selector); FI; IF DPL > CPL THEN #GP(segment selector); FI; IF segment not present THEN #NP(segment selector); FI; tempEIP := DEST(Offset); IF OperandSize = 16 THEN tempEIP := tempEIP AND 0000FFFFH; FI; IF (IA32_EFER.LMA = 0 or target mode = Compatibility mode) and tempEIP outside code segment limit THEN #GP(0); FI IF tempEIP is non-canonical THEN #GP(0); FI; IF ShadowStackEnabled(CPL) IF (IA32_EFER.LMA and DEST(segment selector).L) = 0 (* If target is legacy or compatibility mode then the SSP must be in low 4GB *) IF (SSP & 0xFFFFFFFF00000000 != 0) THEN #GP(0); FI; FI; FI; CS := DEST[segment selector]; (* Segment descriptor information also loaded *) CS(RPL) := CPL EIP := tempEIP; IF EndbranchEnabled(CPL) IF CPL = 3 THEN IA32_U_CET.TRACKER = WAIT_FOR_ENDBRANCH IA32_U_CET.SUPPRESS = 0 ELSE IA32_S_CET.TRACKER = WAIT_FOR_ENDBRANCH IA32_S_CET.SUPPRESS = 0 FI; FI; END; NONCONFORMING-CODE-SEGMENT: IF L-Bit = 1 and D-BIT = 1 and IA32_EFER.LMA = 1 THEN GP(new code segment selector); FI; IF (RPL > CPL) OR (DPL ≠ CPL) THEN #GP(code segment selector); FI; IF segment not present THEN #NP(segment selector); FI; tempEIP := DEST(Offset); IF OperandSize = 16 THEN tempEIP := tempEIP AND 0000FFFFH; FI; IF (IA32_EFER.LMA = 0 OR target mode = Compatibility mode)
 
-3-556 Vol. 2A
-
-JMP—Jump
-
-INSTRUCTION SET REFERENCE, A-L
 
 and tempEIP outside code segment limit THEN #GP(0); FI IF tempEIP is non-canonical THEN #GP(0); FI; IF ShadowStackEnabled(CPL) IF (IA32_EFER.LMA and DEST(segment selector).L) = 0 (* If target is legacy or compatibility mode then the SSP must be in low 4GB *) IF (SSP & 0xFFFFFFFF00000000 != 0) THEN #GP(0); FI; FI; FI; CS := DEST[segment selector]; (* Segment descriptor information also loaded *) CS(RPL) := CPL; EIP := tempEIP; IF EndbranchEnabled(CPL) IF CPL = 3 THEN IA32_U_CET.TRACKER = WAIT_FOR_ENDBRANCH IA32_U_CET.SUPPRESS = 0 ELSE IA32_S_CET.TRACKER = WAIT_FOR_ENDBRANCH IA32_S_CET.SUPPRESS = 0 FI; FI; END; CALL-GATE: IF call gate DPL < CPL or call gate DPL < call gate segment-selector RPL THEN #GP(call gate selector); FI; IF call gate not present THEN #NP(call gate selector); FI; IF call gate code-segment selector is NULL THEN #GP(0); FI; IF call gate code-segment selector index outside descriptor table limits THEN #GP(code segment selector); FI; Read code segment descriptor; IF code-segment segment descriptor does not indicate a code segment or code-segment segment descriptor is conforming and DPL > CPL or code-segment segment descriptor is non-conforming and DPL ≠ CPL THEN #GP(code segment selector); FI; IF IA32_EFER.LMA = 1 and (code-segment descriptor is not a 64-bit code segment or code-segment segment descriptor has both L-Bit and D-bit set) THEN #GP(code segment selector); FI; IF code segment is not present THEN #NP(code-segment selector); FI; tempEIP := DEST(Offset); IF GateSize = 16 THEN tempEIP := tempEIP AND 0000FFFFH; FI; IF (IA32_EFER.LMA = 0 OR target mode = Compatibility mode) AND tempEIP outside code segment limit THEN #GP(0); FI CS := DEST[SegmentSelector]; (* Segment descriptor information also loaded *) CS(RPL) := CPL; EIP := tempEIP;
 
-Vol. 2A 3-557
-
-JMP—Jump
-
-INSTRUCTION SET REFERENCE, A-L
 
 IF EndbranchEnabled(CPL) IF CPL = 3 THEN IA32_U_CET.TRACKER = WAIT_FOR_ENDBRANCH; IA32_U_CET.SUPPRESS = 0 ELSE IA32_S_CET.TRACKER = WAIT_FOR_ENDBRANCH; IA32_S_CET.SUPPRESS = 0 FI; FI; END; TASK-GATE: IF task gate DPL < CPL or task gate DPL < task gate segment-selector RPL THEN #GP(task gate selector); FI; IF task gate not present THEN #NP(gate selector); FI; Read the TSS segment selector in the task-gate descriptor; IF TSS segment selector local/global bit is set to local or index not within GDT limits or descriptor is not a TSS segment or TSS descriptor specifies that the TSS is busy THEN #GP(TSS selector); FI; IF TSS not present THEN #NP(TSS selector); FI; SWITCH-TASKS to TSS; IF EIP not within code segment limit THEN #GP(0); FI; END; TASK-STATE-SEGMENT: IF TSS DPL < CPL or TSS DPL < TSS segment-selector RPL or TSS descriptor indicates TSS not available THEN #GP(TSS selector); FI; IF TSS is not present THEN #NP(TSS selector); FI; SWITCH-TASKS to TSS; IF EIP not within code segment limit THEN #GP(0); FI; END;
 
-#### Flags Affected
+## Flags Affected
 
 All flags are affected if a task switch occurs; no flags are affected if a task switch does not occur.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If offset in target operand, call gate, or TSS is beyond the code segment limits. If the segment selector in the destination operand, call gate, task gate, or TSS is NULL. If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register is used to access memory and it contains a NULL segment selector.
 
 If target mode is compatibility mode and SSP is not in low 4GB. #GP(selector) If the segment selector index is outside descriptor table limits.
 
-3-558 Vol. 2A
-
-JMP—Jump
-
-INSTRUCTION SET REFERENCE, A-L
 
 If the segment descriptor pointed to by the segment selector in the destination operand is not for a conforming-code segment, nonconforming-code segment, call gate, task gate, or task state segment.
 
@@ -19305,27 +17045,22 @@ If a TSS segment descriptor specifies that the TSS is busy or not available.
 
 #SS(0) If a memory operand effective address is outside the SS segment limit. #NP (selector) If the code segment being accessed is not present. If call gate, task gate, or TSS not present. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. (Only occurs when fetching target from memory.) #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If the target operand is beyond the code segment limits. If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. (Only occurs when fetching target from memory.) #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same as 64-bit mode exceptions.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #GP(0) If a memory address is non-canonical. If target offset in destination operand is non-canonical. If target offset in destination operand is beyond the new code segment limit. If the segment selector in the destination operand is NULL. If the code segment selector in the 64-bit gate is NULL. If transitioning to compatibility mode and the SSP is beyond 4GB. #GP(selector) If the code segment or 64-bit call gate is outside descriptor table limits. If the code segment or 64-bit call gate overlaps non-canonical space.
 
-Vol. 2A 3-559
-
-JMP—Jump
-
-INSTRUCTION SET REFERENCE, A-L
 
 If the segment descriptor from a 64-bit call gate is in non-canonical space.
 
@@ -19359,13 +17094,8 @@ If a page fault occurs.
 
 #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
-3-560 Vol. 2A
 
-JMP—Jump
-
-INSTRUCTION SET REFERENCE, A-L
-
-## KADDW/KADDB/KADDQ/KADDD—ADD Two Masks
+# KADDW/KADDB/KADDQ/KADDD—ADD Two Masks
 
 |Opcode/<br>Instruction|Op/En|64/32<br>bit Mode<br>Support|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -19376,7 +17106,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|
 |---|---|---|---|
@@ -19384,33 +17114,33 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Adds the vector mask k2 and the vector mask k3, and writes the result into vector mask k1.
 
-#### Operation
+## Operation
 
-##### KADDW
+### KADDW
 
 DEST[15:0] := SRC1[15:0] + SRC2[15:0] DEST[MAX_KL-1:16] := 0
 
-##### KADDB
+### KADDB
 
 DEST[7:0] := SRC1[7:0] + SRC2[7:0] DEST[MAX_KL-1:8] := 0
 
-##### KADDQ
+### KADDQ
 
 DEST[63:0] := SRC1[63:0] + SRC2[63:0] DEST[MAX_KL-1:64] := 0
 
-##### KADDD
+### KADDD
 
 DEST[31:0] := SRC1[31:0] + SRC2[31:0] DEST[MAX_KL-1:32] := 0
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 KADDW __mmask16 _kadd_mask16 (__mmask16 a, __mmask16 b); KADDB __mmask8 _kadd_mask8 (__mmask8 a, __mmask8 b); KADDQ __mmask64 _kadd_mask64 (__mmask64 a, __mmask64 b); KADDD __mmask32 _kadd_mask32 (__mmask32 a, __mmask32 b);
 
-#### Flags Affected
+## Flags Affected
 
 None
 
@@ -19420,21 +17150,15 @@ None
 
 KADDW/KADDB/KADDQ/KADDD—ADD Two Masks
 
-Vol. 2A 3-561
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-63, “TYPE K20 Exception Definition (VEX-Encoded OpMask Instructions w/o Memory Arg)”.
 
-3-562 Vol. 2A
-
 KADDW/KADDB/KADDQ/KADDD—ADD Two Masks
 
-INSTRUCTION SET REFERENCE, A-L
 
-## KANDW/KANDB/KANDQ/KANDD—Bitwise Logical AND Masks
+# KANDW/KANDB/KANDQ/KANDD—Bitwise Logical AND Masks
 
 |Opcode/<br>Instruction|Op/En|64/32<br>bit Mode<br>Support|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -19445,7 +17169,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|
 |---|---|---|---|
@@ -19453,51 +17177,48 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Performs a bitwise AND between the vector mask k2 and the vector mask k3, and writes the result into vector mask k1.
 
-#### Operation
+## Operation
 
-##### KANDW
+### KANDW
 
 DEST[15:0] := SRC1[15:0] BITWISE AND SRC2[15:0] DEST[MAX_KL-1:16] := 0
 
-##### KANDB
+### KANDB
 
 DEST[7:0] := SRC1[7:0] BITWISE AND SRC2[7:0] DEST[MAX_KL-1:8] := 0
 
-##### KANDQ
+### KANDQ
 
 DEST[63:0] := SRC1[63:0] BITWISE AND SRC2[63:0] DEST[MAX_KL-1:64] := 0
 
-##### KANDD
+### KANDD
 
 DEST[31:0] := SRC1[31:0] BITWISE AND SRC2[31:0] DEST[MAX_KL-1:32] := 0
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 KANDW __mmask16 _mm512_kand(__mmask16 a, __mmask16 b);
 
-#### Flags Affected
+## Flags Affected
 
 None
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 None
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-63, “TYPE K20 Exception Definition (VEX-Encoded OpMask Instructions w/o Memory Arg)”.
 
 KANDW/KANDB/KANDQ/KANDD—Bitwise Logical AND Masks
 
-Vol. 2A 3-563
 
-INSTRUCTION SET REFERENCE, A-L
-
-## KANDNW/KANDNB/KANDNQ/KANDND—Bitwise Logical AND NOT Masks
+# KANDNW/KANDNB/KANDNQ/KANDND—Bitwise Logical AND NOT Masks
 
 |Opcode/<br>Instruction|Op/En|64/32<br>bit Mode<br>Support|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -19508,7 +17229,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|
 |---|---|---|---|
@@ -19516,51 +17237,48 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Performs a bitwise AND NOT between the vector mask k2 and the vector mask k3, and writes the result into vector mask k1.
 
-#### Operation
+## Operation
 
-##### KANDNW
+### KANDNW
 
 DEST[15:0] := (BITWISE NOT SRC1[15:0]) BITWISE AND SRC2[15:0] DEST[MAX_KL-1:16] := 0
 
-##### KANDNB
+### KANDNB
 
 DEST[7:0] := (BITWISE NOT SRC1[7:0]) BITWISE AND SRC2[7:0] DEST[MAX_KL-1:8] := 0
 
-##### KANDNQ
+### KANDNQ
 
 DEST[63:0] := (BITWISE NOT SRC1[63:0]) BITWISE AND SRC2[63:0] DEST[MAX_KL-1:64] := 0
 
-##### KANDND
+### KANDND
 
 DEST[31:0] := (BITWISE NOT SRC1[31:0]) BITWISE AND SRC2[31:0] DEST[MAX_KL-1:32] := 0
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 KANDNW __mmask16 _mm512_kandn(__mmask16 a, __mmask16 b);
 
-#### Flags Affected
+## Flags Affected
 
-##### None
+### None
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 None
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-63, “TYPE K20 Exception Definition (VEX-Encoded OpMask Instructions w/o Memory Arg)”.
 
 KANDNW/KANDNB/KANDNQ/KANDND—Bitwise Logical AND NOT Masks
 
-3-564 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## KMOVW/KMOVB/KMOVQ/KMOVD—Move From and to Mask Registers
+# KMOVW/KMOVB/KMOVQ/KMOVD—Move From and to Mask Registers
 
 |Opcode/<br>Instruction|Op/En|64/32<br>bit Mode<br>Support|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -19583,7 +17301,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|
 |---|---|---|
@@ -19593,7 +17311,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Copies values from the source operand (second operand) to the destination operand (first operand). The source and destination operands can be mask registers, memory location or general purpose. The instruction cannot be used to transfer data between general purpose registers and or memory locations.
 
@@ -19601,27 +17319,24 @@ When moving to a mask register, the result is zero extended to MAX_KL size (i.e.
 
 KMOVW/KMOVB/KMOVQ/KMOVD—Move From and to Mask Registers
 
-Vol. 2A 3-565
 
-INSTRUCTION SET REFERENCE, A-L
+## Operation
 
-#### Operation
-
-##### KMOVW
+### KMOVW
 
 IF *destination is a memory location* DEST[15:0] := SRC[15:0]
 
 IF *destination is a mask register or a GPR * DEST := ZeroExtension(SRC[15:0])
 
-##### KMOVB
+### KMOVB
 
 IF *destination is a memory location* DEST[7:0] := SRC[7:0] IF *destination is a mask register or a GPR * DEST := ZeroExtension(SRC[7:0])
 
-##### KMOVQ
+### KMOVQ
 
 IF *destination is a memory location or a GPR* DEST[63:0] := SRC[63:0] IF *destination is a mask register* DEST := ZeroExtension(SRC[63:0])
 
-##### KMOVD
+### KMOVD
 
 IF *destination is a memory location* DEST[31:0] := SRC[31:0] IF *destination is a mask register or a GPR * DEST := ZeroExtension(SRC[31:0])
 
@@ -19643,11 +17358,8 @@ Instructions with RM or MR operand encoding, see Table 2-64, “TYPE K21 Excepti
 
 KMOVW/KMOVB/KMOVQ/KMOVD—Move From and to Mask Registers
 
-3-566 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## KNOTW/KNOTB/KNOTQ/KNOTD—NOT Mask Register
+# KNOTW/KNOTB/KNOTQ/KNOTD—NOT Mask Register
 
 |Opcode/<br>Instruction|Op/En|64/32<br>bit Mode<br>Support|CPUID<br>Feature Flag|Description|
 |---|---|---|---|---|
@@ -19658,7 +17370,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|
 |---|---|---|
@@ -19666,51 +17378,48 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Performs a bitwise NOT of vector mask k2 and writes the result into vector mask k1.
 
-#### Operation
+## Operation
 
-##### KNOTW
+### KNOTW
 
 DEST[15:0] := BITWISE NOT SRC[15:0] DEST[MAX_KL-1:16] := 0
 
-##### KNOTB
+### KNOTB
 
 DEST[7:0] := BITWISE NOT SRC[7:0] DEST[MAX_KL-1:8] := 0
 
-##### KNOTQ
+### KNOTQ
 
 DEST[63:0] := BITWISE NOT SRC[63:0] DEST[MAX_KL-1:64] := 0
 
-##### KNOTD
+### KNOTD
 
 DEST[31:0] := BITWISE NOT SRC[31:0] DEST[MAX_KL-1:32] := 0
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 KNOTW __mmask16 _mm512_knot(__mmask16 a);
 
-#### Flags Affected
+## Flags Affected
 
-##### None
+### None
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 None
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-63, “TYPE K20 Exception Definition (VEX-Encoded OpMask Instructions w/o Memory Arg)”.
 
 KNOTW/KNOTB/KNOTQ/KNOTD—NOT Mask Register
 
-Vol. 2A 3-567
 
-INSTRUCTION SET REFERENCE, A-L
-
-## KORW/KORB/KORQ/KORD—Bitwise Logical OR Masks
+# KORW/KORB/KORQ/KORD—Bitwise Logical OR Masks
 
 |Opcode/<br>Instruction|Op/En|64/32<br>bit Mode<br>Support|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -19729,51 +17438,48 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Performs a bitwise OR between the vector mask k2 and the vector mask k3, and writes the result into vector mask k1 (three-operand form).
 
-#### Operation
+## Operation
 
-##### KORW
+### KORW
 
 DEST[15:0] := SRC1[15:0] BITWISE OR SRC2[15:0] DEST[MAX_KL-1:16] := 0
 
-##### KORB
+### KORB
 
 DEST[7:0] := SRC1[7:0] BITWISE OR SRC2[7:0] DEST[MAX_KL-1:8] := 0
 
-##### KORQ
+### KORQ
 
 DEST[63:0] := SRC1[63:0] BITWISE OR SRC2[63:0] DEST[MAX_KL-1:64] := 0
 
-##### KORD
+### KORD
 
 DEST[31:0] := SRC1[31:0] BITWISE OR SRC2[31:0] DEST[MAX_KL-1:32] := 0
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 KORW __mmask16 _mm512_kor(__mmask16 a, __mmask16 b);
 
-#### Flags Affected
+## Flags Affected
 
 None
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 None
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-63, “TYPE K20 Exception Definition (VEX-Encoded OpMask Instructions w/o Memory Arg)”.
 
 KORW/KORB/KORQ/KORD—Bitwise Logical OR Masks
 
-3-568 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## KORTESTW/KORTESTB/KORTESTQ/KORTESTD—OR Masks and Set Flags
+# KORTESTW/KORTESTB/KORTESTQ/KORTESTD—OR Masks and Set Flags
 
 |Opcode/<br>Instruction|Op/<br>En|64/32<br>bit Mode<br>Support|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -19784,7 +17490,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|
 |---|---|---|
@@ -19792,15 +17498,15 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Performs a bitwise OR between the vector mask register k2, and the vector mask register k1, and sets CF and ZF based on the operation result.
 
 ZF flag is set if both sources are 0x0. CF is set if, after the OR operation is done, the operation result is all 1’s.
 
-#### Operation
+## Operation
 
-##### KORTESTW
+### KORTESTW
 
 TMP[15:0] := DEST[15:0] BITWISE OR SRC[15:0] IF(TMP[15:0]=0) THEN ZF := 1 ELSE ZF := 0
 
@@ -19808,7 +17514,7 @@ FI; IF(TMP[15:0]=FFFFh) THEN CF := 1 ELSE CF := 0
 
 FI;
 
-##### KORTESTB
+### KORTESTB
 
 TMP[7:0] := DEST[7:0] BITWISE OR SRC[7:0] IF(TMP[7:0]=0) THEN ZF := 1 ELSE ZF := 0
 
@@ -19818,41 +17524,35 @@ IF(TMP[7:0]==FFh) THEN CF := 1
 
 ELSE CF := 0
 
-##### FI;
+### FI;
 
 KORTESTW/KORTESTB/KORTESTQ/KORTESTD—OR Masks and Set Flags
 
-Vol. 2A 3-569
 
-INSTRUCTION SET REFERENCE, A-L
-
-##### KORTESTQ
+### KORTESTQ
 
 TMP[63:0] := DEST[63:0] BITWISE OR SRC[63:0] IF(TMP[63:0]=0) THEN ZF := 1 ELSE ZF := 0 FI; IF(TMP[63:0]==FFFFFFFF_FFFFFFFFh) THEN CF := 1 ELSE CF := 0 FI;
 
-##### KORTESTD
+### KORTESTD
 
 TMP[31:0] := DEST[31:0] BITWISE OR SRC[31:0] IF(TMP[31:0]=0) THEN ZF := 1 ELSE ZF := 0 FI; IF(TMP[31:0]=FFFFFFFFh) THEN CF := 1 ELSE CF := 0 FI;
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 KORTESTW __mmask16 _mm512_kortest[cz](__mmask16 a, __mmask16 b);
 
-#### Flags Affected
+## Flags Affected
 
 The ZF flag is set if the result of OR-ing both sources is all 0s. The CF flag is set if the result of OR-ing both sources is all 1s. The OF, SF, AF, and PF flags are set to 0.
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-63, “TYPE K20 Exception Definition (VEX-Encoded OpMask Instructions w/o Memory Arg)”.
 
-3-570 Vol. 2A
-
 KORTESTW/KORTESTB/KORTESTQ/KORTESTD—OR Masks and Set Flags
 
-INSTRUCTION SET REFERENCE, A-L
 
-## KSHIFTLW/KSHIFTLB/KSHIFTLQ/KSHIFTLD—Shift Left Mask Registers
+# KSHIFTLW/KSHIFTLB/KSHIFTLQ/KSHIFTLD—Shift Left Mask Registers
 
 |Opcode/<br>Instruction|Op/En|64/32<br>bit Mode<br>Support|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -19871,13 +17571,13 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Shifts 8/16/32/64 bits in the second operand (source operand) left by the count specified in immediate byte and place the least significant 8/16/32/64 bits of the result in the destination operand. The higher bits of the destination are zero-extended. The destination is set to zero if the count value is greater than 7 (for byte shift), 15 (for word shift), 31 (for doubleword shift) or 63 (for quadword shift).
 
-#### Operation
+## Operation
 
-##### KSHIFTLW
+### KSHIFTLW
 
 COUNT := imm8[7:0] DEST[MAX_KL-1:0] := 0 IF COUNT <=15
 
@@ -19885,13 +17585,13 @@ THEN DEST[15:0] := SRC1[15:0] << COUNT;
 
 FI;
 
-##### KSHIFTLB
+### KSHIFTLB
 
 COUNT := imm8[7:0] DEST[MAX_KL-1:0] := 0 IF COUNT <=7
 
 THEN DEST[7:0] := SRC1[7:0] << COUNT; FI;
 
-##### KSHIFTLQ
+### KSHIFTLQ
 
 COUNT := imm8[7:0] DEST[MAX_KL-1:0] := 0 IF COUNT <=63 THEN DEST[63:0] := SRC1[63:0] << COUNT;
 
@@ -19899,11 +17599,8 @@ FI;
 
 KSHIFTLW/KSHIFTLB/KSHIFTLQ/KSHIFTLD—Shift Left Mask Registers
 
-Vol. 2A 3-571
 
-INSTRUCTION SET REFERENCE, A-L
-
-##### KSHIFTLD
+### KSHIFTLD
 
 COUNT := imm8[7:0] DEST[MAX_KL-1:0] := 0 IF COUNT <=31 THEN DEST[31:0] := SRC1[31:0] << COUNT; FI;
 
@@ -19919,17 +17616,14 @@ SIMD Floating-Point Exceptions
 
 None
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-63, “TYPE K20 Exception Definition (VEX-Encoded OpMask Instructions w/o Memory Arg)”.
 
 KSHIFTLW/KSHIFTLB/KSHIFTLQ/KSHIFTLD—Shift Left Mask Registers
 
-3-572 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## KSHIFTRW/KSHIFTRB/KSHIFTRQ/KSHIFTRD—Shift Right Mask Registers
+# KSHIFTRW/KSHIFTRB/KSHIFTRQ/KSHIFTRD—Shift Right Mask Registers
 
 |Opcode/<br>Instruction|Op/En|64/32<br>bit Mode<br>Support|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -19948,13 +17642,13 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Shifts 8/16/32/64 bits in the second operand (source operand) right by the count specified in immediate and place the least significant 8/16/32/64 bits of the result in the destination operand. The higher bits of the destination are zero-extended. The destination is set to zero if the count value is greater than 7 (for byte shift), 15 (for word shift), 31 (for doubleword shift) or 63 (for quadword shift).
 
-#### Operation
+## Operation
 
-##### KSHIFTRW
+### KSHIFTRW
 
 COUNT := imm8[7:0] DEST[MAX_KL-1:0] := 0 IF COUNT <=15
 
@@ -19962,11 +17656,11 @@ THEN DEST[15:0] := SRC1[15:0] >> COUNT;
 
 FI;
 
-##### KSHIFTRB
+### KSHIFTRB
 
 COUNT := imm8[7:0] DEST[MAX_KL-1:0] := 0 IF COUNT <=7 THEN DEST[7:0] := SRC1[7:0] >> COUNT; FI;
 
-##### KSHIFTRQ
+### KSHIFTRQ
 
 COUNT := imm8[7:0] DEST[MAX_KL-1:0] := 0 IF COUNT <=63 THEN DEST[63:0] := SRC1[63:0] >> COUNT;
 
@@ -19974,11 +17668,8 @@ FI;
 
 KSHIFTRW/KSHIFTRB/KSHIFTRQ/KSHIFTRD—Shift Right Mask Registers
 
-Vol. 2A 3-573
 
-INSTRUCTION SET REFERENCE, A-L
-
-##### KSHIFTRD
+### KSHIFTRD
 
 COUNT := imm8[7:0] DEST[MAX_KL-1:0] := 0 IF COUNT <=31 THEN DEST[31:0] := SRC1[31:0] >> COUNT;
 
@@ -19992,15 +17683,12 @@ None
 
 SIMD Floating-Point Exceptions None
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-63, “TYPE K20 Exception Definition (VEX-Encoded OpMask Instructions w/o Memory Arg)”.
 
 KSHIFTRW/KSHIFTRB/KSHIFTRQ/KSHIFTRD—Shift Right Mask Registers
 
-3-574 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 KTESTW/KTESTB/KTESTQ/KTESTD—Packed Bit Test Masks and Set Flags
 
@@ -20013,7 +17701,7 @@ KTESTW/KTESTB/KTESTQ/KTESTD—Packed Bit Test Masks and Set Flags
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|
 |---|---|---|
@@ -20021,15 +17709,15 @@ KTESTW/KTESTB/KTESTQ/KTESTD—Packed Bit Test Masks and Set Flags
 
 
 
-#### Description
+## Description
 
 Performs a bitwise comparison of the bits of the first source operand and corresponding bits in the second source operand. If the AND operation produces all zeros, the ZF is set else the ZF is clear. If the bitwise AND operation of the inverted first source operand with the second source operand produces all zeros the CF is set else the CF is clear. Only the EFLAGS register is updated.
 
 Note: In VEX-encoded versions, VEX.vvvv is reserved and must be 1111b, otherwise instructions will #UD.
 
-#### Operation
+## Operation
 
-##### KTESTW
+### KTESTW
 
 TEMP[15:0] := SRC2[15:0] AND SRC1[15:0] IF (TEMP[15:0] = = 0) THEN ZF :=1; ELSE ZF := 0;
 
@@ -20041,7 +17729,7 @@ FI;
 
 AF := OF := PF := SF := 0;
 
-##### KTESTB
+### KTESTB
 
 TEMP[7:0] := SRC2[7:0] AND SRC1[7:0] IF (TEMP[7:0] = = 0) THEN ZF :=1; ELSE ZF := 0;
 
@@ -20053,17 +17741,14 @@ AF := OF := PF := SF := 0;
 
 KTESTW/KTESTB/KTESTQ/KTESTD—Packed Bit Test Masks and Set Flags
 
-Vol. 2A 3-575
 
-INSTRUCTION SET REFERENCE, A-L
-
-##### KTESTQ
+### KTESTQ
 
 TEMP[63:0] := SRC2[63:0] AND SRC1[63:0] IF (TEMP[63:0] = = 0) THEN ZF :=1; ELSE ZF := 0;
 
 FI; TEMP[63:0] := SRC2[63:0] AND NOT SRC1[63:0] IF (TEMP[63:0] = = 0) THEN CF :=1; ELSE CF := 0; FI; AF := OF := PF := SF := 0;
 
-##### KTESTD
+### KTESTD
 
 TEMP[31:0] := SRC2[31:0] AND SRC1[31:0] IF (TEMP[31:0] = = 0) THEN ZF :=1; ELSE ZF := 0; FI; TEMP[31:0] := SRC2[31:0] AND NOT SRC1[31:0] IF (TEMP[31:0] = = 0) THEN CF :=1; ELSE CF := 0; FI; AF := OF := PF := SF := 0;
 
@@ -20073,17 +17758,14 @@ SIMD Floating-Point Exceptions
 
 None
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-63, “TYPE K20 Exception Definition (VEX-Encoded OpMask Instructions w/o Memory Arg)”.
 
 KTESTW/KTESTB/KTESTQ/KTESTD—Packed Bit Test Masks and Set Flags
 
-3-576 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## KUNPCKBW/KUNPCKWD/KUNPCKDQ—Unpack for Mask Registers
+# KUNPCKBW/KUNPCKWD/KUNPCKDQ—Unpack for Mask Registers
 
 |Opcode/<br>Instruction|Op/En|64/32<br>bit Mode<br>Support|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -20093,7 +17775,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|
 |---|---|---|---|
@@ -20101,47 +17783,44 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Unpacks the lower 8/16/32 bits of the second and third operands (source operands) into the low part of the first operand (destination operand), starting from the low bytes. The result is zero-extended in the destination.
 
-#### Operation
+## Operation
 
-##### KUNPCKBW
+### KUNPCKBW
 
 DEST[7:0] := SRC2[7:0] DEST[15:8] := SRC1[7:0] DEST[MAX_KL-1:16] := 0
 
-##### KUNPCKWD
+### KUNPCKWD
 
 DEST[15:0] := SRC2[15:0] DEST[31:16] := SRC1[15:0] DEST[MAX_KL-1:32] := 0
 
-##### KUNPCKDQ
+### KUNPCKDQ
 
 DEST[31:0] := SRC2[31:0] DEST[63:32] := SRC1[31:0] DEST[MAX_KL-1:64] := 0
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 KUNPCKBW __mmask16 _mm512_kunpackb(__mmask16 a, __mmask16 b); KUNPCKDQ __mmask64 _mm512_kunpackd(__mmask64 a, __mmask64 b); KUNPCKWD __mmask32 _mm512_kunpackw(__mmask32 a, __mmask32 b);
 
-#### Flags Affected
+## Flags Affected
 
 None
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
-##### None
+### None
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-63, “TYPE K20 Exception Definition (VEX-Encoded OpMask Instructions w/o Memory Arg)”.
 
 KUNPCKBW/KUNPCKWD/KUNPCKDQ—Unpack for Mask Registers
 
-Vol. 2A 3-577
 
-INSTRUCTION SET REFERENCE, A-L
-
-## KXNORW/KXNORB/KXNORQ/KXNORD—Bitwise Logical XNOR Masks
+# KXNORW/KXNORB/KXNORQ/KXNORD—Bitwise Logical XNOR Masks
 
 |Opcode/<br>Instruction|Op/En|64/32<br>bit Mode<br>Support|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -20152,7 +17831,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|
 |---|---|---|---|
@@ -20160,51 +17839,48 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Performs a bitwise XNOR between the vector mask k2 and the vector mask k3, and writes the result into vector mask k1 (three-operand form).
 
-#### Operation
+## Operation
 
-##### KXNORW
+### KXNORW
 
 DEST[15:0] := NOT (SRC1[15:0] BITWISE XOR SRC2[15:0]) DEST[MAX_KL-1:16] := 0
 
-##### KXNORB
+### KXNORB
 
 DEST[7:0] := NOT (SRC1[7:0] BITWISE XOR SRC2[7:0]) DEST[MAX_KL-1:8] := 0
 
-##### KXNORQ
+### KXNORQ
 
 DEST[63:0] := NOT (SRC1[63:0] BITWISE XOR SRC2[63:0]) DEST[MAX_KL-1:64] := 0
 
-##### KXNORD
+### KXNORD
 
 DEST[31:0] := NOT (SRC1[31:0] BITWISE XOR SRC2[31:0]) DEST[MAX_KL-1:32] := 0
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 KXNORW __mmask16 _mm512_kxnor(__mmask16 a, __mmask16 b);
 
-#### Flags Affected
+## Flags Affected
 
-##### None
+### None
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 None
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-63, “TYPE K20 Exception Definition (VEX-Encoded OpMask Instructions w/o Memory Arg)”.
 
 KXNORW/KXNORB/KXNORQ/KXNORD—Bitwise Logical XNOR Masks
 
-3-578 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## KXORW/KXORB/KXORQ/KXORD—Bitwise Logical XOR Masks
+# KXORW/KXORB/KXORQ/KXORD—Bitwise Logical XOR Masks
 
 |Opcode/<br>Instruction|Op/En|64/32<br>bit Mode<br>Support|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -20215,7 +17891,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|
 |---|---|---|---|
@@ -20223,51 +17899,48 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Performs a bitwise XOR between the vector mask k2 and the vector mask k3, and writes the result into vector mask k1 (three-operand form).
 
-#### Operation
+## Operation
 
-##### KXORW
+### KXORW
 
 DEST[15:0] := SRC1[15:0] BITWISE XOR SRC2[15:0] DEST[MAX_KL-1:16] := 0
 
-##### KXORB
+### KXORB
 
 DEST[7:0] := SRC1[7:0] BITWISE XOR SRC2[7:0] DEST[MAX_KL-1:8] := 0
 
-##### KXORQ
+### KXORQ
 
 DEST[63:0] := SRC1[63:0] BITWISE XOR SRC2[63:0] DEST[MAX_KL-1:64] := 0
 
-##### KXORD
+### KXORD
 
 DEST[31:0] := SRC1[31:0] BITWISE XOR SRC2[31:0] DEST[MAX_KL-1:32] := 0
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+## Intel C/C++ Compiler Intrinsic Equivalent
 
 KXORW __mmask16 _mm512_kxor(__mmask16 a, __mmask16 b);
 
-#### Flags Affected
+## Flags Affected
 
-##### None
+### None
 
-#### SIMD Floating-Point Exceptions
+## SIMD Floating-Point Exceptions
 
 None
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-63, “TYPE K20 Exception Definition (VEX-Encoded OpMask Instructions w/o Memory Arg)”.
 
 KXORW/KXORB/KXORQ/KXORD—Bitwise Logical XOR Masks
 
-Vol. 2A 3-579
 
-INSTRUCTION SET REFERENCE, A-L
-
-## LAHF—Load Status Flags Into AH Register
+# LAHF—Load Status Flags Into AH Register
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -20287,11 +17960,11 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 This instruction executes as described above in compatibility mode and legacy mode. It is valid in 64-bit mode only if CPUID.80000001H:ECX.LAHF-SAHF[bit 0] = 1.
 
-#### Operation
+## Operation
 
 IF 64-Bit Mode
 
@@ -20307,15 +17980,15 @@ AH := EFLAGS(SF:ZF:0:AF:0:PF:1:CF);
 
 FI;
 
-#### Flags Affected
+## Flags Affected
 
 None. The state of the flags in the EFLAGS register is not affected.
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
@@ -20323,7 +17996,7 @@ Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
@@ -20331,11 +18004,8 @@ Same exceptions as in protected mode.
 
 LAHF—Load Status Flags Into AH Register
 
-3-580 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## LAR—Load Access Rights Byte
+# LAR—Load Access Rights Byte
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -20356,7 +18026,7 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Loads the access rights from the segment descriptor specified by the second operand (source operand) into the first operand (destination operand) and sets the ZF flag in the flag register. The source operand (which can be a register or a memory location) contains the segment selector for the segment descriptor being accessed. If the source operand is a memory address, only 16 bits of data are accessed. The destination operand is a generalpurpose register.
 
@@ -20400,11 +18070,6 @@ This instruction performs the following checks before it loads the access rights
 
 If the segment descriptor cannot be accessed or is an invalid type for the instruction, the ZF flag is cleared and no access rights are loaded in the destination operand.
 
-LAR—Load Access Rights Byte
-
-Vol. 2A 3-581
-
-INSTRUCTION SET REFERENCE, A-L
 
 The LAR instruction can only be executed in protected mode and IA-32e mode.
 
@@ -20432,7 +18097,7 @@ Table 3-53.  Segment and Gate Types
 
 
 
-#### Operation
+## Operation
 
 IF Offset(SRC) > descriptor table limit THEN ZF := 0; ELSE
 
@@ -20440,45 +18105,35 @@ SegmentDescriptor := descriptor referenced by SRC; IF SegmentDescriptor(Type) �
 
 FI;
 
-#### Flags Affected
+## Flags Affected
 
 The ZF flag is set to 1 if the access rights are loaded successfully; otherwise, it is cleared to 0.
 
-LAR—Load Access Rights Byte
 
-3-582 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register is used to access memory and it contains a NULL segment selector.
 
 #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and the memory operand effective address is unaligned while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #UD The LAR instruction is not recognized in real-address mode.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #UD The LAR instruction cannot be executed in virtual-8086 mode.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If the memory operand effective address referencing the SS segment is in a non-canonical form. #GP(0) If the memory operand effective address is in a non-canonical form. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and the memory operand effective address is unaligned while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-LAR—Load Access Rights Byte
 
-Vol. 2A 3-583
-
-INSTRUCTION SET REFERENCE, A-L
-
-## LDDQU—Load Unaligned Integer 128 Bits
+# LDDQU—Load Unaligned Integer 128 Bits
 
 |Opcode/<br>Instruction|Op/<br>En|64/32-bit<br>Mode|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -20488,7 +18143,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -20496,13 +18151,13 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 The instruction is _functionally similar_ to (V)MOVDQU ymm/xmm, m256/m128 for loading from memory. That is: 32/16 bytes of data starting at an address specified by the source memory operand (second operand) are fetched from memory and placed in a destination register (first operand). The source operand need not be aligned on a 32/16-byte boundary. Up to 64/32 bytes may be loaded from memory; this is implementation dependent.
 
 This instruction may improve performance relative to (V)MOVDQU if the source operand crosses a cache line boundary. In situations that require the data loaded by (V)LDDQU be modified and stored to the same location, use (V)MOVDQU or (V)MOVDQA instead of (V)LDDQU. To move a double quadword to or from memory locations that are known to be aligned on 16-byte boundaries, use the (V)MOVDQA instruction.
 
-#### Implementation Notes
+## Implementation Notes
 
 - If the source is aligned to a 32/16-byte boundary, based on the implementation, the 32/16 bytes may be loaded more than once. For that reason, the usage of (V)LDDQU should be avoided when using uncached or write-combining (WC) memory regions. For uncached or WC memory regions, keep using (V)MOVDQU.
 
@@ -20514,15 +18169,12 @@ This instruction may improve performance relative to (V)MOVDQU if the source ope
 
 In 64-bit mode, use of the REX.R prefix permits this instruction to access additional registers (XMM8-XMM15). Note: In VEX-encoded versions, VEX.vvvv is reserved and must be 1111b otherwise instructions will #UD.
 
-#### Operation
+## Operation
 
 LDDQU (128-bit Legacy SSE version) DEST[127:0] := SRC[127:0] DEST[MAXVL-1:128] (Unmodified)
 
 LDDQU—Load Unaligned Integer 128 Bits
 
-3-584 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 VLDDQU (VEX.128 encoded version) DEST[127:0] := SRC[127:0] DEST[MAXVL-1:128] := 0
 
@@ -20538,17 +18190,14 @@ Numeric Exceptions
 
 None
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-21, “Type 4 Class Exception Conditions”. Note treatment of #AC varies.
 
 LDDQU—Load Unaligned Integer 128 Bits
 
-Vol. 2A 3-585
 
-INSTRUCTION SET REFERENCE, A-L
-
-## LDMXCSR—Load MXCSR Register
+# LDMXCSR—Load MXCSR Register
 
 |Opcode/<br>Instruction|Op/<br>En|64/32-bit<br>Mode|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -20559,7 +18208,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -20567,7 +18216,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Loads the source operand into the MXCSR control/status register. The source operand is a 32-bit memory location. See “MXCSR Control and Status Register” in Chapter 10, of the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 1_ , for a description of the MXCSR register and its contents.
 
@@ -20587,29 +18236,26 @@ If VLDMXCSR is encoded with VEX.L= 1, an attempt to execute the instruction enco
 
 Note: In VEX-encoded versions, VEX.vvvv is reserved and must be 1111b, otherwise instructions will #UD.
 
-#### Operation
+## Operation
 
 MXCSR := m32;
 
-#### C/C++ Compiler Intrinsic Equivalent
+## C/C++ Compiler Intrinsic Equivalent
 
 _mm_setcsr(unsigned int i)
 
-#### Numeric Exceptions
+## Numeric Exceptions
 
 None
 
-#### Other Exceptions
+## Other Exceptions
 
 See Table 2-22, “Type 5 Class Exception Conditions”; additionally: #GP For an attempt to set reserved bits in MXCSR. #UD If VEX.vvvv ≠ 1111B.
 
 LDMXCSR—Load MXCSR Register
 
-3-586 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## LDS/LES/LFS/LGS/LSS—Load Far Pointer
+# LDS/LES/LFS/LGS/LSS—Load Far Pointer
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -20629,7 +18275,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -20637,7 +18283,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Loads a far pointer (segment selector and offset) from the second operand (source operand) into a segment register and the first operand (destination operand). The source operand specifies a 48-bit or a 32-bit pointer in memory depending on the current setting of the operand-size attribute (32 bits or 16 bits, respectively). The instruction opcode and the destination operand specify a segment register/general-purpose register pair. The 16bit segment selector from the source operand is loaded into the segment register specified with the opcode (DS, SS, ES, FS, or GS). The 32-bit or 16-bit offset is loaded into the register specified with the destination operand.
 
@@ -20647,23 +18293,13 @@ Also in protected mode, a NULL selector (values 0000 through 0003) can be loaded
 
 In 64-bit mode, the instruction’s default operation size is 32 bits. Using a REX prefix in the form of REX.W promotes operation to specify a source operand referencing an 80-bit pointer (16-bit selector, 64-bit offset) in memory. Using a REX prefix in the form of REX.R permits access to additional registers (R8-R15). See the summary chart at the beginning of this section for encoding data and limits.
 
-#### Operation
+## Operation
 
 64-BIT_MODE IF SS is loaded THEN IF SegmentSelector = NULL and ( (RPL = 3) or (RPL ≠ 3 and RPL ≠ CPL) ) THEN #GP(0); ELSE IF descriptor is in non-canonical space
 
-LDS/LES/LFS/LGS/LSS—Load Far Pointer
-
-Vol. 2A 3-587
-
-INSTRUCTION SET REFERENCE, A-L
 
 THEN #GP(selector); FI; ELSE IF Segment selector index is not within descriptor table limits or segment selector RPL ≠ CPL or access rights indicate nonwritable data segment or DPL ≠ CPL THEN #GP(selector); FI; ELSE IF Segment marked not present THEN #SS(selector); FI; FI; SS := SegmentSelector(SRC); SS := SegmentDescriptor([SRC]); ELSE IF attempt to load DS, or ES THEN #UD; ELSE IF FS, or GS is loaded with non-NULL segment selector THEN IF Segment selector index is not within descriptor table limits or access rights indicate segment neither data nor readable code segment or segment is data or nonconforming-code segment and ( RPL > DPL or CPL > DPL) THEN #GP(selector); FI; ELSE IF Segment marked not present THEN #NP(selector); FI; FI; SegmentRegister := SegmentSelector(SRC) ; SegmentRegister := SegmentDescriptor([SRC]); FI; ELSE IF FS, or GS is loaded with a NULL selector: THEN SegmentRegister := NULLSelector; SegmentRegister(DescriptorValidBit) := 0; FI; (* Hidden flag; not accessible by software *) FI; DEST := Offset(SRC); PREOTECTED MODE OR COMPATIBILITY MODE; IF SS is loaded THEN IF SegementSelector = NULL THEN #GP(0); ELSE IF Segment selector index is not within descriptor table limits or segment selector RPL ≠ CPL or access rights indicate nonwritable data segment or DPL ≠ CPL THEN #GP(selector); FI; ELSE IF Segment marked not present THEN #SS(selector); FI; FI; SS := SegmentSelector(SRC); SS := SegmentDescriptor([SRC]); ELSE IF DS, ES, FS, or GS is loaded with non-NULL segment selector THEN IF Segment selector index is not within descriptor table limits or access rights indicate segment neither data nor readable code segment or segment is data or nonconforming-code segment and (RPL > DPL or CPL > DPL) THEN #GP(selector); FI;
 
-LDS/LES/LFS/LGS/LSS—Load Far Pointer
-
-3-588 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 ELSE IF Segment marked not present THEN #NP(selector); FI;
 
@@ -20685,21 +18321,16 @@ Flags Affected
 
 None
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #UD If source operand is not a memory location. If the LOCK prefix is used. #GP(0) If a NULL selector is loaded into the SS register. If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register is used to access memory and it contains a NULL segment selector. #GP(selector) If the SS register is being loaded and any of the following is true: the segment selector index is not within the descriptor table limits, the segment selector RPL is not equal to CPL, the segment is a non-writable data segment, or DPL is not equal to CPL. If the DS, ES, FS, or GS register is being loaded with a non-NULL segment selector and any of the following is true: the segment selector index is not within descriptor table limits, the segment is neither a data nor a readable code segment, or the segment is a data or nonconforming-code segment and both RPL and CPL are greater than DPL. #SS(0) If a memory operand effective address is outside the SS segment limit. #SS(selector) If the SS register is being loaded and the segment is marked not present. #NP(selector) If DS, ES, FS, or GS register is being loaded with a non-NULL segment selector and the segment is marked not present. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #UD If source operand is not a memory location. If the LOCK prefix is used.
 
-LDS/LES/LFS/LGS/LSS—Load Far Pointer
 
-Vol. 2A 3-589
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #UD If source operand is not a memory location. If the LOCK prefix is used.
 
@@ -20707,11 +18338,11 @@ INSTRUCTION SET REFERENCE, A-L
 
 #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 - #GP(0) If the memory address is in a non-canonical form.
 
@@ -20731,13 +18362,8 @@ If the SS register is being loaded and any of the following is true: the segment
 
 #UD If source operand is not a memory location. If the LOCK prefix is used.
 
-LDS/LES/LFS/LGS/LSS—Load Far Pointer
 
-3-590 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-## LDTILECFG—Load Tile Configuration
+# LDTILECFG—Load Tile Configuration
 
 |Opcode/<br>Instruction|Op/<br>En|64/32<br>bit Mode<br>Support|CPUID Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -20745,7 +18371,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -20753,7 +18379,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-##### Description
+### Description
 
 The LDTILECFG instruction takes an operand containing a pointer to a 64-byte memory location containing the description of the tiles to be supported. In order to configure the tiles, the AMX-TILE bit in CPUID must be set and the operating system has to have enabled the tiles architecture.
 
@@ -20787,21 +18413,11 @@ If the palette_id is zero, that signifies the INIT state for both TILECFG and TI
 
 Any attempt to execute the LDTILECFG instruction inside an Intel TSX transaction will result in a transaction abort.
 
-LDTILECFG—Load Tile Configuration
-
-Vol. 2A 3-591
-
-INSTRUCTION SET REFERENCE, A-L
 
 Operation LDTILECFG mem error := False buf := read_memory(mem, 64) temp_tilecfg.palette_id := buf.byte[0] if temp_tilecfg.palette_id > max_palette: error := True if not xcr0_supports_palette(temp_tilecfg.palette_id): error := True if temp_tilecfg.palette_id !=0: temp_tilecfg.start_row := buf.byte[1] if buf.byte[2..15] is nonzero: error := True p := 16 # configure columns for n in 0 ... palette_table[temp_tilecfg.palette_id].max_names-1: temp_tilecfg.t[n].colsb:= buf.word[p/2] p := p + 2 if temp_tilecfg.t[n].colsb > palette_table[temp_tilecfg.palette_id].bytes_per_row: error := True if nonzero(buf[p...47]): error := True # configure rows p := 48 for n in 0 ... palette_table[temp_tilecfg.palette_id].max_names-1: temp_tilecfg.t[n].rows:= buf.byte[p] if temp_tilecfg.t[n].rows > palette_table[temp_tilecfg.palette_id].max_rows: error := True p := p + 1 if nonzero(buf[p...63]): error := True # validate each tile's row & col configs are reasonable and enable the valid tiles for n in 0 ... palette_table[temp_tilecfg.palette_id].max_names-1: if temp_tilecfg.t[n].rows !=0 and temp_tilecfg.t[n].colsb != 0: temp_tilecfg.t[n].valid := 1 elif temp_tilecfg.t[n].rows == 0 and temp_tilecfg.t[n].colsb == 0: temp_tilecfg.t[n].valid := 0 else: error := True// one of rows or colsbwas 0 but not both.
 
 if error: #GP elif temp_tilecfg.palette_id == 0: TILES_CONFIGURED := 0// init state tilecfg := 0// equivalent to 64B of zeros zero_all_tile_data() else: tilecfg := temp_tilecfg zero_all_tile_data() TILES_CONFIGURED := 1
 
-LDTILECFG—Load Tile Configuration
-
-3-592 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 Intel C/C++ Compiler Intrinsic Equivalent
 
@@ -20811,13 +18427,8 @@ Flags Affected None.
 
 Exceptions AMX-E1; see Section 2.10, “Intel® AMX Instruction Exception Classes” for details.
 
-LDTILECFG—Load Tile Configuration
 
-Vol. 2A 3-593
-
-INSTRUCTION SET REFERENCE, A-L
-
-## LEA—Load Effective Address
+# LEA—Load Effective Address
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -20835,7 +18446,7 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Computes the effective address of the second operand (the source operand) and stores it in the first operand (destination operand). The source operand is a memory address (offset part) specified with one of the processors addressing modes; the destination operand is a general-purpose register. The address-size and operand-size attributes affect the action performed by this instruction, as shown in the following table. The operand-size attribute of the instruction is determined by the chosen register; the address-size attribute is determined by the attribute of the code segment.
 
@@ -20869,11 +18480,8 @@ Table 3-55.  64-bit Mode LEA Operation with Address and Operand Size Attributes
 
 LEA—Load Effective Address
 
-3-594 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 IF OperandSize = 16 and AddressSize = 16 THEN DEST := EffectiveAddress(SRC); (* 16-bit address *) ELSE IF OperandSize = 16 and AddressSize = 32 THEN temp := EffectiveAddress(SRC); (* 32-bit address *) DEST := temp[0:15]; (* 16-bit address *) FI; ELSE IF OperandSize = 32 and AddressSize = 16 THEN temp := EffectiveAddress(SRC); (* 16-bit address *) DEST := ZeroExtend(temp); (* 32-bit address *) FI; ELSE IF OperandSize = 32 and AddressSize = 32 THEN DEST := EffectiveAddress(SRC); (* 32-bit address *) FI; ELSE IF OperandSize = 16 and AddressSize = 64 THEN temp := EffectiveAddress(SRC); (* 64-bit address *) DEST := temp[0:15]; (* 16-bit address *) FI; ELSE IF OperandSize = 32 and AddressSize = 64 THEN temp := EffectiveAddress(SRC); (* 64-bit address *) DEST := temp[0:31]; (* 16-bit address *) FI; ELSE IF OperandSize = 64 and AddressSize = 64 THEN DEST := EffectiveAddress(SRC); (* 64-bit address *) FI; FI; Flags Affected None Protected Mode Exceptions #UD If source operand is not a memory location. If the LOCK prefix is used. Real-Address Mode Exceptions Same exceptions as in protected mode.
 
@@ -20887,11 +18495,8 @@ Compatibility Mode Exceptions Same exceptions as in protected mode.
 
 LEA—Load Effective Address
 
-Vol. 2A 3-595
 
-INSTRUCTION SET REFERENCE, A-L
-
-## LEAVE—High Level Procedure Exit
+# LEAVE—High Level Procedure Exit
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -20901,7 +18506,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -20909,7 +18514,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Releases the stack frame set up by an earlier ENTER instruction. The LEAVE instruction copies the frame pointer (in the EBP register) into the stack pointer register (ESP), which releases the stack space allocated to the stack frame. The old frame pointer (the frame pointer for the calling procedure that was saved by the ENTER instruction) is then popped from the stack into the EBP register, restoring the calling procedure’s stack frame.
 
@@ -20919,7 +18524,7 @@ See “Procedure Calls for Block-Structured Languages” in Chapter 7 of the _In
 
 In 64-bit mode, the instruction’s default operation size is 64 bits; 32-bit operation cannot be encoded. See the summary chart at the beginning of this section for encoding data and limits.
 
-#### Operation
+## Operation
 
 IF StackAddressSize = 32 THEN ESP := EBP; ELSE IF StackAddressSize = 64 THEN RSP := RBP; FI; ELSE IF StackAddressSize = 16 THEN SP := BP; FI;
 
@@ -20927,17 +18532,14 @@ FI;
 
 IF OperandSize = 32 THEN EBP := Pop(); ELSE IF OperandSize = 64 THEN RBP := Pop(); FI; ELSE IF OperandSize = 16 THEN BP := Pop(); FI; FI;
 
-#### Flags Affected
+## Flags Affected
 
 None
 
 LEAVE—High Level Procedure Exit
 
-3-596 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #SS(0) If the EBP register points to a location that is not within the limits of the current stack segment.
 
@@ -20947,19 +18549,19 @@ INSTRUCTION SET REFERENCE, A-L
 
 #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If the EBP register points to a location outside of the effective address space from 0 to FFFFH. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If the EBP register points to a location outside of the effective address space from 0 to FFFFH. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If the stack address is in a non-canonical form. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
@@ -20967,11 +18569,8 @@ Same exceptions as in protected mode.
 
 LEAVE—High Level Procedure Exit
 
-Vol. 2A 3-597
 
-INSTRUCTION SET REFERENCE, A-L
-
-## LFENCE—Load Fence
+# LFENCE—Load Fence
 
 |Opcode /<br>Instruction|Op/<br>En|64/32 bit<br>Mode<br>Support|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -20980,7 +18579,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -20988,7 +18587,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Performs a serializing operation on all load-from-memory instructions that were issued prior the LFENCE instruction. Specifically, LFENCE does not execute until all prior instructions have completed locally, and no later instruction begins execution until LFENCE completes. In particular, an instruction that loads from memory and that precedes an LFENCE receives data from memory prior to completion of the LFENCE. (An LFENCE that follows an instruction that stores to memory might complete **before** the data being stored have become globally visible.) Instructions following an LFENCE may be fetched from memory before the LFENCE, but they will not execute (even speculatively) until the LFENCE completes.
 
@@ -21000,7 +18599,7 @@ This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
 Specification of the instruction's opcode above indicates a ModR/M byte of E8. For this instruction, the processor ignores the r/m field of the ModR/M byte. Thus, LFENCE is encoded by any opcode of the form 0F AE Ex, where x is in the range 8-F.
 
-#### Operation
+## Operation
 
 Wait_On_Following_Instructions_Until(preceding_instructions_complete);
 
@@ -21010,13 +18609,10 @@ void _mm_lfence(void)
 
 Exceptions (All Modes of Operation) #UD If CPUID.01H:EDX.SSE2[bit 26] = 0. If the LOCK prefix is used.
 
-3-598 Vol. 2A
-
 LFENCE—Load Fence
 
-INSTRUCTION SET REFERENCE, A-L
 
-## LGDT/LIDT—Load Global/Interrupt Descriptor Table Register
+# LGDT/LIDT—Load Global/Interrupt Descriptor Table Register
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -21027,7 +18623,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -21035,7 +18631,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Loads the values in the source operand into the global descriptor table register (GDTR) or the interrupt descriptor table register (IDTR). The source operand specifies a 6-byte memory location that contains the base address (a linear address) and the limit (size of table in bytes) of the global descriptor table (GDT) or the interrupt descriptor table (IDT). If operand-size attribute is 32 bits, a 16-bit limit (lower 2 bytes of the 6-byte data operand) and a 32bit base address (upper 4 bytes of the data operand) are loaded into the register. If the operand-size attribute is 16 bits, a 16-bit limit (lower 2 bytes) and a 24-bit base address (third, fourth, and fifth byte) are loaded. Here, the high-order byte of the operand is not used and the high-order byte of the base address in the GDTR or IDTR is filled with zeros.
 
@@ -21045,13 +18641,8 @@ In 64-bit mode, the instruction’s operand size is fixed at 8+2 bytes (an 8-byt
 
 See “SGDT—Store Global Descriptor Table Register” in Chapter 4, _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 2B_ , for information on storing the contents of the GDTR and IDTR.
 
-LGDT/LIDT—Load Global/Interrupt Descriptor Table Register
 
-Vol. 2A 3-599
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Operation
+## Operation
 
 IF Instruction is LIDT THEN IF OperandSize = 16 THEN IDTR(Limit) := SRC[0:15]; IDTR(Base) := SRC[16:47] AND 00FFFFFFH; ELSE IF 32-bit Operand Size THEN IDTR(Limit) := SRC[0:15]; IDTR(Base) := SRC[16:47]; FI; ELSE IF 64-bit Operand Size (* In 64-Bit Mode *) THEN IDTR(Limit) := SRC[0:15]; IDTR(Base) := SRC[16:79]; FI; FI; ELSE (* Instruction is LGDT *) IF OperandSize = 16 THEN GDTR(Limit) := SRC[0:15]; GDTR(Base) := SRC[16:47] AND 00FFFFFFH; ELSE IF 32-bit Operand Size THEN GDTR(Limit) := SRC[0:15]; GDTR(Base) := SRC[16:47]; FI; ELSE IF 64-bit Operand Size (* In 64-Bit Mode *) THEN GDTR(Limit) := SRC[0:15]; GDTR(Base) := SRC[16:79]; FI; FI; FI;
 
@@ -21061,35 +18652,25 @@ Protected Mode Exceptions
 
 #UD If the LOCK prefix is used. #GP(0) If the current privilege level is not 0. If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register is used to access memory and it contains a NULL segment selector. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs.
 
-LGDT/LIDT—Load Global/Interrupt Descriptor Table Register
 
-3-600 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #UD If the LOCK prefix is used. #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #UD If the LOCK prefix is used. #GP If the current privilege level is not 0.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the current privilege level is not 0. If the memory address is in a non-canonical form. #UD If the LOCK prefix is used. #PF(fault-code) If a page fault occurs.
 
-LGDT/LIDT—Load Global/Interrupt Descriptor Table Register
 
-Vol. 2A 3-601
-
-INSTRUCTION SET REFERENCE, A-L
-
-## LLDT—Load Local Descriptor Table Register
+# LLDT—Load Local Descriptor Table Register
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -21097,7 +18678,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -21105,7 +18686,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Loads the source operand into the segment selector field of the local descriptor table register (LDTR). The source operand (a general-purpose register or a memory location) contains a segment selector that points to a local descriptor table (LDT). After the segment selector is loaded in the LDTR, the processor uses the segment selector to locate the segment descriptor for the LDT in the global descriptor table (GDT). It then loads the segment limit and base address for the LDT from the segment descriptor into the LDTR. The segment registers DS, ES, SS, FS, GS, and CS are not affected by this instruction, nor is the LDTR field in the task state segment (TSS) for the current task.
 
@@ -21117,7 +18698,7 @@ The LLDT instruction is provided for use in operating-system software; it should
 
 In 64-bit mode, the operand size is fixed at 16 bits.
 
-#### Operation
+## Operation
 
 IF SRC(Offset) > descriptor table limit THEN #GP(segment selector); FI;
 
@@ -21129,17 +18710,14 @@ IF SegmentDescriptor(Type) ≠ LDT THEN #GP(segment selector); FI; IF segment de
 
 LDTR(SegmentSelector) := SRC; LDTR(SegmentDescriptor) := GDTSegmentDescriptor; ELSE LDTR := INVALID FI;
 
-#### Flags Affected
+## Flags Affected
 
 None
 
 LLDT—Load Local Descriptor Table Register
 
-3-602 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If the current privilege level is not 0.
 
@@ -21153,17 +18731,17 @@ Segment selector is beyond GDT limit.
 
 #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #UD The LLDT instruction is not recognized in real-address mode. Virtual-8086 Mode Exceptions
 
 #UD The LLDT instruction is not recognized in virtual-8086 mode.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form.
 
@@ -21177,11 +18755,8 @@ If the memory address is in a non-canonical form.
 
 LLDT—Load Local Descriptor Table Register
 
-Vol. 2A 3-603
 
-INSTRUCTION SET REFERENCE, A-L
-
-## LMSW—Load Machine Status Word
+# LMSW—Load Machine Status Word
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -21189,7 +18764,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -21197,7 +18772,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Loads the source operand into the machine status word, bits 0 through 15 of register CR0. The source operand can be a 16-bit general-purpose register or a memory location. Only the low-order 4 bits of the source operand (which contains the PE, MP, EM, and TS flags) are loaded into CR0. The PG, CD, NW, AM, WP, NE, and ET flags of CR0 are not affected. The operand-size attribute has no effect on this instruction.
 
@@ -21213,33 +18788,30 @@ This instruction’s operation is the same in non-64-bit modes and 64-bit mode. 
 
 See “Changes to Instruction Behavior in VMX Non-Root Operation” in Chapter 26 of the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 3C_ , for more information about the behavior of this instruction in VMX non-root operation.
 
-#### Operation
+## Operation
 
 CR0[0:3] := SRC[0:3];
 
-#### Flags Affected
+## Flags Affected
 
 None
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If the current privilege level is not 0. If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register is used to access memory and it contains a NULL segment selector.
 
 #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #UD If the LOCK prefix is used.
 
 LMSW—Load Machine Status Word
 
-3-604 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 Virtual-8086 Mode Exceptions #GP(0) The LMSW instruction is not recognized in virtual-8086 mode. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
@@ -21249,11 +18821,8 @@ Same exceptions as in protected mode.
 
 LMSW—Load Machine Status Word
 
-Vol. 2A 3-605
 
-INSTRUCTION SET REFERENCE, A-L
-
-## LOADIWKEY—Load Internal Wrapping Key With Key Locker
+# LOADIWKEY—Load Internal Wrapping Key With Key Locker
 
 |Opcode/<br>Instruction|Op/<br>En|64/32-bit<br>Mode|CPUID<br>Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -21262,7 +18831,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Tuple|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -21270,7 +18839,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 The LOADIWKEY<sup>1</sup> instruction writes the Key Locker internal wrapping key, which is called IWKey. This IWKey is used by the ENCODEKEY* instructions to wrap keys into handles. Conversely, the AESENC/DEC*KL instructions use IWKey to unwrap those keys from the handles and help verify the handle integrity. For security reasons, no instruction is designed to allow software to directly read the IWKey value.
 
@@ -21292,11 +18861,6 @@ The implicit operand EAX specifies the KeySource and whether backing up the key 
 
 1. Further details on Key Locker and usage of this instruction can be found here: <u>https://software.intel.com/content/www/us/en/develop/download/intel-key-locker-specification.html.</u>
 
-LOADIWKEY—Load Internal Wrapping Key With Key Locker
-
-3-606 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 Operation LOADIWKEY IF CPL > 0 // LOADKWKEY only allowed at ring 0 (supervisor mode) THEN #GP (0); FI; IF EAX[4:1] > 1 // Reserved KeySource encoding used THEN #GP (0); FI; IF EAX[31:5] != 0 // Reserved bit in EAX is set THEN #GP (0); FI; IF EAX[0] AND (CPUID.19H.ECX[0] == 0) // NoBackup is not supported on this part THEN #GP (0); FI; IF (EAX[4:1] == 1) AND (CPUID.19H.ECX[1] == 0) // KeySource of 1 is not supported on this part THEN #GP (0); FI; IF (EAX[4:1] == 0) // KeySource of 0 THEN IWKey.Encryption Key[127:0] := SRC2[127:0]: IWKey.Encryption Key[255:128] := SRC1[127:0]; IWKey.IntegrityKey[127:0] := XMM0[127:0]; IWKey.NoBackup = EAX [0]; IWKey.KeySource = EAX [4:1]; RFLAGS.ZF := 0; ELSE // KeySource of 1. See RDSEED definition for details of randomness IF HW_NRND_GEN.ready == 1 // Full-entropy random data from RDSEED hardware block was received THEN IWKey.Encryption Key[127:0] := SRC2[127:0] XOR HW_NRND_GEN.data[127:0]; IWKey.Encryption Key[255:128] := SRC1[127:0] XOR HW_NRND_GEN.data[255:128]; IWKey.IntegrityKey[127:0] := XMM0[127:0] XOR HW_NRND_GEN.data[383:256]; IWKey.NoBackup = EAX [0]; IWKey.KeySource = EAX [4:1]; RFLAGS.ZF := 0; ELSE // Random data was not returned from RDSEED hardware block. IWKey was not loaded RFLAGS.ZF := 1; FI;
 
@@ -21304,7 +18868,7 @@ FI;
 
 RFLAGS.OF, SF, AF, PF, CF := 0;
 
-#### Flags Affected
+## Flags Affected
 
 ZF is set to 0 if the operation succeeded and set to 1 if the operation failed due to full-entropy random data not being received from RDSEED. The other arithmetic flags (OF, SF, AF, PF, CF) are cleared to 0.
 
@@ -21312,21 +18876,11 @@ Intel C/C++ Compiler Intrinsic Equivalent
 
 LOADIWKEY void _mm_loadiwkey(unsigned int ctl, __m128i intkey, __m128i enkey_lo, __m128i enkey_hi);
 
-LOADIWKEY—Load Internal Wrapping Key With Key Locker
-
-Vol. 2A 3-607
-
-INSTRUCTION SET REFERENCE, A-L
 
 Exceptions (All Operating Modes) #GP If CPL > 0. (Does not apply in real-address mode.) If EAX[4:1] > 1. If EAX[31:5] != 0. If (EAX[0] == 1) AND (CPUID.19H.ECX[0] == 0). If (EAX[4:1] == 1) AND (CPUID.19H.ECX[1] == 0). #UD If the LOCK prefix is used. If CPUID.07H:ECX.KL [bit 23] = 0. If CR4.KL = 0. If CR0.EM = 1. If CR4.OSFXSR = 0. #NM If CR0.TS = 1.
 
-LOADIWKEY—Load Internal Wrapping Key With Key Locker
 
-3-608 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-## LOCK—Assert LOCK# Signal Prefix
+# LOCK—Assert LOCK# Signal Prefix
 
 |Opcode<sup>~~1~~</sup>|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -21334,7 +18888,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-##### NOTES:
+### NOTES:
 
 1. See IA-32 Architecture Compatibility section below.
 
@@ -21346,7 +18900,7 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Causes the processor’s LOCK# signal to be asserted during execution of the accompanying instruction (turns the instruction into an atomic instruction). In a multiprocessor environment, the LOCK# signal ensures that the processor has exclusive use of any shared memory while the signal is asserted.
 
@@ -21360,27 +18914,24 @@ The integrity of the LOCK prefix is not affected by the alignment of the memory 
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### IA-32 Architecture Compatibility
+## IA-32 Architecture Compatibility
 
 Beginning with the P6 family processors, when the LOCK prefix is prefixed to an instruction and the memory area being accessed is cached internally in the processor, the LOCK# signal is generally not asserted. Instead, only the processor’s cache is locked. Here, the processor’s cache coherency mechanism ensures that the operation is carried out atomically with regards to memory. See “Effects of a Locked Operation on Internal Processor Caches” in Chapter 9 of _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 3A_ , the for more information on locking of caches.
 
-#### Operation
+## Operation
 
 AssertLOCK#(DurationOfAccompaningInstruction);
 
-#### Flags Affected
+## Flags Affected
 
-##### None
+### None
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #UD If the LOCK prefix is used with an instruction not listed: ADD, ADC, AND, BTC, BTR, BTS, CMPXCHG, CMPXCH8B, CMPXCHG16B, DEC, INC, NEG, NOT, OR, SBB, SUB, XOR, XADD, XCHG.
 
 LOCK—Assert LOCK# Signal Prefix
 
-Vol. 2A 3-609
-
-INSTRUCTION SET REFERENCE, A-L
 
 Other exceptions can be generated by the instruction when the LOCK prefix is applied.
 
@@ -21392,21 +18943,18 @@ Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 Same exceptions as in protected mode.
 
 LOCK—Assert LOCK# Signal Prefix
 
-3-610 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-## LODS/LODSB/LODSW/LODSD/LODSQ—Load String
+# LODS/LODSB/LODSW/LODSD/LODSQ—Load String
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -21421,7 +18969,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -21429,7 +18977,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Loads a byte, word, or doubleword from the source operand into the AL, AX, or EAX register, respectively. The source operand is a memory location, the address of which is read from the DS:ESI or the DS:SI registers (depending on the address-size attribute of the instruction, 32 or 16, respectively). The DS segment may be overridden with a segment override prefix.
 
@@ -21439,45 +18987,30 @@ The no-operands form provides “short forms” of the byte, word, and doublewor
 
 After the byte, word, or doubleword is transferred from the memory location into the AL, AX, or EAX register, the (E)SI register is incremented or decremented automatically according to the setting of the DF flag in the EFLAGS register. (If the DF flag is 0, the (E)SI register is incremented; if the DF flag is 1, the ESI register is decremented.) The (E)SI register is incremented or decremented by 1 for byte operations, by 2 for word operations, or by 4 for doubleword operations.
 
-LODS/LODSB/LODSW/LODSD/LODSQ—Load String
-
-Vol. 2A 3-611
-
-INSTRUCTION SET REFERENCE, A-L
 
 In 64-bit mode, use of the REX.W prefix promotes operation to 64 bits. LODS/LODSQ load the quadword at address (R)SI into RAX. The (R)SI register is then incremented or decremented automatically according to the setting of the DF flag in the EFLAGS register.
 
 The LODS, LODSB, LODSW, and LODSD instructions can be preceded by the REP prefix for block loads of ECX bytes, words, or doublewords. More often, however, these instructions are used within a LOOP construct because further processing of the data moved into the register is usually necessary before the next transfer can be made. See “REP/REPE/REPZ /REPNE/REPNZ—Repeat String Operation Prefix” in Chapter 4 of the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 2B_ , for a description of the REP prefix.
 
-#### Operation
+## Operation
 
 IF AL := SRC; (* Byte load *) THEN AL := SRC; (* Byte load *) IF DF = 0 THEN (E)SI := (E)SI + 1; ELSE (E)SI := (E)SI – 1; FI; ELSE IF AX := SRC; (* Word load *) THEN IF DF = 0 THEN (E)SI := (E)SI + 2; ELSE (E)SI := (E)SI – 2; IF; FI; ELSE IF EAX := SRC; (* Doubleword load *) THEN IF DF = 0 THEN (E)SI := (E)SI + 4; ELSE (E)SI := (E)SI – 4; FI; FI; ELSE IF RAX := SRC; (* Quadword load *) THEN IF DF = 0 THEN (R)SI := (R)SI + 8; ELSE (R)SI := (R)SI – 8; FI; FI; FI; Flags Affected None Protected Mode Exceptions #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register contains a NULL segment selector. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used. Real-Address Mode Exceptions #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #UD If the LOCK prefix is used.
 
-LODS/LODSB/LODSW/LODSD/LODSQ—Load String
 
-3-612 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+## 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-LODS/LODSB/LODSW/LODSD/LODSQ—Load String
 
-Vol. 2A 3-613
-
-INSTRUCTION SET REFERENCE, A-L
-
-## LOOP/LOOP _cc_ —Loop According to ECX Counter
+# LOOP/LOOP _cc_ —Loop According to ECX Counter
 
 |Opcode|Instruction|Op/<br>En|64-Bit<br>Mode|Compat/<br>Leg Mode|Description|
 |---|---|---|---|---|---|
@@ -21486,7 +19019,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+## Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -21494,7 +19027,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+## Description
 
 Performs a loop operation using the RCX, ECX or CX register as a counter (depending on whether address size is 64 bits, 32 bits, or 16 bits). Note that the LOOP instruction ignores REX.W; but 64-bit address size can be over-ridden using a 67H prefix.
 
@@ -21504,7 +19037,7 @@ The target instruction is specified with a relative offset (a signed offset rela
 
 Some forms of the loop instruction (LOOP _cc_ ) also accept the ZF flag as a condition for terminating the loop before the count reaches zero. With these forms of the instruction, a condition code ( _cc_ ) is associated with each instruction to indicate the condition being tested for. Here, the LOOP _cc_ instruction itself does not affect the state of the ZF flag; the ZF flag is changed by other instructions in the loop.
 
-#### Operation
+## Operation
 
 IF (AddressSize = 32) THEN Count is ECX; ELSE IF (AddressSize = 64) Count is RCX; ELSE Count is CX; FI;
 
@@ -21514,45 +19047,30 @@ IF Instruction is not LOOP THEN
 
 IF (Instruction := LOOPE) or (Instruction := LOOPZ) THEN IF (ZF = 1) and (Count ≠ 0) THEN BranchCond := 1; ELSE BranchCond := 0; FI; ELSE (Instruction = LOOPNE) or (Instruction = LOOPNZ) IF (ZF = 0 ) and (Count ≠ 0) THEN BranchCond := 1; ELSE BranchCond := 0;
 
-LOOP/LOOPcc—Loop According to ECX Counter
-
-3-614 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 FI; FI; ELSE (* Instruction = LOOP *) IF (Count ≠ 0) THEN BranchCond := 1; ELSE BranchCond := 0; FI; FI; IF BranchCond = 1 THEN IF in 64-bit mode (* OperandSize = 64 *) THEN tempRIP := RIP + SignExtend(DEST); IF tempRIP is not canonical THEN #GP(0); ELSE RIP := tempRIP; FI; ELSE tempEIP := EIP   SignExtend(DEST); IF OperandSize   16 THEN tempEIP := tempEIP AND 0000FFFFH; FI; IF tempEIP is not within code segment limit THEN #GP(0); ELSE EIP := tempEIP; FI; FI; ELSE Terminate loop and continue program execution at (R/E)IP; FI;
 
 Flags Affected None
 
-#### Protected Mode Exceptions
+## Protected Mode Exceptions
 
 #GP(0) If the offset being jumped to is beyond the limits of the CS segment. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+## Real-Address Mode Exceptions
 
 #GP If the offset being jumped to is beyond the limits of the CS segment or is outside of the effective address space from 0 to FFFFH. This condition can occur if a 32-bit address size override prefix is used. #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+## Virtual-8086 Mode Exceptions
 
 Same exceptions as in real address mode.
 
-#### Compatibility Mode Exceptions
+## Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-LOOP/LOOPcc—Loop According to ECX Counter
-
-Vol. 2A 3-615
-
-INSTRUCTION SET REFERENCE, A-L
 
 64-Bit Mode Exceptions #GP(0) If the offset being jumped to is in a non-canonical form. #UD If the LOCK prefix is used.
 
-LOOP/LOOPcc—Loop According to ECX Counter
-
-3-616 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
 
 LSL—Load Segment Limit
 
@@ -21576,7 +19094,7 @@ Instruction Operand Encoding
 
 
 
-#### Description
+## Description
 
 Loads the unscrambled segment limit from the segment descriptor specified with the second operand (source operand) into the first operand (destination operand) and sets the ZF flag in the EFLAGS register. The source operand (which can be a register or a memory location) contains the segment selector for the segment descriptor being accessed. The destination operand is a general-purpose register.
 
@@ -21598,11 +19116,6 @@ This instruction performs the following checks before it loads the segment limit
 
 If the segment descriptor cannot be accessed or is an invalid type for the instruction, the ZF flag is cleared and no value is loaded in the destination operand.
 
-LSL—Load Segment Limit
-
-Vol. 2A 3-617
-
-INSTRUCTION SET REFERENCE, A-L
 
 Table 3-56.  Segment and Gate Descriptor Types
 
@@ -21632,7 +19145,7 @@ NOTES:
 
 1. In this case, the descriptor comprises 16 bytes; bits 12:8 of the upper 4 bytes must be 0.
 
-#### Operation
+## Operation
 
 IF SRC(Offset) > descriptor table limit THEN ZF := 0; FI;
 
@@ -21644,43 +19157,33 @@ THEN ZF := 0; ELSE temp := SegmentLimit([SRC]); IF (SegmentDescriptor(G) = 1) TH
 
 FI;
 
-LSL—Load Segment Limit
 
-3-618 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Flags Affected
+### Flags Affected
 
 The ZF flag is set to 1 if the segment limit is loaded successfully; otherwise, it is set to 0.
 
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the DS, ES, FS, or GS register is used to access memory and it contains a NULL segment selector. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs.
 
 #AC(0) If alignment checking is enabled and the memory operand effective address is unaligned while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 #UD The LSL instruction cannot be executed in real-address mode.
 
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 #UD The LSL instruction cannot be executed in virtual-8086 mode.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 #SS(0) If the memory operand effective address referencing the SS segment is in a non-canonical form. #GP(0) If the memory operand effective address is in a non-canonical form. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and the memory operand effective address is unaligned while the current privilege level is 3. #UD If the LOCK prefix is used.
 
-LSL—Load Segment Limit
-
-Vol. 2A 3-619
-
-INSTRUCTION SET REFERENCE, A-L
 
 ## LTR—Load Task Register
 
@@ -21690,7 +19193,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Instruction Operand Encoding
+### Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -21698,7 +19201,7 @@ INSTRUCTION SET REFERENCE, A-L
 
 
 
-#### Description
+### Description
 
 Loads the source operand into the segment selector field of the task register. The source operand (a generalpurpose register or a memory location) contains a segment selector that points to a task state segment (TSS). After the segment selector is loaded in the task register, the processor uses the segment selector to locate the segment descriptor for the TSS in the global descriptor table (GDT). It then loads the segment limit and base address for the TSS from the segment descriptor into the task register. The task pointed to by the task register is marked busy, but a switch to the task does not occur.
 
@@ -21708,7 +19211,7 @@ The operand-size attribute has no effect on this instruction.
 
 In 64-bit mode, the operand size is still fixed at 16 bits. The instruction references a 16-byte descriptor to load the 64-bit base.
 
-#### Operation
+### Operation
 
 - IF SRC is a NULL selector THEN #GP(0);
 
@@ -21726,17 +19229,14 @@ TaskRegister(SegmentSelector) := SRC;
 
 TaskRegister(SegmentDescriptor) := TSSSegmentDescriptor;
 
-#### Flags Affected
+### Flags Affected
 
 None
 
 LTR—Load Task Register
 
-3-620 Vol. 2A
 
-INSTRUCTION SET REFERENCE, A-L
-
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #GP(0) If the current privilege level is not 0. If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If the source operand contains a NULL segment selector. If the DS, ES, FS, or GS register is used to access memory and it contains a NULL segment selector. #GP(selector) If the source selector points to a segment that is not a TSS or to one for a task that is already busy. If the selector points to LDT or is beyond the GDT limit. #NP(selector) If the TSS is marked not present. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs.
 
@@ -21748,7 +19248,7 @@ Virtual-8086 Mode Exceptions
 
 #UD The LTR instruction is not recognized in virtual-8086 mode.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
@@ -21756,9 +19256,6 @@ Same exceptions as in protected mode.
 
 LTR—Load Task Register
 
-Vol. 2A 3-621
-
-INSTRUCTION SET REFERENCE, A-L
 
 LZCNT—Count the Number of Leading Zero Bits
 
@@ -21770,7 +19267,7 @@ LZCNT—Count the Number of Leading Zero Bits
 
 
 
-#### Instruction Operand Encoding
+### Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -21778,31 +19275,26 @@ LZCNT—Count the Number of Leading Zero Bits
 
 
 
-#### Description
+### Description
 
 Counts the number of leading most significant zero bits in a source operand (second operand) returning the result into a destination (first operand).
 
 LZCNT differs from BSR. For example, LZCNT will produce the operand size when the input operand is zero. It should be noted that on processors that do not support LZCNT, the instruction byte encoding is executed as BSR. In 64-bit mode 64-bit operand size requires REX.W=1.
 
-#### Operation
+### Operation
 
 temp := OperandSize - 1 DEST := 0 WHILE (temp >= 0) AND (Bit(SRC, temp) = 0) DO temp := temp - 1 DEST := DEST+ 1 OD IF DEST = OperandSize CF := 1 ELSE CF := 0 FI IF DEST = 0 ZF := 1 ELSE ZF := 0 FI
 
-#### Flags Affected
+### Flags Affected
 
 ZF flag is set to 1 in case of zero output (most significant bit of the source is set), and to 0 otherwise, CF flag is set to 1 if input was zero and cleared otherwise. OF, SF, PF, and AF flags are undefined.
 
-#### Intel C/C++ Compiler Intrinsic Equivalent
+### Intel C/C++ Compiler Intrinsic Equivalent
 
 LZCNT: unsigned __int32 _lzcnt_u32(unsigned __int32 src); LZCNT: unsigned __int64 _lzcnt_u64(unsigned __int64 src);
 
-LZCNT—Count the Number of Leading Zero Bits
 
-3-622 Vol. 2A
-
-INSTRUCTION SET REFERENCE, A-L
-
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #GP(0) For an illegal memory operand effective address in the CS, DS, ES, FS or GS segments.
 
@@ -21814,30 +19306,20 @@ If the DS, ES, FS, or GS register is used to access memory and it contains a nul
 
 #UD If LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 #GP(0) If any part of the operand lies outside of the effective address space from 0 to 0FFFFH. #SS(0) For an illegal address in the SS segment. #UD If LOCK prefix is used.
 
-#### Virtual 8086 Mode Exceptions
+### Virtual 8086 Mode Exceptions
 
 #GP(0) If any part of the operand lies outside of the effective address space from 0 to 0FFFFH. #SS(0) For an illegal address in the SS segment. #PF (fault-code) For a page fault. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3.
 
 #UD If LOCK prefix is used.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in Protected Mode.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 #GP(0) If the memory address is in a non-canonical form. #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #PF (fault-code) For a page fault. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If LOCK prefix is used.
-
-LZCNT—Count the Number of Leading Zero Bits
-
-Vol. 2A 3-623
-
-INSTRUCTION SET REFERENCE, A-L
-
-LZCNT—Count the Number of Leading Zero Bits
-
-3-624 Vol. 2A

@@ -1,7 +1,7 @@
 ---
 name: docs-md-x86-02-chapter-2-instruction-format
 description: "Intel SDM Vol. 2: Chapter 2 Instruction Format (vendor documentation for x86 AVX2, AVX-512 and AVX-512 FP16)."
-when: "when you need Intel SDM Vol. 2: Chapter 2 Instruction Format while writing a kernel for x86 AVX2, AVX-512 and AVX-512 FP16."
+when: "you need Intel SDM Vol. 2: Chapter 2 Instruction Format while writing a kernel for x86 AVX2, AVX-512 and AVX-512 FP16."
 ---
 
 CHAPTER 2 INSTRUCTION FORMAT
@@ -33,9 +33,6 @@ Instruction prefixes are divided into four groups, each with a set of allowable 
 
       - REP or REPE/REPZ is encoded using F3H. The repeat prefix applies only to string and input/output instructions. (F3H is also used as a mandatory prefix for some instructions.)
 
-Vol. 2A 2-1
-
-INSTRUCTION FORMAT
 
    - BND prefix is encoded using F2H if the following conditions are true:
 
@@ -93,9 +90,6 @@ The address-size override prefix (67H) allows programs to switch between 16- and
 
 1. Some earlier microarchitectures used these as branch hints, but recent generations have not and they are reserved for future hint usage.
 
-2-2 Vol. 2A
-
-INSTRUCTION FORMAT
 
 ## 2.1.2 Opcodes
 
@@ -145,9 +139,6 @@ Some addressing forms include a displacement immediately following the ModR/M by
 
 If an instruction specifies an immediate operand, the operand always follows any displacement bytes. An immediate operand can be 1, 2 or 4 bytes.
 
-Vol. 2A 2-3
-
-INSTRUCTION FORMAT
 
 ## 2.1.5 Addressing-Mode Encoding of ModR/M and SIB Bytes
 
@@ -170,9 +161,6 @@ Mod 11<br>RM  000<br>/digit (Opcode); REG = 001<br>C8H 11 001 000<br><!-- End of
 
 Figure 2-2.  Table Interpretation of ModR/M Byte (C8H)
 
-2-4 Vol. 2A
-
-INSTRUCTION FORMAT
 
 Table 2-1.  16-Bit Addressing Forms with the ModR/M Byte
 
@@ -194,9 +182,6 @@ Table 2-1.  16-Bit Addressing Forms with the ModR/M Byte
 
 3. The disp8 nomenclature denotes an 8-bit displacement that follows the ModR/M byte and that is sign-extended and added to the index.
 
-Vol. 2A 2-5
-
-INSTRUCTION FORMAT
 
 Table 2-2.  32-Bit Addressing Forms with the ModR/M Byte
 
@@ -220,9 +205,6 @@ NOTES:
 
 Table 2-3 is organized to give 256 possible values of the SIB byte (in hexadecimal). General purpose registers used as a base are indicated across the top of the table, along with corresponding values for the SIB byte’s base field. Table rows in the body of the table indicate the register used as the index (SIB byte bits 3, 4, and 5) and the scaling factor (determined by SIB byte bits 6 and 7).
 
-2-6 Vol. 2A
-
-INSTRUCTION FORMAT
 
 Table 2-3.  32-Bit Addressing Forms with the SIB Byte
 
@@ -264,9 +246,6 @@ REX prefixes are instruction-prefix bytes used in 64-bit mode. They do the follo
 
 - Specify GPRs and SSE registers.
 
-Vol. 2A 2-7
-
-INSTRUCTION FORMAT
 
 - Specify 64-bit operand size.
 
@@ -311,9 +290,6 @@ See Table 2-4 for a summary of the REX prefix format. Figure 2-4 though Figure 2
 
 - REX.X bit modifies the SIB index field.
 
-2-8 Vol. 2A
-
-INSTRUCTION FORMAT
 
 - REX.B either modifies the base in the ModR/M r/m field or SIB base field; or it modifies the opcode reg field used for accessing GPRs.
 
@@ -342,9 +318,6 @@ ModRM Byte<br>REX PREFIX   Opcode mod reg r/m<br>0100WR0B 11 rrr bbb<br>Rrrr Bbb
 
 Figure 2-5.  Register-Register Addressing (No Memory Operand); REX.X Not Used
 
-Vol. 2A 2-9
-
-INSTRUCTION FORMAT
 
 
 
@@ -362,9 +335,6 @@ Figure 2-7.  Register Operand Coded in Opcode Byte; REX.X & REX.R Not Used
 
 In the IA-32 architecture, byte registers (AH, AL, BH, BL, CH, CL, DH, and DL) are encoded in the ModR/M byte’s reg field, the r/m field or the opcode reg field as registers 0 through 7. REX prefixes provide an additional addressing capability for byte-registers that makes the least-significant byte of GPRs available for byte operations. Certain combinations of the fields of the ModR/M byte and the SIB byte have special meaning for register encodings. For some combinations, fields expanded by the REX prefix are not decoded. Table 2-5 describes how each case behaves.
 
-2-10 Vol. 2A
-
-INSTRUCTION FORMAT
 
 Table 2-5.  Special Cases of REX Encodings
 
@@ -410,9 +380,6 @@ For example:
 
 48 B8 8877665544332211 MOV RAX,1122334455667788H
 
-Vol. 2A 2-11
-
-INSTRUCTION FORMAT
 
 ### 2.2.1.6 RIP-Relative Addressing
 
@@ -451,9 +418,6 @@ In 64-bit mode, more encodings for control and debug registers are available. Th
 
 In the first implementation of IA-32e mode, CR9-CR15 and DR8-DR15 are not implemented. Any attempt to access unimplemented registers results in an invalid-opcode exception (#UD).
 
-2-12 Vol. 2A
-
-INSTRUCTION FORMAT
 
 # 2.3 INTEL® ADVANCED VECTOR EXTENSIONS (INTEL® AVX)
 
@@ -498,9 +462,6 @@ Any VEX-encoded instruction with a 66H, F2H, or F3H prefix preceding VEX will #U
 
 Any VEX-encoded instruction with a REX prefix proceeding VEX will #UD.
 
-Vol. 2A 2-13
-
-INSTRUCTION FORMAT
 
 ## 2.3.5 The VEX Prefix
 
@@ -536,9 +497,6 @@ The VEX prefix supports 256-bit versions of floating-point SSE, SSE2, SSE3, and 
 
 The VEX prefix will #UD on any instruction containing MMX register sources or destinations.
 
-2-14 Vol. 2A
-
-INSTRUCTION FORMAT
 
 
 
@@ -561,9 +519,6 @@ VEX Byte 0, bits [7:0] must contain the value 11000101b (C5h) or 11000100b (C4h)
 
 VEX Byte 1, bit [7] contains a bit analogous to a bit inverted REX.R. In protected and compatibility modes the bit must be set to ‘1’ otherwise the instruction is LES or LDS.
 
-Vol. 2A 2-15
-
-INSTRUCTION FORMAT
 
 This bit is present in both 2- and 3-byte VEX prefixes.
 
@@ -603,9 +558,6 @@ VEX.vvvv is not used by the instructions with one source (except certain shifts,
 
 In 64-bit mode all 4 bits may be used. See Table 2-8 for the encoding of the XMM or YMM registers. In 32-bit and 16-bit modes bit 6 must be 1 (if bit 6 is not 1, the 2-byte VEX version will generate LDS instruction and the 3-byte VEX version will ignore this bit).
 
-2-16 Vol. 2A
-
-INSTRUCTION FORMAT
 
 Table 2-8.  VEX.vvvv to register name mapping
 
@@ -665,9 +617,6 @@ Table 2-9.  Instructions with a VEX.vvvv destination
 
 
 
-Vol. 2A 2-17
-
-INSTRUCTION FORMAT
 
 |Opcode|Instruction mnemonic|
 |---|---|
@@ -719,9 +668,6 @@ The vector length field, VEX.L, is encoded in bit[2] of either the second byte o
 
 The instruction VZEROUPPER is a special case that is encoded with VEX.L = 0, although its operation zero’s bits 255:128 of all YMM registers accessible in the current operating mode. See the following table.
 
-2-18 Vol. 2A
-
-INSTRUCTION FORMAT
 
 Table 2-11.  VEX.L interpretation
 
@@ -775,9 +721,6 @@ Thus, such an instruction clears bits 255:128 of a destination YMM register on p
 
 Programmers should bear in mind that instructions encoded with VEX.128 and VEX.256 prefixes will clear any future extensions to the vector registers. A calling function that uses such extensions should save their state before calling legacy functions. This is not possible for involuntary calls (e.g., into an interrupt-service routine). It is recommended that software handling involuntary calls accommodate this by not executing instructions encoded
 
-Vol. 2A 2-19
-
-INSTRUCTION FORMAT
 
 with VEX.128 and VEX.256 prefixes. In the event that it is not possible or desirable to restrict these instructions, then software must take special care to avoid actions that would, on future processors, zero the upper bits of vector registers.
 
@@ -803,9 +746,6 @@ Table 2-3 shows the 32-bit VSIB addressing form. It is organized to give 256 pos
 
 Table rows in the body of the table indicate the vector index register used as the index field and each supported scaling factor shown separately. Vector registers used in the index field can be XMM or YMM registers. The leftmost column includes vector registers VR8-VR15 (i.e., XMM8/YMM8-XMM15/YMM15), which are only available in 64-bit mode and does not apply if encoding in 32-bit mode.
 
-2-20 Vol. 2A
-
-INSTRUCTION FORMAT
 
 Table 2-13.  32-Bit VSIB Addressing Forms of the SIB Byte
 
@@ -837,9 +777,6 @@ Intel<sup>®</sup> AMX instructions follow the general documentation convention 
 
 In the instruction encoding boxes, **sibmem** is used to denote an encoding where a ModR/M byte and SIB byte are used to indicate a memory operation where the base and displacement are used to point to memory, and the index
 
-Vol. 2A 2-21
-
-INSTRUCTION FORMAT
 
 register (if present) is used to denote a stride between memory rows. The index register is scaled by the sib.scale field as usual. The base register is added to the displacement, if present.
 
@@ -869,9 +806,6 @@ Note: #UD on CPUID feature flags=0 is not guaranteed in a virtualized environmen
 
 Instructions that operate only with MMX, X87, or general-purpose registers are not covered by the exception classes defined in this section. For instructions that operate on MMX registers, see Section 23.25.3, “Exception Conditions of Legacy SIMD Instructions Operating on MMX Registers” in the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 3B_ .
 
-2-22 Vol. 2A
-
-INSTRUCTION FORMAT
 
 Table 2-14.  Exception Class Description
 
@@ -892,9 +826,6 @@ Table 2-14.  Exception Class Description
 
 See Table 2-15 for lists of instructions in each exception class.
 
-Vol. 2A 2-23
-
-INSTRUCTION FORMAT
 
 Table 2-15.  Instructions in each Exception Class
 
@@ -915,9 +846,6 @@ Table 2-15.  Instructions in each Exception Class
 
 (*) - Additional exception restrictions are present - see the Instruction description for details
 
-2-24 Vol. 2A
-
-INSTRUCTION FORMAT
 
 - (**) - Instruction behavior on alignment check reporting with mask bits of less than all 1s are the same as with mask bits of all 1s, i.e., no alignment checks are performed.
 
@@ -942,9 +870,6 @@ Table 2-16.  #UD Exception and VEX.W=1 Encoding
 
 
 
-Vol. 2A 2-25
-
-INSTRUCTION FORMAT
 
 Table 2-17.  #UD Exception and VEX.L Field Encoding
 
@@ -963,9 +888,6 @@ Table 2-17.  #UD Exception and VEX.L Field Encoding
 
 
 
-2-26 Vol. 2A
-
-INSTRUCTION FORMAT
 
 ## 2.5.1 Exceptions Type 1 (Aligned Memory Reference)
 
@@ -991,9 +913,6 @@ Table 2-18.  Type 1 Class Exception Conditions
 
 
 
-Vol. 2A 2-27
-
-INSTRUCTION FORMAT
 
 ## 2.5.2 Exceptions Type 2 (>=16 Byte Memory Reference, Unaligned)
 
@@ -1020,9 +939,6 @@ Table 2-19.  Type 2 Class Exception Conditions
 
 
 
-2-28 Vol. 2A
-
-INSTRUCTION FORMAT
 
 ## 2.5.3 Exceptions Type 3 (<16 Byte Memory Argument)
 
@@ -1049,9 +965,6 @@ Table 2-20.  Type 3 Class Exception Conditions
 
 
 
-Vol. 2A 2-29
-
-INSTRUCTION FORMAT
 
 ## 2.5.4 Exceptions Type 4 (>=16 Byte Mem Arg, No Alignment, No Floating-point Exceptions)
 
@@ -1080,9 +993,6 @@ NOTES:
 
 1. LDDQU, MOVUPD, MOVUPS, PCMPESTRI, PCMPESTRM, PCMPISTRI, and PCMPISTRM instructions do not cause #GP if the memory operand is not aligned to 16-Byte boundary.
 
-2-30 Vol. 2A
-
-INSTRUCTION FORMAT
 
 ## 2.5.5 Exceptions Type 5 (<16 Byte Mem Arg and No FP Exceptions)
 
@@ -1107,9 +1017,6 @@ Table 2-22.  Type 5 Class Exception Conditions
 
 
 
-Vol. 2A 2-31
-
-INSTRUCTION FORMAT
 
 ## 2.5.6 Exceptions Type 6 (VEX-Encoded Instructions without Legacy SSE Analogues) Note: At present, the AVX instructions in this category do not generate floating-point exceptions.
 
@@ -1132,9 +1039,6 @@ Table 2-23.  Type 6 Class Exception Conditions
 
 
 
-2-32 Vol. 2A
-
-INSTRUCTION FORMAT
 
 ## 2.5.7 Exceptions Type 7 (No FP Exceptions, No Memory Arg)
 
@@ -1159,9 +1063,6 @@ Table 2-24.  Type 7 Class Exception Conditions
 
 ## 2.5.8 Exceptions Type 8 (AVX and No Memory Argument)
 
-Vol. 2A 2-33
-
-INSTRUCTION FORMAT
 
 ## 2.5.9 Exceptions Type 11 (VEX-only, Mem Arg, No AC, Floating-point Exceptions)
 
@@ -1185,9 +1086,6 @@ Table 2-26.  Type 11 Class Exception Conditions
 
 
 
-2-34 Vol. 2A
-
-INSTRUCTION FORMAT
 
 ## 2.5.10 Exceptions Type 12 (VEX-only, VSIB Mem Arg, No AC, No Floating-point Exceptions)
 
@@ -1230,9 +1128,6 @@ VEX prefix may be used to encode instructions that operate on neither YMM nor XM
 
 - VEX-encoded GPR instructions are encoded with VEX.L=0.
 
-Vol. 2A 2-35
-
-INSTRUCTION FORMAT
 
 Any VEX-encoded GPR instruction with a 66H, F2H, or F3H prefix preceding VEX will #UD. Any VEX-encoded GPR instruction with a REX prefix proceeding VEX will #UD. VEX-encoded GPR instructions are not supported in real and virtual 8086 modes.
 
@@ -1273,9 +1168,6 @@ Table 2-29.  Type 13 Class Exception Conditions
 
 The majority of the Intel AVX-512 family of instructions (operating on 512/256/128-bit vector register operands) are encoded using a new prefix (called EVEX). Opmask instructions (operating on opmask register operands) are encoded using the VEX prefix. The EVEX prefix has some parts resembling the instruction encoding scheme using the VEX prefix, and many other capabilities not available with the VEX prefix.
 
-2-36 Vol. 2A
-
-INSTRUCTION FORMAT
 
 The significant feature differences between EVEX and VEX are summarized below.
 
@@ -1313,9 +1205,6 @@ NOTES:
 
 1. See Table 2-30 for additional details on bit fields.
 
-Vol. 2A 2-37
-
-INSTRUCTION FORMAT
 
 Table 2-30.  EVEX Prefix Bit Field Functional Grouping
 
@@ -1364,9 +1253,6 @@ The bit fields in P[23:0] are divided into the following functional groups (Tabl
 
    - Redirect L’L field (P[22:21]) as static rounding control for floating-point instructions with rounding semantic. Static rounding control overrides MXCSR.RC field and implies “Suppress all exceptions” (SAE).
 
-2-38 Vol. 2A
-
-INSTRUCTION FORMAT
 
    - Enable SAE for floating -point instructions with arithmetic semantic that is not rounding.
 
@@ -1422,9 +1308,6 @@ There are eight opmask registers, k0-k7. Opmask register encoding falls into two
 
 - Opmask registers that are the source or destination operands of an instruction treating the content of opmask register as a scalar value, are encoded using the VEX prefix scheme. It can support up to three operands using
 
-Vol. 2A 2-39
-
-INSTRUCTION FORMAT
 
 standard modR/M byte’s reg field and rm field and VEX.vvvv. Such a scalar opmask instruction does not support conditional update of the destination operand.
 
@@ -1479,9 +1362,6 @@ AVX-512 Foundation instructions can be divided into the following groups:
 
 For memory addressing using disp8 form, EVEX-encoded instructions always use a compressed displacement scheme by multiplying disp8 in conjunction with a scaling factor N that is determined based on the vector length, the value of EVEX.b bit (embedded broadcast) and the input element size of the instruction. In general, the factor N corresponds to the number of bytes characterizing the internal memory operation of the input operand (e.g., 64 when the accessing a full 512-bit memory vector). The scale factor N is listed in Table 2-34 and Table 2-35 below,
 
-2-40 Vol. 2A
-
-INSTRUCTION FORMAT
 
 where EVEX encoded instructions are classified using the **tupletype** attribute. The scale factor N of each tupletype is listed based on the vector length (VL) and other factors affecting it.
 
@@ -1530,9 +1410,6 @@ Table 2-35.  EVEX DISP8*N for Instructions Not Affected by Embedded Broadcast
 
 
 
-Vol. 2A 2-41
-
-INSTRUCTION FORMAT
 
 ## 2.7.6 EVEX Encoding of Broadcast/Rounding/SAE Support
 
@@ -1568,9 +1445,6 @@ The architecture of EVEX encoding scheme can support SIMD instructions operating
 
 When EVEX.b bit is set for a register-register instructions with floating-point rounding semantic, the same two bits P2[6:5] specifies rounding mode for the instruction, with implied SAE behavior. The mapping of different instruction classes relative to the embedded broadcast/rounding/SAE control and the EVEX.L’L fields are summarized in Table 2-36.
 
-2-42 Vol. 2A
-
-INSTRUCTION FORMAT
 
 Table 2-36.  EVEX Embedded Broadcast/Rounding/SAE and Vector Length on Vector Instructions
 
@@ -1619,9 +1493,6 @@ Table 2-38.  Opcode Independent, State Dependent EVEX Bit Fields
 
 
 
-Vol. 2A 2-43
-
-INSTRUCTION FORMAT
 
 ### 2.7.11.3 Opcode Dependent #UD
 
@@ -1678,9 +1549,6 @@ NOTES:
 
 4. E.g., VFPCLASSPD/PS, VCMPB/D/Q/W family, VPMOVM2x, VPMOVx2M.
 
-2-44 Vol. 2A
-
-INSTRUCTION FORMAT
 
 Table 2-41 lists the #UD conditions of EVEX bit fields that depends on the context of EVEX.b.
 
@@ -1734,9 +1602,6 @@ Table 2-42.  EVEX-Encoded Instruction Exception Class Summary
 
 
 
-Vol. 2A 2-45
-
-INSTRUCTION FORMAT
 
 Table 2-42.  EVEX-Encoded Instruction Exception Class Summary
 
@@ -1768,9 +1633,6 @@ Table 2-43.  EVEX Instructions in Each Exception Class
 
 
 
-2-46 Vol. 2A
-
-INSTRUCTION FORMAT
 
 Table 2-43.  EVEX Instructions in Each Exception Class (Contd.)
 
@@ -1793,9 +1655,6 @@ Table 2-43.  EVEX Instructions in Each Exception Class (Contd.)
 
 
 
-Vol. 2A 2-47
-
-INSTRUCTION FORMAT
 
 Table 2-43.  EVEX Instructions in Each Exception Class (Contd.)
 
@@ -1837,9 +1696,6 @@ Table 2-44.  Type E1 Class Exception Conditions
 
 
 
-2-48 Vol. 2A
-
-INSTRUCTION FORMAT
 
 Table 2-44.  Type E1 Class Exception Conditions (Contd.)
 
@@ -1856,9 +1712,6 @@ Table 2-44.  Type E1 Class Exception Conditions (Contd.)
 
 
 
-Vol. 2A 2-49
-
-INSTRUCTION FORMAT
 
 EVEX-encoded instructions with memory alignment restrictions, but do not support memory fault suppression follow exception class E1NF.
 
@@ -1882,9 +1735,6 @@ Table 2-45.  Type E1NF Class Exception Conditions
 
 
 
-2-50 Vol. 2A
-
-INSTRUCTION FORMAT
 
 ## 2.8.2 Exceptions Type E2 of EVEX-Encoded Instructions
 
@@ -1912,9 +1762,6 @@ Table 2-46.  Type E2 Class Exception Conditions
 
 
 
-Vol. 2A 2-51
-
-INSTRUCTION FORMAT
 
 ## 2.8.3 Exceptions Type E3 and E3NF of EVEX-Encoded Instructions
 
@@ -1942,9 +1789,6 @@ Table 2-47.  Type E3 Class Exception Conditions
 
 
 
-2-52 Vol. 2A
-
-INSTRUCTION FORMAT
 
 EVEX-encoded scalar instructions with arithmetic semantic that do not support memory fault suppression follow exception class E3NF.
 
@@ -1970,9 +1814,6 @@ Table 2-48.  Type E3NF Class Exception Conditions
 
 
 
-Vol. 2A 2-53
-
-INSTRUCTION FORMAT
 
 ## 2.8.4 Exceptions Type E4 and E4NF of EVEX-Encoded Instructions
 
@@ -1998,9 +1839,6 @@ Table 2-49.  Type E4 Class Exception Conditions
 
 
 
-2-54 Vol. 2A
-
-INSTRUCTION FORMAT
 
 EVEX-encoded vector instructions that do not cause SIMD FP exception nor support memory fault suppression follow exception class E4NF.
 
@@ -2023,9 +1861,6 @@ Table 2-50.  Type E4NF Class Exception Conditions
 
 
 
-Vol. 2A 2-55
-
-INSTRUCTION FORMAT
 
 ## 2.8.5 Exceptions Type E5 and E5NF
 
@@ -2053,9 +1888,6 @@ Table 2-51.  Type E5 Class Exception Conditions
 
 EVEX-encoded scalar/partial vector instructions that do not cause SIMD FP exception nor support memory fault suppression follow exception class E5NF.
 
-2-56 Vol. 2A
-
-INSTRUCTION FORMAT
 
 Table 2-52.  Type E5NF Class Exception Conditions
 
@@ -2077,9 +1909,6 @@ Table 2-52.  Type E5NF Class Exception Conditions
 
 
 
-Vol. 2A 2-57
-
-INSTRUCTION FORMAT
 
 ## 2.8.6 Exceptions Type E6 and E6NF
 
@@ -2102,9 +1931,6 @@ Table 2-53.  Type E6 Class Exception Conditions
 
 
 
-2-58 Vol. 2A
-
-INSTRUCTION FORMAT
 
 EVEX-encoded instructions that do not cause SIMD FP exception nor support memory fault suppression follow exception class E6NF.
 
@@ -2127,9 +1953,6 @@ Table 2-54.  Type E6NF Class Exception Conditions
 
 
 
-Vol. 2A 2-59
-
-INSTRUCTION FORMAT
 
 ## 2.8.7 Exceptions Type E7NM
 
@@ -2148,9 +1971,6 @@ Table 2-55.  Type E7NM Class Exception Conditions
 
 
 
-2-60 Vol. 2A
-
-INSTRUCTION FORMAT
 
 ## 2.8.8 Exceptions Type E9 and E9NF
 
@@ -2176,9 +1996,6 @@ Table 2-56.  Type E9 Class Exception Conditions
 
 
 
-Vol. 2A 2-61
-
-INSTRUCTION FORMAT
 
 EVEX-encoded vector or partial-vector instructions that must be encoded with VEX.L’L = 0, do not cause SIMD FP exception nor support memory fault suppression follow exception class E9NF.
 
@@ -2202,9 +2019,6 @@ Table 2-57.  Type E9NF Class Exception Conditions
 
 
 
-2-62 Vol. 2A
-
-INSTRUCTION FORMAT
 
 ## 2.8.9 Exceptions Type E10 and E10NF
 
@@ -2230,9 +2044,6 @@ Table 2-58.  Type E10 Class Exception Conditions
 
 
 
-Vol. 2A 2-63
-
-INSTRUCTION FORMAT
 
 EVEX-encoded scalar instructions that ignore EVEX.L’L vector length encoding, do not cause a SIMD FP exception, and do not support memory fault suppression follow exception class E10NF.
 
@@ -2256,9 +2067,6 @@ Table 2-59.  Type E10NF Class Exception Conditions
 
 
 
-2-64 Vol. 2A
-
-INSTRUCTION FORMAT
 
 ## 2.8.10 Exception Type E11 (EVEX-only, Mem Arg, No AC, Floating-point Exceptions)
 
@@ -2284,9 +2092,6 @@ Table 2-60.  Type E11 Class Exception Conditions
 
 
 
-Vol. 2A 2-65
-
-INSTRUCTION FORMAT
 
 ## 2.8.11 Exception Type E12 and E12NP (VSIB Mem Arg, No AC, No Floating-point Exceptions)
 
@@ -2314,9 +2119,6 @@ Table 2-61.  Type E12 Class Exception Conditions
 
 
 
-2-66 Vol. 2A
-
-INSTRUCTION FORMAT
 
 EVEX-encoded prefetch instructions that do not cause #PF follow exception class E12NP.
 
@@ -2337,9 +2139,6 @@ Table 2-62.  Type E12NP Class Exception Conditions
 
 
 
-Vol. 2A 2-67
-
-INSTRUCTION FORMAT
 
 # 2.9 EXCEPTION CLASSIFICATIONS OF OPMASK INSTRUCTIONS
 
@@ -2360,9 +2159,6 @@ Table 2-63.  TYPE K20 Exception Definition (VEX-Encoded OpMask Instructions w/o 
 
 
 
-2-68 Vol. 2A
-
-INSTRUCTION FORMAT
 
 Exception conditions of Opmask instructions that address memory are listed as Type K21.
 
@@ -2385,9 +2181,6 @@ Table 2-64.  TYPE K21 Exception Definition (VEX-Encoded OpMask Instructions Addr
 
 
 
-Vol. 2A 2-69
-
-INSTRUCTION FORMAT
 
 # 2.10 INTEL® AMX INSTRUCTION EXCEPTION CLASSES
 
@@ -2413,9 +2206,6 @@ Table 2-65.  Intel® AMX Exception Classes
 
 
 
-2-70 Vol. 2A
-
-INSTRUCTION FORMAT
 
 Table 2-65.  Intel® AMX Exception Classes  (Contd.)
 
@@ -2426,11 +2216,3 @@ Table 2-65.  Intel® AMX Exception Classes  (Contd.)
 |AMX-E5|• #UD if preceded by LOCK, 66H, F2H, F3H or REX prefixes.<br>• #UD if CR4.OSXSAVE≠1.<br>• #UD if XCR0[18:17]≠0b11.<br>• #UD if IA32_EFER.LMA≠1 OR CS.L≠1.<br>• #UD if VVVV≠0b1111.<br>• #UD if TILES_CONFIGURED == 0.<br>• #UD if tdest is not a valid tile.<br>• #UD if tdest is≥palette_table[tilecfg.palette_id].max_names.|
 ||• #NM if XFD[18] == 1.|
 |AMX-E6|• #UD if preceded by LOCK, 66H, F2H, F3H or REX prefixes.<br>• #UD if CR4.OSXSAVE≠1.<br>• #UD if XCR0[18:17]≠0b11.<br>• #UD if IA32_EFER.LMA≠1 OR CS.L≠1.<br>• #UD if VVVV≠0b1111.|
-
-
-
-Vol. 2A 2-71
-
-INSTRUCTION FORMAT
-
-2-72 Vol. 2A

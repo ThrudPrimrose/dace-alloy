@@ -1,7 +1,7 @@
 ---
 name: docs-md-x86-01-chapter-1-about-this-manual
 description: "Intel SDM Vol. 2: Chapter 1 About This Manual (vendor documentation for x86 AVX2, AVX-512 and AVX-512 FP16)."
-when: "when you need Intel SDM Vol. 2: Chapter 1 About This Manual while writing a kernel for x86 AVX2, AVX-512 and AVX-512 FP16."
+when: "you need Intel SDM Vol. 2: Chapter 1 About This Manual while writing a kernel for x86 AVX2, AVX-512 and AVX-512 FP16."
 ---
 
 CHAPTER 1 ABOUT THIS MANUAL
@@ -58,9 +58,6 @@ This manual set includes information pertaining primarily to the most recent Int
 
 - Intel<sup>®</sup> Xeon<sup>®</sup> processor 7100 series
 
-Vol. 2A 1-1
-
-ABOUT THIS MANUAL
 
 - Intel<sup>®</sup> Pentium<sup>®</sup> Dual-Core processor
 
@@ -148,9 +145,6 @@ ABOUT THIS MANUAL
 
 - 2nd generation Intel<sup>®</sup> Xeon<sup>®</sup> Scalable Processor Family
 
-1-2 Vol. 2A
-
-ABOUT THIS MANUAL
 
 - 10th generation Intel<sup>®</sup> Core™ processors
 
@@ -196,9 +190,6 @@ The Intel Atom<sup>®</sup> processor Z8000 series is based on the Airmont micro
 
 The Intel Atom<sup>®</sup> processor Z3400 series and the Intel Atom<sup>®</sup> processor Z3500 series are based on the Silvermont microarchitecture.
 
-Vol. 2A 1-3
-
-ABOUT THIS MANUAL
 
 The Intel<sup>®</sup> Core™ M processor family, 5th generation Intel<sup>®</sup> Core™ processors, Intel<sup>®</sup> Xeon<sup>®</sup> processor D-1500 product family and the Intel<sup>®</sup> Xeon<sup>®</sup> processor E5 v4 family are based on the Broadwell microarchitecture and support Intel 64 architecture.
 
@@ -242,9 +233,6 @@ A description of _Intel® 64 and IA-32 Architectures Software Developer’s Manu
 
 **Chapter 3 — Instruction Set Reference, A-L.** Describes Intel 64 and IA-32 instructions in detail, including an algorithmic description of operations, the effect on flags, the effect of operand- and address-size attributes, and
 
-1-4 Vol. 2A
-
-ABOUT THIS MANUAL
 
 the exceptions that may be generated. The instructions are arranged in alphabetical order. General-purpose, x87 FPU, Intel MMX™ technology, SSE/SSE2/SSE3/SSSE3/SSE4 extensions, and system instructions are included.
 
@@ -279,9 +267,6 @@ Highest Data Structure<br>Address 31 24 23 16 15 8 7 0 Bit offset<br>28<br>24<br
 
 Figure 1-1.  Bit and Byte Order
 
-Vol. 2A 1-5
-
-ABOUT THIS MANUAL
 
 ## 1.3.2 Reserved Bits and Software Compatibility
 
@@ -327,9 +312,6 @@ Base 16 (hexadecimal) numbers are represented by a string of hexadecimal digits 
 
 Base 2 (binary) numbers are represented by a string of 1s and 0s, sometimes followed by the character B (for example, 1010B). The “B” designation is only used in situations where confusion as to the type of number might arise.
 
-1-6 Vol. 2A
-
-ABOUT THIS MANUAL
 
 ## 1.3.5 Segmented Addressing
 
@@ -361,9 +343,6 @@ This example refers to a page-fault exception under conditions where an error co
 
 Obtain feature flags, status, and system information by using the CPUID instruction, by checking control register bits, and by reading model-specific registers. We are moving toward a new syntax to represent this information. See Figure 1-2.
 
-Vol. 2A 1-7
-
-ABOUT THIS MANUAL
 
 
 
@@ -390,9 +369,6 @@ https://www.intel.com/content/www/us/en/security-center/default.html
 
 - Intel<sup>®</sup> C++ Compiler documentation and online help: http://software.intel.com/en-us/articles/intel-compilers/
 
-1-8 Vol. 2A
-
-ABOUT THIS MANUAL
 
 - Intel<sup>®</sup> Fortran Compiler documentation and online help: http://software.intel.com/en-us/articles/intel-compilers/
 
@@ -433,9 +409,3 @@ http://www.intel.com/content/www/us/en/hardware-developers/developer-centers.htm
 http://www.intel.com/support/processors/
 
 - Intel<sup>®</sup> Hyper-Threading Technology (Intel<sup>®</sup> HT Technology): http://www.intel.com/technology/platform-technology/hyper-threading/index.htm
-
-Vol. 2A 1-9
-
-ABOUT THIS MANUAL
-
-1-10 Vol. 2A

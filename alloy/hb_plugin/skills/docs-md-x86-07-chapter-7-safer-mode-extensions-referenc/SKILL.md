@@ -1,7 +1,7 @@
 ---
 name: docs-md-x86-07-chapter-7-safer-mode-extensions-referenc
 description: "Intel SDM Vol. 2: Chapter 7 Safer Mode Extensions Reference (vendor documentation for x86 AVX2, AVX-512 and AVX-512 FP16)."
-when: "when you need Intel SDM Vol. 2: Chapter 7 Safer Mode Extensions Reference while writing a kernel for x86 AVX2, AVX-512 and AVX-512 FP16."
+when: "you need Intel SDM Vol. 2: Chapter 7 Safer Mode Extensions Reference while writing a kernel for x86 AVX2, AVX-512 and AVX-512 FP16."
 ---
 
 CHAPTER 7 SAFER MODE EXTENSIONS REFERENCE
@@ -42,9 +42,6 @@ The IA32_FEATURE_CONTROL MSR (at address 03AH) provides feature control bits tha
 
 2. An MVMM is sometimes referred to as a measured launched environment (MLE). See Intel® Trusted Execution Technology Measured Launched Environment Programming Guide
 
-Vol. 2D 7-1
-
-SAFER MODE EXTENSIONS REFERENCE
 
 Table 7-1.  Layout of IA32_FEATURE_CONTROL
 
@@ -79,9 +76,6 @@ Table 7-1.  Layout of IA32_FEATURE_CONTROL
 
 System software must first query for available GETSEC leaf functions by executing GETSEC[CAPABILITIES]. The CAPABILITIES leaf function returns a bit map of available GETSEC leaves. An attempt to execute an unsupported leaf index results in an undefined opcode (#UD) exception.
 
-7-2 Vol. 2D
-
-SAFER MODE EXTENSIONS REFERENCE
 
 ### 7.2.2.1 GETSEC[CAPABILITIES]
 
@@ -122,9 +116,6 @@ GETSEC[EXITAC] takes the processor out of . When this instruction leaf is execut
 
 The authenticated code execution area is no longer accessible after completion of GETSEC[EXITAC]. RBX (or EBX) holds the address of the near absolute indirect target to be taken.
 
-Vol. 2D 7-3
-
-SAFER MODE EXTENSIONS REFERENCE
 
 ### 7.2.2.4 GETSEC[SENTER]
 
@@ -164,9 +155,6 @@ The GETSEC[SMCTRL] leaf function is used for providing additional control over s
 
 Responding logical processors (RLPs) are placed in the SENTER sleep state after the initiating logical processor executes GETSEC[SENTER]. The ILP can wake up RLPs to join the measured environment by using GETSEC[WAKEUP]. When the RLPs in SENTER sleep state wake up, these logical processors begin execution at the entry point defined in a data structure held in system memory (pointed to by an chipset register LT.MLE.JOIN) in TXT configuration space.
 
-7-4 Vol. 2D
-
-SAFER MODE EXTENSIONS REFERENCE
 
 ## 7.2.3 Measured Environment and SMX
 
@@ -192,9 +180,6 @@ All GETSEC leaf functions are available in protected mode, including the compati
 
 1. This chapter uses the 64-bit notation RAX, RIP, RSP, RFLAGS, etc. for processor registers because processors that support SMX also support Intel 64 Architecture. The MVMM can be launched in IA-32e mode or outside IA-32e mode. The 64-bit notation of processor registers also refer to its 32-bit forms if SMX is used in 32-bit environment. In some places, notation such as EAX is used to refer specifically to lower 32 bits of the indicated register
 
-Vol. 2D 7-5
-
-SAFER MODE EXTENSIONS REFERENCE
 
 The GETSEC functions ENTERACCS, SENTER, SEXIT, and WAKEUP require a Intel<sup>®</sup> TXT capable-chipset to be present in the platform. The GETSEC[CAPABILITIES] returned bit vector in position 0 indicates an Intel<sup>®</sup> TXTcapable chipset has been sampled present<sup>1</sup> by the processor.
 
@@ -204,9 +189,6 @@ For the purpose of performance monitor counting, the execution of GETSEC functio
 
 > 1. Sampled present means that the processor sent a message to the chipset and the chipset responded that it (a) knows about the message and (b) is capable of executing SENTER. This means that the chipset CAN support Intel® TXT, and is configured and WILLING to support it.
 
-7-6 Vol. 2D
-
-SAFER MODE EXTENSIONS REFERENCE
 
 ## GETSEC[CAPABILITIES] - Report the SMX Capabilities
 
@@ -245,29 +227,14 @@ Table 7-3.  GETSEC Capability Result Encoding (EBX = 0)
 
 
 
-GETSEC[CAPABILITIES] - Report the SMX Capabilities
-
-Vol. 2D 7-7
-
-SAFER MODE EXTENSIONS REFERENCE
 
 Operation IF (CR4.SMXE=0) THEN #UD; ELSIF (in VMX non-root operation) THEN VM Exit (reason=”GETSEC instruction”); IF (EBX=0) THEN BitVector := 0; IF (TXT chipset present) BitVector[Chipset present] := 1; IF (ENTERACCS Available) THEN BitVector[ENTERACCS] := 1; IF (EXITAC Available) THEN BitVector[EXITAC] := 1; IF (SENTER Available) THEN BitVector[SENTER] := 1; IF (SEXIT Available) THEN BitVector[SEXIT] := 1; IF (PARAMETERS Available) THEN BitVector[PARAMETERS] := 1; IF (SMCTRL Available) THEN BitVector[SMCTRL] := 1; IF (WAKEUP Available) THEN BitVector[WAKEUP] := 1; EAX := BitVector; ELSE EAX := 0; END;; Flags Affected None Use of Prefixes LOCK Causes #UD. REP* Cause #UD (includes REPNE/REPNZ and REP/REPE/REPZ). Operand size Causes #UD. NP 66/F2/F3 prefixes are not allowed. Segment overrides Ignored. Address size Ignored. REX Ignored. Protected Mode Exceptions #UD IF CR4.SMXE = 0. Real-Address Mode Exceptions #UD IF CR4.SMXE = 0. Virtual-8086 Mode Exceptions #UD IF CR4.SMXE = 0. Compatibility Mode Exceptions #UD IF CR4.SMXE = 0.
 
-7-8 Vol. 2D
-
-GETSEC[CAPABILITIES] - Report the SMX Capabilities
-
-SAFER MODE EXTENSIONS REFERENCE
 
 64-Bit Mode Exceptions #UD IF CR4.SMXE = 0. VM-exit Condition Reason (GETSEC) IF in VMX non-root operation.
 
-GETSEC[CAPABILITIES] - Report the SMX Capabilities
 
-Vol. 2D 7-9
-
-SAFER MODE EXTENSIONS REFERENCE
-
-## GETSEC[ENTERACCS] — Execute Authenticated Chipset Code
+# GETSEC[ENTERACCS] — Execute Authenticated Chipset Code
 
 |Opcode|Instruction|Description|
 |---|---|---|
@@ -276,7 +243,7 @@ SAFER MODE EXTENSIONS REFERENCE
 
 
 
-#### Description
+### Description
 
 The GETSEC[ENTERACCS] function loads, authenticates, and executes an authenticated code module using an Intel<sup>®</sup> TXT platform chipset's public key. The ENTERACCS leaf of GETSEC is selected with EAX set to 2 at entry.
 
@@ -326,11 +293,6 @@ A successful execution of ENTERACCS results in the ILP entering an authenticated
 
 - Unlock the Intel<sup>®</sup> TXT-capable chipset private configuration space and TPM locality 3 space.
 
-GETSEC[ENTERACCS] — Execute Authenticated Chipset Code
-
-7-10 Vol. 2D
-
-SAFER MODE EXTENSIONS REFERENCE
 
 • Begin execution in the authenticated code module at the defined entry point.
 
@@ -352,11 +314,6 @@ To conform to the minimum granularity of MTRR MSRs for specifying the memory typ
 
 At the successful completion of GETSEC[ENTERACCS], the architectural state of the processor is partially initialized from contents held in the header of the authenticated code module. The processor GDTR, CS, and DS selectors are initialized from fields within the authenticated code module. Since the authenticated code module must be relocatable, all address references must be relative to the authenticated code module base address in EBX. The processor GDTR base value is initialized to the AC module header field GDTBasePtr + module base address held in EBX and the GDTR limit is set to the value in the GDTLimit field. The CS selector is initialized to the AC module header SegSel field, while the DS selector is initialized to CS + 8. The segment descriptor fields are implicitly initialized to BASE=0, LIMIT=FFFFFh, G=1, D=1, P=1, S=1, read/write access for DS, and execute/read access for CS. The processor begins the authenticated code module execution with the EIP set to the AC module header EntryPoint field + module base address (EBX). The AC module based fields used for initializing the processor state are checked for consistency and any failure results in a shutdown condition.
 
-GETSEC[ENTERACCS] — Execute Authenticated Chipset Code
-
-Vol. 2D 7-11
-
-SAFER MODE EXTENSIONS REFERENCE
 
 A summary of the register state initialization after successful completion of GETSEC[ENTERACCS] is given for the processor in Table 7-4. The paging is disabled upon entry into authenticated code execution mode. The authenticated code module is loaded and initially executed using physical addresses. It is up to the system software after execution of GETSEC[ENTERACCS] to establish a new (or restore its previous) paging environment with an appropriate mapping to meet new protection requirements. EBP is initialized to the authenticated code module base physical address for initial execution in the authenticated environment. As a result, the authenticated code can reference EBP for relative address based references, given that the authenticated code module must be position independent.
 
@@ -385,11 +342,6 @@ Table 7-4.  Register State Initialization after GETSEC[ENTERACCS]
 
 The segmentation related processor state that has not been initialized by GETSEC[ENTERACCS] requires appropriate initialization before use. Since a new GDT context has been established, the previous state of the segment selector values held in ES, SS, FS, GS, TR, and LDTR might not be valid.
 
-GETSEC[ENTERACCS] — Execute Authenticated Chipset Code
-
-7-12 Vol. 2D
-
-SAFER MODE EXTENSIONS REFERENCE
 
 The MSR IA32_EFER is also unconditionally cleared as part of the processor state initialized by ENTERACCS. Since paging is disabled upon entering authenticated code execution mode, a new paging environment will have to be reestablished in order to establish IA-32e mode while operating in authenticated code execution mode.
 
@@ -425,11 +377,6 @@ NOTES:
 
 The IDTR will also require reloading with a new IDT context after entering authenticated code execution mode, before any exceptions or the external interrupts INTR and NMI can be handled. Since external interrupts are reenabled at the completion of authenticated code execution mode (as terminated with EXITAC), it is recommended
 
-GETSEC[ENTERACCS] — Execute Authenticated Chipset Code
-
-Vol. 2D 7-13
-
-SAFER MODE EXTENSIONS REFERENCE
 
 that a new IDT context be established before this point. Until such a new IDT context is established, the programmer must take care in not executing an INT n instruction or any other operation that would result in an exception or trap signaling.
 
@@ -439,21 +386,11 @@ Once the authenticated code module is launched at the completion of GETSEC[ENTER
 
 Operation in a Uni-Processor Platform (* The state of the internal flag ACMODEFLAG persists across instruction boundary *) IF (CR4.SMXE=0) THEN #UD; ELSIF (in VMX non-root operation) THEN VM Exit (reason=”GETSEC instruction”); ELSIF (GETSEC leaf unsupported) THEN #UD; ELSIF ((in VMX operation) or (CR0.PE=0) or (CR0.CD=1) or (CR0.NW=1) or (CR0.NE=0) or (CPL>0) or (EFLAGS.VM=1) or (IA32_APIC_BASE.BSP=0) or (TXT chipset not present) or (ACMODEFLAG=1) or (IN_SMM=1)) THEN #GP(0); IF (GETSEC[PARAMETERS].Parameter_Type = 5, MCA_Handling (bit 6) = 0) FOR I = 0 to IA32_MCG_CAP.COUNT-1 DO IF (IA32_MC[I]_STATUS = uncorrectable error) THEN #GP(0); OD; FI; IF (IA32_MCG_STATUS.MCIP=1) or (IERR pin is asserted) THEN #GP(0); ACBASE := EBX; ACSIZE := ECX; IF (((ACBASE MOD 4096) ≠ 0) or ((ACSIZE MOD 64 ) ≠ 0 ) or (ACSIZE < minimum module size) OR (ACSIZE > authenticated RAM capacity)) or ((ACBASE+ACSIZE) > (2^32 -1))) THEN #GP(0); IF (secondary thread(s) CR0.CD = 1) or ((secondary thread(s) NOT(wait-for-SIPI)) and (secondary thread(s) not in SENTER sleep state) THEN #GP(0); Mask SMI, INIT, A20M, and NMI external pin events; IA32_MISC_ENABLE := (IA32_MISC_ENABLE & MASK_CONST*) (* The hexadecimal value of MASK_CONST may vary due to processor implementations *) A20M := 0; IA32_DEBUGCTL := 0; Invalidate processor TLB(s); Drain Outgoing Transactions; ACMODEFLAG := 1; SignalTXTMessage(ProcessorHold); Load the internal ACRAM based on the AC module size; (* Ensure that all ACRAM loads hit Write Back memory space *) IF (ACRAM memory type ≠ WB) THEN TXT-SHUTDOWN(#BadACMMType);
 
-GETSEC[ENTERACCS] — Execute Authenticated Chipset Code
-
-7-14 Vol. 2D
-
-SAFER MODE EXTENSIONS REFERENCE
 
 IF (AC module header version isnot supported) OR (ACRAM[ModuleType] ≠ 2) THEN TXT-SHUTDOWN(#UnsupportedACM); (* Authenticate the AC Module and shutdown with an error if it fails *) KEY := GETKEY(ACRAM, ACBASE); KEYHASH := HASH(KEY); CSKEYHASH := READ(TXT.PUBLIC.KEY); IF (KEYHASH ≠ CSKEYHASH) THEN TXT-SHUTDOWN(#AuthenticateFail); SIGNATURE := DECRYPT(ACRAM, ACBASE, KEY); (* The value of SIGNATURE_LEN_CONST is implementation-specific*) FOR I=0 to SIGNATURE_LEN_CONST - 1 DO ACRAM[SCRATCH.I] := SIGNATURE[I]; COMPUTEDSIGNATURE := HASH(ACRAM, ACBASE, ACSIZE); FOR I=0 to SIGNATURE_LEN_CONST - 1 DO ACRAM[SCRATCH.SIGNATURE_LEN_CONST+I] := COMPUTEDSIGNATURE[I]; IF (SIGNATURE ≠ COMPUTEDSIGNATURE) THEN TXT-SHUTDOWN(#AuthenticateFail); ACMCONTROL := ACRAM[CodeControl]; IF ((ACMCONTROL.0 = 0) and (ACMCONTROL.1 = 1) and (snoop hit to modified line detected on ACRAM load)) THEN TXT-SHUTDOWN(#UnexpectedHITM); IF (ACMCONTROL reserved bits are set) THEN TXT-SHUTDOWN(#BadACMFormat); IF ((ACRAM[GDTBasePtr] < (ACRAM[HeaderLen] * 4 + Scratch_size)) OR ((ACRAM[GDTBasePtr] + ACRAM[GDTLimit]) >= ACSIZE)) THEN TXT-SHUTDOWN(#BadACMFormat); IF ((ACMCONTROL.0 = 1) and (ACMCONTROL.1 = 1) and (snoop hit to modified line detected on ACRAM load)) THEN ACEntryPoint := ACBASE+ACRAM[ErrorEntryPoint]; ELSE ACEntryPoint := ACBASE+ACRAM[EntryPoint];
 
 IF ((ACEntryPoint >= ACSIZE) OR (ACEntryPoint < (ACRAM[HeaderLen] * 4 + Scratch_size)))THEN TXT-SHUTDOWN(#BadACMFormat); IF (ACRAM[GDTLimit] & FFFF0000h) THEN TXT-SHUTDOWN(#BadACMFormat); IF ((ACRAM[SegSel] > (ACRAM[GDTLimit] - 15)) OR (ACRAM[SegSel] < 8)) THEN TXT-SHUTDOWN(#BadACMFormat); IF ((ACRAM[SegSel].TI=1) OR (ACRAM[SegSel].RPL ≠ 0)) THEN TXT-SHUTDOWN(#BadACMFormat); CR0.[PG.AM.WP] := 0; CR4.MCE := 0; EFLAGS := 00000002h; IA32_EFER := 0h; [E|R]BX := [E|R]IP of the instruction after GETSEC[ENTERACCS]; ECX := Pre-GETSEC[ENTERACCS] GDT.limit:CS.sel; [E|R]DX := Pre-GETSEC[ENTERACCS] GDT.base; EBP := ACBASE; GDTR.BASE := ACBASE+ACRAM[GDTBasePtr]; GDTR.LIMIT := ACRAM[GDTLimit]; CS.SEL := ACRAM[SegSel]; CS.BASE := 0; CS.LIMIT := FFFFFh; CS.G := 1; CS.D := 1; CS.AR := 9Bh; DS.SEL := ACRAM[SegSel]+8; DS.BASE := 0;
 
-GETSEC[ENTERACCS] — Execute Authenticated Chipset Code
-
-Vol. 2D 7-15
-
-SAFER MODE EXTENSIONS REFERENCE
 
 DS.LIMIT := FFFFFh; DS.G := 1; DS.D := 1; DS.AR := 93h; DR7 := 00000400h; IA32_DEBUGCTL := 0; SignalTXTMsg(OpenPrivate); SignalTXTMsg(OpenLocality3); EIP := ACEntryPoint; END;
 
@@ -461,7 +398,7 @@ Flags Affected All flags are cleared.
 
 Use of Prefixes LOCK Causes #UD. REP* Cause #UD (includes REPNE/REPNZ and REP/REPE/REPZ). Operand size Causes #UD. NP 66/F2/F3 prefixes are not allowed. Segment overrides Ignored. Address size Ignored. REX Ignored.
 
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #UD If CR4.SMXE = 0. If GETSEC[ENTERACCS] is not reported as supported by GETSEC[CAPABILITIES]. #GP(0) If CR0.CD = 1 or CR0.NW = 1 or CR0.NE = 0 or CR0.PE = 0 or CPL > 0 or EFLAGS.VM = 1. If a Intel® TXT-capable chipset is not present. If in VMX root operation.
 
@@ -477,29 +414,24 @@ If other enabled logical processor(s) of the same package CR0.CD = 1.
 
 If other enabled logical processor(s) of the same package are not in the wait-for-SIPI or SENTER sleep state.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 #UD If CR4.SMXE = 0. If GETSEC[ENTERACCS] is not reported as supported by GETSEC[CAPABILITIES]. #GP(0) GETSEC[ENTERACCS] is not recognized in real-address mode.
 
-GETSEC[ENTERACCS] — Execute Authenticated Chipset Code
 
-7-16 Vol. 2D
-
-SAFER MODE EXTENSIONS REFERENCE
-
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 #UD If CR4.SMXE = 0.
 
 If GETSEC[ENTERACCS] is not reported as supported by GETSEC[CAPABILITIES]. #GP(0) GETSEC[ENTERACCS] is not recognized in virtual-8086 mode.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 All protected mode exceptions apply.
 
 #GP IF AC code module does not reside in physical address below 2^32 -1.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 All protected mode exceptions apply. #GP IF AC code module does not reside in physical address below 2^32 -1.
 
@@ -507,13 +439,8 @@ VM-exit Condition
 
 Reason (GETSEC) IF in VMX non-root operation.
 
-GETSEC[ENTERACCS] — Execute Authenticated Chipset Code
 
-Vol. 2D 7-17
-
-SAFER MODE EXTENSIONS REFERENCE
-
-## GETSEC[EXITAC]—Exit Authenticated Code Execution Mode
+# GETSEC[EXITAC]—Exit Authenticated Code Execution Mode
 
 |Opcode|Instruction|Description|
 |---|---|---|
@@ -522,7 +449,7 @@ SAFER MODE EXTENSIONS REFERENCE
 
 
 
-#### Description
+### Description
 
 The GETSEC[EXITAC] leaf function exits the ILP out of authenticated code execution mode established by GETSEC[ENTERACCS] or GETSEC[SENTER]. The EXITAC leaf of GETSEC is selected with EAX set to 3 at entry. EBX (or RBX, if in 64-bit mode) holds the near jump target offset for where the processor execution resumes upon exiting authenticated code execution mode. EDX contains additional parameter control information. Currently only an input value of 0 in EDX is supported. All other EDX settings are considered reserved and result in a general protection violation.
 
@@ -548,11 +475,6 @@ A successful exit of the authenticated code execution mode requires the ILP to p
 
 The content of the authenticated code execution area is invalidated by hardware in order to protect it from further use or visibility. This internal processor storage area can no longer be used or relied upon after GETSEC[EXITAC]. Data structures need to be re-established outside of the authenticated code execution area if they are to be referenced after EXITAC. Since addressed memory content formerly mapped to the authenticated code execution area may no longer be coherent with external system memory after EXITAC, processor TLBs in support of linear to physical address translation are also invalidated.
 
-GETSEC[EXITAC]—Exit Authenticated Code Execution Mode
-
-7-18 Vol. 2D
-
-SAFER MODE EXTENSIONS REFERENCE
 
 Upon completion of GETSEC[EXITAC] a near absolute indirect transfer is performed with EIP loaded with the contents of EBX (based on the current operating mode size). In 64-bit mode, all 64 bits of RBX are loaded into RIP if REX.W precedes GETSEC[EXITAC]. Otherwise RBX is treated as 32 bits even while in 64-bit mode. Conventional CS limit checking is performed as part of this control transfer. Any exception conditions generated as part of this control transfer will be directed to the existing IDT; thus it is recommended that an IDTR should also be established prior to execution of the EXITAC function if there is a need for fault handling. In addition, any segmentation related (and paging) data structures to be used after EXITAC should be re-established or validated by the authenticated code prior to EXITAC.
 
@@ -560,19 +482,14 @@ In addition, any segmentation related (and paging) data structures to be used af
 
 Operation (* The state of the internal flag ACMODEFLAG and SENTERFLAG persist across instruction boundary *) IF (CR4.SMXE=0) THEN #UD; ELSIF ( in VMX non-root operation) THEN VM Exit (reason=”GETSEC instruction”); ELSIF (GETSEC leaf unsupported) THEN #UD; ELSIF ((in VMX operation) or ( (in 64-bit mode) and ( RBX is non-canonical) ) (CR0.PE=0) or (CPL>0) or (EFLAGS.VM=1) or (ACMODEFLAG=0) or (IN_SMM=1)) or (EDX ≠ 0)) THEN #GP(0); IF (OperandSize = 32) THEN tempEIP := EBX; ELSIF (OperandSize = 64) THEN tempEIP := RBX; ELSE tempEIP := EBX AND 0000FFFFH; IF (tempEIP > code segment limit) THEN #GP(0); Invalidate ACRAM contents; Invalidate processor TLB(s); Drain outgoing messages; SignalTXTMsg(CloseLocality3); SignalTXTMsg(LockSMRAM); SignalTXTMsg(ProcessorRelease); Unmask INIT; IF (SENTERFLAG=0) THEN Unmask SMI, INIT, NMI, and A20M pin event; ELSEIF (IA32_SMM_MONITOR_CTL[0] = 0) THEN Unmask SMI pin event; ACMODEFLAG := 0; IF IA32_EFER.LMA == 1 THEN CR3 := R8; EIP := tempEIP; END; Flags Affected None.
 
-GETSEC[EXITAC]—Exit Authenticated Code Execution Mode
-
-Vol. 2D 7-19
-
-SAFER MODE EXTENSIONS REFERENCE
 
 Use of Prefixes LOCK Causes #UD. REP* Cause #UD (includes REPNE/REPNZ and REP/REPE/REPZ). Operand size Causes #UD. NP 66/F2/F3 prefixes are not allowed. Segment overrides Ignored. Address size Ignored. REX.W Sets 64-bit mode Operand size attribute.
 
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #UD If CR4.SMXE = 0. If GETSEC[EXITAC] is not reported as supported by GETSEC[CAPABILITIES]. #GP(0) If CR0.PE = 0 or CPL>0 or EFLAGS.VM =1. If in VMX root operation. If the processor is not currently in authenticated code execution mode. If the processor is in SMM. If any reserved bit position is set in the EDX parameter register.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 #UD If CR4.SMXE = 0. If GETSEC[EXITAC] is not reported as supported by GETSEC[CAPABILITIES]. #GP(0) GETSEC[EXITAC] is not recognized in real-address mode.
 
@@ -580,11 +497,11 @@ Virtual-8086 Mode Exceptions
 
 #UD If CR4.SMXE = 0. If GETSEC[EXITAC] is not reported as supported by GETSEC[CAPABILITIES]. #GP(0) GETSEC[EXITAC] is not recognized in virtual-8086 mode.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 All protected mode exceptions apply.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 All protected mode exceptions apply.
 
@@ -594,13 +511,8 @@ VM-Exit Condition
 
 Reason (GETSEC) IF in VMX non-root operation.
 
-GETSEC[EXITAC]—Exit Authenticated Code Execution Mode
 
-7-20 Vol. 2D
-
-SAFER MODE EXTENSIONS REFERENCE
-
-## GETSEC[SENTER]—Enter a Measured Environment
+# GETSEC[SENTER]—Enter a Measured Environment
 
 |Opcode|Instruction|Description|
 |---|---|---|
@@ -611,7 +523,7 @@ SAFER MODE EXTENSIONS REFERENCE
 
 
 
-#### Description
+### Description
 
 The GETSEC[SENTER] instruction initiates the launch of a measured environment and places the initiating logical processor (ILP) into the authenticated code execution mode. The SENTER leaf of GETSEC is selected with EAX set to 4 at execution. The physical base address of the AC module to be loaded and authenticated is specified in EBX. The size of the module in bytes is specified in ECX. EDX controls the level of functionality supported by the measured environment launch. To enable the full functionality of the protected environment launch, EDX must be initialized to zero.
 
@@ -643,11 +555,6 @@ This instruction leaf starts the launch of a measured environment by initiating 
 
 In response to a message signaling the completion of rendezvous, RLPs clear the bootstrap processor indicator flag (IA32_APIC_BASE.BSP) and enter an SENTER sleep state. In this sleep state, RLPs enter an idle processor condition while waiting to be activated after a measured environment has been established by the system executive. RLPs in the SENTER sleep state can only be activated by the GETSEC leaf function WAKEUP in a measured environment.
 
-GETSEC[SENTER]—Enter a Measured Environment
-
-Vol. 2D 7-21
-
-SAFER MODE EXTENSIONS REFERENCE
 
 A successful launch of the measured environment results in the initiating logical processor entering the authenticated code execution mode. Prior to reaching this point, the ILP performs the following steps internally:
 
@@ -681,17 +588,12 @@ Before loading and authentication of the target code module is performed, the pr
 
 This implies that some thermal operating target parameters configured by BIOS may be overridden by SENTER. The measured environment software may need to take responsibility for restoring such settings that are deemed to be safe, but not necessarily recognized by SENTER. If an adjustment is not possible when an out of range setting is discovered, then the processor will abort the measured launch. This may be the case for chipset controlled settings of these values or if the controllability is not enabled on the processor. In this case it is the responsibility of the external software to program the chipset voltage ID and/or bus ratio select settings to known good values recognized by the processor, prior to executing SENTER.
 
-### NOTE
+## NOTE
 
 For a mobile processor, an adjustment can be made according to the thermal monitor operating target. For a quad-core processor the SENTER adjustment mechanism may result in a more conservative but non-uniform voltage setting, depending on the pre-SENTER settings per core.
 
 The ILP and RLPs mask the response to the assertion of the external signals INIT#, A20M, NMI#, and SMI#. The purpose of this masking control is to prevent exposure to existing external event handlers until a protected handler has been put in place to directly handle these events. Masked external pin events may be unmasked conditionally or unconditionally via the GETSEC[EXITAC], GETSEC[SEXIT], GETSEC[SMCTRL] or for specific VMX related operations such as a VM entry or the VMXOFF instruction (see respective GETSEC leaves and _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 3C_ for more details). The state of the A20M pin is masked and forced internally to a de-asserted state so that external assertion is not recognized. A20M masking as set by
 
-GETSEC[SENTER]—Enter a Measured Environment
-
-7-22 Vol. 2D
-
-SAFER MODE EXTENSIONS REFERENCE
 
 GETSEC[SENTER] is undone only after taking down the measured environment with the GETSEC[SEXIT] instruction or processor reset. INTR is masked by simply clearing the EFLAGS.IF bit. It is the responsibility of system software to control the processor response to INTR through appropriate management of EFLAGS.
 
@@ -715,11 +617,6 @@ The SENTER leaf function also initializes some processor architecture state for 
 
 Table 7-6 provides a summary of processor state initialization for the ILP and RLP(s) after successful completion of GETSEC[SENTER]. For both ILP and RLP(s), paging is disabled upon entry to the measured environment. It is up to the ILP to establish a trusted paging environment, with appropriate mappings, to meet protection requirements established during the launch of the measured environment. RLP state initialization is not completed until a subsequent wake-up has been signaled by execution of the GETSEC[WAKEUP] function by the ILP.
 
-GETSEC[SENTER]—Enter a Measured Environment
-
-Vol. 2D 7-23
-
-SAFER MODE EXTENSIONS REFERENCE
 
 Table 7-6.  Register State Initialization after GETSEC[SENTER] and GETSEC[WAKEUP]
 
@@ -744,7 +641,7 @@ Table 7-6.  Register State Initialization after GETSEC[SENTER] and GETSEC[WAKEUP
 
 
 
-##### NOTES:
+#### NOTES:
 
 1. See _Intel® Trusted Execution Technology Measured Launched Environment Programming Guide_ for MLE header format.
 
@@ -756,11 +653,6 @@ Performance related counters and counter control registers are cleared as part o
 
 Since MCE along with all other state bits (with the exception of SMXE) are cleared in CR4 upon execution of SENTER processing, any enabled machine check error condition that occurs will result in the processor performing the TXT-
 
-GETSEC[SENTER]—Enter a Measured Environment
-
-7-24 Vol. 2D
-
-SAFER MODE EXTENSIONS REFERENCE
 
 shutdown action. This also applies to an RLP while in the SENTER sleep state. For each logical processor CR4.MCE must be reestablished with a valid machine check exception handler to otherwise avoid an TXT-shutdown under such conditions.
 
@@ -768,7 +660,7 @@ The MSR IA32_EFER is also unconditionally cleared as part of the processor state
 
 The miscellaneous feature control MSR, IA32_MISC_ENABLE, is initialized as part of the measured environment launch. Certain bits of this MSR are preserved because preserving these bits may be important to maintain previously established platform settings. See the footnote for Table 7-5 The remaining bits are cleared for the purpose of establishing a more consistent environment for the execution of authenticated code modules. Among the impact of initializing this MSR, any previous condition established by the MONITOR instruction will be cleared.
 
-##### Effect of MSR IA32_FEATURE_CONTROL MSR
+#### Effect of MSR IA32_FEATURE_CONTROL MSR
 
 Bits 15:8 of the IA32_FEATURE_CONTROL MSR affect the execution of GETSEC[SENTER]. These bits consist of two fields:
 
@@ -782,23 +674,13 @@ Prior to the execution of GETSEC[SENTER], the lock bit of IA32_FEATURE_CONTROL M
 
 The _Intel® Trusted Execution Technology Measured Launched Environment Programming Guide_ provides additional details and requirements for programming measured environment software to launch in an Intel TXT platform.
 
-#### Operation in a Uni-Processor Platform
+### Operation in a Uni-Processor Platform
 
 (* The state of the internal flag ACMODEFLAG and SENTERFLAG persist across instruction boundary *) GETSEC[SENTER] (ILP only): IF (CR4.SMXE=0) THEN #UD; ELSE IF (in VMX non-root operation) THEN VM Exit (reason=”GETSEC instruction”); ELSE IF (GETSEC leaf unsupported) THEN #UD; ELSE IF ((in VMX root operation) or (CR0.PE=0) or (CR0.CD=1) or (CR0.NW=1) or (CR0.NE=0) or (CPL>0) or (EFLAGS.VM=1) or (IA32_APIC_BASE.BSP=0) or (TXT chipset not present) or (SENTERFLAG=1) or (ACMODEFLAG=1) or (IN_SMM=1) or (TPM interface is not present) or (EDX ≠ (SENTER_EDX_support_mask & EDX)) or (IA32_FEATURE_CONTROL[0]=0) or (IA32_FEATURE_CONTROL[15]=0) or ((IA32_FEATURE_CONTROL[14:8] & EDX[6:0]) ≠ EDX[6:0])) THEN #GP(0); IF (GETSEC[PARAMETERS].Parameter_Type = 5, MCA_Handling (bit 6) = 0) FOR I = 0 to IA32_MCG_CAP.COUNT-1 DO IF IA32_MC[I]_STATUS = uncorrectable error THEN #GP(0); FI; OD;
 
-GETSEC[SENTER]—Enter a Measured Environment
-
-Vol. 2D 7-25
-
-SAFER MODE EXTENSIONS REFERENCE
 
 FI; IF (IA32_MCG_STATUS.MCIP=1) or (IERR pin is asserted) THEN #GP(0); ACBASE := EBX; ACSIZE := ECX; IF (((ACBASE MOD 4096) ≠ 0) or ((ACSIZE MOD 64) ≠ 0 ) or (ACSIZE < minimum module size) or (ACSIZE > AC RAM capacity) or ((ACBASE+ACSIZE) > (2^32 -1))) THEN #GP(0); Mask SMI, INIT, A20M, and NMI external pin events; SignalTXTMsg(SENTER); DO WHILE (no SignalSENTER message); TXT_SENTER__MSG_EVENT (ILP & RLP): Mask and clear SignalSENTER event; Unmask SignalSEXIT event; IF (in VMX operation) THEN TXT-SHUTDOWN(#IllegalEvent); FOR I = 0 to IA32_MCG_CAP.COUNT-1 DO IF IA32_MC[I]_STATUS = uncorrectable error THEN TXT-SHUTDOWN(#UnrecovMCError); FI; OD; IF (IA32_MCG_STATUS.MCIP=1) or (IERR pin is asserted) THEN TXT-SHUTDOWN(#UnrecovMCError); IF (Voltage or bus ratio status are NOT at a known good state) THEN IF (Voltage select and bus ratio are internally adjustable) THEN Make product-specific adjustment on operating parameters; ELSE TXT-SHUTDOWN(#IIlegalVIDBRatio); FI; IA32_MISC_ENABLE := (IA32_MISC_ENABLE & MASK_CONST*) (* The hexadecimal value of MASK_CONST may vary due to processor implementations *) A20M := 0; IA32_DEBUGCTL := 0; Invalidate processor TLB(s); Drain outgoing transactions; Clear performance monitor counters and control; SENTERFLAG := 1; SignalTXTMsg(SENTERAck); IF (logical processor is not ILP) THEN GOTO RLP_SENTER_ROUTINE; (* ILP waits for all logical processors to ACK *) DO DONE := TXT.READ(LT.STS); WHILE (not DONE); SignalTXTMsg(SENTERContinue); SignalTXTMsg(ProcessorHold); FOR I=ACBASE to ACBASE+ACSIZE-1 DO ACRAM[I-ACBASE].ADDR := I; ACRAM[I-ACBASE].DATA := LOAD(I); OD;
 
-7-26 Vol. 2D
-
-GETSEC[SENTER]—Enter a Measured Environment
-
-SAFER MODE EXTENSIONS REFERENCE
 
 IF (ACRAM memory type ≠ WB) THEN TXT-SHUTDOWN(#BadACMMType); IF (AC module header version is not supported) OR (ACRAM[ModuleType] ≠ 2) THEN TXT-SHUTDOWN(#UnsupportedACM); KEY := GETKEY(ACRAM, ACBASE); KEYHASH := HASH(KEY); CSKEYHASH := LT.READ(LT.PUBLIC.KEY); IF (KEYHASH ≠ CSKEYHASH) THEN TXT-SHUTDOWN(#AuthenticateFail); SIGNATURE := DECRYPT(ACRAM, ACBASE, KEY); (* The value of SIGNATURE_LEN_CONST is implementation-specific*) FOR I=0 to SIGNATURE_LEN_CONST - 1 DO ACRAM[SCRATCH.I] := SIGNATURE[I]; COMPUTEDSIGNATURE := HASH(ACRAM, ACBASE, ACSIZE); FOR I=0 to SIGNATURE_LEN_CONST - 1 DO ACRAM[SCRATCH.SIGNATURE_LEN_CONST+I] := COMPUTEDSIGNATURE[I]; IF (SIGNATURE ≠ COMPUTEDSIGNATURE) THEN TXT-SHUTDOWN(#AuthenticateFail); ACMCONTROL := ACRAM[CodeControl]; IF ((ACMCONTROL.0 = 0) and (ACMCONTROL.1 = 1) and (snoop hit to modified line detected on ACRAM load)) THEN TXT-SHUTDOWN(#UnexpectedHITM); IF (ACMCONTROL reserved bits are set) THEN TXT-SHUTDOWN(#BadACMFormat); IF ((ACRAM[GDTBasePtr] < (ACRAM[HeaderLen] * 4 + Scratch_size)) OR ((ACRAM[GDTBasePtr] + ACRAM[GDTLimit]) >= ACSIZE)) THEN TXT-SHUTDOWN(#BadACMFormat); IF ((ACMCONTROL.0 = 1) and (ACMCONTROL.1 = 1) and (snoop hit to modified line detected on ACRAM load)) THEN ACEntryPoint := ACBASE+ACRAM[ErrorEntryPoint]; ELSE ACEntryPoint := ACBASE+ACRAM[EntryPoint]; IF ((ACEntryPoint >= ACSIZE) or (ACEntryPoint < (ACRAM[HeaderLen] * 4 + Scratch_size))) THEN TXT-SHUTDOWN(#BadACMFormat); IF ((ACRAM[SegSel] > (ACRAM[GDTLimit] - 15)) or (ACRAM[SegSel] < 8)) THEN TXT-SHUTDOWN(#BadACMFormat); IF ((ACRAM[SegSel].TI=1) or (ACRAM[SegSel].RPL ≠ 0)) THEN TXT-SHUTDOWN(#BadACMFormat);
 
@@ -806,11 +688,6 @@ IF (FTM_INTERFACE_ID.[3:0] = 1 ) (* Alternate FTM Interface has been enabled *) 
 
 FI;
 
-GETSEC[SENTER]—Enter a Measured Environment
-
-Vol. 2D 7-27
-
-SAFER MODE EXTENSIONS REFERENCE
 
 ACMODEFLAG := 1; CR0.[PG.AM.WP] := 0; CR4 := 00004000h; EFLAGS := 00000002h; IA32_EFER := 0; EBP := ACBASE; GDTR.BASE := ACBASE+ACRAM[GDTBasePtr]; GDTR.LIMIT := ACRAM[GDTLimit]; CS.SEL := ACRAM[SegSel]; CS.BASE := 0; CS.LIMIT := FFFFFh; CS.G := 1; CS.D := 1; CS.AR := 9Bh; DS.SEL := ACRAM[SegSel]+8; DS.BASE := 0; DS.LIMIT := FFFFFh; DS.G := 1; DS.D := 1; DS.AR := 93h; SS := DS; ES := DS; DR7 := 00000400h; IA32_DEBUGCTL := 0; SignalTXTMsg(UnlockSMRAM); SignalTXTMsg(OpenPrivate); SignalTXTMsg(OpenLocality3); EIP := ACEntryPoint; END;
 
@@ -822,13 +699,8 @@ Use of Prefixes
 
 LOCK Causes #UD. REP* Cause #UD (includes REPNE/REPNZ and REP/REPE/REPZ). Operand size Causes #UD. NP 66/F2/F3 prefixes are not allowed. Segment overrides Ignored. Address size Ignored. REX Ignored.
 
-GETSEC[SENTER]—Enter a Measured Environment
 
-7-28 Vol. 2D
-
-SAFER MODE EXTENSIONS REFERENCE
-
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #UD If CR4.SMXE = 0. If GETSEC[SENTER] is not reported as supported by GETSEC[CAPABILITIES]. #GP(0) If CR0.CD = 1 or CR0.NW = 1 or CR0.NE = 0 or CR0.PE = 0 or CPL > 0 or EFLAGS.VM = 1. If in VMX root operation.
 
@@ -850,25 +722,25 @@ If the authenticated code size > processor's authenticated code execution area s
 
 If the authenticated code size is not modulo 64.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 #UD If CR4.SMXE = 0.
 
 If GETSEC[SENTER] is not reported as supported by GETSEC[CAPABILITIES]. #GP(0) GETSEC[SENTER] is not recognized in real-address mode.
 
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 #UD If CR4.SMXE = 0.
 
 If GETSEC[SENTER] is not reported as supported by GETSEC[CAPABILITIES]. #GP(0) GETSEC[SENTER] is not recognized in virtual-8086 mode.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 All protected mode exceptions apply.
 
 #GP IF AC code module does not reside in physical address below 2^32 -1.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 All protected mode exceptions apply.
 
@@ -878,13 +750,8 @@ VM-Exit Condition
 
 Reason (GETSEC) IF in VMX non-root operation.
 
-GETSEC[SENTER]—Enter a Measured Environment
 
-Vol. 2D 7-29
-
-SAFER MODE EXTENSIONS REFERENCE
-
-## GETSEC[SEXIT]—Exit Measured Environment
+# GETSEC[SEXIT]—Exit Measured Environment
 
 |Opcode|Instruction|Description|
 |---|---|---|
@@ -893,7 +760,7 @@ SAFER MODE EXTENSIONS REFERENCE
 
 
 
-#### Description
+### Description
 
 The GETSEC[SEXIT] instruction initiates an exit of a measured environment established by GETSEC[SENTER]. The SEXIT leaf of GETSEC is selected with EAX set to 5 at execution. This instruction leaf sends a message to all logical processors in the platform to signal the measured environment exit.
 
@@ -927,11 +794,6 @@ On a successful exit of the measured environment, the ILP re-locks the Intel® T
 
 At completion of GETSEC[SEXIT] by the ILP, execution proceeds to the next instruction. Since EFLAGS and the debug register state are not modified by this instruction, a pending trap condition is free to be signaled if previously enabled.
 
-GETSEC[SEXIT]—Exit Measured Environment
-
-7-30 Vol. 2D
-
-SAFER MODE EXTENSIONS REFERENCE
 
 Operation in a Uni-Processor Platform
 
@@ -943,13 +805,8 @@ TXT_SEXIT_MSG_EVENT (ILP & RLP): Mask and clear SignalSEXIT event; Clear MONITOR
 
 RLP_SEXIT_ROUTINE (RLPs only): Wait for SignalSEXITContinue message; Unmask SMI, INIT, A20M, and NMI external pin events; IF (prior execution state = HLT) THEN reenter HLT state; IF (prior execution state = SENTER sleep) THEN IA32_APIC_BASE.BSP := 0; Clear pending SIPI state; Call INIT_PROCESSOR_STATE; Unmask SIPI event; GOTO WAIT-FOR-SIPI; FI; END;
 
-GETSEC[SEXIT]—Exit Measured Environment
 
-Vol. 2D 7-31
-
-SAFER MODE EXTENSIONS REFERENCE
-
-#### Flags Affected
+### Flags Affected
 
 ILP: None.
 
@@ -959,15 +816,15 @@ Use of Prefixes LOCK Causes #UD. REP* Cause #UD (includes REPNE/REPNZ and REP/RE
 
 Protected Mode Exceptions #UD If CR4.SMXE = 0. If GETSEC[SEXIT] is not reported as supported by GETSEC[CAPABILITIES]. #GP(0) If CR0.PE = 0 or CPL > 0 or EFLAGS.VM = 1. If in VMX root operation. If the initiating processor is not designated via the MSR bit IA32_APIC_BASE.BSP. If an Intel<sup>®</sup> TXT-capable chipset is not present. If a protected partition is not already active or the processor is already in authenticated code mode. If the processor is in SMM.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 #UD If CR4.SMXE = 0. If GETSEC[SEXIT] is not reported as supported by GETSEC[CAPABILITIES]. #GP(0) GETSEC[SEXIT] is not recognized in real-address mode. Virtual-8086 Mode Exceptions #UD If CR4.SMXE = 0. If GETSEC[SEXIT] is not reported as supported by GETSEC[CAPABILITIES]. #GP(0) GETSEC[SEXIT] is not recognized in virtual-8086 mode.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 All protected mode exceptions apply.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 All protected mode exceptions apply.
 
@@ -975,13 +832,8 @@ VM-Exit Condition
 
 Reason (GETSEC) IF in VMX non-root operation.
 
-GETSEC[SEXIT]—Exit Measured Environment
 
-7-32 Vol. 2D
-
-SAFER MODE EXTENSIONS REFERENCE
-
-## GETSEC[PARAMETERS]—Report the SMX Parameters
+# GETSEC[PARAMETERS]—Report the SMX Parameters
 
 |Opcode|Instruction|Description|
 |---|---|---|
@@ -990,7 +842,7 @@ SAFER MODE EXTENSIONS REFERENCE
 
 
 
-#### Description
+### Description
 
 The GETSEC[PARAMETERS] instruction returns specific parameter information for SMX features supported by the processor. Parameter information is returned in EAX, EBX, and ECX, with the input parameter selected using EBX.
 
@@ -1012,11 +864,6 @@ Table 7-7.  SMX Reporting Parameters Format
 
 
 
-GETSEC[PARAMETERS]—Report the SMX Parameters
-
-Vol. 2D 7-33
-
-SAFER MODE EXTENSIONS REFERENCE
 
 Table 7-8.  TXT Feature Extensions Flags
 
@@ -1050,11 +897,6 @@ Supportable memory types for memory mapped outside of the authenticated code exe
 
 The parameter type of 4 is used for enumerating the availability of selective GETSEC[SENTER] function disable controls. If a 1 is reported in bits 14:8 of the returned parameter EAX, then this indicates a disable control capa-
 
-7-34 Vol. 2D
-
-GETSEC[PARAMETERS]—Report the SMX Parameters
-
-SAFER MODE EXTENSIONS REFERENCE
 
 bility exists with SENTER for a particular function. The enumerated field in bits 14:8 corresponds to use of the EDX input parameter bits 6:0 for SENTER. If an enumerated field bit is set to 1, then the corresponding EDX input parameter bit of EDX may be set to 1 to disable that designated function. If the enumerated field bit is 0 or this parameter is not reported, then no disable capability exists with the corresponding EDX input parameter for SENTER, and EDX bit(s) must be cleared to 0 to enable execution of SENTER. If no selective disable capability for SENTER exists as enumerated, then the corresponding bits in the IA32_FEATURE_CONTROL MSR bits 14:8 must also be programmed to 1 if the SENTER global enable bit 15 of the MSR is set. This is required to enable future extensibility of SENTER selective disable capability with respect to potentially separate software initialization of the MSR.
 
@@ -1085,7 +927,7 @@ Table 7-10.  Default Parameter Values
 
 
 
-#### Operation
+### Operation
 
 (* example of a processor supporting only a 0.0 HeaderVersion, 32K ACRAM size, memory types UC and WC *) IF (CR4.SMXE=0)
 
@@ -1105,11 +947,6 @@ ELSE IF (EBX=1)
 
 (* example of a processor supporting a 32K ACRAM size *)
 
-GETSEC[PARAMETERS]—Report the SMX Parameters
-
-Vol. 2D 7-35
-
-SAFER MODE EXTENSIONS REFERENCE
 
 THEN EAX := 00008002h; ESE IF (EBX= 2) (* example of a processor supporting external memory types of UC and WC *) THEN EAX := 00000303h; ESE IF (EBX= other value(s) less than unsupported index value) (* EAX value varies. Consult Table 7-7 and Table 7-8*) ELSE (* unsupported index*) EAX := 00000000h; END;
 
@@ -1133,19 +970,14 @@ Compatibility Mode Exceptions
 
 All protected mode exceptions apply.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 All protected mode exceptions apply.
 
 VM-Exit Condition Reason (GETSEC) IF in VMX non-root operation.
 
-7-36 Vol. 2D
 
-GETSEC[PARAMETERS]—Report the SMX Parameters
-
-SAFER MODE EXTENSIONS REFERENCE
-
-## GETSEC[SMCTRL]—SMX Mode Control
+# GETSEC[SMCTRL]—SMX Mode Control
 
 |Opcode|Instruction|Description|
 |---|---|---|
@@ -1153,7 +985,7 @@ SAFER MODE EXTENSIONS REFERENCE
 
 
 
-#### Description
+### Description
 
 The GETSEC[SMCTRL] instruction is available for performing certain SMX specific mode control operations. The operation to be performed is selected through the input register EBX. Currently only an input value in EBX of 0 is supported. All other EBX settings will result in the signaling of a general protection violation.
 
@@ -1182,13 +1014,8 @@ Table 7-11.  Supported Actions for GETSEC[SMCTRL(0)]
 
 
 
-GETSEC[SMCTRL]—SMX Mode Control
 
-Vol. 2D 7-37
-
-SAFER MODE EXTENSIONS REFERENCE
-
-#### Operation
+### Operation
 
 (* The state of the internal flag ACMODEFLAG and SENTERFLAG persist across instruction boundary *) IF (CR4.SMXE=0) THEN #UD; ELSE IF (in VMX non-root operation) THEN VM Exit (reason=”GETSEC instruction”); ELSE IF (GETSEC leaf unsupported) THEN #UD; ELSE IF ((CR0.PE=0) or (CPL>0) OR (EFLAGS.VM=1)) THEN #GP(0); ELSE IF((EBX=0) and (SENTERFLAG=1) and (ACMODEFLAG=0) and (IN_SMM=0) and (((in VMX root operation) and (SMM monitor not configured)) or (not in VMX operation)) ) THEN unmask SMI; ELSE #GP(0); END Flags Affected None.
 
@@ -1196,11 +1023,6 @@ Use of Prefixes LOCK Causes #UD. REP* Cause #UD (includes REPNE/REPNZ and REP/RE
 
 Real-Address Mode Exceptions #UD If CR4.SMXE = 0. If GETSEC[SMCTRL] is not reported as supported by GETSEC[CAPABILITIES]. #GP(0) GETSEC[SMCTRL] is not recognized in real-address mode. Virtual-8086 Mode Exceptions #UD If CR4.SMXE = 0. If GETSEC[SMCTRL] is not reported as supported by GETSEC[CAPABILITIES]. #GP(0) GETSEC[SMCTRL] is not recognized in virtual-8086 mode.
 
-7-38 Vol. 2D
-
-GETSEC[SMCTRL]—SMX Mode Control
-
-SAFER MODE EXTENSIONS REFERENCE
 
 Compatibility Mode Exceptions All protected mode exceptions apply.
 
@@ -1208,13 +1030,8 @@ Compatibility Mode Exceptions All protected mode exceptions apply.
 
 VM-exit Condition Reason (GETSEC) IF in VMX non-root operation.
 
-GETSEC[SMCTRL]—SMX Mode Control
 
-Vol. 2D 7-39
-
-SAFER MODE EXTENSIONS REFERENCE
-
-## GETSEC[WAKEUP]—Wake up sleeping processors in measured environment
+# GETSEC[WAKEUP]—Wake up sleeping processors in measured environment
 
 |Opcode|Instruction|Description|
 |---|---|---|
@@ -1222,7 +1039,7 @@ SAFER MODE EXTENSIONS REFERENCE
 
 
 
-#### Description
+### Description
 
 The GETSEC[WAKEUP] leaf function broadcasts a wake-up message to all logical processors currently in the SENTER sleep state. This GETSEC leaf must be executed only by the ILP, in order to wake-up the RLPs. Responding logical processors (RLPs) enter the SENTER sleep state after completion of the SENTER rendezvous sequence.
 
@@ -1253,28 +1070,14 @@ Table 7-12.  RLP MVMM JOIN Data Structure
 
 The MLE JOIN data structure contains the information necessary to initialize RLP processor state and permit the processor to join the measured environment. The GDTR, LIP, and CS, DS, SS, and ES selector values are initialized using this data structure. The CS selector index is derived directly from the segment selector initializer field; DS, SS, and ES selectors are initialized to CS+8. The segment descriptor fields are initialized implicitly with BASE = 0, LIMIT = FFFFFH, G = 1, D = 1, P = 1, S = 1; read/write/access for DS, SS, and ES; and execute/read/access for CS. It is the responsibility of external software to establish a GDT pointed to by the MLE JOIN data structure that contains descriptor entries consistent with the implicit settings initialized by the processor (see Table 7-6). Certain states from the content of Table 7-12 are checked for consistency by the processor prior to execution. A failure of any consistency check results in the RLP aborting entry into the protected environment and signaling an Intel® TXT shutdown condition. The specific checks performed are documented later in this section. After successful completion of processor consistency checks and subsequent initialization, RLP execution in the measured environment begins from the entry point at offset 12 (as indicated in Table 7-12).
 
-GETSEC[WAKEUP]—Wake up sleeping processors in measured environment
-
-7-40 Vol. 2D
-
-SAFER MODE EXTENSIONS REFERENCE
 
 Operation (* The state of the internal flag ACMODEFLAG and SENTERFLAG persist across instruction boundary *) IF (CR4.SMXE=0) THEN #UD; ELSE IF (in VMX non-root operation) THEN VM Exit (reason=”GETSEC instruction”); ELSE IF (GETSEC leaf unsupported) THEN #UD; ELSE IF ((CR0.PE=0) or (CPL>0) or (EFLAGS.VM=1) or (SENTERFLAG=0) or (ACMODEFLAG=1) or (IN_SMM=0) or (in VMX operation) or (IA32_APIC_BASE.BSP=0) or (TXT chipset not present)) THEN #GP(0); ELSE SignalTXTMsg(WAKEUP); END;
 
 RLP_SIPI_WAKEUP_FROM_SENTER_ROUTINE: (RLP only) WHILE (no SignalWAKEUP event); IF (IA32_SMM_MONITOR_CTL[0] ≠ ILP.IA32_SMM_MONITOR_CTL[0]) THEN TXT-SHUTDOWN(#IllegalEvent) IF (IA32_SMM_MONITOR_CTL[0] = 0) THEN Unmask SMI pin event; ELSE Mask SMI pin event; Mask A20M, and NMI external pin events (unmask INIT); Mask SignalWAKEUP event; Invalidate processor TLB(s); Drain outgoing transactions; TempGDTRLIMIT := LOAD(LT.MLE.JOIN); TempGDTRBASE := LOAD(LT.MLE.JOIN+4); TempSegSel := LOAD(LT.MLE.JOIN+8); TempEIP := LOAD(LT.MLE.JOIN+12); IF (TempGDTLimit & FFFF0000h) THEN TXT-SHUTDOWN(#BadJOINFormat); IF ((TempSegSel > TempGDTRLIMIT-15) or (TempSegSel < 8)) THEN TXT-SHUTDOWN(#BadJOINFormat); IF ((TempSegSel.TI=1) or (TempSegSel.RPL ≠ 0)) THEN TXT-SHUTDOWN(#BadJOINFormat); CR0.[PG,CD,NW,AM,WP] := 0; CR0.[NE,PE] := 1; CR4 := 00004000h; EFLAGS := 00000002h; IA32_EFER := 0; GDTR.BASE := TempGDTRBASE; GDTR.LIMIT := TempGDTRLIMIT; CS.SEL := TempSegSel; CS.BASE := 0; CS.LIMIT := FFFFFh; CS.G := 1; CS.D := 1; CS.AR := 9Bh; DS.SEL := TempSegSel+8; DS.BASE := 0; DS.LIMIT := FFFFFh; DS.G := 1;
 
-GETSEC[WAKEUP]—Wake up sleeping processors in measured environment
-
-Vol. 2D 7-41
-
-SAFER MODE EXTENSIONS REFERENCE
 
 DS.D := 1; DS.AR := 93h; SS := DS; ES := DS; DR7 := 00000400h; IA32_DEBUGCTL := 0; EIP := TempEIP; END; Flags Affected None. Use of Prefixes LOCK Causes #UD. REP* Cause #UD (includes REPNE/REPNZ and REP/REPE/REPZ). Operand size Causes #UD. NP 66/F2/F3 prefixes are not allowed. Segment overrides Ignored. Address size Ignored. REX Ignored. Protected Mode Exceptions #UD If CR4.SMXE = 0. If GETSEC[WAKEUP] is not reported as supported by GETSEC[CAPABILITIES]. #GP(0) If CR0.PE = 0 or CPL > 0 or EFLAGS.VM = 1. If in VMX operation. If a protected partition is not already active or the processor is currently in authenticated code mode. If the processor is in SMM. #UD If CR4.SMXE = 0. If GETSEC[WAKEUP] is not reported as supported by GETSEC[CAPABILITIES]. #GP(0) GETSEC[WAKEUP] is not recognized in real-address mode. Virtual-8086 Mode Exceptions #UD If CR4.SMXE = 0. If GETSEC[WAKEUP] is not reported as supported by GETSEC[CAPABILITIES]. #GP(0) GETSEC[WAKEUP] is not recognized in virtual-8086 mode. Compatibility Mode Exceptions All protected mode exceptions apply.
 
 64-Bit Mode Exceptions All protected mode exceptions apply.
 
 VM-exit Condition Reason (GETSEC) IF in VMX non-root operation.
-
-GETSEC[WAKEUP]—Wake up sleeping processors in measured environment
-
-7-42 Vol. 2D

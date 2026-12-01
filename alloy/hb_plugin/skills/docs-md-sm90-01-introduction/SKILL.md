@@ -1,7 +1,7 @@
 ---
 name: docs-md-sm90-01-introduction
 description: "PTX ISA 9.4: Introduction (vendor documentation for NVIDIA sm90 (PTX and CUDA C++))."
-when: "when you need PTX ISA 9.4: Introduction while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
+when: "you need PTX ISA 9.4: Introduction while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
 ---
 
 # Chapter 1. Introduction
@@ -16,9 +16,6 @@ Data-parallel processing maps data elements to parallel processing threads. Many
 
 _PTX_ defines a virtual machine and ISA for general purpose parallel thread execution. PTX programs are translated at install time to the target hardware instruction set. The PTX-to-GPU translator and driver enable NVIDIA GPUs to be used as programmable parallel computers.
 
-**9**
-
-**PTX ISA, Release 9.4**
 
 ## 1.2. Goals of PTX
 
@@ -68,9 +65,6 @@ PTX ISA version 9.4 introduces the following new features:
 
 **Chapter 1. Introduction**
 
-**10**
-
-**PTX ISA, Release 9.4**
 
 - Adds support for .im2col_no_offs::w qualifier for cp.async.bulk.tensor and cp. reduce.async.bulk.tensor instructions.
 
@@ -128,9 +122,6 @@ PTX ISA version 9.4 introduces the following new features:
 
 **1.3. PTX ISA Version 9.4**
 
-**11**
-
-**PTX ISA, Release 9.4**
 
 - Adds support for .level::cache_hint qualifier for fabric.try_get , fabric.try_put , and fabric.try_red instructions.
 
@@ -158,7 +149,7 @@ The information in this document is organized into the following Chapters:
 
 - _Release Notes_ provides release notes for PTX ISA versions 2.x and beyond.
 
-### **References**
+#### **References**
 
 - 754-2008 IEEE Standard for Floating-Point Arithmetic. ISBN 978-0-7381-5752-8, 2008. http://ieeexplore.ieee.org/servlet/opac?punumber=4610933
 
@@ -181,5 +172,3 @@ https://nvidia.github.io/cccl/libcudacxx/extended_api/memory_model.html#atomicit
 https://docs.nvidia.com/cuda/ptx-writers-guide-to-interoperability/index.html
 
 **Chapter 1. Introduction**
-
-**12**

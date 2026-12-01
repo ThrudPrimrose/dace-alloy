@@ -1,7 +1,7 @@
 ---
 name: docs-md-x86-10-appendix-b-instruction-formats-and-encod
 description: "Intel SDM Vol. 2: Appendix B Instruction Formats and Encodings (vendor documentation for x86 AVX2, AVX-512 and AVX-512 FP16)."
-when: "when you need Intel SDM Vol. 2: Appendix B Instruction Formats and Encodings while writing a kernel for x86 AVX2, AVX-512 and AVX-512 FP16."
+when: "you need Intel SDM Vol. 2: Appendix B Instruction Formats and Encodings while writing a kernel for x86 AVX2, AVX-512 and AVX-512 FP16."
 ---
 
 APPENDIX B INSTRUCTION FORMATS AND ENCODINGS
@@ -33,9 +33,6 @@ The legacy prefixes noted in Figure B-1 include 66H, 67H, F2H, and F3H. They are
 
 Refer to Chapter 2, “Instruction Format,” in the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 2A_ , for more information on legacy prefixes.
 
-Vol. 2D B-1
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 ## B.1.2 REX Prefixes
 
@@ -72,9 +69,6 @@ Table B-1.  Special Fields Within Instruction Encodings
 
 
 
-B-2 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 ### B.1.4.1 Reg Field (reg) for Non-64-Bit Modes
 
@@ -111,9 +105,6 @@ Table B-3.  Encoding of reg Field When w Field is Present in Instruction
 
 
 
-Vol. 2D B-3
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 ### B.1.4.2 Reg Field (reg) for 64-Bit Mode
 
@@ -168,9 +159,6 @@ Table B-6.  Encoding of Operand Size (w) Bit
 
 
 
-B-4 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 ### B.1.4.4 Sign-Extend (s) Bit
 
@@ -231,9 +219,6 @@ NOTES:
 
 1. Do not use reserved encodings.
 
-Vol. 2D B-5
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 ### B.1.4.7 Condition Test (tttn) Field
 
@@ -289,9 +274,6 @@ Table B-11.  Encoding of Operation Direction (d) Bit
 
 Table B-12 contains notes on particular encodings. These notes are indicated in the tables shown in the following sections by superscripts.
 
-B-6 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-12.  Notes on Instruction Encoding
 
@@ -341,9 +323,6 @@ Table B-13.  General Purpose Instruction Formats and Encodings for Non-64-Bit Mo
 
 
 
-Vol. 2D B-7
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-13.  General Purpose Instruction Formats and Encodings for Non-64-Bit Modes (Contd.)
 
@@ -390,9 +369,6 @@ Table B-13.  General Purpose Instruction Formats and Encodings for Non-64-Bit Mo
 
 
 
-B-8 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-13.  General Purpose Instruction Formats and Encodings for Non-64-Bit Modes (Contd.)
 
@@ -436,9 +412,6 @@ Table B-13.  General Purpose Instruction Formats and Encodings for Non-64-Bit Mo
 
 
 
-Vol. 2D B-9
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-13.  General Purpose Instruction Formats and Encodings for Non-64-Bit Modes (Contd.)
 
@@ -482,9 +455,6 @@ Table B-13.  General Purpose Instruction Formats and Encodings for Non-64-Bit Mo
 
 
 
-B-10 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-13.  General Purpose Instruction Formats and Encodings for Non-64-Bit Modes (Contd.)
 
@@ -531,9 +501,6 @@ Table B-13.  General Purpose Instruction Formats and Encodings for Non-64-Bit Mo
 
 
 
-Vol. 2D B-11
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-13.  General Purpose Instruction Formats and Encodings for Non-64-Bit Modes (Contd.)
 
@@ -579,9 +546,6 @@ Table B-13.  General Purpose Instruction Formats and Encodings for Non-64-Bit Mo
 
 
 
-B-12 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-13.  General Purpose Instruction Formats and Encodings for Non-64-Bit Modes (Contd.)
 
@@ -627,9 +591,6 @@ Table B-13.  General Purpose Instruction Formats and Encodings for Non-64-Bit Mo
 
 
 
-Vol. 2D B-13
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-13.  General Purpose Instruction Formats and Encodings for Non-64-Bit Modes (Contd.)
 
@@ -672,9 +633,6 @@ Table B-13.  General Purpose Instruction Formats and Encodings for Non-64-Bit Mo
 
 
 
-B-14 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-13.  General Purpose Instruction Formats and Encodings for Non-64-Bit Modes (Contd.)
 
@@ -720,9 +678,6 @@ Table B-13.  General Purpose Instruction Formats and Encodings for Non-64-Bit Mo
 
 
 
-Vol. 2D B-15
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-13.  General Purpose Instruction Formats and Encodings for Non-64-Bit Modes (Contd.)
 
@@ -769,9 +724,6 @@ Table B-13.  General Purpose Instruction Formats and Encodings for Non-64-Bit Mo
 
 
 
-B-16 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-13.  General Purpose Instruction Formats and Encodings for Non-64-Bit Modes (Contd.)
 
@@ -818,9 +770,6 @@ Table B-13.  General Purpose Instruction Formats and Encodings for Non-64-Bit Mo
 
 
 
-Vol. 2D B-17
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-13.  General Purpose Instruction Formats and Encodings for Non-64-Bit Modes (Contd.)
 
@@ -879,9 +828,6 @@ Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode
 
 
 
-B-18 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (Contd.)
 
@@ -928,9 +874,6 @@ Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (
 
 
 
-Vol. 2D B-19
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (Contd.)
 
@@ -974,9 +917,6 @@ Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (
 
 
 
-B-20 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (Contd.)
 
@@ -1022,9 +962,6 @@ Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (
 
 
 
-Vol. 2D B-21
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (Contd.)
 
@@ -1071,9 +1008,6 @@ Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (
 
 
 
-B-22 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (Contd.)
 
@@ -1119,9 +1053,6 @@ Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (
 
 
 
-Vol. 2D B-23
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (Contd.)
 
@@ -1167,9 +1098,6 @@ Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (
 
 
 
-B-24 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (Contd.)
 
@@ -1215,9 +1143,6 @@ Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (
 
 
 
-Vol. 2D B-25
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (Contd.)
 
@@ -1262,9 +1187,6 @@ Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (
 
 
 
-B-26 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (Contd.)
 
@@ -1311,9 +1233,6 @@ Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (
 
 
 
-Vol. 2D B-27
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (Contd.)
 
@@ -1360,9 +1279,6 @@ Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (
 
 
 
-B-28 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (Contd.)
 
@@ -1409,9 +1325,6 @@ Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (
 
 
 
-Vol. 2D B-29
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (Contd.)
 
@@ -1458,9 +1371,6 @@ Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (
 
 
 
-B-30 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (Contd.)
 
@@ -1507,9 +1417,6 @@ Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (
 
 
 
-Vol. 2D B-31
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (Contd.)
 
@@ -1556,9 +1463,6 @@ Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (
 
 
 
-B-32 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (Contd.)
 
@@ -1603,9 +1507,6 @@ Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (
 
 
 
-Vol. 2D B-33
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (Contd.)
 
@@ -1651,9 +1552,6 @@ Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (
 
 
 
-B-34 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (Contd.)
 
@@ -1699,9 +1597,6 @@ Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (
 
 
 
-Vol. 2D B-35
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (Contd.)
 
@@ -1748,9 +1643,6 @@ Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (
 
 
 
-B-36 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-15.  General Purpose Instruction Formats and Encodings for 64-Bit Mode (Contd.)
 
@@ -1808,9 +1700,6 @@ Non-64-bit mode instruction encodings for MMX Technology, SSE, SSE2, and SSE3 ar
 
    - If an MMX register is encoded in the reg field of the ModR/M byte.
 
-Vol. 2D B-37
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 2. If a memory operand is encoded in the r/m field of the ModR/M byte, REX.X and REX.B may be used for encoding the memory operand.
 
@@ -1863,9 +1752,6 @@ Table B-19.  MMX Instruction Formats and Encodings
 
 
 
-B-38 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-19.  MMX Instruction Formats and Encodings (Contd.)
 
@@ -1912,9 +1798,6 @@ Table B-19.  MMX Instruction Formats and Encodings (Contd.)
 
 
 
-Vol. 2D B-39
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-19.  MMX Instruction Formats and Encodings (Contd.)
 
@@ -1959,9 +1842,6 @@ Table B-19.  MMX Instruction Formats and Encodings (Contd.)
 
 
 
-B-40 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-19.  MMX Instruction Formats and Encodings (Contd.)
 
@@ -2020,9 +1900,6 @@ Table B-21.  Formats and Encodings of P6 Family Instructions
 
 
 
-Vol. 2D B-41
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-21.  Formats and Encodings of P6 Family Instructions  (Contd.)
 
@@ -2075,9 +1952,6 @@ Table B-22.  Formats and Encodings of SSE Floating-Point Instructions
 
 
 
-B-42 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-22.  Formats and Encodings of SSE Floating-Point Instructions  (Contd.)
 
@@ -2124,9 +1998,6 @@ Table B-22.  Formats and Encodings of SSE Floating-Point Instructions  (Contd.)
 
 
 
-Vol. 2D B-43
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-22.  Formats and Encodings of SSE Floating-Point Instructions  (Contd.)
 
@@ -2173,9 +2044,6 @@ Table B-22.  Formats and Encodings of SSE Floating-Point Instructions  (Contd.)
 
 
 
-B-44 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-22.  Formats and Encodings of SSE Floating-Point Instructions  (Contd.)
 
@@ -2222,9 +2090,6 @@ Table B-22.  Formats and Encodings of SSE Floating-Point Instructions  (Contd.)
 
 
 
-Vol. 2D B-45
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-22.  Formats and Encodings of SSE Floating-Point Instructions  (Contd.)
 
@@ -2274,9 +2139,6 @@ Table B-23.  Formats and Encodings of SSE Integer Instructions
 
 
 
-B-46 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-24.  Format and Encoding of SSE Cacheability & Memory Ordering Instructions
 
@@ -2317,9 +2179,6 @@ Table B-25.  Encoding of Granularity of Data Field (gg)
 
 
 
-Vol. 2D B-47
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-26.  Formats and Encodings of SSE2 Floating-Point Instructions
 
@@ -2366,9 +2225,6 @@ Table B-26.  Formats and Encodings of SSE2 Floating-Point Instructions
 
 
 
-B-48 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-26.  Formats and Encodings of SSE2 Floating-Point Instructions (Contd.)
 
@@ -2413,9 +2269,6 @@ Table B-26.  Formats and Encodings of SSE2 Floating-Point Instructions (Contd.)
 
 
 
-Vol. 2D B-49
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-26.  Formats and Encodings of SSE2 Floating-Point Instructions (Contd.)
 
@@ -2462,9 +2315,6 @@ Table B-26.  Formats and Encodings of SSE2 Floating-Point Instructions (Contd.)
 
 
 
-B-50 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-26.  Formats and Encodings of SSE2 Floating-Point Instructions (Contd.)
 
@@ -2506,9 +2356,6 @@ Table B-26.  Formats and Encodings of SSE2 Floating-Point Instructions (Contd.)
 
 
 
-Vol. 2D B-51
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-27.  Formats and Encodings of SSE2 Integer Instructions
 
@@ -2555,9 +2402,6 @@ Table B-27.  Formats and Encodings of SSE2 Integer Instructions
 
 
 
-B-52 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-27.  Formats and Encodings of SSE2 Integer Instructions (Contd.)
 
@@ -2604,9 +2448,6 @@ Table B-27.  Formats and Encodings of SSE2 Integer Instructions (Contd.)
 
 
 
-Vol. 2D B-53
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-27.  Formats and Encodings of SSE2 Integer Instructions (Contd.)
 
@@ -2653,9 +2494,6 @@ Table B-27.  Formats and Encodings of SSE2 Integer Instructions (Contd.)
 
 
 
-B-54 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-27.  Formats and Encodings of SSE2 Integer Instructions (Contd.)
 
@@ -2702,9 +2540,6 @@ Table B-27.  Formats and Encodings of SSE2 Integer Instructions (Contd.)
 
 
 
-Vol. 2D B-55
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-27.  Formats and Encodings of SSE2 Integer Instructions (Contd.)
 
@@ -2742,9 +2577,6 @@ Table B-28.  Format and Encoding of SSE2 Cacheability Instructions
 
 
 
-B-56 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 # B.10 SSE3 FORMATS AND ENCODINGS TABLE
 
@@ -2777,7 +2609,7 @@ Table B-29.  Formats and Encodings of SSE3 Floating-Point Instructions
 
 
 
-#### Table B-30.  Formats and Encodings for SSE3 Event Management Instructions
+### Table B-30.  Formats and Encodings for SSE3 Event Management Instructions
 
 |Instruction and Format<br>Encoding|
 |---|
@@ -2800,9 +2632,6 @@ Table B-31.  Formats and Encodings for SSE3 Integer and Move Instructions
 
 
 
-Vol. 2D B-57
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-31.  Formats and Encodings for SSE3 Integer and Move Instructions  (Contd.)
 
@@ -2851,9 +2680,6 @@ Table B-32.  Formats and Encodings for SSSE3 Instructions
 
 
 
-B-58 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-32.  Formats and Encodings for SSSE3 Instructions (Contd.)
 
@@ -2894,9 +2720,6 @@ Table B-32.  Formats and Encodings for SSSE3 Instructions (Contd.)
 
 
 
-Vol. 2D B-59
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-32.  Formats and Encodings for SSSE3 Instructions (Contd.)
 
@@ -2940,9 +2763,6 @@ Table B-32.  Formats and Encodings for SSSE3 Instructions (Contd.)
 
 Table B-33 shows the formats and encodings for AESNI and PCLMULQDQ instructions.
 
-B-60 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-33.  Formats and Encodings of AESNI and PCLMULQDQ Instructions
 
@@ -2984,9 +2804,6 @@ Table B-34.  Special Case Instructions Promoted Using REX.W
 
 
 
-Vol. 2D B-61
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-34.  Special Case Instructions Promoted Using REX.W (Contd.)
 
@@ -3024,9 +2841,6 @@ Table B-34.  Special Case Instructions Promoted Using REX.W (Contd.)
 
 
 
-B-62 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-34.  Special Case Instructions Promoted Using REX.W (Contd.)
 
@@ -3068,9 +2882,6 @@ Table B-34.  Special Case Instructions Promoted Using REX.W (Contd.)
 
 
 
-Vol. 2D B-63
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-34.  Special Case Instructions Promoted Using REX.W (Contd.)
 
@@ -3116,9 +2927,6 @@ Table B-35.  Encodings of SSE4.1 instructions
 
 
 
-B-64 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-35.  Encodings of SSE4.1 instructions
 
@@ -3154,9 +2962,6 @@ Table B-35.  Encodings of SSE4.1 instructions
 
 
 
-Vol. 2D B-65
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-35.  Encodings of SSE4.1 instructions
 
@@ -3193,9 +2998,6 @@ Table B-35.  Encodings of SSE4.1 instructions
 
 
 
-B-66 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-35.  Encodings of SSE4.1 instructions
 
@@ -3235,9 +3037,6 @@ Table B-35.  Encodings of SSE4.1 instructions
 
 
 
-Vol. 2D B-67
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-35.  Encodings of SSE4.1 instructions
 
@@ -3277,9 +3076,6 @@ Table B-35.  Encodings of SSE4.1 instructions
 
 
 
-B-68 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-35.  Encodings of SSE4.1 instructions
 
@@ -3320,9 +3116,6 @@ Table B-36.  Encodings of SSE4.2 instructions
 
 
 
-Vol. 2D B-69
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-36.  Encodings of SSE4.2 instructions
 
@@ -3361,9 +3154,6 @@ hex notation 7 6 ----3 2 1 0 hex notation 7-6     5-3     2-0<br>C5 R srcreg Lp 
 
 Figure B-2.  Hybrid Notation of VEX-Encoded Key Instruction Bytes
 
-B-70 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-37.  Encodings of AVX instructions
 
@@ -3408,9 +3198,6 @@ Table B-37.  Encodings of AVX instructions
 
 
 
-Vol. 2D B-71
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -3455,9 +3242,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-B-72 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -3503,9 +3287,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-Vol. 2D B-73
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -3551,9 +3332,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-B-74 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -3599,9 +3377,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-Vol. 2D B-75
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -3647,9 +3422,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-B-76 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -3695,9 +3467,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-Vol. 2D B-77
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -3743,9 +3512,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-B-78 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -3791,9 +3557,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-Vol. 2D B-79
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -3839,9 +3602,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-B-80 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -3887,9 +3647,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-Vol. 2D B-81
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -3935,9 +3692,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-B-82 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -3983,9 +3737,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-Vol. 2D B-83
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -4031,9 +3782,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-B-84 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -4079,9 +3827,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-Vol. 2D B-85
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -4127,9 +3872,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-B-86 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -4175,9 +3917,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-Vol. 2D B-87
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -4223,9 +3962,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-B-88 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -4271,9 +4007,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-Vol. 2D B-89
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -4319,9 +4052,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-B-90 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -4367,9 +4097,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-Vol. 2D B-91
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -4415,9 +4142,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-B-92 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -4463,9 +4187,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-Vol. 2D B-93
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -4511,9 +4232,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-B-94 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -4559,9 +4277,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-Vol. 2D B-95
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -4607,9 +4322,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-B-96 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -4655,9 +4367,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-Vol. 2D B-97
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -4703,9 +4412,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-B-98 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -4751,9 +4457,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-Vol. 2D B-99
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -4799,9 +4502,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-B-100 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -4847,9 +4547,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-Vol. 2D B-101
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format<br>Encoding|
 |---|
@@ -4895,9 +4592,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-B-102 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -4943,9 +4637,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-Vol. 2D B-103
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -4991,9 +4682,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-B-104 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -5039,9 +4727,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-Vol. 2D B-105
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -5087,9 +4772,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-B-106 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Instruction and Format|Encoding|
 |---|---|
@@ -5129,11 +4811,8 @@ NOTES:
 
 1. The term “lo” refers to the lower eight registers, 0-7
 
-Vol. 2D B-107
 
-INSTRUCTION FORMATS AND ENCODINGS
-
-# B.17 FLOATING-POINT INSTRUCTION FORMATS AND ENCODINGS
+## B.17 FLOATING-POINT INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-38 shows the five different formats used for floating-point instructions. In all cases, instructions are at least two bytes long and begin with the bit pattern 11011.
 
@@ -5178,9 +4857,6 @@ Table B-39.  Floating-Point Instruction Formats and Encodings
 
 
 
-B-108 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-39.  Floating-Point Instruction Formats and Encodings (Contd.)
 
@@ -5227,9 +4903,6 @@ Table B-39.  Floating-Point Instruction Formats and Encodings (Contd.)
 
 
 
-Vol. 2D B-109
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 |Table B-39.  Floating-Poi|nt Instruction Formats and Encod|ings(Contd.)|
 |---|---|---|
@@ -5275,9 +4948,6 @@ INSTRUCTION FORMATS AND ENCODINGS
 
 
 
-B-110 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-39.  Floating-Point Instruction Formats and Encodings (Contd.)
 
@@ -5324,9 +4994,6 @@ Table B-39.  Floating-Point Instruction Formats and Encodings (Contd.)
 
 
 
-Vol. 2D B-111
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-39.  Floating-Point Instruction Formats and Encodings (Contd.)
 
@@ -5351,7 +5018,7 @@ Table B-39.  Floating-Point Instruction Formats and Encodings (Contd.)
 
 
 
-# B.18 VMX INSTRUCTIONS
+## B.18 VMX INSTRUCTIONS
 
 Table B-40 describes virtual-machine extensions (VMX).
 
@@ -5379,9 +5046,6 @@ Table B-40.  Encodings for VMX Instructions
 
 
 
-B-112 Vol. 2D
-
-INSTRUCTION FORMATS AND ENCODINGS
 
 Table B-40.  Encodings for VMX Instructions
 
@@ -5402,7 +5066,7 @@ Table B-40.  Encodings for VMX Instructions
 
 
 
-# B.19 SMX INSTRUCTIONS
+## B.19 SMX INSTRUCTIONS
 
 Table B-38 describes Safer Mode extensions (VMX). GETSEC leaf functions are selected by a valid value in EAX on input.
 
@@ -5419,11 +5083,3 @@ Table B-41.  Encodings for SMX Instructions
 |_GETSEC[PARAMETERS]_|00001111 00110111 (EAX= 6)|
 |_GETSEC[SMCTRL]_|00001111 00110111 (EAX= 7)|
 |_GETSEC[WAKEUP]_|00001111 00110111 (EAX= 8)|
-
-
-
-Vol. 2D B-113
-
-INSTRUCTION FORMATS AND ENCODINGS
-
-B-114 Vol. 2D

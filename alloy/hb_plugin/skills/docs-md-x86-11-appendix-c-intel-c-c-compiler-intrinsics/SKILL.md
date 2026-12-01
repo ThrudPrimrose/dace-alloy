@@ -1,7 +1,7 @@
 ---
 name: docs-md-x86-11-appendix-c-intel-c-c-compiler-intrinsics
 description: "Intel SDM Vol. 2: Appendix C Intel\u00ae C/C++ Compiler Intrinsics and Functional Equivalents (vendor documentation for x86 AVX2, AVX-512 and AVX-512 FP16)."
-when: "when you need Intel SDM Vol. 2: Appendix C Intel\u00ae C/C++ Compiler Intrinsics and Functional Equivalents while writing a kernel for x86 AVX2, AVX-512 and AVX-512 FP16."
+when: "you need Intel SDM Vol. 2: Appendix C Intel\u00ae C/C++ Compiler Intrinsics and Functional Equivalents while writing a kernel for x86 AVX2, AVX-512 and AVX-512 FP16."
 ---
 
 APPENDIX C
@@ -46,9 +46,6 @@ In other words, the XMM register that holds the value t will look as follows:
 
 
 
-Vol. 2D C-1
-
-INTEL® C/C++ COMPILER INTRINSICS AND FUNCTIONAL EQUIVALENTS
 
 The “scalar” element is 1.0. Due to the nature of the instruction, some intrinsics require their arguments to be immediates (constant integer literals).
 
@@ -96,9 +93,6 @@ Table C-1.  Simple Intrinsics
 
 
 
-C-2 Vol. 2D
-
-INTEL® C/C++ COMPILER INTRINSICS AND FUNCTIONAL EQUIVALENTS
 
 Table C-1.  Simple Intrinsics (Contd.)
 
@@ -148,9 +142,6 @@ Table C-1.  Simple Intrinsics (Contd.)
 
 
 
-Vol. 2D C-3
-
-INTEL® C/C++ COMPILER INTRINSICS AND FUNCTIONAL EQUIVALENTS
 
 Table C-1.  Simple Intrinsics (Contd.)
 
@@ -197,9 +188,6 @@ Table C-1.  Simple Intrinsics (Contd.)
 
 
 
-C-4 Vol. 2D
-
-INTEL® C/C++ COMPILER INTRINSICS AND FUNCTIONAL EQUIVALENTS
 
 Table C-1.  Simple Intrinsics (Contd.)
 
@@ -245,9 +233,6 @@ Table C-1.  Simple Intrinsics (Contd.)
 
 
 
-Vol. 2D C-5
-
-INTEL® C/C++ COMPILER INTRINSICS AND FUNCTIONAL EQUIVALENTS
 
 Table C-1.  Simple Intrinsics (Contd.)
 
@@ -297,9 +282,6 @@ Table C-1.  Simple Intrinsics (Contd.)
 
 
 
-C-6 Vol. 2D
-
-INTEL® C/C++ COMPILER INTRINSICS AND FUNCTIONAL EQUIVALENTS
 
 Table C-1.  Simple Intrinsics (Contd.)
 
@@ -349,9 +331,6 @@ Table C-1.  Simple Intrinsics (Contd.)
 
 
 
-Vol. 2D C-7
-
-INTEL® C/C++ COMPILER INTRINSICS AND FUNCTIONAL EQUIVALENTS
 
 Table C-1.  Simple Intrinsics (Contd.)
 
@@ -401,9 +380,6 @@ Table C-1.  Simple Intrinsics (Contd.)
 
 
 
-C-8 Vol. 2D
-
-INTEL® C/C++ COMPILER INTRINSICS AND FUNCTIONAL EQUIVALENTS
 
 Table C-1.  Simple Intrinsics (Contd.)
 
@@ -453,9 +429,6 @@ Table C-1.  Simple Intrinsics (Contd.)
 
 
 
-Vol. 2D C-9
-
-INTEL® C/C++ COMPILER INTRINSICS AND FUNCTIONAL EQUIVALENTS
 
 Table C-1.  Simple Intrinsics (Contd.)
 
@@ -504,9 +477,6 @@ Table C-1.  Simple Intrinsics (Contd.)
 
 
 
-C-10 Vol. 2D
-
-INTEL® C/C++ COMPILER INTRINSICS AND FUNCTIONAL EQUIVALENTS
 
 Table C-1.  Simple Intrinsics (Contd.)
 
@@ -556,9 +526,6 @@ Table C-1.  Simple Intrinsics (Contd.)
 
 
 
-Vol. 2D C-11
-
-INTEL® C/C++ COMPILER INTRINSICS AND FUNCTIONAL EQUIVALENTS
 
 Table C-1.  Simple Intrinsics (Contd.)
 
@@ -608,9 +575,6 @@ Table C-1.  Simple Intrinsics (Contd.)
 
 
 
-C-12 Vol. 2D
-
-INTEL® C/C++ COMPILER INTRINSICS AND FUNCTIONAL EQUIVALENTS
 
 Table C-1.  Simple Intrinsics (Contd.)
 
@@ -660,9 +624,6 @@ Table C-1.  Simple Intrinsics (Contd.)
 
 
 
-Vol. 2D C-13
-
-INTEL® C/C++ COMPILER INTRINSICS AND FUNCTIONAL EQUIVALENTS
 
 Table C-1.  Simple Intrinsics (Contd.)
 
@@ -713,9 +674,6 @@ Table C-2.  Composite Intrinsics
 
 
 
-C-14 Vol. 2D
-
-INTEL® C/C++ COMPILER INTRINSICS AND FUNCTIONAL EQUIVALENTS
 
 Table C-2.  Composite Intrinsics (Contd.)
 
@@ -734,13 +692,7 @@ Table C-2.  Composite Intrinsics (Contd.)
 
 
 
-Vol. 2D C-15
 
-INTEL® C/C++ COMPILER INTRINSICS AND FUNCTIONAL EQUIVALENTS
-
-C-16 Vol. 2D
-
-**INDEX**
 
 Symbols VF 5-200, 5-215, 5-246, 5-261 Numerics 0000 B-41 MADD 5-200, 5-215 MSUB 5-246, 5-261 64-bit mode control and debug registers 2-12 default operand size 2-12 direct memory-offset MOVs 2-11 general purpose encodings B-18 immediates 2-11 introduction 2-7 machine instructions B-1 reg (reg) field B-4 REX prefixes 2-7, B-2 RIP-relative addressing 2-12 SIMD encodings B-37 special instruction encodings B-61 summary table notation 3-8 A AAA instruction 3-19, 3-21 AAD instruction 3-21 AAM instruction 3-23 AAS instruction 3-25 ADC instruction 3-27, 3-609 ADD instruction 3-19, 3-32, 3-315, 3-609 ADDPD instruction 3-34 ADDPS- Add Packed Single-Precision Floating-Point Values 3-37 Addressing methods RIP-relative 2-12 Addressing, segments 1-7 ADDSD- Add Scalar Double-Precision Floating-Point Values 3-40 ADDSD instruction 3-40 ADDSS- Add Scalar Single-Precision Floating-Point Values 3-42 ADDSUBPD instruction 3-44 ADDSUBPS instruction 3-46 ADOX — Unsigned Integer Addition of Two Operands with Overflow Flag 3-49 AESDEC128KL—Perform Ten Rounds of AES Decryption Flow Using 128-Bit Key 3-53 AESDEC256KL—Perform 14 Rounds of AES Decryption Flow Using 256-Bit Key 3-55 AESDECLAST—Perform Last Round of an AES Decryption Flow 3-57
 
@@ -750,61 +702,34 @@ AESENC—Perform One Round of an AES Encryption Flow 3-63 AESENCWIDE128KL—Perf
 
 AESENCWIDE256KL—Perform 14 Rounds of AES Encryption Flow on 8 Blocks with 256-Bit Key 3-73 AESIMC—Perform the AES InvMixColumn Transformation 3-75 AESKEYGENASSIST - AES Round Key Generation Assist 3-76 AND instruction 3-78, 3-609 ANDNPS- Bitwise Logical AND NOT of Packed Single Precision Floating-Point Values 3-90 ANDPD- Bitwise Logical AND of Packed Double Precision Floating-Point Values 3-81 ANDPD instruction 3-80 ANDPS- Bitwise Logical AND of Packed Single Precision Floating-Point Values 3-84 Arctangent, x87 FPU operation 3-413 ARPL instruction 3-93 authenticated code execution mode 7-3 B Base (operand addressing) 2-3 BCD integers packed 3-315, 3-317, 3-363, 3-365 unpacked 3-19, 3-21, 3-23, 3-25 BEXTR—Bit Field Extract 3-95 Binary numbers 1-6 Bit order 1-5 BLENDPD — Blend Packed Double Precision Floating-Point Values 3-96 BLENDPS — Blend Packed Single Precision Floating-Point Values 3-98 BLSI-Extract Lowest Set Isolated Bit 3-105 BLSMSK - Get Mask Up to Lowest Set Bit 3-106 BLSR —Reset Lowest Set Bit 3-107 BNDCL—Check Lower Bound 3-108 BNDCU/BNDCN—Check Upper Bound 3-110 BNDLDX—Load Extended Bounds Using Address Translation 3-112 BNDMK—Make Bounds 3-115 BNDMOV—Move Bounds 3-117 BNDSTX—Store Extended Bounds Using Address Translation 3-120 bootstrap processor 7-16, 7-21, 7-29, 7-30 BOUND instruction 3-123 BOUND range exceeded exception (#BR) 3-123 BOUND—Check Array Index Against Bounds 3-123 Branch hints 2-2 Brand information 3-252 processor brand index 3-254 processor brand string 3-252 BSF instruction 3-125 BSR instruction 3-127 BSWAP instruction 3-129 BT instruction 3-130 BTC instruction 3-132, 3-609 BTR instruction 3-134, 3-609 BTS instruction 3-136, 3-609 Byte order 1-5 BZHI —Zero High Bits Starting with Specified Bit Position 3-138 C C/C++ compiler intrinsics compiler functional equivalents C-1 composite C-14
 
-Vol. 2D INDEX-1
-
-**INDEX**
 
 description of 3-12 Control registers, moving values to and from 4-40 lists of C-1 Cosine, x87 FPU operation 3-379, 3-431 simple C-2 CPL 3-166, 5-155 Cache and TLB information 3-245 CPUID instruction 3-216, 3-244 Cache Inclusiveness 3-218 36-bit page size extension 3-244 Caches, invalidating (flushing) 3-531, 6-3 APIC on-chip 3-244 CALL instruction 3-139 basic CPUID information 3-217 GETSEC 7-3 cache and TLB characteristics 3-217 CBW instruction 3-156 CLFLUSH flag 3-244 CDQ instruction 3-314 CLFLUSH instruction cache line size 3-240 CDQE instruction 3-156 CMPXCHG16B flag 3-242 CF (carry) flag, EFLAGS register 3-32, 3-130, 3-132, 3-134, 3-136, CMPXCHG8B flag 3-244 3-158, 3-174, 3-319, 3-501, 3-506, 4-150, 4-534, 4-609, 4-635, CPL qualified debug store 3-241 4-638, 4-682 debug extensions, CR4.DE 3-244 CLC instruction 3-158 debug store supported 3-245 CLD instruction 3-159 deterministic cache parameters leaf 3-217, 3-220, 3-222, CLFLUSH instruction 3-162, 3-164 3-223, 3-224, 3-225, 3-226, 3-227, 3-228, 3-229, CPUID flag 3-244 3-230, 3-235 CLI instruction 3-166 extended function information 3-236 CLTS instruction 3-170 feature information 3-243 CMC instruction 3-174 FPU on-chip 3-244 CMOVcc flag 3-244 FSAVE flag 3-245 CMOVcc instructions 3-175 FXRSTOR flag 3-245 CPUID flag 3-244 IA-32e mode available 3-237 CMP instruction 3-179 input limits for EAX 3-238 CMPPD- Compare Packed Double-Precision Floating-Point Values L1 Context ID 3-242 3-181 local APIC physical ID 3-240 CMPPS- Compare Packed Single-Precision Floating-Point Values machine check architecture 3-244 3-188 machine check exception 3-244 CMPS instruction 3-195, 4-561 memory type range registers 3-244 CMPSB instruction 3-195 MONITOR feature information 3-249 CMPSD- Compare Scalar Double-Precision Floating-Point Values MONITOR/MWAIT flag 3-241 3-199 MONITOR/MWAIT leaf 3-218, 3-219, 3-223, 3-224, 3-230, CMPSD instruction 3-195 3-235, 3-236 CMPSQ instruction 3-195 MWAIT feature information 3-249 CMPSS- Compare Scalar Single-Precision Floating-Point Values page attribute table 3-244 3-203 page size extension 3-244 CMPSW instruction 3-195 performance monitoring features 3-250 CMPXCHG instruction 3-207, 3-609 physical address bits 3-238 CMPXCHG16B instruction 3-209 physical address extension 3-244 CPUID bit 3-242 power management 3-249, 3-250, 3-251, 3-252 CMPXCHG8B instruction 3-209 processor brand index 3-240, 3-252 CPUID flag 3-244 processor brand string 3-237, 3-252 COMISD- Compare Scalar Ordered Double-Precision Floating-Point processor serial number 3-217, 3-244 Values and Set EFLAGS 3-212 processor type field 3-239 COMISS- Compare Scalar Ordered Single-Precision Floating-Point RDMSR flag 3-244 Values and Set EFLAGS 3-214 returned in EBX 3-240 Compatibility mode returned in ECX & EDX 3-240 introduction 2-7 self snoop 3-245 see 64-bit mode SpeedStep technology 3-241 summary table notation 3-9 SS2 extensions flag 3-245 Compatibility, software 1-6 SSE extensions flag 3-245 Condition code flags, EFLAGS register 3-175 SSE3 extensions flag 3-241 Condition code flags, x87 FPU status word SSSE3 extensions flag 3-241 flags affected by instructions 3-14 SYSENTER flag 3-244 setting 3-449, 3-451, 3-454 SYSEXIT flag 3-244 Conditional jump 3-547 thermal management 3-249, 3-250, 3-251, 3-252 Conforming code segment 3-581 thermal monitor 3-241, 3-245 Constants (floating point), loading 3-403 time stamp counter 3-244
 
-INDEX-2 Vol. 2D
-
-**INDEX**
 
 using CPUID 3-216 vendor ID string 3-238 version information 3-217, 3-249 virtual 8086 Mode flag 3-244 virtual address bits 3-238 WRMSR flag 3-244 CQO instruction 3-314 CR0 control register 4-654 CS register 3-140, 3-516, 3-538, 3-553, 4-36, 4-399 CVTDQ2PD- Convert Packed Doubleword Integers to Packed Double-Precision Floating-Point Values 3-264 CVTDQ2PD instruction 3-261 CVTDQ2PS- Convert Packed Doubleword Integers to Packed Single-Precision Floating-Point Values 3-268 CVTPD2DQ- Convert Packed Double-Precision Floating-Point Values to Packed Doubleword Integers 3-271 CVTPD2PI instruction 3-275
 
 using CPUID 3-216 DIVPD- Divide Packed Double-Precision Floating-Point Values vendor ID string 3-238 3-324 version information 3-217, 3-249 DIVPS- Divide Packed Single-Precision Floating-Point Values virtual 8086 Mode flag 3-244 3-327 virtual address bits 3-238 DIVSD- Divide Scalar Double-Precision Floating-Point Values 3-330 WRMSR flag 3-244 DIVSS- Divide Scalar Single-Precision Floating-Point Values 3-332 CQO instruction 3-314 DS register 3-195, 3-587, 3-611, 4-113, 4-182 CR0 control register 4-654 E CS register 3-140, 3-516, 3-538, 3-553, 4-36, 4-399 EDI register 4-611, 4-668, 4-672 CVTDQ2PD- Convert Packed Doubleword Integers to Packed DouEffective address 3-594 ble-Precision Floating-Point Values 3-264 EFLAGS register CVTDQ2PD instruction 3-261 condition codes 3-177, 3-371, 3-376 CVTDQ2PS- Convert Packed Doubleword Integers to Packed Sinflags affected by instructions 3-14 gle-Precision Floating-Point Values 3-268 popping 4-407 CVTPD2DQ- Convert Packed Double-Precision Floating-Point Valpopping on return from interrupt 3-538 ues to Packed Doubleword Integers 3-271 pushing 4-526 CVTPD2PI instruction 3-275 pushing on interrupts 3-516 CVTPD2PS- Convert Packed Double-Precision Floating-Point Valsaving 4-597 ues to Packed Single-Precision Floating-Point Values 3-276 status flags 3-179, 3-550, 4-619, 4-711 CVTPI2PD instruction 3-280 EIP register 3-140, 3-516, 3-538, 3-553 CVTPI2PS instruction 3-281 EMMS instruction 3-339 CVTPS2DQ- Convert Packed Single Precision Floating-Point Values ENCODEKEY128—Encode 128-Bit Key 3-340 to Packed Signed Doubleword Integer Values 3-282 ENCODEKEY256—Encode 256-Bit Key 3-342 CVTPS2PI instruction 3-288 Encodings CVTSD2SI- Convert Scalar Double Precision Floating-Point Value See machine instructions, opcodes to Doubleword Integer 3-289 ENDBR32—Terminate an Indirect Branch in 32-bit and CompatibilCVTSI2SS- Convert Doubleword Integer to Scalar Single-Precision ity Mode 3-344 Floating-Point Value 3-295 ENTER instruction 3-346 CVTSS2SD- Convert Scalar Single-Precision Floating-Point Value GETSEC 7-3, 7-10 to Scalar Double-Precision Floating-Point Value 3-297 ES register 3-587, 4-182, 4-611, 4-672 CVTSS2SI- Convert Scalar Single-Precision Floating-Point Value to ESI register 3-195, 3-611, 4-113, 4-182, 4-668 Doubleword Integer 3-299 ESP register 3-140 CVTTPD2DQ- Convert with Truncation Packed Double-Precision EVEX.R 3-5 Floating-Point Values to Packed Doubleword Integers 3-301 Exceptions CVTTPD2PI instruction 3-305 BOUND range exceeded (#BR) 3-123 CVTTPS2DQ- Convert with Truncation Packed Single-Precision notation 1-7 Floating-Point Values to Packed Signed Doubleword Integer Valoverflow exception (#OF) 3-516 ues 3-306 returning from 3-538 CVTTPS2PI instruction 3-309 GETSEC 7-3, 7-5 CVTTSD2SI- Convert with Truncation Scalar Double-Precision Exponent, extracting from floating-point number 3-469 Floating-Point Value to Signed Integer 3-310 Extract exponent and significand, x87 FPU operation 3-469 CVTTSS2SI- Convert with Truncation Scalar Single-Precision FloatEXTRACTPS- Extract packed floating-point values 3-355 ing-Point Value to Integer 3-312 F CWD instruction 3-314 F2XM1 instruction 3-357, 3-469 CWDE instruction 3-156 FABS instruction 3-359 D FADD instruction 3-360 D (default operation size) flag, segment descriptor 4-403 FADDP instruction 3-360 DAA instruction 3-315 Far pointer, loading 3-587 DAS instruction 3-317 Far return, RET instruction 4-564 Debug registers, moving value to and from 4-43 FBLD instruction 3-363 DEC instruction 3-319, 3-609 FBSTP instruction 3-365 Denormalized finite number 3-454 FCHS instruction 3-367 Detecting and Enabling SMX FCLEX instruction 3-369 level 2 7-1 FCMOVcc instructions 3-371 DF (direction) flag, EFLAGS register 3-159, 3-196, 3-510, 3-611, FCOM instruction 3-373 4-113, 4-182, 4-611, 4-668 FCOMI instruction 3-376 Displacement (operand addressing) 2-3 FCOMIP instruction 3-376 DIV instruction 3-321 FCOMP instruction 3-373 Divide error exception (#DE) 3-321 FCOMPP instruction 3-373
 
-Vol. 2D INDEX-3
-
-**INDEX**
 
 FCOS instruction 3-379 FDECSTP instruction 3-381 FDIV instruction 3-382 FDIVP instruction 3-382 FDIVR instruction 3-385 FDIVRP instruction 3-385 Feature information, processor 3-216 FFREE instruction 3-388 FIADD instruction 3-360 FICOM instruction 3-389 FICOMP instruction 3-389 FIDIV instruction 3-382 FIDIVR instruction 3-385 FILD instruction 3-391 FIMUL instruction 3-409 FINCSTP instruction 3-393 FINIT instruction 3-394 FINIT/FNINIT instructions 3-424 FIST instruction 3-396 FISTP instruction 3-396 FISTTP instruction 3-399 FISUB instruction 3-443 FISUBR instruction 3-446 FLD instruction 3-401 FLD1 instruction 3-403 FLDCW instruction 3-405 FLDENV instruction 3-407 FLDL2E instruction 3-403 FLDL2T instruction 3-403 FLDLG2 instruction 3-403 FLDLN2 instruction 3-403 FLDPI instruction 3-403 FLDZ instruction 3-403 Floating point instructions machine encodings B-61 Floating-point exceptions SSE and SSE2 SIMD 3-16 x87 FPU 3-16 Flushing caches 3-531, 6-3 TLB entry 3-533 FMUL instruction 3-409 FMULP instruction 3-409 FNCLEX instruction 3-369 FNINIT instruction 3-394 FNOP instruction 3-412 FNSAVE instruction 3-424 FNSTCW instruction 3-437 FNSTENV instruction 3-407, 3-439 FNSTSW instruction 3-441 FPATAN instruction 3-413 FPREM instruction 3-415 FPREM1 instruction 3-417 FPTAN instruction 3-419 FRNDINT instruction 3-421 FRSTOR instruction 3-422 FS register 3-587 FSAVE instruction 3-424 FSAVE/FNSAVE instructions 3-422
 
 FSCALE instruction 3-427 FSIN instruction 3-429 FSINCOS instruction 3-431 FSQRT instruction 3-433 FST instruction 3-435 FSTCW instruction 3-437 FSTENV instruction 3-439 FSTP instruction 3-435 FSTSW instruction 3-441 FSUB instruction 3-443 FSUBP instruction 3-443 FSUBR instruction 3-446 FSUBRP instruction 3-446 FTST instruction 3-449 FUCOM instruction 3-451 FUCOMI instruction 3-376 FUCOMIP instruction 3-376 FUCOMP instruction 3-451 FUCOMPP instruction 3-451 FXAM instruction 3-454 FXCH instruction 3-456 FXRSTOR instruction 3-458 CPUID flag 3-245 FXSAVE instruction 3-461, 5-715, 5-716, 6-32, 6-45, 6-50, 6-54, 6-57, 6-60, 6-63, 6-66 CPUID flag 3-245 FXTRACT instruction 3-427, 3-469 FYL2X instruction 3-471 FYL2XP1 instruction 3-473 G GDT (global descriptor table) 3-599, 3-602 GDTR (global descriptor table register) 3-599, 4-624 General-purpose instructions 64-bit encodings B-18 non-64-bit encodings B-7 General-purpose registers moving value to and from 4-36 popping all 4-403 pushing all 4-524 GETSEC 7-1, 7-2, 7-5 GS register 3-587 H HADDPD instruction 3-482, 3-483 HADDPS instruction 3-485 Hexadecimal numbers 1-6 HLT instruction 3-488 HSUBPD instruction 3-491 HSUBPS instruction 3-494 I IA-32e mode CPUID flag 3-237 introduction 2-7, 2-13, 2-21, 2-36 see 64-bit mode see compatibility mode IDIV instruction 3-497 IDT (interrupt descriptor table) 3-517, 3-599 IDTR (interrupt descriptor table register) 3-599, 4-650 IF (interrupt enable) flag, EFLAGS register 3-166, 4-669 Immediate operands 2-3
 
-INDEX-4 Vol. 2D
-
-**INDEX**
 
 IMUL instruction 3-500 IRETD instruction 3-538 IN instruction 3-504 J INC instruction 3-506, 3-609 Jcc instructions 3-547 Index (operand addressing) 2-3 JMP instruction 3-552 Initialization x87 FPU 3-394 Jump operation 3-552 initiating logical processor 7-4, 7-5, 7-10, 7-21, 7-22 L INS instruction 3-510, 4-561 L1 Context ID 3-242 INSB instruction 3-510 LAHF instruction 3-580 INSD instruction 3-510 LAR instruction 3-581 INSERTPS- Insert Scalar Single-Precision Floating-Point Value Last branch 3-513 interrupt & exception recording instruction encodings B-58, B-64, B-70 description of 4-579 Instruction format LDDQU instruction 3-584 base field 2-3 LDMXCSR instruction 3-586, 4-541, 6-7 description of reference information 3-1 LDS instruction 3-587 displacement 2-3 LDT (local descriptor table) 3-602 immediate 2-3 LDTR (local descriptor table register) 3-602, 4-652 index field 2-3 LEA instruction 3-594 Mod field 2-3 LEAVE instruction 3-596 ModR/M byte 2-3 LES instruction 3-587 opcode 2-3 LFENCE instruction 3-598 operands 1-6 LFS instruction 3-587 prefixes 2-1 LGDT instruction 3-599 r/m field 2-3 LGS instruction 3-587 reg/opcode field 2-3 LIDT instruction 3-599 scale field 2-3 LLDT instruction 3-602 SIB byte 2-3 LMSW instruction 3-604 See also: machine instructions, opcodes Load effective address operation 3-594 Instruction reference, nomenclature 3-1 LOADIWKEY—Load Internal Wrapping Key 3-606 Instruction set, reference 3-1 LOCK prefix 3-28, 3-33, 3-78, 3-132, 3-134, 3-136, 3-207, 3-319, INSW instruction 3-510 3-506, 3-609, 4-167, 4-170, 4-172, 4-609, 4-682, 6-23, 6-28, INT 3 instruction 3-516 6-36 Integer, storing, x87 FPU data type 3-396 Locking operation 3-609 Intel 64 architecture LODS instruction 3-611, 4-561 instruction format 2-1 LODSB instruction 3-611 Intel NetBurst microarchitecture 1-3 LODSD instruction 3-611 Intel software network link 1-9 LODSQ instruction 3-611 Intel VTune Performance Analyzer LODSW instruction 3-611 related information 1-9 Log (base 2), x87 FPU operation 3-473 Intel Xeon processor 1-1 Log epsilon, x87 FPU operation 3-471 Intel® Trusted Execution Technology 7-3 LOOP instructions 3-614 Inter-privilege level LOOPcc instructions 3-614 call, CALL instruction 3-139 LSL instruction 3-617 return, RET instruction 4-564 LSS instruction 3-587 Interrupts LTR instruction 3-620 returning from 3-538 LZCNT - Count the Number of Leading Zero Bits 3-622 software 3-516 M INTn instruction 3-516 Machine check architecture INTO instruction 3-516 CPUID flag 3-244 Intrinsics description 3-244 compiler functional equivalents C-1 Machine instructions composite C-14 64-bit mode B-1 description of 3-12 condition test (tttn) field B-6 list of C-1 direction bit (d) field B-6 simple C-2 floating-point instruction encodings B-61 INVD instruction 3-531 general description B-1 INVLPG instruction 3-533 general-purpose encodings B-7–B-37 IOPL (I/O privilege level) field, EFLAGS register 3-166 legacy prefixes B-1 IRET instruction 3-538 MMX encodings B-38–B-41
 
-Vol. 2D INDEX-5
-
-**INDEX**
 
 opcode fields B-2 MOVD instruction 4-53 operand size (w) bit B-4 MOVDDUP- Replicate Double FP Values 4-60 P6 family encodings B-41 MOVDQ2Q instruction 4-80 Pentium processor family encodings B-37 MOVDQA- Move Aligned Packed Integer Values 4-67 reg (reg) field B-3, B-4 MOVDQU- Move Unaligned Packed Integer Values 4-72 REX prefixes B-2 MOVHLPS - Move Packed Single-Precision Floating-Point Values segment register (sreg) field B-5 High to Low 4-81 sign-extend (s) bit B-5 MOVHPD- Move High Packed Double-Precision Floating-Point ValSIMD 64-bit encodings B-37 ues 4-83 special 64-bit encodings B-61 MOVHPS- Move High Packed Single-Precision Floating-Point Valspecial fields B-2 ues 4-85 special-purpose register (eee) field B-5 MOVLPD- Move Low Packed Double-Precision Floating-Point ValSSE encodings B-42–B-47 ues 4-89 SSE2 encodings B-47–B-56 MOVLPS- Move Low Packed Single-Precision Floating-Point Values SSE3 encodings B-57–B-58 4-91 SSSE3 encodings B-58–B-60 MOVMSKPD instruction 4-93 VMX encodings B-112, B-113 MOVMSKPS instruction 4-95 See also: opcodes MOVNTDQ instruction 4-112 Machine status word, CR0 register 3-604, 4-654 MOVNTDQ- Store Packed Integers Using Non-Temporal Hint 4-99 MASKMOVDQU instruction 4-43 MOVNTI instruction 4-112 MAXPD- Maximum of Packed Double-Precision Floating-Point ValMOVNTPD- Store Packed Double-Precision Floating-Point Values ues 4-12 Using Non-Temporal Hint 4-103 MAXPS- Maximum of Packed Single-Precision Floating-Point ValMOVNTPS- Store Packed Single-Precision Floating-Point Values ues 4-15 Using Non-Temporal Hint 4-105 MAXSD- Return Maximum Scalar Double-Precision Floating-Point MOVNTQ instruction 4-107 Value 4-18 MOVQ instruction 4-53, 4-108 MAXSS- Return Maximum Scalar Single-Precision Floating-Point MOVQ2DQ instruction 4-111 Value 4-20 MOVS instruction 4-113, 4-561 measured environment 7-1 MOVSB instruction 4-113 Measured Launched Environment 7-1, 7-25 MOVSD instruction 4-113 MFENCE instruction 4-22 MOVSD- Move or Merge Scalar Double-Precision Floating-Point MINPD- Minimum of Packed Double-Precision Floating-Point ValValue 4-117 ues 4-23 MOVSHDUP- Replicate Single FP Values 4-120 MINPS- Minimum of Packed Single-Precision Floating-Point Values MOVSLDUP- Replicate Single FP Values 4-123 4-26 MOVSQ instruction 4-113 MINSD- Return Minimum Scalar Double-Precision Floating-Point MOVSS- Move or Merge Scalar Single-Precision Floating-Point ValValue 4-29 ue 4-126 MINSS- Return Minimum Scalar Single-Precision Floating-Point ValMOVSW instruction 4-113 ue 4-31 MOVSX instruction 4-130 MLE 7-1 MOVSXD instruction 4-130 MMX instructions MOVUPD- Move Unaligned Packed Double-Precision Floating-Point CPUID flag for technology 3-245 Values 4-132 encodings B-38 MOVUPS- Move Unaligned Packed Single-Precision Floating-Point Mod field, instruction format 2-3 Values 4-136 Model & family information 3-249 MOVZX instruction 4-140 ModR/M byte 2-3 MSRs (model specific registers) 16-bit addressing forms 2-5 reading 4-543 32-bit addressing forms of 2-6 MUL instruction 3-23, 4-150 description of 2-3 MULPD- Multiply Packed Double-Precision Floating-Point Values MONITOR instruction 4-33 4-152 CPUID flag 3-241 MULPS- Multiply Packed Single-Precision Floating-Point Values feature data 3-249 4-155 MOV instruction 4-35 MULSD- Multiply Scalar Double-Precision Floating-Point Values MOV instruction (control registers) 4-40, 4-63, 4-65 4-158 MOV instruction (debug registers) 4-43, 4-53 MULSS- Multiply Scalar Single-Precision Floating-Point Values MOVAPD- Move Aligned Packed Double-Precision Floating-Point 4-160 Values 4-45 Multi-byte no operation 4-167, 4-169, B-13 MOVAPS- Move Aligned Packed Single-Precision Floating-Point MULX - Unsigned Multiply Without Affecting Flags 4-162 Values 4-49 MVMM 7-1, 7-5, 7-37
 
-INDEX-6 Vol. 2D
-
-**INDEX**
 
 MWAIT instruction 4-164 machine encodings B-41 CPUID flag 3-241 PABSB instruction 4-186, 4-200, 5-143, 5-534, 5-545, 5-560 feature data 3-249 PABSD instruction 4-186, 4-200, 5-143, 5-534, 5-545, 5-560 N PABSW instruction 4-186, 4-200, 5-143, 5-534, 5-545, 5-560 NaN. testing for 3-449 PACKSSDW instruction 4-192 Near PACKSSWB instruction 4-192 return, RET instruction 4-564 PACKUSWB instruction 4-205 NEG instruction 3-609, 4-167 PADDB/PADDW/PADDD/PADDQ - Add Packed Integers 4-210 NetBurst microarchitecture (see Intel NetBurst microarchitecture) PADDSB instruction 4-217 No operation 4-167, 4-169, B-12 PADDSW instruction 4-217 Nomenclature, used in instruction reference pages 3-1 PADDUSB instruction 4-221 NOP instruction 4-169 PADDUSW instruction 4-221 NOT instruction 3-609, 4-170 PALIGNR instruction 4-225 Notation PAND instruction 4-229 bit and byte order 1-5 PANDN instruction 4-232 exceptions 1-7 GETSEC 7-4 hexadecimal and binary numbers 1-6 PAUSE instruction 4-235 instruction operands 1-6 PAVGB instruction 4-236 reserved bits 1-6 PAVGW instruction 4-236 segmented addressing 1-7 PCE flag, CR4 register 4-548 Notational conventions 1-5 PCMPEQB instruction 4-251 NT (nested task) flag, EFLAGS register 3-538 PCMPEQD instruction 4-251 O PCMPEQW instruction 4-251 OF (carry) flag, EFLAGS register 3-501 PCMPGTB instruction 4-264 OF (overflow) flag, EFLAGS register 3-32, 3-516, 4-150, 4-609, PCMPGTD instruction 4-264 4-635, 4-638, 4-682 PCMPGTW instruction 4-264 Opcode format 2-3 PDEP - Parallel Bits Deposit 4-284 Opcodes PE (protection enable) flag, CR0 register 3-604 addressing method codes for A-1 Pending break enable 3-245 extensions A-17 Pentium 4 processor 1-1 extensions tables A-18 Pentium II processor 1-3 group numbers A-17 Pentium III processor 1-3 integers Pentium Pro processor 1-3 one-byte opcodes A-7 Pentium processor 1-1 two-byte opcodes A-7 Pentium processor family processors key to abbreviations A-1 machine encodings B-37 look-up examples A-3, A-17, A-20 Performance-monitoring counters ModR/M byte A-17 CPUID inquiry for 3-250 one-byte opcodes A-3, A-7 PEXT - Parallel Bits Extract 4-286 opcode maps A-1 PEXTRW instruction 4-291 operand type codes for A-2 PHADDD instruction 4-294 register codes for A-3 PHADDSW instruction 4-298 superscripts in tables A-6 PHADDW instruction 4-294 two-byte opcodes A-4, A-5, A-7 PH—Fused Multiply-Add of Packed FP16 Values 5-200 VMX instructions B-112, B-113 PH—Fused Multiply-Subtract of Packed FP16 Values 5-246 x87 ESC instruction opcodes A-20 PHSUBD instruction 4-302 Operands 1-6 PHSUBSW instruction 4-305 OR instruction 3-609, 4-172 PHSUBW instruction 4-302 ORPS- Bitwise Logical OR of Packed Single Precision Floating-Point Pi 3-403 Values 4-177 PINSRW instruction 4-310, 4-437 OUT instruction 4-180 PMADDUBSW instruction 4-312 OUTS instruction 4-182, 4-561 PMADDUDSW instruction 4-312 OUTSB instruction 4-182 PMADDWD instruction 4-315 OUTSD instruction 4-182 PMULHRSW instruction 4-375 OUTSW instruction 4-182 PMULHUW instruction 4-379 Overflow exception (#OF) 3-516 PMULHW instruction 4-383 P PMULLW instruction 4-391 P6 family processors PMULUDQ instruction 4-395 description of 1-1 POP instruction 4-398
 
-Vol. 2D INDEX-7
-
-**INDEX**
 
 POPA instruction 4-403 PUSHA instruction 4-524 POPAD instruction 4-403 PUSHAD instruction 4-524 POPF instruction 4-407 PUSHF instruction 4-526 POPFD instruction 4-407 PUSHFD instruction 4-526 POPFQ instruction 4-407 PXOR instruction 4-529 POR instruction 4-411 R PREFETCHh instruction 4-414 R/m field, instruction format 2-3 PREFETCHWT1—Prefetch Vector Data Into Caches with Intent to RC (rounding control) field, x87 FPU control word 3-396, 3-403, Write and T1 Hint 4-418 3-435 Prefixes RCL instruction 4-532 Address-size override prefix 2-2 RCPPS instruction 4-537 Branch hints 2-2 RCPSS instruction 4-539 branch hints 2-2 RCR instruction 4-532 instruction, description of 2-1 RDMSR instruction 4-543, 4-556 legacy prefix encodings B-1 CPUID flag 3-244 LOCK 2-1, 3-609 RDPMC instruction 4-546, 4-548, 6-11 Operand-size override prefix 2-2 RDTSC instruction 4-550, 4-556, 4-558 REP or REPE/REPZ 2-1 Reg/opcode field, instruction format 2-3 REP/REPE/REPZ/REPNE/REPNZ 4-560 Related literature 1-8 REPNE/REPNZ 2-1 Remainder, x87 FPU operation 3-417 REX prefix encodings B-2 REP/REPE/REPZ/REPNE/REPNZ prefixes 3-196, 3-511, 4-183, Segment override prefixes 2-2 4-560 PSADBW instruction 4-418 Reserved PSHUFB instruction 4-422 use of reserved bits 1-6 PSHUFD instruction 4-426 Responding logical processor 7-4 PSHUFHW instruction 4-430 responding logical processor 7-4, 7-5 PSHUFLW instruction 4-433 RET instruction 4-564 PSHUFW instruction 4-436 REX prefixes PSIGNB instruction 4-437 addressing modes 2-9 PSIGND instruction 4-437 and INC/DEC 2-8 PSIGNW instruction 4-437 encodings 2-8, B-2 PSLLD instruction 4-443 field names 2-9 PSLLDQ instruction 4-441 ModR/M byte 2-8 PSLLQ instruction 4-443 overview 2-7 PSLLW instruction 4-443 REX.B 2-8 PSRAD instruction 4-455 REX.R 2-8 PSRAW instruction 4-455 REX.W 2-8 PSRLD instruction 4-467 special encodings 2-11 PSRLDQ instruction 4-465 RIP-relative addressing 2-12 PSRLQ instruction 4-467 ROL instruction 4-532 PSRLW instruction 4-467 ROR instruction 4-532 PSUBB instruction 4-479 RORX - Rotate Right Logical Without Affecting Flags 4-577 PSUBD instruction 4-479 Rounding PSUBQ instruction 4-486 modes, floating-point operations 4-579 PSUBSB instruction 4-489 Rounding control (RC) field PSUBSW instruction 4-489 MXCSR register 4-579 PSUBUSB instruction 4-493 x87 FPU control word 4-579 PSUBUSW instruction 4-493 Rounding, round to integer, x87 FPU operation 3-421 PSUBW instruction 4-479 ROUNDPD- Round Packed Double-Precision Floating-Point Values PTEST- Packed Bit Test 3-575 4-683 PUNPCKHBW instruction 4-501 RPL field 3-93 PUNPCKHDQ instruction 4-501 RSM instruction 4-588 PUNPCKHQDQ instruction 4-501 RSQRTPS instruction 4-590 PUNPCKHWD instruction 4-501 RSQRTSS instruction 4-592 PUNPCKLBW instruction 4-511 S PUNPCKLDQ instruction 4-511 Safer Mode Extensions 7-1 PUNPCKLQDQ instruction 4-511 SAHF instruction 4-597 PUNPCKLWD instruction 4-511 SAL instruction 4-599 PUSH instruction 4-521 SAR instruction 4-599
 
-INDEX-8 Vol. 2D
-
-**INDEX**
 
 SBB instruction 3-609, 4-608 SSE extensions Scale (operand addressing) 2-3 cacheability instruction encodings B-47 Scale, x87 FPU operation 3-427 CPUID flag 3-245 Scan string instructions 4-611 floating-point encodings B-42 SCAS instruction 4-561, 4-611 instruction encodings B-42 SCASB instruction 4-611 integer instruction encodings B-46 SCASD instruction 4-611 memory ordering encodings B-47 SCASW instruction 4-611 SSE2 extensions Segment cacheability instruction encodings B-56 descriptor, segment limit 3-617 CPUID flag 3-245 limit 3-617 floating-point encodings B-48 registers, moving values to and from 4-36 integer instruction encodings B-52 selector, RPL field 3-93 SSE3 Segmented addressing 1-7 CPUID flag 3-241 Self Snoop 3-245 SSE3 extensions GETSEC 7-2, 7-4, 7-5 CPUID flag 3-241 SENTER sleep state 7-10 event mgmt instruction encodings B-57 SETcc instructions 4-618 floating-point instruction encodings B-57 GETSEC 7-4 integer instruction encodings B-57, B-58 SF (sign) flag, EFLAGS register 3-32 SSSE3 extensions B-58, B-64, B-70 SFENCE instruction 4-623 CPUID flag 3-241 SGDT instruction 4-624 Stack, pushing values on 4-521 SHAF instruction 4-597 Status flags, EFLAGS register 3-177, 3-179, 3-371, 3-376, 3-550, SH—Fused Multiply-Add of Scalar FP16 Values 5-215 4-619, 4-711 SH—Fused Multiply-Subtract of Scalar FP16 Values 5-261 STC instruction 4-667 Shift instructions 4-599 STD instruction 4-668 SHL instruction 4-599 Stepping information 3-249 SHLD instruction 4-635 STI instruction 4-669 SHR instruction 4-599 STMXCSR instruction 4-671 SHRD instruction 4-638 STOS instruction 4-561, 4-672 SHUFPD - Shuffle Packed Double Precision Floating-Point Values STOSB instruction 4-672 4-641, 4-683 STOSD instruction 4-672 SHUFPS - Shuffle Packed Single Precision Floating-Point Values STOSQ instruction 4-672 4-646 STOSW instruction 4-672 SIB byte 2-3 STR instruction 4-676 32-bit addressing forms of 2-7, 2-21 String instructions 3-195, 3-510, 3-611, 4-113, 4-182, 4-611, description of 2-3 4-672 SIDT instruction 4-624, 4-650 SUB instruction 3-25, 3-317, 3-609, 4-681 Significand, extracting from floating-point number 3-469 SUBPD- Subtract Packed Double Precision Floating-Point Values SIMD floating-point exceptions, unmasking, effects of 3-586, 4-683 4-541, 6-7 SUBPD- Subtract Packed Double-Precision Floating-Point Values Sine, x87 FPU operation 3-429, 3-431 4-683 SINIT 7-4 SUBPS- Subtract Packed Single-Precision Floating-Point Values SLDT instruction 4-652 4-686 GETSEC 7-4 SUBSD- Subtract Scalar Double-Precision Floating-Point Values SMSW instruction 4-654 4-689 SpeedStep technology 3-241 SUBSS- Subtract Scalar Single-Precision Floating-Point Values SQRTPD- Square Root of Double-Precision Floating-Point Values 4-691 4-683 SWAPGS instruction 4-693 SQRTPD—Square Root of Double-Precision Floating-Point Values SYSCALL instruction 4-695 4-656 SYSENTER instruction 4-698 SQRTPS- Square Root of Single-Precision Floating-Point Values CPUID flag 3-244 4-659 SYSEXIT instruction 4-701 SQRTSD - Compute Square Root of Scalar Double-Precision FloatCPUID flag 3-244 ing-Point Value 4-662, 4-683 SYSRET instruction 4-704 SQRTSS - Compute Square Root of Scalar Single-Precision FloatT ing-Point Value 4-664 Tangent, x87 FPU operation 3-419 Square root, Fx87 PU operation 3-433 Task register SS register 3-587, 4-36, 4-399 loading 3-620
 
-Vol. 2D INDEX-9
-
-**INDEX**
 
 storing 4-676 Task switch CALL instruction 3-139 return from nested task, IRET instruction 3-538 TEST instruction 4-711, 5-711 Thermal Monitor CPUID flag 3-245 Thermal Monitor 2 3-241 CPUID flag 3-241 Time Stamp Counter 3-244 Time-stamp counter, reading 4-556, 4-558 TLB entry, invalidating (flushing) 3-533 Trusted Platform Module 7-5 TS (task switched) flag, CR0 register 3-170 TSS, relationship to task register 4-676 TZCNT - Count the Number of Trailing Zero Bits 4-721 U UCOMISD - Unordered Compare Scalar Double-Precision Floating-Point Values and Set EFLAGS 4-723 UCOMISD instruction 4-721 UCOMISS - Unordered Compare Scalar Single-Precision Floating-Point Values and Set EFLAGS 4-725 UD2 instruction 4-727 Undefined, format opcodes 3-449 Unordered values 3-373, 3-449, 3-451 UNPCKHPD- Unpack and Interleave High Packed Double-Precision Floating-Point Values 4-734 UNPCKHPS- Unpack and Interleave High Packed Single-Precision Floating-Point Values 4-738 UNPCKLPD- Unpack and Interleave Low Packed Double-Precision Floating-Point Values 4-742 UNPCKLPS- Unpack and Interleave Low Packed Single-Precision Floating-Point Values 4-746 V
 
@@ -826,9 +751,6 @@ VCVTTPD2UQQ—Convert With Truncation Packed Double Precision Floating-Point Val
 
 VCVTTPH2DQ—Convert with Truncation Packed FP16 Values to Signed Doubleword Integers 5-99 VCVTTPH2QQ—Convert with Truncation Packed FP16 Values to Signed Quadword Integers 5-101 VCVTTPH2UDQ—Convert with Truncation Packed FP16 Values to Unsigned Doubleword Integers 5-103 VCVTTPH2UQQ—Convert with Truncation Packed FP16 Values to Unsigned Quadword Integers 5-105 VCVTTPH2UW—Convert Packed FP16 Values to Unsigned Word
 
-INDEX-10 Vol. 2D
-
-**INDEX**
 
 Integers 5-107 VCVTTPH2W—Convert Packed FP16 Values to Signed Word Integers 5-109 VCVTTPS2QQ—Convert With Truncation Packed Single Precision Floating-Point Values to Packed Signed Quadword Integer Values 5-113
 
@@ -868,9 +790,6 @@ VFMSUBADD132PD/VFMSUBADD213PD/VFMSUBADD231PD—F used Multiply-Alternating Subtr
 
 VFMSUBADD132PH/VFMSUBADD213PH/VFMSUBADD231PH—F used Multiply-Alternating Subtract/Add of Packed FP16 Values 5-274
 
-Vol. 2D INDEX-11
-
-**INDEX**
 
 VFMSUBADD132PS/VFMSUBADD213PS/VFMSUBADD231PS—Fu sed Multiply-Alternating Subtract/Add of Packed Single Precision Floating-Point Values 5-279 VFNMADD132PD/VFMADD213PD/VFMADD231PD —Fused Negative Multiply-Add of Packed Double-Precision Floating-Point Values 5-286 VFNMADD132PS/VFNMADD213PS/VFNMADD231PS—Fused Negative Multiply-Add of Packed Single-Precision Floating-Point Values 5-292 VFNMADD132SD/VFNMADD213SD/VFNMADD231SD—Fused Negative Multiply-Add of Scalar Double-Precision Floating-Point Values 5-298 VFNMADD132SS/VFNMADD213SS/VFNMADD231SS—Fused Negative Multiply-Add of Scalar Single Precision Floating-Point Values 5-301 VFNMSUB132PD/VFNMSUB213PD/VFNMSUB231PD—Fused Negative Multiply-Subtract of Packed Double Precision Floating-Point Values 5-304 VFNMSUB132PS/VFNMSUB213PS/VFNMSUB231PS—Fused Negative Multiply-Subtract of Packed Single Precision Floating-Point Values 5-310
 
@@ -914,9 +833,6 @@ VPDPBUSD—Multiply and Add Unsigned and Signed Bytes 5-452 VPDPBUSDS—Multiply
 
 VPDPWSSD—Multiply and Add Signed Word Integers 5-456 VPDPWSSDS—Multiply and Add Signed Word Integers With Saturation 5-458
 
-INDEX-12 Vol. 2D
-
-**INDEX**
 
 VPERM2F128—Permute Floating-Point Values 5-460 VPERM2I128—Permute Integer Values 5-462 VPERMB—Permute Packed Bytes Elements 5-464 VPERMD/VPERMW—Permute Packed Doubleword/Word Elements 5-466 VPERMI2B - Full Permute of Bytes from Two Tables Overwriting the Index 8-6 VPERMI2B—Full Permute of Bytes From Two Tables Overwriting the Index 5-469 VPERMI2W/D/Q/PS/PD—Full Permute From Two Tables Overwriting the Index 5-471 VPERMILPD—Permute In-Lane of Pairs of Double Precision Floating-Point Values 5-477 VPERMILPS—Permute In-Lane of Quadruples of Single Precision Floating-Point Values 5-482 VPERMPD—Permute Double Precision Floating-Point Elements 5-487 VPERMPS—Permute Single Precision Floating-Point Elements 5-490 VPERMQ—Qwords Element Permutation 5-493
 
@@ -970,9 +886,6 @@ VRCP14SS—Compute Approximate Reciprocal of Scalar Float32 Value 5-637
 
 VRCP28SD—Approximation to the Reciprocal of Scalar Double-Precision Floating-Point Value with Less Than 2^-28 Relative Error 8-22
 
-Vol. 2D INDEX-13
-
-**INDEX**
 
 VRCP28SS—Approximation to the Reciprocal of Scalar Single-Precision Floating-Point Value with Less Than 2^-28 Relative Error
 
@@ -1004,15 +917,9 @@ WAIT/FWAIT instructions 6-2 GETSEC 7-4 WBINVD instruction 6-3, 6-5 WBINVD/INVD b
 
 x87 FPU checking for pending x87 FPU exceptions 6-2 constants 3-403 initialization 3-394 instruction opcodes A-20 x87 FPU control word loading 3-405, 3-407 RC field 3-396, 3-403, 3-435 restoring 3-422 saving 3-424, 3-439 storing 3-437 x87 FPU data pointer 3-407, 3-422, 3-424, 3-439 x87 FPU instruction pointer 3-407, 3-422, 3-424, 3-439 x87 FPU last opcode 3-407, 3-422, 3-424, 3-439 x87 FPU status word condition code flags 3-373, 3-389, 3-449, 3-451, 3-454 loading 3-407 restoring 3-422 saving 3-424, 3-439, 3-441 TOP field 3-393 x87 FPU flags affected by instructions 3-14 x87 FPU tag word 3-407, 3-422, 3-424, 3-439 XABORT - Transaction Abort 6-17 XADD instruction 3-609, 6-23 XCHG instruction 3-609, 6-28 XCR0 6-66, 6-67 XEND - Transaction End 6-30 XGETBV 6-32, 6-45, 6-50, B-41 XLAB instruction 6-34 XLAT instruction 6-34 XOR instruction 3-609, 6-36
 
-INDEX-14 Vol. 2D
-
-**INDEX**
 
 XORPD- Bitwise Logical XOR of Packed Double Precision Floating-Point Values 6-38 XORPS- Bitwise Logical XOR of Packed Single Precision Floating-Point Values 5-716, 6-41 XRSTOR B-41 XSAVE 6-32, 6-48, 6-49, 6-52, 6-53, 6-54, 6-55, 6-56, 6-57, 6-58, 6-59, 6-60, 6-62, 6-63, 6-65, 6-66, 6-67, B-41 XSETBV 6-60, 6-66, B-41 XTEST - Test If In Transactional Execution 6-69 Z ZF (zero) flag, EFLAGS register 3-207, 3-581, 3-614, 3-617, 4-561, 5-155
 
-Vol. 2D INDEX-15
-
-**INDEX**
 
 Vol. 2D
 

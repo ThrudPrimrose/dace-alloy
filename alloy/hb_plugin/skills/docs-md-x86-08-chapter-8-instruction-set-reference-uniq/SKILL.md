@@ -1,16 +1,13 @@
 ---
 name: docs-md-x86-08-chapter-8-instruction-set-reference-uniq
 description: "Intel SDM Vol. 2: Chapter 8 Instruction Set Reference Unique to Intel\u00ae Xeon Phi\u2122 Processors (vendor documentation for x86 AVX2, AVX-512 and AVX-512 FP16)."
-when: "when you need Intel SDM Vol. 2: Chapter 8 Instruction Set Reference Unique to Intel\u00ae Xeon Phi\u2122 Processors while writing a kernel for x86 AVX2, AVX-512 and AVX-512 FP16."
+when: "you need Intel SDM Vol. 2: Chapter 8 Instruction Set Reference Unique to Intel\u00ae Xeon Phi\u2122 Processors while writing a kernel for x86 AVX2, AVX-512 and AVX-512 FP16."
 ---
 
 CHAPTER 8 INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 This chapter describes the instruction set that is unique to Intel<sup>®</sup> Xeon Phi™ Processors based on the Knights Landing and Knights Mill microarchitectures. The set is not supported in any other Intel processors. Included are Intel<sup>®</sup> AVX-512 instructions. For additional instructions supported on these processors, see Chapter 3, “Instruction Set Reference, A-L”; Chapter 4, “Instruction Set Reference, M-U”; Chapter 5, “Instruction Set Reference, V”; and Chapter 6, “Instruction Set Reference, W-Z”.
 
-Vol. 2D 8-1
-
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 # PREFETCHWT1—Prefetch Vector Data Into Caches with Intent to Write and T1 Hint
 
@@ -23,7 +20,7 @@ INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 
 
-## Instruction Operand Encoding
+### Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -31,7 +28,7 @@ INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 
 
-## Description
+### Description
 
 Fetches the line of data from memory that contains the byte specified with the source operand to a location in the cache hierarchy specified by an intent to write hint (so that data is brought into ‘Exclusive’ state via a request for ownership) and a locality hint:
 
@@ -49,33 +46,27 @@ It should be noted that processors are free to speculatively fetch and cache dat
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-## Operation
+### Operation
 
 PREFETCH(mem, Level, State) Prefetches a byte memory location pointed by ‘mem’ into the cache level specified by ‘Level’; a request for exclusive/ownership is done if ‘State’ is 1. Note that the memory location ignore cache line splits. This operation is considered a hint for the processor and may be skipped depending on implementation.
 
 Prefetch (m8, Level = 1, EXCLUSIVE=1);
 
-## Flags Affected
+### Flags Affected
 
 All flags are affected
 
-## C/C++ Compiler Intrinsic Equivalent
+### C/C++ Compiler Intrinsic Equivalent
 
 void _mm_prefetch( char const *, int hint= _MM_HINT_ET1);
 
 PREFETCHWT1—Prefetch Vector Data Into Caches with Intent to Write and T1 Hint
 
-8-2 Vol. 2D
-
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 Protected Mode Exceptions #UD If the LOCK prefix is used. Real-Address Mode Exceptions #UD If the LOCK prefix is used. Virtual-8086 Mode Exceptions #UD If the LOCK prefix is used. Compatibility Mode Exceptions #UD If the LOCK prefix is used. 64-Bit Mode Exceptions #UD If the LOCK prefix is used.
 
 PREFETCHWT1—Prefetch Vector Data Into Caches with Intent to Write and T1 Hint
 
-Vol. 2D 8-3
-
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 # V4FMADDPS/V4FNMADDPS — Packed Single Precision Floating-Point Fused Multiply-Add
 
@@ -88,7 +79,7 @@ INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 
 
-## Instruction Operand Encoding
+### Instruction Operand Encoding
 
 |Op/En|Tuple|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -96,7 +87,7 @@ INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 
 
-### Description
+#### Description
 
 This instruction computes 4 sequential packed fused single-precision floating-point multiply-add instructions with a sequentially selected memory operand in each of the four steps.
 
@@ -110,11 +101,8 @@ Rounding is performed at every FMA (fused multiply and add) boundary. Exceptions
 
 V4FMADDPS/V4FNMADDPS — Packed Single Precision Floating-Point Fused Multiply-Add (4-iterations)
 
-8-4 Vol. 2D
 
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
-
-### Operation
+#### Operation
 
 src_reg_id is the 5 bit index of the vector register specified in the instruction as the src1 register.
 
@@ -126,7 +114,7 @@ V4FMADDPS and V4FNMADDPS dest{k1}, src1, msrc (AVX512) KL, VL = (16,512)
 
 regs_loaded := 4 src_base := src_reg_id & ~3 // for src1 operand posneg := 0 if negative form, 1 otherwise NFMA_PS(kl, vl, dest, k1, msrc, regs_loaded, src_base, posneg)
 
-### Intel C/C++ Compiler Intrinsic Equivalent
+#### Intel C/C++ Compiler Intrinsic Equivalent
 
 V4FMADDPS __m512 _mm512_4fmadd_ps( __m512, __m512x4, __m128 *); V4FMADDPS __m512 _mm512_mask_4fmadd_ps(__m512, __mmask16, __m512x4, __m128 *); V4FMADDPS __m512 _mm512_maskz_4fmadd_ps(__mmask16, __m512, __m512x4, __m128 *); V4FNMADDPS __m512 _mm512_4fnmadd_ps(__m512, __m512x4, __m128 *); V4FNMADDPS __m512 _mm512_mask_4fnmadd_ps(__m512, __mmask16, __m512x4, __m128 *); V4FNMADDPS __m512 _mm512_maskz_4fnmadd_ps(__mmask16, __m512, __m512x4, __m128 *);
 
@@ -138,9 +126,6 @@ See Type E2; additionally #UD If the EVEX broadcast bit is set to 1. #UD If the 
 
 V4FMADDPS/V4FNMADDPS — Packed Single Precision Floating-Point Fused Multiply-Add (4-iterations)
 
-Vol. 2D 8-5
-
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 # V4FMADDSS/V4FNMADDSS —Scalar Single Precision Floating-Point Fused Multiply-Add
 
@@ -152,7 +137,7 @@ INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 
 
-## Instruction Operand Encoding
+### Instruction Operand Encoding
 
 |Op/En|Tuple|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -160,7 +145,7 @@ INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 
 
-### Description
+#### Description
 
 This instruction computes 4 sequential scalar fused single-precision floating-point multiply-add instructions with a sequentially selected memory operand in each of the four steps.
 
@@ -172,7 +157,7 @@ The tuple type Tuple1_4X implies that four 32-bit elements (16 bytes) are refere
 
 Rounding is performed at every FMA boundary. Exceptions are also taken sequentially. Pre- and post-computational exceptions of the first FMA take priority over the pre- and post-computational exceptions of the second FMA, etc.
 
-### Operation
+#### Operation
 
 src_reg_id is the 5 bit index of the vector register specified in the instruction as the src1 register.
 
@@ -190,9 +175,6 @@ tmpdest.single[0] := 0 dest := tmpdst dest[MAX_VL-1:VL] := 0
 
 V4FMADDSS/V4FNMADDSS —Scalar Single Precision Floating-Point Fused Multiply-Add (4-iterations)
 
-8-6 Vol. 2D
-
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 V4FMADDSS and V4FNMADDSS dest{k1}, src1, msrc (AVX512) VL = 128
 
@@ -212,9 +194,6 @@ See Type E2; additionally #UD If the EVEX broadcast bit is set to 1. #UD If the 
 
 V4FMADDSS/V4FNMADDSS —Scalar Single Precision Floating-Point Fused Multiply-Add (4-iterations)
 
-Vol. 2D 8-7
-
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 VEXP2PD—Approximation to the Exponential 2^x of Packed Double Precision Floating-Point Values with Less Than 2^-23 Relative Error
 
@@ -232,7 +211,7 @@ VEXP2PD—Approximation to the Exponential 2^x of Packed Double Precision Floati
 
 
 
-### Description
+#### Description
 
 Computes the approximate base-2 exponential evaluation of the double precision floating-point values in the source operand (the second operand) and stores the results to the destination operand (the first operand) using the writemask k1. The approximate base-2 exponential is evaluated with less than 2^-23 of relative error. Denormal input values are treated as zeros and do not signal #DE, irrespective of MXCSR.DAZ. Denormal results are flushed to zeros and do not signal #UE, irrespective of MXCSR.FTZ.
 
@@ -242,9 +221,9 @@ EVEX.vvvv is reserved and must be 1111b otherwise instructions will #UD.
 
 A numerically exact implementation of VEXP2xx can be found at <u>https://software.intel.com/en-us/articles/reference-implementations-for-IA-approximation-instructions-vrcp14-vrsqrt14-vrcp28-vrsqrt28-vexp2.</u>
 
-### Operation
+#### Operation
 
-### VEXP2PD
+#### VEXP2PD
 
 (KL, VL) = (8, 512) FOR j := 0 TO KL-1
 
@@ -256,7 +235,7 @@ THEN DEST[i+63:i] := EXP2_23_DP(SRC[63:0]) ELSE DEST[i+63:i] := EXP2_23_DP(SRC[i
 
 FI;
 
-### ELSE
+#### ELSE
 
 IF *merging-masking* ; merging-masking THEN *DEST[i+63:i] remains unchanged* ELSE ; zeroing-masking DEST[i+63:i] := 0
 
@@ -266,9 +245,6 @@ FI; ENDFOR;
 
 VEXP2PD—Approximation to the Exponential 2^x of Packed Double Precision Floating-Point Values with Less Than 2^-23 Relative Er-
 
-8-8 Vol. 2D
-
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 Table 8-1. Special Values Behavior
 
@@ -290,15 +266,12 @@ SIMD Floating-Point Exceptions
 
 Invalid (if SNaN input), Overflow
 
-### Other Exceptions
+#### Other Exceptions
 
 See Table 2-46, “Type E2 Class Exception Conditions”.
 
 VEXP2PD—Approximation to the Exponential 2^x of Packed Double Precision Floating-Point Values with Less Than 2^-23 Relative
 
-Vol. 2D 8-9
-
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 VEXP2PS—Approximation to the Exponential 2^x of Packed Single Precision Floating-Point Values with Less Than 2^-23 Relative Error
 
@@ -309,7 +282,7 @@ VEXP2PS—Approximation to the Exponential 2^x of Packed Single Precision Floati
 
 
 
-## Instruction Operand Encoding
+### Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -317,7 +290,7 @@ VEXP2PS—Approximation to the Exponential 2^x of Packed Single Precision Floati
 
 
 
-### Description
+#### Description
 
 Computes the approximate base-2 exponential evaluation of the single-precision floating-point values in the source operand (the second operand) and store the results in the destination operand (the first operand) using the writemask k1. The approximate base-2 exponential is evaluated with less than 2^-23 of relative error.
 
@@ -329,9 +302,9 @@ EVEX.vvvv is reserved and must be 1111b otherwise instructions will #UD.
 
 A numerically exact implementation of VEXP2xx can be found at <u>https://software.intel.com/en-us/articles/reference-implementations-for-IA-approximation-instructions-vrcp14-vrsqrt14-vrcp28-vrsqrt28-vexp2.</u>
 
-### Operation
+#### Operation
 
-### VEXP2PS
+#### VEXP2PS
 
 (KL, VL) = (16, 512) FOR j := 0 TO KL-1 i := j * 32
 
@@ -339,7 +312,7 @@ IF k1[j] OR *no writemask* THEN IF (EVEX.b = 1) AND (SRC *is memory*) THEN DEST[
 
 FI;
 
-### ELSE
+#### ELSE
 
 IF *merging-masking* ; merging-masking THEN *DEST[i+31:i] remains unchanged* ELSE ; zeroing-masking DEST[i+31:i] := 0
 
@@ -349,9 +322,6 @@ FI; ENDFOR;
 
 VEXP2PS—Approximation to the Exponential 2^x of Packed Single Precision Floating-Point Values with Less Than 2^-23 Relative Error
 
-8-10 Vol. 2D
-
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 Table 8-2. Special Values Behavior
 
@@ -373,15 +343,12 @@ SIMD Floating-Point Exceptions
 
 Invalid (if SNaN input), Overflow
 
-### Other Exceptions
+#### Other Exceptions
 
 See Table 2-46, “Type E2 Class Exception Conditions”.
 
 VEXP2PS—Approximation to the Exponential 2^x of Packed Single Precision Floating-Point Values with Less Than 2^-23 Relative Er-
 
-Vol. 2D 8-11
-
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 VGATHERPF0DPS/VGATHERPF0QPS/VGATHERPF0DPD/VGATHERPF0QPD—Sparse Prefetch Packed SP/DP Data Values with Signed Dword, Signed Qword Indices Using T0 Hint
 
@@ -394,7 +361,7 @@ VGATHERPF0DPS/VGATHERPF0QPS/VGATHERPF0DPD/VGATHERPF0QPD—Sparse Prefetch Packed
 
 
 
-## Instruction Operand Encoding
+### Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -402,7 +369,7 @@ VGATHERPF0DPS/VGATHERPF0QPS/VGATHERPF0DPD/VGATHERPF0QPD—Sparse Prefetch Packed
 
 
 
-### Description
+#### Description
 
 The instruction conditionally prefetches up to sixteen 32-bit or eight 64-bit integer byte data elements. The elements are specified via the VSIB (i.e., the index register is an zmm, holding packed indices). Elements will only be prefetched if their corresponding mask bit is one.
 
@@ -428,7 +395,7 @@ Note that:
 
 - (6) A #UD is signaled if the memory operand is encoded without the SIB byte.
 
-### Operation
+#### Operation
 
 BASE_ADDR stands for the memory operand base address (a GPR); may not exist VINDEX stands for the memory operand vector of indices (a vector register) SCALE stands for the memory operand scalar (1, 2, 4 or 8) DISP is the optional 1, 2 or 4 byte displacement
 
@@ -436,7 +403,6 @@ PREFETCH(mem, Level, State) Prefetches a byte memory location pointed by ‘mem�
 
 8-12 Vol. 2D VGATHERPF0DPS/VGATHERPF0QPS/VGATHERPF0DPD/VGATHERPF0QPD—Sparse Prefetch Packed SP/DP Data Values with Signed
 
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 VGATHERPF0DPS (EVEX encoded version) (KL, VL) = (16, 512) FOR j := 0 TO KL-1 i := j * 32 IF k1[j] Prefetch( [BASE_ADDR + SignExtend(VINDEX[i+31:i]) * SCALE + DISP], Level=0, RFO = 0) FI; ENDFOR
 
@@ -460,9 +426,6 @@ See Table 2-62, “Type E12NP Class Exception Conditions”.
 
 VGATHERPF0DPS/VGATHERPF0QPS/VGATHERPF0DPD/VGATHERPF0QPD—Sparse Prefetch Packed SP/DP Data Values with Signed
 
-Vol. 2D 8-13
-
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 VGATHERPF1DPS/VGATHERPF1QPS/VGATHERPF1DPD/VGATHERPF1QPD—Sparse Prefetch Packed SP/DP Data Values with Signed Dword, Signed Qword Indices Using T1 Hint
 
@@ -475,7 +438,7 @@ VGATHERPF1DPS/VGATHERPF1QPS/VGATHERPF1DPD/VGATHERPF1QPD—Sparse Prefetch Packed
 
 
 
-## Instruction Operand Encoding
+### Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -483,7 +446,7 @@ VGATHERPF1DPS/VGATHERPF1QPS/VGATHERPF1DPD/VGATHERPF1QPD—Sparse Prefetch Packed
 
 
 
-### Description
+#### Description
 
 The instruction conditionally prefetches up to sixteen 32-bit or eight 64-bit integer byte data elements. The elements are specified via the VSIB (i.e., the index register is an zmm, holding packed indices). Elements will only be prefetched if their corresponding mask bit is one.
 
@@ -509,7 +472,7 @@ Note that:
 
 - (6) A #UD is signaled if the memory operand is encoded without the SIB byte.
 
-### Operation
+#### Operation
 
 BASE_ADDR stands for the memory operand base address (a GPR); may not exist VINDEX stands for the memory operand vector of indices (a vector register) SCALE stands for the memory operand scalar (1, 2, 4 or 8) DISP is the optional 1, 2 or 4 byte displacement
 
@@ -517,7 +480,6 @@ PREFETCH(mem, Level, State) Prefetches a byte memory location pointed by ‘mem�
 
 8-14 Vol. 2D VGATHERPF1DPS/VGATHERPF1QPS/VGATHERPF1DPD/VGATHERPF1QPD—Sparse Prefetch Packed SP/DP Data Values with Signed
 
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 VGATHERPF1DPS (EVEX encoded version) (KL, VL) = (16, 512) FOR j := 0 TO KL-1 i := j * 32 IF k1[j] Prefetch( [BASE_ADDR + SignExtend(VINDEX[i+31:i]) * SCALE + DISP], Level=1, RFO = 0) FI; ENDFOR
 
@@ -541,9 +503,6 @@ See Table 2-62, “Type E12NP Class Exception Conditions”.
 
 VGATHERPF1DPS/VGATHERPF1QPS/VGATHERPF1DPD/VGATHERPF1QPD—Sparse Prefetch Packed SP/DP Data Values with Signed
 
-Vol. 2D 8-15
-
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 VP4DPWSSDS — Dot Product of Signed Words with Dword Accumulation and Saturation <u>(4-iterations)</u>
 
@@ -554,7 +513,7 @@ VP4DPWSSDS — Dot Product of Signed Words with Dword Accumulation and Saturatio
 
 
 
-## Instruction Operand Encoding
+### Instruction Operand Encoding
 
 |Op/En|Tuple|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -562,7 +521,7 @@ VP4DPWSSDS — Dot Product of Signed Words with Dword Accumulation and Saturatio
 
 
 
-### Description
+#### Description
 
 This instruction computes 4 sequential register source-block dot-products of two signed word operands with doubleword accumulation and signed saturation. The memory operand is sequentially selected in each of the four steps.
 
@@ -572,7 +531,7 @@ This instruction supports memory fault suppression. The entire memory operand is
 
 The tuple type Tuple1_4X implies that four 32-bit elements (16 bytes) are referenced by the memory operation portion of this instruction.
 
-### Operation
+#### Operation
 
 src_reg_id is the 5 bit index of the vector register specified in the instruction as the src1 register.
 
@@ -590,9 +549,6 @@ DEST.dword[i] := ORIGDEST.dword[i] DEST[MAX_VL-1:VL] := 0
 
 VP4DPWSSDS — Dot Product of Signed Words with Dword Accumulation and Saturation (4-iterations)
 
-8-16 Vol. 2D
-
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 Intel C/C++ Compiler Intrinsic Equivalent
 
@@ -608,11 +564,8 @@ See Type E4; additionally #UD If the EVEX broadcast bit is set to 1. #UD If the 
 
 VP4DPWSSDS — Dot Product of Signed Words with Dword Accumulation and Saturation (4-iterations)
 
-Vol. 2D 8-17
 
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
-
-# VP4DPWSSD — Dot Product of Signed Words with Dword Accumulation (4-iterations)
+## VP4DPWSSD — Dot Product of Signed Words with Dword Accumulation (4-iterations)
 
 |Opcode/<br>Instruction|Op/<br>En|64/32<br>bit Mode<br>Support|CPUID Feature<br>Flag|Description|
 |---|---|---|---|---|
@@ -622,7 +575,7 @@ INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 
 
-## Instruction Operand Encoding
+#### Instruction Operand Encoding
 
 |Op/En|Tuple|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -630,7 +583,7 @@ INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 
 
-### Description
+##### Description
 
 This instruction computes 4 sequential register source-block dot-products of two signed word operands with doubleword accumulation; see Figure 8-1 below. The memory operand is sequentially selected in each of the four steps.
 
@@ -651,11 +604,8 @@ Figure 8-1.  Register Source-Block Dot Product of Two Signed Word Operands with 
 
 VP4DPWSSD — Dot Product of Signed Words with Dword Accumulation (4-iterations)
 
-8-18 Vol. 2D
 
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
-
-### Operation
+##### Operation
 
 src_reg_id is the 5 bit index of the vector register specified in the instruction as the src1 register.
 
@@ -677,9 +627,6 @@ See Type E4; additionally #UD If the EVEX broadcast bit is set to 1. #UD If the 
 
 VP4DPWSSD — Dot Product of Signed Words with Dword Accumulation (4-iterations)
 
-Vol. 2D 8-19
-
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 VRCP28PD—Approximation to the Reciprocal of Packed Double Precision Floating-Point Values with Less Than 2^-28 Relative Error
 
@@ -697,7 +644,7 @@ VRCP28PD—Approximation to the Reciprocal of Packed Double Precision Floating-P
 
 
 
-### Description
+##### Description
 
 Computes the reciprocal approximation of the float64 values in the source operand (the second operand) and store the results to the destination operand (the first operand). The approximate reciprocal is evaluated with less than 2^-28 of maximum relative error.
 
@@ -711,9 +658,9 @@ EVEX.vvvv is reserved and must be 1111b otherwise instructions will #UD.
 
 A numerically exact implementation of VRCP28xx can be found at <u>https://software.intel.com/en-us/articles/reference-implementations-for-IA-approximation-instructions-vrcp14-vrsqrt14-vrcp28-vrsqrt28-vexp2.</u>
 
-### Operation
+##### Operation
 
-### VRCP28PD (EVEX encoded versions)
+##### VRCP28PD (EVEX encoded versions)
 
 (KL, VL) = (8, 512)
 
@@ -729,9 +676,6 @@ IF *merging-masking* ; merging-masking THEN *DEST[i+63:i] remains unchanged* ELS
 
 VRCP28PD—Approximation to the Reciprocal of Packed Double Precision Floating-Point Values with Less Than 2^-28 Relative Error
 
-8-20 Vol. 2D
-
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 Table 8-3. VRCP28PD Special Cases
 
@@ -749,7 +693,7 @@ Table 8-3. VRCP28PD Special Cases
 
 
 
-### Intel C/C++ Compiler Intrinsic Equivalent
+##### Intel C/C++ Compiler Intrinsic Equivalent
 
 VRCP28PD __m512d _mm512_rcp28_round_pd ( __m512d a, int sae); VRCP28PD __m512d _mm512_mask_rcp28_round_pd(__m512d a, __mmask8 m, __m512d b, int sae); VRCP28PD __m512d _mm512_maskz_rcp28_round_pd( __mmask8 m, __m512d b, int sae);
 
@@ -757,15 +701,12 @@ SIMD Floating-Point Exceptions
 
 Invalid (if SNaN input), Divide-by-zero
 
-### Other Exceptions
+##### Other Exceptions
 
 See Table 2-46, “Type E2 Class Exception Conditions”.
 
 VRCP28PD—Approximation to the Reciprocal of Packed Double Precision Floating-Point Values with Less Than 2^-28 Relative Error
 
-Vol. 2D 8-21
-
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 VRCP28SD—Approximation to the Reciprocal of Scalar Double Precision Floating-Point Value with Less Than 2^-28 Relative Error
 
@@ -783,7 +724,7 @@ Instruction Operand Encoding
 
 
 
-### Description
+##### Description
 
 Computes the reciprocal approximation of the low float64 value in the second source operand (the third operand) and store the result to the destination operand (the first operand). The approximate reciprocal is evaluated with less than 2^-28 of maximum relative error. The result is written into the low float64 element of the destination operand according to the writemask k1. Bits 127:64 of the destination is copied from the corresponding bits of the first source operand (the second operand).
 
@@ -795,15 +736,15 @@ The first source operand is an XMM register. The second source operand is an XMM
 
 A numerically exact implementation of VRCP28xx can be found at <u>https://software.intel.com/en-us/articles/reference-implementations-for-IA-approximation-instructions-vrcp14-vrsqrt14-vrcp28-vrsqrt28-vexp2.</u>
 
-### Operation
+##### Operation
 
-### VRCP28SD ((EVEX encoded versions)
+##### VRCP28SD ((EVEX encoded versions)
 
 IF k1[0] OR *no writemask* THEN
 
 DEST[63: 0] := RCP_28_DP(1.0/SRC2[63: 0]);
 
-### ELSE
+##### ELSE
 
 IF *merging-masking* ; merging-masking THEN *DEST[63: 0] remains unchanged* ELSE ; zeroing-masking DEST[63: 0] := 0
 
@@ -813,9 +754,6 @@ FI; ENDFOR; DEST[127:64] := SRC1[127: 64] DEST[MAXVL-1:128] := 0
 
 VRCP28SD—Approximation to the Reciprocal of Scalar Double Precision Floating-Point Value with Less Than 2^-28 Relative Error
 
-8-22 Vol. 2D
-
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 Table 8-4. VRCP28SD Special Cases
 
@@ -833,7 +771,7 @@ Table 8-4. VRCP28SD Special Cases
 
 
 
-### Intel C/C++ Compiler Intrinsic Equivalent
+##### Intel C/C++ Compiler Intrinsic Equivalent
 
 VRCP28SD __m128d _mm_rcp28_round_sd ( __m128d a, __m128d b, int sae); VRCP28SD __m128d _mm_mask_rcp28_round_sd(__m128d s, __mmask8 m, __m128d a, __m128d b, int sae); VRCP28SD __m128d _mm_maskz_rcp28_round_sd(__mmask8 m, __m128d a, __m128d b, int sae);
 
@@ -841,15 +779,12 @@ SIMD Floating-Point Exceptions
 
 Invalid (if SNaN input), Divide-by-zero
 
-### Other Exceptions
+##### Other Exceptions
 
 See Table 2-47, “Type E3 Class Exception Conditions”.
 
 VRCP28SD—Approximation to the Reciprocal of Scalar Double Precision Floating-Point Value with Less Than 2^-28 Relative Error
 
-Vol. 2D 8-23
-
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 VRCP28PS—Approximation to the Reciprocal of Packed Single Precision Floating-Point Values with Less Than 2^-28 Relative Error
 
@@ -867,7 +802,7 @@ VRCP28PS—Approximation to the Reciprocal of Packed Single Precision Floating-P
 
 
 
-### Description
+##### Description
 
 Computes the reciprocal approximation of the float32 values in the source operand (the second operand) and store the results to the destination operand (the first operand) using the writemask k1. The approximate reciprocal is evaluated with less than 2^-28 of maximum relative error prior to final rounding. The final results are rounded to < 2^-23 relative error before written to the destination.
 
@@ -881,7 +816,7 @@ EVEX.vvvv is reserved and must be 1111b otherwise instructions will #UD.
 
 A numerically exact implementation of VRCP28xx can be found at <u>https://software.intel.com/en-us/articles/reference-implementations-for-IA-approximation-instructions-vrcp14-vrsqrt14-vrcp28-vrsqrt28-vexp2.</u>
 
-### Operation
+##### Operation
 
 VRCP28PS (EVEX encoded versions) (KL, VL) = (16, 512)
 
@@ -893,9 +828,6 @@ IF *merging-masking* ; merging-masking THEN *DEST[i+31:i] remains unchanged* ELS
 
 VRCP28PS—Approximation to the Reciprocal of Packed Single Precision Floating-Point Values with Less Than 2^-28 Relative Error
 
-8-24 Vol. 2D
-
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 Table 8-5. VRCP28PS Special Cases
 
@@ -913,7 +845,7 @@ Table 8-5. VRCP28PS Special Cases
 
 
 
-### Intel C/C++ Compiler Intrinsic Equivalent
+##### Intel C/C++ Compiler Intrinsic Equivalent
 
 VRCP28PS _mm512_rcp28_round_ps ( __m512 a, int sae); VRCP28PS __m512 _mm512_mask_rcp28_round_ps(__m512 s, __mmask16 m, __m512 a, int sae); VRCP28PS __m512 _mm512_maskz_rcp28_round_ps( __mmask16 m, __m512 a, int sae);
 
@@ -921,15 +853,12 @@ SIMD Floating-Point Exceptions
 
 Invalid (if SNaN input), Divide-by-zero
 
-### Other Exceptions
+##### Other Exceptions
 
 See Table 2-46, “Type E2 Class Exception Conditions”.
 
 VRCP28PS—Approximation to the Reciprocal of Packed Single Precision Floating-Point Values with Less Than 2^-28 Relative Error
 
-Vol. 2D 8-25
-
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 VRCP28SS—Approximation to the Reciprocal of Scalar Single Precision Floating-Point Value with Less Than 2^-28 Relative Error
 
@@ -947,7 +876,7 @@ Instruction Operand Encoding
 
 
 
-### Description
+##### Description
 
 Computes the reciprocal approximation of the low float32 value in the second source operand (the third operand) and store the result to the destination operand (the first operand). The approximate reciprocal is evaluated with less than 2^-28 of maximum relative error prior to final rounding. The final result is rounded to < 2^-23 relative error before written into the low float32 element of the destination according to writemask k1. Bits 127:32 of the destination is copied from the corresponding bits of the first source operand (the second operand).
 
@@ -959,7 +888,7 @@ The first source operand is an XMM register. The second source operand is an XMM
 
 A numerically exact implementation of VRCP28xx can be found at <u>https://software.intel.com/en-us/articles/reference-implementations-for-IA-approximation-instructions-vrcp14-vrsqrt14-vrcp28-vrsqrt28-vexp2.</u>
 
-### Operation
+##### Operation
 
 VRCP28SS ((EVEX encoded versions)
 
@@ -967,7 +896,7 @@ IF k1[0] OR *no writemask* THEN
 
 DEST[31: 0] := RCP_28_SP(1.0/SRC2[31: 0]);
 
-### ELSE
+##### ELSE
 
 IF *merging-masking* ; merging-masking THEN *DEST[31: 0] remains unchanged* ELSE ; zeroing-masking DEST[31: 0] := 0 FI;
 
@@ -975,9 +904,6 @@ FI; ENDFOR; DEST[127:32] := SRC1[127: 32] DEST[MAXVL-1:128] := 0
 
 VRCP28SS—Approximation to the Reciprocal of Scalar Single Precision Floating-Point Value with Less Than 2^-28 Relative Error
 
-8-26 Vol. 2D
-
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 Table 8-6. VRCP28SS Special Cases
 
@@ -1003,15 +929,12 @@ SIMD Floating-Point Exceptions
 
 Invalid (if SNaN input), Divide-by-zero
 
-### Other Exceptions
+##### Other Exceptions
 
 See Table 2-47, “Type E3 Class Exception Conditions”.
 
 VRCP28SS—Approximation to the Reciprocal of Scalar Single Precision Floating-Point Value with Less Than 2^-28 Relative Error
 
-Vol. 2D 8-27
-
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 VRSQRT28PD—Approximation to the Reciprocal Square Root of Packed Double Precision Floating-Point Values with Less Than 2^-28 Relative Error
 
@@ -1022,7 +945,7 @@ VRSQRT28PD—Approximation to the Reciprocal Square Root of Packed Double Precis
 
 
 
-## Instruction Operand Encoding
+#### Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -1030,7 +953,7 @@ VRSQRT28PD—Approximation to the Reciprocal Square Root of Packed Double Precis
 
 
 
-### Description
+##### Description
 
 Computes the reciprocal square root of the float64 values in the source operand (the second operand) and store the results to the destination operand (the first operand). The approximate reciprocal is evaluated with less than 2^-28 of maximum relative error.
 
@@ -1044,7 +967,7 @@ EVEX.vvvv is reserved and must be 1111b otherwise instructions will #UD.
 
 A numerically exact implementation of VRSQRT28xx can be found at <u>https://software.intel.com/en-us/articles/reference-implementations-for-IA-approximation-instructions-vrcp14-vrsqrt14-vrcp28-vrsqrt28-vexp2.</u>
 
-### Operation
+##### Operation
 
 VRSQRT28PD (EVEX encoded versions) (KL, VL) = (8, 512) FOR j := 0 TO KL-1 i := j * 64 IF k1[j] OR *no writemask* THEN IF (EVEX.b = 1) AND (SRC *is memory*) THEN DEST[i+63:i] := (1.0/ SQRT(SRC[63:0])); ELSE DEST[i+63:i] := (1.0/ SQRT(SRC[i+63:i]));
 
@@ -1056,7 +979,6 @@ IF *merging-masking* ; merging-masking THEN *DEST[i+63:i] remains unchanged* ELS
 
 8-28 Vol. 2D VRSQRT28PD—Approximation to the Reciprocal Square Root of Packed Double Precision Floating-Point Values with Less Than 2^-28
 
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 Table 8-7. VRSQRT28PD Special Cases
 
@@ -1085,9 +1007,6 @@ See Table 2-46, “Type E2 Class Exception Conditions”.
 
 VRSQRT28PD—Approximation to the Reciprocal Square Root of Packed Double Precision Floating-Point Values with Less Than 2^-28
 
-Vol. 2D 8-29
-
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 VRSQRT28SD—Approximation to the Reciprocal Square Root of Scalar Double Precision Floating-Point Value with Less Than 2^-28 Relative Error
 
@@ -1105,7 +1024,7 @@ Instruction Operand Encoding
 
 
 
-### Description
+##### Description
 
 Computes the reciprocal square root of the low float64 value in the second source operand (the third operand) and store the result to the destination operand (the first operand). The approximate reciprocal square root is evaluated with less than 2^-28 of maximum relative error. The result is written into the low float64 element of xmm1 according to the writemask k1. Bits 127:64 of the destination is copied from the corresponding bits of the first source operand (the second operand).
 
@@ -1117,23 +1036,20 @@ The first source operand is an XMM register. The second source operand is an XMM
 
 A numerically exact implementation of VRSQRT28xx can be found at <u>https://software.intel.com/en-us/articles/reference-implementations-for-IA-approximation-instructions-vrcp14-vrsqrt14-vrcp28-vrsqrt28-vexp2.</u>
 
-### Operation
+##### Operation
 
-### VRSQRT28SD (EVEX encoded versions)
+##### VRSQRT28SD (EVEX encoded versions)
 
 IF k1[0] OR *no writemask* THEN
 
 DEST[63: 0] := (1.0/ SQRT(SRC[63: 0]));
 
-### ELSE
+##### ELSE
 
 IF *merging-masking* ; merging-masking THEN *DEST[63: 0] remains unchanged* ELSE ; zeroing-masking DEST[63: 0] := 0 FI; FI; ENDFOR; DEST[127:64] := SRC1[127: 64] DEST[MAXVL-1:128] := 0
 
 VRSQRT28SD—Approximation to the Reciprocal Square Root of Scalar Double Precision Floating-Point Value with Less Than 2^-28
 
-8-30 Vol. 2D
-
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 Table 8-8. VRSQRT28SD Special Cases
 
@@ -1162,9 +1078,6 @@ See Table 2-47, “Type E3 Class Exception Conditions”.
 
 VRSQRT28SD—Approximation to the Reciprocal Square Root of Scalar Double Precision Floating-Point Value with Less Than 2^-28
 
-Vol. 2D 8-31
-
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 VRSQRT28PS—Approximation to the Reciprocal Square Root of Packed Single Precision Floating-Point Values with Less Than 2^-28 Relative Error
 
@@ -1176,7 +1089,7 @@ VRSQRT28PS—Approximation to the Reciprocal Square Root of Packed Single Precis
 
 
 
-## Instruction Operand Encoding
+#### Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -1184,7 +1097,7 @@ VRSQRT28PS—Approximation to the Reciprocal Square Root of Packed Single Precis
 
 
 
-### Description
+##### Description
 
 Computes the reciprocal square root of the float32 values in the source operand (the second operand) and store the results to the destination operand (the first operand). The approximate reciprocal is evaluated with less than 2^-28 of maximum relative error prior to final rounding. The final results is rounded to < 2^-23 relative error before written to the destination.
 
@@ -1196,7 +1109,7 @@ The source operand is a ZMM register, a 512-bit memory location, or a 512-bit ve
 
 A numerically exact implementation of VRSQRT28xx can be found at <u>https://software.intel.com/en-us/articles/reference-implementations-for-IA-approximation-instructions-vrcp14-vrsqrt14-vrcp28-vrsqrt28-vexp2.</u>
 
-### Operation
+##### Operation
 
 VRSQRT28PS (EVEX encoded versions) (KL, VL) = (16, 512) FOR j := 0 TO KL-1
 
@@ -1212,7 +1125,6 @@ FI; ENDFOR;
 
 8-32 Vol. 2D VRSQRT28PS—Approximation to the Reciprocal Square Root of Packed Single Precision Floating-Point Values with Less Than 2^-28
 
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 Table 8-9. VRSQRT28PS Special Cases
 
@@ -1241,9 +1153,6 @@ See Table 2-46, “Type E2 Class Exception Conditions”.
 
 VRSQRT28PS—Approximation to the Reciprocal Square Root of Packed Single Precision Floating-Point Values with Less Than 2^-28
 
-Vol. 2D 8-33
-
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 VRSQRT28SS—Approximation to the Reciprocal Square Root of Scalar Single Precision FloatingPoint Value with Less Than 2^-28 Relative Error
 
@@ -1253,7 +1162,7 @@ VRSQRT28SS—Approximation to the Reciprocal Square Root of Scalar Single Precis
 
 
 
-## Instruction Operand Encoding
+#### Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -1261,7 +1170,7 @@ VRSQRT28SS—Approximation to the Reciprocal Square Root of Scalar Single Precis
 
 
 
-### Description
+##### Description
 
 Computes the reciprocal square root of the low float32 value in the second source operand (the third operand) and store the result to the destination operand (the first operand). The approximate reciprocal square root is evaluated with less than 2^-28 of maximum relative error prior to final rounding. The final result is rounded to < 2^-23 relative error before written to the low float32 element of the destination according to the writemask k1. Bits 127:32 of the destination is copied from the corresponding bits of the first source operand (the second operand).
 
@@ -1273,15 +1182,15 @@ The first source operand is an XMM register. The second source operand is an XMM
 
 A numerically exact implementation of VRSQRT28xx can be found at <u>https://software.intel.com/en-us/articles/reference-implementations-for-IA-approximation-instructions-vrcp14-vrsqrt14-vrcp28-vrsqrt28-vexp2.</u>
 
-### Operation
+##### Operation
 
-### VRSQRT28SS (EVEX encoded versions)
+##### VRSQRT28SS (EVEX encoded versions)
 
 IF k1[0] OR *no writemask* THEN
 
 DEST[31: 0] := (1.0/ SQRT(SRC[31: 0]));
 
-### ELSE
+##### ELSE
 
 IF *merging-masking* ; merging-masking THEN *DEST[31: 0] remains unchanged* ELSE ; zeroing-masking DEST[31: 0] := 0 FI;
 
@@ -1289,7 +1198,6 @@ FI; ENDFOR; DEST[127:32] := SRC1[127: 32] DEST[MAXVL-1:128] := 0
 
 8-34 Vol. 2D VRSQRT28SS—Approximation to the Reciprocal Square Root of Scalar Single Precision Floating-Point Value with Less Than 2^-28 Rel-
 
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 Table 8-10. VRSQRT28SS Special Cases
 
@@ -1318,9 +1226,6 @@ See Table 2-47, “Type E3 Class Exception Conditions”.
 
 VRSQRT28SS—Approximation to the Reciprocal Square Root of Scalar Single Precision Floating-Point Value with Less Than 2^-28 Rel-
 
-Vol. 2D 8-35
-
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 VSCATTERPF0DPS/VSCATTERPF0QPS/VSCATTERPF0DPD/VSCATTERPF0QPD—Sparse Prefetch Packed SP/DP Data Values with Signed Dword, Signed Qword Indices Using T0 Hint with Intent to Write
 
@@ -1333,7 +1238,7 @@ VSCATTERPF0DPS/VSCATTERPF0QPS/VSCATTERPF0DPD/VSCATTERPF0QPD—Sparse Prefetch Pa
 
 
 
-## Instruction Operand Encoding
+#### Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -1341,7 +1246,7 @@ VSCATTERPF0DPS/VSCATTERPF0QPS/VSCATTERPF0DPD/VSCATTERPF0QPD—Sparse Prefetch Pa
 
 
 
-### Description
+##### Description
 
 The instruction conditionally prefetches up to sixteen 32-bit or eight 64-bit integer byte data elements. The elements are specified via the VSIB (i.e., the index register is an zmm, holding packed indices). Elements will only be prefetched if their corresponding mask bit is one.
 
@@ -1367,7 +1272,7 @@ Note that:
 
 - (6) A #UD is signaled if the memory operand is encoded without the SIB byte.
 
-### Operation
+##### Operation
 
 BASE_ADDR stands for the memory operand base address (a GPR); may not exist VINDEX stands for the memory operand vector of indices (a vector register) SCALE stands for the memory operand scalar (1, 2, 4 or 8) DISP is the optional 1, 2 or 4 byte displacement
 
@@ -1375,7 +1280,6 @@ PREFETCH(mem, Level, State) Prefetches a byte memory location pointed by ‘mem�
 
 8-36 Vol. 2D VSCATTERPF0DPS/VSCATTERPF0QPS/VSCATTERPF0DPD/VSCATTERPF0QPD—Sparse Prefetch Packed SP/DP Data Values with
 
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 VSCATTERPF0DPS (EVEX encoded version) (KL, VL) = (16, 512) FOR j := 0 TO KL-1 i := j * 32 IF k1[j] Prefetch( [BASE_ADDR + SignExtend(VINDEX[i+31:i]) * SCALE + DISP], Level=0, RFO = 1) FI; ENDFOR
 
@@ -1385,7 +1289,7 @@ VSCATTERPF0QPS (EVEX encoded version) (KL, VL) = (8, 256) FOR j := 0 TO KL-1 i :
 
 VSCATTERPF0QPD (EVEX encoded version) (KL, VL) = (8, 512) FOR j := 0 TO KL-1 i := j * 64 k := j * 64 IF k1[j] Prefetch( [BASE_ADDR + SignExtend(VINDEX[k+63:k]) * SCALE + DISP], Level=0, RFO = 1) FI; ENDFOR
 
-### Intel C/C++ Compiler Intrinsic Equivalent
+##### Intel C/C++ Compiler Intrinsic Equivalent
 
 VSCATTERPF0DPD void _mm512_prefetch_i32scatter_pd(void *base, __m256i vdx, int scale, int hint); VSCATTERPF0DPD void _mm512_mask_prefetch_i32scatter_pd(void *base, __mmask8 m, __m256i vdx, int scale, int hint); VSCATTERPF0DPS void _mm512_prefetch_i32scatter_ps(void *base, __m512i vdx, int scale, int hint); VSCATTERPF0DPS void _mm512_mask_prefetch_i32scatter_ps(void *base, __mmask16 m, __m512i vdx, int scale, int hint); VSCATTERPF0QPD void _mm512_prefetch_i64scatter_pd(void * base, __m512i vdx, int scale, int hint); VSCATTERPF0QPD void _mm512_mask_prefetch_i64scatter_pd(void * base, __mmask8 m, __m512i vdx, int scale, int hint); VSCATTERPF0QPS void _mm512_prefetch_i64scatter_ps(void * base, __m512i vdx, int scale, int hint); VSCATTERPF0QPS void _mm512_mask_prefetch_i64scatter_ps(void * base, __mmask8 m, __m512i vdx, int scale, int hint);
 
@@ -1393,15 +1297,10 @@ SIMD Floating-Point Exceptions
 
 None
 
-### Other Exceptions
+##### Other Exceptions
 
 See Table 2-62, “Type E12NP Class Exception Conditions”.
 
-VSCATTERPF0DPS/VSCATTERPF0QPS/VSCATTERPF0DPD/VSCATTERPF0QPD—Sparse Prefetch Packed SP/DP Data Values with
-
-Vol. 2D 8-37
-
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 VSCATTERPF1DPS/VSCATTERPF1QPS/VSCATTERPF1DPD/VSCATTERPF1QPD—Sparse Prefetch Packed SP/DP Data Values with Signed Dword, Signed Qword Indices Using T1 Hint with Intent to Write
 
@@ -1414,7 +1313,7 @@ VSCATTERPF1DPS/VSCATTERPF1QPS/VSCATTERPF1DPD/VSCATTERPF1QPD—Sparse Prefetch Pa
 
 
 
-## Instruction Operand Encoding
+#### Instruction Operand Encoding
 
 |Op/En|Tuple Type|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -1422,7 +1321,7 @@ VSCATTERPF1DPS/VSCATTERPF1QPS/VSCATTERPF1DPD/VSCATTERPF1QPD—Sparse Prefetch Pa
 
 
 
-### Description
+##### Description
 
 The instruction conditionally prefetches up to sixteen 32-bit or eight 64-bit integer byte data elements. The elements are specified via the VSIB (i.e., the index register is an zmm, holding packed indices). Elements will only be prefetched if their corresponding mask bit is one.
 
@@ -1448,7 +1347,7 @@ Note that:
 
 - (6) A #UD is signaled if the memory operand is encoded without the SIB byte.
 
-### Operation
+##### Operation
 
 BASE_ADDR stands for the memory operand base address (a GPR); may not exist VINDEX stands for the memory operand vector of indices (a vector register) SCALE stands for the memory operand scalar (1, 2, 4 or 8) DISP is the optional 1, 2 or 4 byte displacement
 
@@ -1456,7 +1355,6 @@ PREFETCH(mem, Level, State) Prefetches a byte memory location pointed by ‘mem�
 
 8-38 Vol. 2D VSCATTERPF1DPS/VSCATTERPF1QPS/VSCATTERPF1DPD/VSCATTERPF1QPD—Sparse Prefetch Packed SP/DP Data Values with
 
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
 
 VSCATTERPF1DPS (EVEX encoded version) (KL, VL) = (16, 512) FOR j := 0 TO KL-1 i := j * 32 IF k1[j] Prefetch( [BASE_ADDR + SignExtend(VINDEX[i+31:i]) * SCALE + DISP], Level=1, RFO = 1) FI; ENDFOR
 
@@ -1466,7 +1364,7 @@ VSCATTERPF1QPS (EVEX encoded version) (KL, VL) = (8, 512) FOR j := 0 TO KL-1 i :
 
 VSCATTERPF1QPD (EVEX encoded version) (KL, VL) = (8, 512) FOR j := 0 TO KL-1 i := j * 64 k := j * 64 IF k1[j] Prefetch( [BASE_ADDR + SignExtend(VINDEX[k+63:k]) * SCALE + DISP], Level=1, RFO = 1) FI; ENDFOR
 
-### Intel C/C++ Compiler Intrinsic Equivalent
+##### Intel C/C++ Compiler Intrinsic Equivalent
 
 VSCATTERPF1DPD void _mm512_prefetch_i32scatter_pd(void *base, __m256i vdx, int scale, int hint); VSCATTERPF1DPD void _mm512_mask_prefetch_i32scatter_pd(void *base, __mmask8 m, __m256i vdx, int scale, int hint); VSCATTERPF1DPS void _mm512_prefetch_i32scatter_ps(void *base, __m512i vdx, int scale, int hint); VSCATTERPF1DPS void _mm512_mask_prefetch_i32scatter_ps(void *base, __mmask16 m, __m512i vdx, int scale, int hint); VSCATTERPF1QPD void _mm512_prefetch_i64scatter_pd(void * base, __m512i vdx, int scale, int hint); VSCATTERPF1QPD void _mm512_mask_prefetch_i64scatter_pd(void * base, __mmask8 m, __m512i vdx, int scale, int hint); VSCATTERPF1QPS void _mm512_prefetch_i64scatter_ps(void *base, __m512i vdx, int scale, int hint); VSCATTERPF1QPS void _mm512_mask_prefetch_i64scatter_ps(void *base, __mmask8 m, __m512i vdx, int scale, int hint);
 
@@ -1474,16 +1372,6 @@ SIMD Floating-Point Exceptions
 
 None
 
-### Other Exceptions
+##### Other Exceptions
 
 See Table 2-62, “Type E12NP Class Exception Conditions”.
-
-VSCATTERPF1DPS/VSCATTERPF1QPS/VSCATTERPF1DPD/VSCATTERPF1QPD—Sparse Prefetch Packed SP/DP Data Values with
-
-Vol. 2D 8-39
-
-INSTRUCTION SET REFERENCE UNIQUE TO INTEL® XEON PHI™ PROCESSORS
-
-VSCATTERPF1DPS/VSCATTERPF1QPS/VSCATTERPF1DPD/VSCATTERPF1QPD—Sparse Prefetch Packed SP/DP Data Values with
-
-8-40 Vol. 2D

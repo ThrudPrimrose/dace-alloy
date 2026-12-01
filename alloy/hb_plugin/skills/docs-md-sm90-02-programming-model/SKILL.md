@@ -1,7 +1,7 @@
 ---
 name: docs-md-sm90-02-programming-model
 description: "PTX ISA 9.4: Programming Model (vendor documentation for NVIDIA sm90 (PTX and CUDA C++))."
-when: "when you need PTX ISA 9.4: Programming Model while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
+when: "you need PTX ISA 9.4: Programming Model while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
 ---
 
 # Chapter 2. Programming Model
@@ -26,9 +26,6 @@ Each thread has a unique thread identifier within the CTA. Programs use a data p
 
 Each CTA has a 1D, 2D, or 3D shape specified by a three-element vector ntid (with elements ntid.x , ntid.y , and ntid.z ). The vector ntid specifies the number of threads in each CTA dimension.
 
-**13**
-
-**PTX ISA, Release 9.4**
 
 Threads within a CTA execute in SIMT (single-instruction, multiple-thread) fashion in groups called _warps_ . A _warp_ is a maximal subset of threads from a single CTA, such that the threads execute the same instructions at the same time. Threads within a warp are sequentially numbered. The warp size is a machine-dependent constant. Typically, a warp has 32 threads. Some applications may be able to maximize performance with knowledge of the warp size, so PTX includes a run-time immediate constant, WARP_SZ , which may be used in any instruction where an immediate operand is allowed.
 
@@ -50,11 +47,6 @@ Each CTA has a unique identifier ( _ctaid_ ) within a grid. Each grid of CTAs ha
 
 Each kernel is executed as a batch of threads organized as a grid of clusters consisting of CTAs where cluster is optional level and is applicable only for target architectures sm_90 and higher. Figure 1 shows a grid consisting of CTAs and Figure 2 shows a grid consisting of clusters.
 
-**Chapter 2. Programming Model**
-
-**14**
-
-**PTX ISA, Release 9.4**
 
 Grids may be launched with dependencies between one another - a grid may be a dependent grid and/or a prerequisite grid. To understand how grid dependencies may be defined, refer to the section on _CUDA Graphs_ in the _Cuda Programming Guide_ .
 
@@ -72,9 +64,6 @@ The global, constant, and texture state spaces are persistent across kernel laun
 
 **2.3. Memory Hierarchy**
 
-**15**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -84,22 +73,9 @@ A cluster is a set of cooperative thread arrays (CTAs) where a CTA is a set of c
 
 Both the host and the device maintain their own local memory, referred to as _host memory_ and _device memory_ , respectively. The device memory may be mapped and read or written by the host, or, for more efficient transfer, copied from the host memory through optimized API calls that utilize the device’s high-performance _Direct Memory Access (DMA)_ engine.
 
-**Chapter 2. Programming Model**
-
-**16**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 3: Memory Hierarchy
 
 **2.3. Memory Hierarchy**
-
-**17**
-
-**PTX ISA, Release 9.4**
-
-**Chapter 2. Programming Model**
-
-**18**

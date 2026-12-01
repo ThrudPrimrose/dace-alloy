@@ -1,7 +1,7 @@
 ---
 name: docs-md-sm90-13-release-notes
 description: "PTX ISA 9.4: Release Notes (vendor documentation for NVIDIA sm90 (PTX and CUDA C++))."
-when: "when you need PTX ISA 9.4: Release Notes while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
+when: "you need PTX ISA 9.4: Release Notes while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
 ---
 
 # Chapter 13. Release Notes
@@ -34,13 +34,10 @@ Table 77: PTX Release History
 
 
 
-continues on next page
 
-**965**
 
-**PTX ISA, Release 9.4**
 
-Table 77 – continued from previous page
+
 
 |**PTX ISA Ver-**<br>**sion**|**CUDA Release**|**Supported Targets**|
 |---|---|---|
@@ -62,15 +59,10 @@ Table 77 – continued from previous page
 
 
 
-continues on next page
 
-**Chapter 13. Release Notes**
 
-**966**
 
-**PTX ISA, Release 9.4**
 
-Table 77 – continued from previous page
 
 |**PTX ISA Ver-**<br>**sion**|**CUDA Release**|**Supported Targets**|
 |---|---|---|
@@ -88,13 +80,10 @@ Table 77 – continued from previous page
 
 
 
-continues on next page
 
-**967**
 
-**PTX ISA, Release 9.4**
 
-Table 77 – continued from previous page
+
 
 |**PTX ISA Ver-**<br>**sion**|**CUDA Release**|**Supported Targets**|
 |---|---|---|
@@ -125,15 +114,10 @@ Table 78: Arch-specific/ Family-specific PTX Features Release History
 
 
 
-continues on next page
 
-**Chapter 13. Release Notes**
 
-**968**
 
-**PTX ISA, Release 9.4**
 
-Table 78 – continued from previous page
 
 |**Instruction**|**Variant**|**PTX**<br>**ISA**<br>**Version**|**Supported**<br>**Tar-**<br>**gets**|
 |---|---|---|---|
@@ -162,13 +146,10 @@ Table 78 – continued from previous page
 
 
 
-continues on next page
 
-**969**
 
-**PTX ISA, Release 9.4**
 
-Table 78 – continued from previous page
+
 
 |**Instruction**|**Variant**|**PTX**<br>**ISA**<br>**Version**|**Supported**<br>**Tar-**<br>**gets**|
 |---|---|---|---|
@@ -198,15 +179,10 @@ Table 78 – continued from previous page
 
 
 
-continues on next page
 
-**Chapter 13. Release Notes**
 
-**970**
 
-**PTX ISA, Release 9.4**
 
-Table 78 – continued from previous page
 
 |**Instruction**|**Variant**|**PTX**<br>**ISA**<br>**Version**|**Supported**<br>**Tar-**<br>**gets**|
 |---|---|---|---|
@@ -237,13 +213,10 @@ Table 78 – continued from previous page
 
 
 
-continues on next page
 
-**971**
 
-**PTX ISA, Release 9.4**
 
-Table 78 – continued from previous page
+
 
 |**Instruction**|**Variant**|**PTX**<br>**ISA**<br>**Version**|**Supported**<br>**Tar-**<br>**gets**|
 |---|---|---|---|
@@ -279,15 +252,10 @@ Table 78 – continued from previous page
 
 
 
-continues on next page
 
-**Chapter 13. Release Notes**
 
-**972**
 
-**PTX ISA, Release 9.4**
 
-Table 78 – continued from previous page
 
 |**Instruction**|**Variant**|**PTX**<br>**ISA**<br>**Version**|**Supported**<br>**Tar-**<br>**gets**|
 |---|---|---|---|
@@ -321,13 +289,10 @@ Table 78 – continued from previous page
 
 
 
-continues on next page
 
-**973**
 
-**PTX ISA, Release 9.4**
 
-Table 78 – continued from previous page
+
 
 |**Instruction**|**Variant**|**PTX**<br>**ISA**<br>**Version**|**Supported**<br>**Tar-**<br>**gets**|
 |---|---|---|---|
@@ -365,11 +330,6 @@ PTX ISA version 9.4 introduces the following new features:
 
 - Adds support for .rz rounding mode for cvt instruction with .e4m3x2 , .e5m2x2 , .e2m3x2 , . e3m2x2 , .e2m1x2 destination types.
 
-**Chapter 13. Release Notes**
-
-**974**
-
-**PTX ISA, Release 9.4**
 
 - Adds support for .multicast::cluster::32b qualifier for mbarrier.expect_tx , mbarrier.complete_tx , mbarrier.arrive , mbarrier.arrive_drop , cp.async.bulk , cp.async.bulk.tensor and tcgen05.commit instructions.
 
@@ -421,11 +381,6 @@ PTX ISA version 9.4 introduces the following new features:
 
 - Adds support for .sync_restrict::shared::cluster::read qualifier for fence.proxy. async::generic instruction.
 
-**13.1. Changes in PTX ISA Version 9.4**
-
-**975**
-
-**PTX ISA, Release 9.4**
 
 - Adds support for .acquire and .release qualifiers with .alias qualifier for fence.proxy instruction.
 
@@ -467,11 +422,6 @@ PTX ISA version 9.3 introduces the following new features:
 
 - Adds support for .language directive.
 
-**Chapter 13. Release Notes**
-
-**976**
-
-**PTX ISA, Release 9.4**
 
 ### **Semantic Changes and Clarifications**
 
@@ -485,7 +435,7 @@ PTX ISA version 9.2 introduces the following new features:
 
 - Adds support for .u8x4 and .s8x4 instruction types for add , sub , min , max , neg instructions.
 
-- Adds support for add.sat.{u16x2∕s16x2∕u32} instruction.
+- Adds support for add.sat.{u16x2/s16x2/u32} instruction.
 
 - Adds support for .b128 type for st.async instruction.
 
@@ -513,11 +463,6 @@ PTX ISA version 9.1 introduces the following new features:
 
 - Adds support for multimem.cp.async.bulk and multimem.cp.reduce.async.bulk instructions.
 
-**13.3. Changes in PTX ISA Version 9.2**
-
-**977**
-
-**PTX ISA, Release 9.4**
 
 ### **Semantic Changes and Clarifications**
 
@@ -555,11 +500,6 @@ PTX ISA version 9.0 introduces the following new features:
 
 - All tcgen05 instructions( tcgen05.alloc , tcgen05.dealloc , tcgen05. relinquish_alloc_permit , tcgen05.cp , tcgen05.shift , tcgen05.mma , tcgen05. mma.sp , tcgen05.mma.ws, tcgen05.mma.ws.sp , tcgen05.commit ) within a kernel must specify the same value for the .cta_group qualifier.
 
-**Chapter 13. Release Notes**
-
-**978**
-
-**PTX ISA, Release 9.4**
 
 ## 13.6. Changes in PTX ISA Version 8.8
 
@@ -589,11 +529,6 @@ PTX ISA version 8.8 introduces the following new features:
 
 - Table 79 shows the list of features that are supported on family-specific targets:
 
-**13.6. Changes in PTX ISA Version 8.8**
-
-**979**
-
-**PTX ISA, Release 9.4**
 
 Table 79: List of features promoted to family-specific architecture
 
@@ -624,11 +559,6 @@ Table 79: List of features promoted to family-specific architecture
 
 
 
-**Chapter 13. Release Notes**
-
-**980**
-
-**PTX ISA, Release 9.4**
 
 ### **Semantic Changes and Clarifications**
 
@@ -674,11 +604,6 @@ PTX ISA version 8.6 introduces the following new features:
 
 - Adds support for sm_101 target architecture.
 
-**13.7. Changes in PTX ISA Version 8.7**
-
-**981**
-
-**PTX ISA, Release 9.4**
 
 - Adds support for target sm_101a that supports architecture-specific features.
 
@@ -724,11 +649,6 @@ PTX ISA version 8.6 introduces the following new features:
 
 - Extends redux.sync instruction to add support for .f32 type with qualifiers .abs and .NaN .
 
-**Chapter 13. Release Notes**
-
-**982**
-
-**PTX ISA, Release 9.4**
 
 ### **Semantic Changes and Clarifications**
 
@@ -772,11 +692,6 @@ PTX ISA version 8.3 introduces the following new features:
 
 - Extends isspacep , cvta.to , ld and st instructions to accept ::entry and ::func subqualifiers with .param state space qualifier.
 
-**13.9. Changes in PTX ISA Version 8.5**
-
-**983**
-
-**PTX ISA, Release 9.4**
 
 - Adds support for .b128 type on instructions ld , ld.global.nc , ldu , st , mov and atom .
 
@@ -820,11 +735,6 @@ PTX ISA version 8.1 introduces the following new features:
 
 - Extends atom and red instructions to support vector types.
 
-**Chapter 13. Release Notes**
-
-**984**
-
-**PTX ISA, Release 9.4**
 
 - Adds support for special register %aggr_smem_size .
 
@@ -874,11 +784,6 @@ PTX ISA version 8.0 introduces the following new features:
 
 - Adds support for transaction count operations on mbarrier objects, specified with .expect_tx and .complete_tx qualifiers.
 
-**13.14. Changes in PTX ISA Version 8.0**
-
-**985**
-
-**PTX ISA, Release 9.4**
 
 ### **Semantic Changes and Clarifications**
 
@@ -934,11 +839,6 @@ PTX ISA version 7.8 introduces the following new features:
 
 - Adds support for special registers related to cluster information: %is_explicit_cluster , %clusterid , %nclusterid , %cluster_ctaid , %cluster_nctaid , %cluster_ctarank , %cluster_nctarank .
 
-**Chapter 13. Release Notes**
-
-**986**
-
-**PTX ISA, Release 9.4**
 
 - Adds support for cluster dimension directives .reqnctapercluster , .explicitcluster , and .maxclusterrank .
 
@@ -974,11 +874,6 @@ PTX ISA version 7.6 introduces the following new features:
 
 None.
 
-**13.16. Changes in PTX ISA Version 7.7**
-
-**987**
-
-**PTX ISA, Release 9.4**
 
 ## 13.18. Changes in PTX ISA Version 7.5
 
@@ -1020,11 +915,6 @@ PTX ISA version 7.4 introduces the following new features:
 
 - Support for applypriority and discard operations on cached data.
 
-**Chapter 13. Release Notes**
-
-**988**
-
-**PTX ISA, Release 9.4**
 
 ### **Semantic Changes and Clarifications**
 
@@ -1070,11 +960,6 @@ PTX ISA version 7.1 introduces the following new features:
 
 - Adds a new operator, mask() , to extract a specific byte from variable’s address used in initializers.
 
-**13.20. Changes in PTX ISA Version 7.3**
-
-**989**
-
-**PTX ISA, Release 9.4**
 
 - Extends tex and tld4 instructions to return an optional predicate that indicates if data at specified coordinates is resident in memory.
 
@@ -1126,11 +1011,6 @@ PTX ISA version 7.0 introduces the following new features:
 
 - Adds support for tanh instruction that computes hyperbolic-tangent.
 
-**Chapter 13. Release Notes**
-
-**990**
-
-**PTX ISA, Release 9.4**
 
 - Extends ex2 instruction to support .f16 and .f16x2 types.
 
@@ -1174,11 +1054,6 @@ PTX ISA version 6.4 introduces the following new features:
 
 - Adds support for mma instruction which allows performing matrix multiply-and-accumulate operation.
 
-**13.24. Changes in PTX ISA Version 6.5**
-
-**991**
-
-**PTX ISA, Release 9.4**
 
 ### **Deprecated Features**
 
@@ -1224,13 +1099,8 @@ PTX ISA version 6.3 introduces the following new features:
 
 - Clarified that layout of fragment returned by wmma operation is architecture dependent and passing wmma fragments around functions compiled for different link compatible SM architectures may not work as expected.
 
-- Clarified that atomicity for {atom∕red}.f16x2} operations is guaranteed separately for each of the two .f16 elements but not guaranteed to be atomic as single 32-bit access.
+- Clarified that atomicity for {atom/red}.f16x2} operations is guaranteed separately for each of the two .f16 elements but not guaranteed to be atomic as single 32-bit access.
 
-**Chapter 13. Release Notes**
-
-**992**
-
-**PTX ISA, Release 9.4**
 
 ## 13.27. Changes in PTX ISA Version 6.2
 
@@ -1268,11 +1138,6 @@ PTX ISA version 6.1 introduces the following new features:
 
 None.
 
-**13.27. Changes in PTX ISA Version 6.2**
-
-**993**
-
-**PTX ISA, Release 9.4**
 
 ## 13.29. Changes in PTX ISA Version 6.0
 
@@ -1318,11 +1183,6 @@ PTX ISA version 6.0 introduces the following new features:
 
 - Support for variadic functions which was unimplemented has been removed from the spec.
 
-**Chapter 13. Release Notes**
-
-**994**
-
-**PTX ISA, Release 9.4**
 
 ## 13.30. Changes in PTX ISA Version 5.0
 
@@ -1368,11 +1228,6 @@ PTX ISA version 4.3 introduces the following new features:
 
 - Extends txq instruction to support querying texture fields from specific LOD.
 
-**13.30. Changes in PTX ISA Version 5.0**
-
-**995**
-
-**PTX ISA, Release 9.4**
 
 ### **Semantic Changes and Clarifications**
 
@@ -1394,7 +1249,7 @@ PTX ISA version 4.2 introduces the following new features:
 
 Semantics for parameter passing under ABI were updated to indicate ld.param and st.param instructions used for argument passing cannot be predicated.
 
-Semantics of {atom∕red}.add.f32 were updated to indicate subnormal inputs and results are flushed to sign-preserving zero for atomic operations on global memory; whereas atomic operations on shared memory preserve subnormal inputs and results and don’t flush them to zero.
+Semantics of {atom/red}.add.f32 were updated to indicate subnormal inputs and results are flushed to sign-preserving zero for atomic operations on global memory; whereas atomic operations on shared memory preserve subnormal inputs and results and don’t flush them to zero.
 
 ## 13.33. Changes in PTX ISA Version 4.1
 
@@ -1410,11 +1265,6 @@ PTX ISA version 4.1 introduces the following new features:
 
 - Support for special registers %total_smem_size and %dynamic_smem_size .
 
-**Chapter 13. Release Notes**
-
-**996**
-
-**PTX ISA, Release 9.4**
 
 ### **Semantic Changes and Clarifications**
 
@@ -1458,11 +1308,6 @@ PTX ISA version 3.2 introduces the following new features:
 
 The vavrg2 and vavrg4 instruction semantics were updated to indicate that instruction adds 1 only if Va[i] + Vb[i] is non-negative, and that the addition result is shifted by 1 (rather than being divided by 2).
 
-**13.34. Changes in PTX ISA Version 4.0**
-
-**997**
-
-**PTX ISA, Release 9.4**
 
 ## 13.36. Changes in PTX ISA Version 3.1
 
@@ -1510,11 +1355,6 @@ PTX ISA version 3.0 introduces the following new features:
 
 - Surface instructions with 3D and array geometries.
 
-**Chapter 13. Release Notes**
-
-**998**
-
-**PTX ISA, Release 9.4**
 
 - The texture instruction supports reads from cubemap and cubemap array textures.
 
@@ -1554,11 +1394,6 @@ Bit field extract and insert instructions BFE and BFI now indicate that the len 
 
 Unimplemented instructions {atom,red}.{min,max}.f32 have been removed.
 
-**13.38. Changes in PTX ISA Version 2.3**
-
-**999**
-
-**PTX ISA, Release 9.4**
 
 ## 13.39. Changes in PTX ISA Version 2.2
 
@@ -1598,11 +1433,6 @@ Directive .reqntid has been added to allow specification of exact CTA dimensions
 
 A new instruction, rcp.approx.ftz.f64 , has been added to compute a fast, gross approximate reciprocal.
 
-**Chapter 13. Release Notes**
-
-**1000**
-
-**PTX ISA, Release 9.4**
 
 ### **Semantic Changes and Clarifications**
 
@@ -1652,11 +1482,6 @@ A _vote ballot_ instruction, vote.ballot.b32 , has been added.
 
 Instructions {atom,red}.add.f32 have been implemented.
 
-**13.41. Changes in PTX ISA Version 2.0**
-
-**1001**
-
-**PTX ISA, Release 9.4**
 
 Instructions {atom,red} .shared have been extended to handle 64-bit data types for sm_20 targets.
 
@@ -1697,7 +1522,3 @@ The errata in cvt.ftz for PTX ISA versions 1.4 and earlier, where single-precisi
 Components of special registers %tid , %ntid , %ctaid , and %nctaid have been extended from 16-bits to 32-bits. These registers now have type .v4.u32 .
 
 The number of samplers available in independent texturing mode was incorrectly listed as thirty-two in PTX ISA version 1.5; the correct number is sixteen.
-
-**Chapter 13. Release Notes**
-
-**1002**

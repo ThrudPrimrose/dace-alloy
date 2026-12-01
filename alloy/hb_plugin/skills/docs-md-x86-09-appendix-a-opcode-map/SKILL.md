@@ -1,7 +1,7 @@
 ---
 name: docs-md-x86-09-appendix-a-opcode-map
 description: "Intel SDM Vol. 2: Appendix A Opcode Map (vendor documentation for x86 AVX2, AVX-512 and AVX-512 FP16)."
-when: "when you need Intel SDM Vol. 2: Appendix A Opcode Map while writing a kernel for x86 AVX2, AVX-512 and AVX-512 FP16."
+when: "you need Intel SDM Vol. 2: Appendix A Opcode Map while writing a kernel for x86 AVX2, AVX-512 and AVX-512 FP16."
 ---
 
 APPENDIX A OPCODE MAP
@@ -38,9 +38,6 @@ The following abbreviations are used to document addressing methods:
 
 - B The VEX.vvvv field of the VEX prefix selects a general purpose register.
 
-Vol. 2D A-1
-
-OPCODE MAP
 
 - C The reg field of the ModR/M byte selects a control register (for example, MOV (0F20, 0F22)).
 
@@ -96,9 +93,6 @@ The following abbreviations are used to document operand types:
 
 - d Doubleword, regardless of operand-size attribute.
 
-A-2 Vol. 2D
-
-OPCODE MAP
 
 - dq Double-quadword, regardless of operand-size attribute. p 32-bit, 48-bit, or 80-bit pointer, depending on operand-size attribute. pd 128-bit or 256-bit packed double precision floating-point data. pi Quadword MMX technology register (for example: mm0). ps 128-bit or 256-bit packed single-precision floating-point data. q Quadword, regardless of operand-size attribute. qq Quad-Quadword (256-bits), regardless of operand-size attribute. s 6-byte or 10-byte pseudo-descriptor. sd Scalar element of a 128-bit double precision floating data. ss Scalar element of a 128-bit single-precision floating data. si Doubleword integer register (for example: eax).
 
@@ -134,9 +128,6 @@ For each entry in the opcode map that corresponds to an instruction, the rules f
 
 - A ModR/M byte is required and is interpreted according to the abbreviations listed in Section A.1 and Chapter 2, “Instruction Format,” of the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 2A_ . Operand types are listed according to notations listed in Section A.2.
 
-Vol. 2D A-3
-
-OPCODE MAP
 
 - A ModR/M byte is required and includes an opcode extension in the reg field in the ModR/M byte. Use Table A-6 when interpreting the ModR/M byte.
 
@@ -186,9 +177,6 @@ Look-up opcode 0FA4050000000003H for a SHLD instruction using Table A-3.
 
 - The next part of the opcode is the 32-bit displacement for the destination memory operand (00000000H). The last byte stores immediate byte that provides the count of the shift (03H).
 
-A-4 Vol. 2D
-
-OPCODE MAP
 
 - By this breakdown, it has been shown that this opcode represents the instruction: SHLD DS:00000000H, EAX, 3.
 
@@ -232,9 +220,6 @@ A few instructions exist only in VEX form and these are marked with a superscrip
 
 Operand size of VEX prefix instructions can be determined by the operand type code. 128-bit vectors are indicated by 'dq', 256-bit vectors are indicated by 'qq', and instructions with operands supporting either 128 or 256-bit, determined by VEX.L, are indicated by 'x'. For example, the entry "VMOVUPD Vx,Wx" indicates both VEX.L=0 and VEX.L=1 are supported.
 
-Vol. 2D A-5
-
-OPCODE MAP
 
 ## A.2.5 Superscripts Utilized in Opcode Tables
 
@@ -260,9 +245,6 @@ Table A-1.  Superscripts Utilized in Opcode Tables
 
 See Table A-2 through Table A-5 below. The tables are multiple page presentations. Rows and columns with sequential relationships are placed on facing pages to make look-up tasks easier. Note that table footnotes are not presented on each page. Table footnotes for each table are presented on the last page of the table.
 
-A-6 Vol. 2D
-
-OPCODE MAP
 
 Table A-2.  One-byte Opcode Map: (00H — F7H) *
 
@@ -298,9 +280,6 @@ Table A-2.  One-byte Opcode Map: (00H — F7H) *
 
 
 
-Vol. 2D A-7
-
-OPCODE MAP
 
 Table A-2. One-byte Opcode Map: (08H — FFH) *
 
@@ -340,9 +319,6 @@ Table A-2. One-byte Opcode Map: (08H — FFH) *
 
 * All blanks in all opcode maps are reserved and must not be used. Do not depend on the operation of undefined or reserved locations.
 
-A-8 Vol. 2D
-
-OPCODE MAP
 
 Table A-3.  Two-byte Opcode Map: 00H — 77H (First Byte is 0FH) *
 
@@ -371,9 +347,6 @@ Table A-3.  Two-byte Opcode Map: 00H — 77H (First Byte is 0FH) *
 
 
 
-Vol. 2D A-9
-
-OPCODE MAP
 
 Table A-3. Two-byte Opcode Map: 08H — 7FH (First Byte is 0FH) *
 
@@ -406,9 +379,6 @@ Table A-3. Two-byte Opcode Map: 08H — 7FH (First Byte is 0FH) *
 
 
 
-A-10 Vol. 2D
-
-OPCODE MAP
 
 Table A-3. Two-byte Opcode Map: 80H — F7H (First Byte is 0FH) *
 
@@ -440,9 +410,6 @@ Table A-3. Two-byte Opcode Map: 80H — F7H (First Byte is 0FH) *
 
 
 
-Vol. 2D A-11
-
-OPCODE MAP
 
 Table A-3. Two-byte Opcode Map: 88H — FFH (First Byte is 0FH) *
 
@@ -475,9 +442,6 @@ Table A-3. Two-byte Opcode Map: 88H — FFH (First Byte is 0FH) *
 
 * All blanks in all opcode maps are reserved and must not be used. Do not depend on the operation of undefined or reserved locations.
 
-A-12 Vol. 2D
-
-OPCODE MAP
 
 Table A-4.  Three-byte Opcode Map: 00H — F7H (First Two Bytes are 0F 38H) *
 
@@ -504,9 +468,6 @@ Table A-4.  Three-byte Opcode Map: 00H — F7H (First Two Bytes are 0F 38H) *
 
 
 
-Vol. 2D A-13
-
-OPCODE MAP
 
 Table A-4. Three-byte Opcode Map: 08H — FFH (First Two Bytes are 0F 38H) *
 
@@ -538,9 +499,6 @@ NOTES:
 
 * All blanks in all opcode maps are reserved and must not be used. Do not depend on the operation of undefined or reserved locations.
 
-A-14 Vol. 2D
-
-OPCODE MAP
 
 Table A-5.  Three-byte Opcode Map: 00H — F7H (First two bytes are 0F 3AH) *
 
@@ -565,9 +523,6 @@ Table A-5.  Three-byte Opcode Map: 00H — F7H (First two bytes are 0F 3AH) *
 
 
 
-Vol. 2D A-15
-
-OPCODE MAP
 
 Table A-5. Three-byte Opcode Map: 08H — FFH (First Two Bytes are 0F 3AH) *
 
@@ -595,9 +550,6 @@ NOTES:
 
 * All blanks in all opcode maps are reserved and must not be used. Do not depend on the operation of undefined or reserved locations.
 
-A-16 Vol. 2D
-
-OPCODE MAP
 
 # A.4 OPCODE EXTENSIONS FOR ONE-BYTE AND TWO-BYTE OPCODES
 
@@ -641,9 +593,6 @@ Look up opcode 0F01C3 for a VMRESUME instruction by using Table A-2, Table A-3, 
 
 See Table A-6 below.
 
-Vol. 2D A-17
-
-OPCODE MAP
 
 Table A-6.  Opcode Extensions for One- and Two-byte Opcodes by Group Number *
 
@@ -681,9 +630,6 @@ Table A-6.  Opcode Extensions for One- and Two-byte Opcodes by Group Number *
 
 
 
-A-18 Vol. 2D
-
-OPCODE MAP
 
 Table A-6.  Opcode Extensions for One- and Two-byte Opcodes by Group Number * (Contd.)
 
@@ -702,9 +648,6 @@ NOTES:
 
 * All blanks in all opcode maps are reserved and must not be used. Do not depend on the operation of undefined or reserved locations.
 
-Vol. 2D A-19
-
-OPCODE MAP
 
 # A.5 ESCAPE OPCODE INSTRUCTIONS
 
@@ -752,9 +695,6 @@ NOTES:
 
 * All blanks in all opcode maps are reserved and must not be used. Do not depend on the operation of undefined or reserved locations.
 
-A-20 Vol. 2D
-
-OPCODE MAP
 
 Table A-8 shows the map if the ModR/M byte is outside the range of 00H-BFH. Here, the first digit of the ModR/M byte selects the table row and the second digit selects the column.
 
@@ -808,9 +748,6 @@ NOTES:
 
 * All blanks in all opcode maps are reserved and must not be used. Do not depend on the operation of undefined or reserved locations.
 
-Vol. 2D A-21
-
-OPCODE MAP
 
 Table A-10 shows the map if the ModR/M byte is outside the range of 00H-BFH. Here, the first digit of the ModR/M byte selects the table row and the second digit selects the column.
 
@@ -854,9 +791,6 @@ Table A-11.  DA Opcode Map When ModR/M Byte is Within 00H to BFH *
 
 * All blanks in all opcode maps are reserved and must not be used. Do not depend on the operation of undefined or reserved locations.
 
-A-22 Vol. 2D
-
-OPCODE MAP
 
 Table A-12 shows the map if the ModR/M byte is outside the range of 00H-BFH. Here, the first digit of the ModR/M byte selects the table row and the second digit selects the column.
 
@@ -906,9 +840,6 @@ NOTES:
 
 * All blanks in all opcode maps are reserved and must not be used. Do not depend on the operation of undefined or reserved locations.
 
-Vol. 2D A-23
-
-OPCODE MAP
 
 Table A-14 shows the map if the ModR/M byte is outside the range of 00H-BFH. Here, the first digit of the ModR/M byte selects the table row and the second digit selects the column.
 
@@ -953,9 +884,6 @@ NOTES:
 
 * All blanks in all opcode maps are reserved and must not be used. Do not depend on the operation of undefined or reserved locations.
 
-A-24 Vol. 2D
-
-OPCODE MAP
 
 Table A-16 shows the map if the ModR/M byte is outside the range of 00H-BFH. In this case the first digit of the ModR/M byte selects the table row and the second digit selects the column.
 
@@ -1003,9 +931,6 @@ NOTES:
 
 * All blanks in all opcode maps are reserved and must not be used. Do not depend on the operation of undefined or reserved locations.
 
-Vol. 2D A-25
-
-OPCODE MAP
 
 Table A-18 shows the map if the ModR/M byte is outside the range of 00H-BFH. The first digit of the ModR/M byte selects the table row and the second digit selects the column.
 
@@ -1050,9 +975,6 @@ NOTES:
 
 * All blanks in all opcode maps are reserved and must not be used. Do not depend on the operation of undefined or reserved locations.
 
-A-26 Vol. 2D
-
-OPCODE MAP
 
 Table A-20 shows the opcode map if the ModR/M byte is outside the range of 00H-BFH. The first digit of the ModR/M byte selects the table row and the second digit selects the column.
 
@@ -1099,9 +1021,6 @@ NOTES:
 
 * All blanks in all opcode maps are reserved and must not be used. Do not depend on the operation of undefined or reserved locations.
 
-Vol. 2D A-27
-
-OPCODE MAP
 
 Table A-22 shows the opcode map if the ModR/M byte is outside the range of 00H-BFH. The first digit of the ModR/M byte selects the table row and the second digit selects the column.
 
@@ -1121,13 +1040,3 @@ Table A-22.  DF Opcode Map When ModR/M Byte is Outside 00H to BFH<sup>*</sup>
 NOTES:
 
 * All blanks in all opcode maps are reserved and must not be used. Do not depend on the operation of undefined or reserved locations.
-
-A-28 Vol. 2D
-
-OPCODE MAP
-
-Vol. 2D A-29
-
-OPCODE MAP
-
-A-30 Vol. 2D

@@ -1,7 +1,7 @@
 ---
 name: docs-md-sm90-05-state-spaces-types-and-variables
 description: "PTX ISA 9.4: State Spaces, Types, and Variables (vendor documentation for NVIDIA sm90 (PTX and CUDA C++))."
-when: "when you need PTX ISA 9.4: State Spaces, Types, and Variables while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
+when: "you need PTX ISA 9.4: State Spaces, Types, and Variables while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
 ---
 
 # Chapter 5. State Spaces, Types, and Variables
@@ -29,9 +29,6 @@ Table 6: State Spaces
 
 
 
-**33**
-
-**PTX ISA, Release 9.4**
 
 Table 7: Properties of State Spaces
 
@@ -69,11 +66,6 @@ Registers may be typed (signed integer, unsigned integer, floating point, predic
 
 Registers differ from the other state spaces in that they are not fully addressable, i.e., it is not possible to refer to the address of a register. When compiling to use the Application Binary Interface (ABI), register variables are restricted to function scope and may not be declared at module scope. When compiling legacy PTX code (ISA versions prior to 3.0) containing module-scoped .reg variables, the compiler silently disables use of the ABI. Registers may have alignment boundaries required by multiword loads and stores.
 
-**Chapter 5. State Spaces, Types, and Variables**
-
-**34**
-
-**PTX ISA, Release 9.4**
 
 ### 5.1.2. Special Register State Space
 
@@ -99,15 +91,10 @@ resulted in const_buffer pointing to the start of constant bank two. This pointe
 
 To access data in constant banks 1 through 10, the bank number was required in the state space of the load instruction. For example, an incomplete array in bank 2 was accessed as follows:
 
-.extern .const[2] .b32 const_buffer[]; ld.const[2].b32 %r1, [const_buffer+4]; ∕∕load second word
+.extern .const[2] .b32 const_buffer[]; ld.const[2].b32 %r1, [const_buffer+4]; //load second word
 
 In PTX ISA version 2.2, we eliminated explicit banks and replaced the incomplete array representation of driver-allocated constant buffers with kernel parameter attributes that allow pointers to constant buffers to be passed as kernel parameters.
 
-**5.1. State Spaces**
-
-**35**
-
-**PTX ISA, Release 9.4**
 
 ### 5.1.4. Global State Space
 
@@ -127,11 +114,6 @@ The parameter ( .param ) state space is used (1) to pass input arguments from th
 
 **Note:** The location of parameter space is implementation specific. For example, in some implementations kernel parameters reside in global memory. No access protection is provided between parameter and global space in this case. Though the exact location of the kernel parameter space is implementation specific, the kernel parameter space window is always contained within the global space window. Similarly, function parameters are mapped to parameter passing registers and/or stack locations based on the function calling conventions of the _Application Binary Interface (ABI)_ . Therefore, PTX code should make no assumptions about the relative locations or ordering of .param space variables.
 
-**Chapter 5. State Spaces, Types, and Variables**
-
-**36**
-
-**PTX ISA, Release 9.4**
 
 #### **5.1.6.1 Kernel Function Parameters**
 
@@ -155,11 +137,6 @@ Kernel function parameters may represent normal data values, or they may hold ad
 
 Kernel function parameters may be declared with an optional .ptr attribute to indicate that a parameter is a pointer to memory, and also indicate the state space and alignment of the memory being pointed to. _Kernel Parameter Attribute: .ptr_ describes the .ptr kernel parameter attribute.
 
-**5.1. State Spaces**
-
-**37**
-
-**PTX ISA, Release 9.4**
 
 **5.1.6.3 Kernel Parameter Attribute: .ptr**
 
@@ -189,13 +166,8 @@ Spaces between .ptr , .space , and .align may be eliminated to improve readabili
 
 #### **Examples**
 
-.entry foo ( .param .u32 param1, .param .u32 .ptr.global.align 16 param2, .param .u32 .ptr.const.align 8 param3, .param .u32 .ptr.align 16 param4 ∕∕generic address ∕∕pointer ) { .. }
+.entry foo ( .param .u32 param1, .param .u32 .ptr.global.align 16 param2, .param .u32 .ptr.const.align 8 param3, .param .u32 .ptr.align 16 param4 //generic address //pointer ) { .. }
 
-**Chapter 5. State Spaces, Types, and Variables**
-
-**38**
-
-**PTX ISA, Release 9.4**
 
 #### **5.1.6.4 Device Function Parameters**
 
@@ -203,7 +175,7 @@ PTX ISA version 2.0 extended the use of parameter space to device function param
 
 #### **Example**
 
-∕∕pass object of type struct { double d; int y; }; .func foo ( .reg .b32 N, .param .align 8 .b8 buffer[12] ) { .reg .f64 %d; .reg .s32 %y; ld.param.f64 %d, [buffer]; ld.param.s32 %y, [buffer+8]; ... } ∕∕code snippet from the caller ∕∕struct { double d; int y; } mystruct; is flattened, passed to foo ... .reg .f64 dbl; .reg .s32 x; .param .align 8 .b8 mystruct; ... st.param.f64 [mystruct+0], dbl; st.param.s32 [mystruct+8], x; call foo, (4, mystruct); ...
+//pass object of type struct { double d; int y; }; .func foo ( .reg .b32 N, .param .align 8 .b8 buffer[12] ) { .reg .f64 %d; .reg .s32 %y; ld.param.f64 %d, [buffer]; ld.param.s32 %y, [buffer+8]; ... } //code snippet from the caller //struct { double d; int y; } mystruct; is flattened, passed to foo ... .reg .f64 dbl; .reg .s32 x; .param .align 8 .b8 mystruct; ... st.param.f64 [mystruct+0], dbl; st.param.s32 [mystruct+8], x; call foo, (4, mystruct); ...
 
 See the section on function call syntax for more details.
 
@@ -211,15 +183,10 @@ Function input parameters may be read via ld.param and function return parameter
 
 Aside from passing structures by value, .param space is also required whenever a formal parameter has its address taken within the called function. In PTX, the address of a function input parameter may be moved into a register using the mov instruction. Note that the parameter will be copied to the stack if necessary, and so the address will be in the .local state space and is accessed via ld.local and st.local instructions. It is not possible to use mov to get the address of or a locally-scoped . param space variable. Starting PTX ISA version 6.0, it is possible to use mov instruction to get address of return parameter of device function.
 
-**5.1. State Spaces**
-
-**39**
-
-**PTX ISA, Release 9.4**
 
 #### **Example**
 
-∕∕pass array of up to eight floating-point values in buffer .func foo ( .param .b32 N, .param .b32 buffer[32] ) { .reg .u32 %n, %r; .reg .f32 %f; .reg .pred %p; ld.param.u32 %n, [N]; mov.u32 %r, buffer; ∕∕forces buffer to .local state space Loop: setp.eq.u32 %p, %n, 0; @%p bra Done; ld.local.f32 %f, [%r]; ... add.u32 %r, %r, 4; sub.u32 %n, %n, 1; bra Loop; Done: ... }
+//pass array of up to eight floating-point values in buffer .func foo ( .param .b32 N, .param .b32 buffer[32] ) { .reg .u32 %n, %r; .reg .f32 %f; .reg .pred %p; ld.param.u32 %n, [N]; mov.u32 %r, buffer; //forces buffer to .local state space Loop: setp.eq.u32 %p, %n, 0; @%p bra Done; ld.local.f32 %f, [%r]; ... add.u32 %r, %r, 4; sub.u32 %n, %n, 1; bra Loop; Done: ... }
 
 ### 5.1.7. Shared State Space
 
@@ -242,11 +209,6 @@ Maximum capacity for statically allocated shared memory is 48 KB per CTA. Archit
 
 
 
-**Chapter 5. State Spaces, Types, and Variables**
-
-**40**
-
-**PTX ISA, Release 9.4**
 
 ### 5.1.8. Texture State Space (deprecated)
 
@@ -260,7 +222,7 @@ Texture memory is read-only. A texture’s base address is assumed to be aligned
 
 #### **Example**
 
-.tex .u32 tex_a; ∕∕bound to physical texture 0 .tex .u32 tex_c, tex_d; ∕∕both bound to physical texture 1 .tex .u32 tex_d; ∕∕bound to physical texture 2 .tex .u32 tex_f; ∕∕bound to physical texture 3
+.tex .u32 tex_a; //bound to physical texture 0 .tex .u32 tex_c, tex_d; //both bound to physical texture 1 .tex .u32 tex_d; //bound to physical texture 2 .tex .u32 tex_f; //bound to physical texture 3
 
 **Note:** Explicit declarations of variables in the texture state space is deprecated, and programs should instead reference texture memory through variables of type .texref . The .tex directive is retained for backward compatibility, and variables declared in the .tex state space are equivalent to modulescoped .texref variables in the .global state space.
 
@@ -280,11 +242,6 @@ See _Texture Sampler and Surface Types_ for the description of the .texref type 
 
 In PTX, the fundamental types reflect the native data types supported by the target architectures. A fundamental type specifies both a basic type and a size. Register variables are always of a fundamental type, and instructions operate on these types. The same type-size specifiers are used for both variable definitions and for typing instructions, so their names are intentionally short.
 
-**5.2. Types**
-
-**41**
-
-**PTX ISA, Release 9.4**
 
 Table 8 lists the fundamental type specifiers for each basic type:
 
@@ -324,11 +281,6 @@ This data format is a 16-bit floating point format with 8 bits for exponent and 
 
 This data format is an 8-bit floating point format with 4 bits for exponent and 3 bits for mantissa. The e4m3 encoding does not support infinity and NaN values are limited to 0x7f and 0xff . A register variable containing e4m3 value must be declared using bit-size type.
 
-**Chapter 5. State Spaces, Types, and Variables**
-
-**42**
-
-**PTX ISA, Release 9.4**
 
 #### **e5m2 data format:**
 
@@ -364,11 +316,6 @@ This data format is a 8-bit unsigned floating-point format with 5 bits for expon
 
 Alternate data formats cannot be used as fundamental types. They are supported as source or destination formats by certain instructions.
 
-**5.2. Types**
-
-**43**
-
-**PTX ISA, Release 9.4**
 
 ### 5.2.4. Fixed-point Data format
 
@@ -388,11 +335,6 @@ Certain PTX instructions operate on two or more sets of inputs in parallel, and 
 
 PTX supports various variants of packed floating point data types. Out of them, only .f16x2 is supported as a fundamental type, while others cannot be used as fundamental types - they are supported as instruction types on certain instructions. When using an instruction with such non-fundamental types, the operand data variables must be of bit type of appropriate size. For example, all of the operand variables must be of type .b32 for an instruction with instruction type as .bf16x2 . Table 9 described various variants of packed floating point data types in PTX.
 
-**Chapter 5. State Spaces, Types, and Variables**
-
-**44**
-
-**PTX ISA, Release 9.4**
 
 Table 9: Operand types for packed floating point instruction type.
 
@@ -423,11 +365,6 @@ Table 9: Operand types for packed floating point instruction type.
 
 PTX supports four variants of packed integer data types: .u16x2 , .s16x2 , .u8x4 , and .s8x4 . The . u16x2 , .s16x2 packed data types consist of two .u16 or .s16 values. The .u8x4 , .s8x4 packed data types consist of four .u8 or .s8 values. A register variable containing .u16x2 , .s16x2 , .u8x4 , .s8x4 data must be declared with .b32 type. Packed integer data types cannot be used as fundamental types. They are supported as instruction types on certain instructions.
 
-**5.2. Types**
-
-**45**
-
-**PTX ISA, Release 9.4**
 
 #### **5.2.5.3 Packed Fixed-Point Data Types**
 
@@ -457,11 +394,6 @@ The three built-in types are .texref , .samplerref , and .surfref . For working 
 
 Table 10 and Table 11 list the named members of each type for unified and independent texture modes. These members and their values have precise mappings to methods and values defined in the texture HW class as well as exposed values via the API.
 
-**Chapter 5. State Spaces, Types, and Variables**
-
-**46**
-
-**PTX ISA, Release 9.4**
 
 Table 10: Opaque Type Fields in Unified Texture Mode
 
@@ -500,9 +432,6 @@ See the _CUDA C++ Programming Guide_ for more details of these properties.
 
 **5.3. Texture Sampler and Surface Types**
 
-**47**
-
-**PTX ISA, Release 9.4**
 
 Table 11: Opaque Type Fields in Independent Texture Mode
 
@@ -532,11 +461,6 @@ The force_unnormalized_coords property is used in compiling OpenCL; in OpenCL, t
 
 Variables using these types may be declared at module scope or within kernel entry parameter lists. At module scope, these variables must be in the .global state space. As kernel parameters, these
 
-**Chapter 5. State Spaces, Types, and Variables**
-
-**48**
-
-**PTX ISA, Release 9.4**
 
 variables are declared in the .param state space.
 
@@ -577,9 +501,6 @@ Table 12: OpenCL 1.0 Channel Data Type Definition
 
 **5.3. Texture Sampler and Surface Types**
 
-**49**
-
-**PTX ISA, Release 9.4**
 
 Table 13: OpenCL 1.0 Channel Order Definition
 
@@ -613,11 +534,6 @@ Predicate variables may only be declared in the register state space.
 
 .global .u32 loc; .reg .s32 i; .const .f32 bias[] = {-1.0, 1.0}; .global .u8 bg[4] = {0, 0, 0, 0}; .reg .v4 .f32 accel; .reg .pred p, q, r;
 
-**Chapter 5. State Spaces, Types, and Variables**
-
-**50**
-
-**PTX ISA, Release 9.4**
 
 ### 5.4.2. Vectors
 
@@ -625,7 +541,7 @@ Limited-length vector types are supported. Vectors of length 2 and 4 of any non-
 
 #### **Examples**
 
-.global .v4 .f32 V; ∕∕a length-4 vector of floats .shared .v2 .u16 uv; ∕∕a length-2 vector of unsigned ints .global .v4 .b8 v; ∕∕a length-4 vector of bytes
+.global .v4 .f32 V; //a length-4 vector of floats .shared .v2 .u16 uv; //a length-2 vector of unsigned ints .global .v4 .b8 v; //a length-4 vector of bytes
 
 By default, vector variables are aligned to a multiple of their overall size (vector length times base-type size), to enable vector load and store instructions which require addresses aligned to a multiple of the access size.
 
@@ -647,11 +563,6 @@ When declared with an initializer, the first dimension of the array may be omitt
 
 Array _index_ has eight elements, and array _offset_ is a 4x2 array.
 
-**5.4. Variables**
-
-**51**
-
-**PTX ISA, Release 9.4**
 
 ### 5.4.4. Initializers
 
@@ -675,15 +586,10 @@ Starting PTX ISA version 7.1, an operator mask() is provided, where mask is an i
 
 Supported values for mask are: 0xFF, 0xFF00, 0XFF0000, 0xFF000000, 0xFF00000000, 0xFF0000000000, 0xFF000000000000, 0xFF00000000000000.
 
-**Chapter 5. State Spaces, Types, and Variables**
-
-**52**
-
-**PTX ISA, Release 9.4**
 
 #### **Examples**
 
-.const .u32 foo = 42; .global .u32 bar[] = { 2, 3, 5 }; .global .u32 p1 = foo; ∕∕offset of foo in .const space .global .u32 p2 = generic(foo); ∕∕generic address of foo ∕∕array of generic-address pointers to elements of bar .global .u32 parr[] = { generic(bar), generic(bar)+4, generic(bar)+8 }; ∕∕examples using mask() operator are pruned for brevity .global .u8 addr[] = {0xff(foo), 0xff00(foo), 0xff0000(foo), ...}; .global .u8 addr2[] = {0xff(foo+4), 0xff00(foo+4), 0xff0000(foo+4),...} .global .u8 addr3[] = {0xff(generic(foo)), 0xff00(generic(foo)),...} .global .u8 addr4[] = {0xff(generic(foo)+4), 0xff00(generic(foo)+4),...} ∕∕mask() operator with integer const expression .global .u8 addr5[] = { 0xFF(1000 + 546), 0xFF00(131187), ...};
+.const .u32 foo = 42; .global .u32 bar[] = { 2, 3, 5 }; .global .u32 p1 = foo; //offset of foo in .const space .global .u32 p2 = generic(foo); //generic address of foo //array of generic-address pointers to elements of bar .global .u32 parr[] = { generic(bar), generic(bar)+4, generic(bar)+8 }; //examples using mask() operator are pruned for brevity .global .u8 addr[] = {0xff(foo), 0xff00(foo), 0xff0000(foo), ...}; .global .u8 addr2[] = {0xff(foo+4), 0xff00(foo+4), 0xff0000(foo+4),...} .global .u8 addr3[] = {0xff(generic(foo)), 0xff00(generic(foo)),...} .global .u8 addr4[] = {0xff(generic(foo)+4), 0xff00(generic(foo)+4),...} //mask() operator with integer const expression .global .u8 addr5[] = { 0xFF(1000 + 546), 0xFF00(131187), ...};
 
 **Note:** PTX 3.1 redefines the default addressing for global variables in initializers, from generic addresses to offsets in the global state space. Legacy PTX code is treated as having an implicit generic() operator for each global variable used in an initializer. PTX 3.1 code should either include explicit generic() operators in initializers, use cvta.global to form generic addresses at runtime, or load from the non-generic address using ld.global .
 
@@ -699,13 +605,8 @@ Initializers are allowed for all types except .f16 , .f16x2 and .pred .
 
 #### **Examples**
 
-.global .s32 n = 10; .global .f32 blur_kernel[][3] = {{.05,.1,.05},{.1,.4,.1},{.05,.1,.05}}; .global .u32 foo[] = { 2, 3, 5, 7, 9, 11 }; .global .u64 ptr = generic(foo); ∕∕generic address of foo[0] .global .u64 ptr = generic(foo)+8; ∕∕generic address of foo[2]
+.global .s32 n = 10; .global .f32 blur_kernel[][3] = {{.05,.1,.05},{.1,.4,.1},{.05,.1,.05}}; .global .u32 foo[] = { 2, 3, 5, 7, 9, 11 }; .global .u64 ptr = generic(foo); //generic address of foo[0] .global .u64 ptr = generic(foo)+8; //generic address of foo[2]
 
-**5.4. Variables**
-
-**53**
-
-**PTX ISA, Release 9.4**
 
 ### 5.4.5. Alignment
 
@@ -715,7 +616,7 @@ The default alignment for scalar and array variables is to a multiple of the bas
 
 #### **Examples**
 
-∕∕allocate array at 4-byte aligned address. Elements are bytes. .const .align 4 .b8 bar[8] = {0,0,0,0,2,0,0,0};
+//allocate array at 4-byte aligned address. Elements are bytes. .const .align 4 .b8 bar[8] = {0,0,0,0,2,0,0,0};
 
 Note that all PTX instructions that access memory require that the address be aligned to a multiple of the access size. The access size of a memory instruction is the total number of bytes accessed in memory. For example, the access size of ld.v4.b32 is 16 bytes, while the access size of atom.f16x2 is 4 bytes.
 
@@ -725,7 +626,7 @@ Since PTX supports virtual registers, it is quite common for a compiler frontend
 
 For example, suppose a program uses a large number, say one hundred, of .b32 variables, named %r0 , %r1 , …, %r99 . These 100 register variables can be declared as follows:
 
-.reg .b32 %r<100>; ∕∕declare %r0, %r1, ..., %r99
+.reg .b32 %r<100>; //declare %r0, %r1, ..., %r99
 
 This shorthand syntax may be used with any of the fundamental types and with any state space, and may be preceded by an alignment specifier. Array variables cannot be declared this way, nor are initializers permitted.
 
@@ -735,11 +636,6 @@ Variables may be declared with an optional .attribute directive which allows spe
 
 _Variable and Function Attribute Directive: .attribute_ describes the .attribute directive.
 
-**Chapter 5. State Spaces, Types, and Variables**
-
-**54**
-
-**PTX ISA, Release 9.4**
 
 5.4.8. Variable and Function Attribute Directive: .attribute
 
@@ -777,11 +673,6 @@ The following attributes are supported.
 
 .global .attribute(.managed) .s32 g; .global .attribute(.managed) .u64 x; .global .attribute(.unified(19,95)) .f32 f; .func .attribute(.unified(0xAB, 0xCD)) bar() { ... }
 
-**5.4. Variables**
-
-**55**
-
-**PTX ISA, Release 9.4**
 
 ## 5.5. Tensors
 
@@ -833,11 +724,6 @@ The sub-byte types are expected to packed contiguously in the global memory and 
 
 The padded region that gets added is un-initialized.
 
-**Chapter 5. State Spaces, Types, and Variables**
-
-**56**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -860,11 +746,6 @@ The types .b6x16_p32 and .b6p2x16 share the same encoding value in the descripto
 
 
 
-**5.5. Tensors**
-
-**57**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -874,11 +755,6 @@ Figure 6: Layout for .b6x16_p32
 
 Figure 7: Layout for .b6p2x16
 
-**Chapter 5. State Spaces, Types, and Variables**
-
-**58**
-
-**PTX ISA, Release 9.4**
 
 ### 5.5.2. Tensor Access Modes
 
@@ -918,21 +794,11 @@ The traversal stride in dimension 0 can be used for the _Interleave layout_ . Fo
 
 Figure 8 illustrates tensor, tensor size, tensor stride, Bounding Box size and traversal stride.
 
-**5.5. Tensors**
-
-**59**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 8: Tiled mode bounding box, tensor size and traversal stride
 
-**Chapter 5. State Spaces, Types, and Variables**
-
-**60**
-
-**PTX ISA, Release 9.4**
 
 #### **5.5.3.3 Out of Boundary Access**
 
@@ -952,11 +818,6 @@ Figure 9 shows an example of the out of boundary access.
 
 Figure 9: Out of boundary access
 
-**5.5. Tensors**
-
-**61**
-
-**PTX ISA, Release 9.4**
 
 #### **5.5.3.4 .tile::scatter4 and .tile::gather4 modes**
 
@@ -986,11 +847,6 @@ The size of the bounding box in the dimension 0 represents the length of the row
 
 Figure 10: tiled::scatter4/tiled::gather4 mode bounding box example
 
-**Chapter 5. State Spaces, Types, and Variables**
-
-**62**
-
-**PTX ISA, Release 9.4**
 
 ### 5.5.4. im2col mode
 
@@ -1046,31 +902,16 @@ _Channels-per-Pixel_ specifies the number of elements to access across the C dim
 
 The tensor coordinates, specified in the PTX tensor instructions, behaves differently in different dimensions:
 
-**5.5. Tensors**
-
-**63**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 11: im2col mode bounding box example 1
 
-**Chapter 5. State Spaces, Types, and Variables**
-
-**64**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 12: im2col mode bounding box example 2
 
-**5.5. Tensors**
-
-**65**
-
-**PTX ISA, Release 9.4**
 
 - Across N and C dimensions: specify the starting offsets along the dimension, similar to the tiled mode.
 
@@ -1096,31 +937,16 @@ Tensor Size[0] = 64 Tensor Size[1] = 9 Tensor Size[2] = 14 Tensor Size[3] = 64 P
 
 Tensor Size[0] = 64 Tensor Size[1] = 9 Tensor Size[2] = 14 Tensor Size[3] = 64 Pixels-per-Column = 64 channels-per-pixel = 8 Bounding-Box Lower-Corner W = 0 Bounding-Box Lower-Corner H = 0 Bounding-Box Upper-Corner W = -2 Bounding-Box Upper-Corner H = -2 tensor coordinates = (7, 7, 4, 0) im2col offsets: (2, 2)
 
-**Chapter 5. State Spaces, Types, and Variables**
-
-**66**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 13: im2col mode example 1
 
-**5.5. Tensors**
-
-**67**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 14: im2col mode example 2
 
-**Chapter 5. State Spaces, Types, and Variables**
-
-**68**
-
-**PTX ISA, Release 9.4**
 
 #### **5.5.4.2 Traversal Stride**
 
@@ -1136,11 +962,6 @@ Tensor Size[0] = 64 Tensor Size[1] = 8 Tensor Size[2] = 14 Tensor Size[3] = 64 T
 
 Figure 15: im2col mode traversal stride example
 
-**5.5. Tensors**
-
-**69**
-
-**PTX ISA, Release 9.4**
 
 #### **5.5.4.3 Out of Boundary Access**
 
@@ -1176,11 +997,6 @@ For im2col_no_offs::w mode , since the tensor data is being stored or otherwise 
 
 Figure 18 shows an example of the im2col_no_offs::w mode.
 
-**Chapter 5. State Spaces, Types, and Variables**
-
-**70**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -1190,11 +1006,6 @@ Figure 16: im2col::w and im2col::w::128 modes example
 
 Figure 17: im2col::w and im2col::w::128 modes first element outside Bounding Box example
 
-**5.5. Tensors**
-
-**71**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -1220,21 +1031,11 @@ Tensor Coordinates in the instruction = (7, 2, 3, 0) wHalo in the instruction = 
 
 A tensor copy operation with the above parameters loads 128 pixels and the two halo pixels as shown in Figure 19.
 
-**Chapter 5. State Spaces, Types, and Variables**
-
-**72**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 19: tensor copy operation with im2col::w mode example
 
-**5.5. Tensors**
-
-**73**
-
-**PTX ISA, Release 9.4**
 
 The halo pixels are always loaded in the shared memory next to the main row pixels as shown in Figure 19.
 
@@ -1250,11 +1051,6 @@ A tensor copy operation with the above parameters loads 128 elements such that a
 
 Figure 20: tensor copy operation with im2col::w::128 mode example
 
-**Chapter 5. State Spaces, Types, and Variables**
-
-**74**
-
-**PTX ISA, Release 9.4**
 
 #### **5.5.5.4 wOffset**
 
@@ -1276,13 +1072,8 @@ Example 2:
 
 Tensor Size [0] = 128 Tensor Size [1] = 7 Tensor Size [2] = 7 Tensor Size [3] = 64 Pixels-per-Column = 128 Channels-per-pixel = 64 Bounding Box Lower Corner W = -1 Bounding Box Upper Corner W = -1 Traversal Stride = 3 Tensor Coordinates in the instruction = (7, 2, -1, 0) Shared memory buffer 1: wHalo = 0
 
-(continues on next page)
 
-**5.5. Tensors**
 
-**75**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -1292,13 +1083,8 @@ Figure 21: tensor copy operation to buffer 1 of Example 1
 
 Figure 22: tensor copy operation to buffer 2 of Example 1
 
-**Chapter 5. State Spaces, Types, and Variables**
 
-**76**
 
-**PTX ISA, Release 9.4**
-
-(continued from previous page)
 
 wOffset = 0
 
@@ -1322,11 +1108,6 @@ The _C_ information is organized in slices where sequential C elements are group
 
 If the total number of channels is not a multiple of the number of channels per slice, then the last slice must be padded with zeros to make it complete 16B or 32B slice.
 
-**5.5. Tensors**
-
-**77**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -1336,11 +1117,6 @@ Figure 24: tensor copy operation to buffer 2 of Example 2
 
 Figure 25: tensor copy operation to buffer 3 of Example 2
 
-**Chapter 5. State Spaces, Types, and Variables**
-
-**78**
-
-**PTX ISA, Release 9.4**
 
 Interleaved layouts are supported only for the dimensionalities : 3D, 4D and 5D.
 
@@ -1392,11 +1168,6 @@ The following table, where each elements (numbered cell) is 16 byte and the star
 
 An example of the 64 byte swizzle mode for NHWC tensor of 1x10x10x64 dimension, with 2 bytes / channel and 32 channels, is shown in Figure 29.
 
-**5.5. Tensors**
-
-**79**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -1429,31 +1200,16 @@ In this sub-mode, the 16-byte of data is kept intact while swizzling.
 
 The following table, where each elements (numbered cell) is 16 byte and the starting address is 1024 bytes aligned, shows the pattern of the destination data layout:
 
-**Chapter 5. State Spaces, Types, and Variables**
-
-**80**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 27: 32-byte swizzle mode fragments
 
-**5.5. Tensors**
-
-**81**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 28: 32-byte swizzle mode destination data layout
 
-**Chapter 5. State Spaces, Types, and Variables**
-
-**82**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -1483,21 +1239,11 @@ In this sub-mode, the 32-byte of data is kept intact while swizzling.
 
 The following table where each element (numbered cell) is 16 byte shows the swizzling pattern at the destination data layout:
 
-**5.5. Tensors**
-
-**83**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 30: 64-byte swizzle mode source data layout
 
-**Chapter 5. State Spaces, Types, and Variables**
-
-**84**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -1507,11 +1253,6 @@ Figure 31: 64-byte swizzle mode destination data layout
 
 Figure 32: 96-byte swizzle mode example
 
-**5.5. Tensors**
-
-**85**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -1540,21 +1281,11 @@ An example of the data layout in global memory and its swizzled data layout in s
 
 In this sub-mode, the 64-byte of data is kept intact while swizzling.
 
-**Chapter 5. State Spaces, Types, and Variables**
-
-**86**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 34: 128-byte swizzle mode source data layout
 
-**5.5. Tensors**
-
-**87**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -1564,11 +1295,6 @@ Figure 35: 128-byte swizzle mode destination data layout
 
 Figure 36: 128-byte swizzle mode example with 32-byte atomicity
 
-**Chapter 5. State Spaces, Types, and Variables**
-
-**88**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -1593,11 +1319,6 @@ Figure 38: 128-byte swizzle mode example with 64-byte atomicity
 
 Table 14 lists the valid combination of swizzle-atomicity with the swizzling-mode.
 
-**5.5. Tensors**
-
-**89**
-
-**PTX ISA, Release 9.4**
 
 Table 14: Valid combination of swizzle-atomicity with swizzlingmode
 
@@ -1638,7 +1359,3 @@ Otherwise, the swizzle base offset is a non-zero value, computed using following
 The tensor-map is a 128-byte opaque object either in .const space or .param (kernel function parameter) space or .global space which describes the tensor properties and the access properties of the tensor data described in previous sections.
 
 Tensor-Map can be created using CUDA APIs. Refer to _CUDA programming guide_ for more details.
-
-**Chapter 5. State Spaces, Types, and Variables**
-
-**90**

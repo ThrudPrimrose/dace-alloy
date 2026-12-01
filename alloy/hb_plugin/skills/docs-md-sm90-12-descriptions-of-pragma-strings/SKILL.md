@@ -1,7 +1,7 @@
 ---
 name: docs-md-sm90-12-descriptions-of-pragma-strings
 description: "PTX ISA 9.4: Descriptions of .pragma Strings (vendor documentation for NVIDIA sm90 (PTX and CUDA C++))."
-when: "when you need PTX ISA 9.4: Descriptions of .pragma Strings while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
+when: "you need PTX ISA 9.4: Descriptions of .pragma Strings while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
 ---
 
 # Chapter 12. Descriptions of .pragma Strings
@@ -36,9 +36,6 @@ disables unrolling of the loop for which the current block is the loop header.
 
 Note that in order to have the desired effect at statement level, the "nounroll" directive must appear before any instruction statements in the loop header basic block for the desired loop. The loop header block is defined as the block that dominates all blocks in the loop body and is the target of the loop backedge. Statement-level "nounroll" directives appearing outside of loop header blocks are silently ignored.
 
-**959**
-
-**PTX ISA, Release 9.4**
 
 ### **PTX ISA Notes**
 
@@ -50,7 +47,7 @@ Requires sm_20 or higher. Ignored for sm_1x targets.
 
 ### **Examples**
 
-.entry foo (...) .pragma "nounroll"; ∕∕do not unroll any loop in this function { ... } .func bar (...) { ... L1_head: .pragma "nounroll"; ∕∕do not unroll this loop ... @p bra L1_end; L1_body: ... L1_continue: bra L1_head; L1_end: ... }
+.entry foo (...) .pragma "nounroll"; //do not unroll any loop in this function { ... } .func bar (...) { ... L1_head: .pragma "nounroll"; //do not unroll this loop ... @p bra L1_end; L1_body: ... L1_continue: bra L1_head; L1_end: ... }
 
 ## 12.2. Pragma Strings: "used_bytes_mask"
 
@@ -62,11 +59,6 @@ Mask for indicating used bytes in data of ld operation.
 
 .pragma "used_bytes_mask mask";
 
-**Chapter 12. Descriptions of .pragma Strings**
-
-**960**
-
-**PTX ISA, Release 9.4**
 
 ### **Description**
 
@@ -80,7 +72,7 @@ Operand mask is a 32-bit integer with set bits indicating the used bytes in data
 
 ### **Semantics**
 
-Each bit in mask operand corresponds to a byte data where each set bit represents the _�→_ used byte. Most-significant bit corresponds to most-significant byte of data. ∕∕For 4 bytes load with only lower 3 bytes used .pragma "used_bytes_mask 0x7"; ld.global.u32 %r0, [gbl]; ∕∕Higher 1 byte from %r0 is unused ∕∕For vector load of 16 bytes with lower 12 bytes used .pragma "used_bytes_mask 0xfff"; ld.global.v4.u32 {%r0, %r1, %r2, %r3}, [gbl]; ∕∕%r3 unused
+Each bit in mask operand corresponds to a byte data where each set bit represents the  used byte. Most-significant bit corresponds to most-significant byte of data. //For 4 bytes load with only lower 3 bytes used .pragma "used_bytes_mask 0x7"; ld.global.u32 %r0, [gbl]; //Higher 1 byte from %r0 is unused //For vector load of 16 bytes with lower 12 bytes used .pragma "used_bytes_mask 0xfff"; ld.global.v4.u32 {%r0, %r1, %r2, %r3}, [gbl]; //%r3 unused
 
 ### **PTX ISA Notes**
 
@@ -92,7 +84,7 @@ Requires sm_50 or higher.
 
 ### **Examples**
 
-.pragma "used_bytes_mask 0xfff"; ld.global.v4.u32 {%r0, %r1, %r2, %r3}, [gbl]; ∕∕Only lower 12 bytes used
+.pragma "used_bytes_mask 0xfff"; ld.global.v4.u32 {%r0, %r1, %r2, %r3}, [gbl]; //Only lower 12 bytes used
 
 ## 12.3. Pragma Strings: "enable_smem_spilling"
 
@@ -102,9 +94,6 @@ Enable shared memory spilling for CUDA kernels.
 
 **12.3. Pragma Strings: "enable_smem_spilling"**
 
-**961**
-
-**PTX ISA, Release 9.4**
 
 ### **Syntax**
 
@@ -134,15 +123,10 @@ Introduced in PTX ISA version 9.0.
 
 Requires sm_75 or higher.
 
-**Chapter 12. Descriptions of .pragma Strings**
-
-**962**
-
-**PTX ISA, Release 9.4**
 
 ### **Examples**
 
-.entry foo (...) { ... .pragma "enable_smem_spilling"; ∕∕Enable shared memory spilling for this _�→_ function ... }
+.entry foo (...) { ... .pragma "enable_smem_spilling"; //Enable shared memory spilling for this  function ... }
 
 ## 12.4. Pragma Strings: "frequency"
 
@@ -172,9 +156,6 @@ Supported on all target architectures.
 
 **12.4. Pragma Strings: "frequency"**
 
-**963**
-
-**PTX ISA, Release 9.4**
 
 ### **Examples**
 
@@ -207,7 +188,3 @@ Supported on all target architectures.
 ### **Examples**
 
 .entry test_kernel() { .... .... .pragma "mma_throughput"; .... .... }
-
-**Chapter 12. Descriptions of .pragma Strings**
-
-**964**

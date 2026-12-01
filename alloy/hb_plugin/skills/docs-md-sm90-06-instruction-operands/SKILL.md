@@ -1,7 +1,7 @@
 ---
 name: docs-md-sm90-06-instruction-operands
 description: "PTX ISA 9.4: Instruction Operands (vendor documentation for NVIDIA sm90 (PTX and CUDA C++))."
-when: "when you need PTX ISA 9.4: Instruction Operands while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
+when: "you need PTX ISA 9.4: Instruction Operands while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
 ---
 
 # Chapter 6. Instruction Operands
@@ -26,9 +26,6 @@ Most instructions have an optional predicate guard that controls conditional exe
 
 PTX instructions that produce a single result store the result in the field denoted by d (for destination) in the instruction descriptions. The result operand is a scalar or vector variable in the register state space.
 
-**91**
-
-**PTX ISA, Release 9.4**
 
 ## 6.4. Using Addresses, Arrays, and Vectors
 
@@ -76,11 +73,6 @@ The mov instruction can be used to move the address of a variable into a pointer
 
 Here are a few examples:
 
-**Chapter 6. Instruction Operands**
-
-**92**
-
-**PTX ISA, Release 9.4**
 
 .shared .u16 x; .reg .u16 r0; .global .v4 .f32 V; .reg .v4 .f32 W; .const .s32 tbl[256]; .reg .b32 p; .reg .s32 q; ld.shared.u16 r0,[x]; ld.global.v4.f32 W, [V]; ld.const.s32 q, [tbl+12]; mov.u32 p, tbl;
 
@@ -94,7 +86,7 @@ Arrays of all types can be declared, and the identifier becomes an address const
 
 Array elements can be accessed using an explicitly calculated byte address, or by indexing into the array using square-bracket notation. The expression within square brackets is either a constant integer, a register variable, or a simple _register with constant offset_ expression, where the offset is a constant expression that is either added or subtracted from a register variable. If more complicated indexing is desired, it must be written as an address calculation prior to use. Examples are:
 
-ld.global.u32 s, a[0]; ld.global.u32 s, a[N-1]; mov.u32 s, a[1]; ∕∕move address of a[1] into s
+ld.global.u32 s, a[0]; ld.global.u32 s, a[N-1]; mov.u32 s, a[1]; //move address of a[1] into s
 
 ### 6.4.3. Vectors as Operands
 
@@ -106,9 +98,6 @@ A brace-enclosed list is used for pattern matching to pull apart vectors.
 
 **6.4. Using Addresses, Arrays, and Vectors**
 
-**93**
-
-**PTX ISA, Release 9.4**
 
 .reg .v4 .f32 V; .reg .f32 a, b, c, d;
 
@@ -138,11 +127,6 @@ Table 15 and Table 16 show what precision and format the cvt instruction uses gi
 
 Conversions to floating-point that are beyond the range of floating-point numbers are represented with the maximum floating-point value (IEEE 754 Inf for f32 and f64 , and ~131,000 for f16 ).
 
-**Chapter 6. Instruction Operands**
-
-**94**
-
-**PTX ISA, Release 9.4**
 
 Table 15: Convert Instruction Precision and Format Table 1
 
@@ -194,9 +178,6 @@ f2u = float-to-unsigned; f2f = float-to-float.
 
 **6.5. Type Conversion**
 
-**95**
-
-**PTX ISA, Release 9.4**
 
 > 1 If the destination register is wider than the destination format, the result is extended to the destination register width after chopping. The type of extension (sign or zero) is based on the destination format. For example, cvt.s16.u32 targeting a 32-bit register first chops to 16-bit, then sign-extends to 32-bit.
 
@@ -232,11 +213,6 @@ Table 18: Integer Rounding Modifiers
 
 Operands from different state spaces affect the speed of an operation. Registers are fastest, while global memory is slowest. Much of the delay to memory can be hidden in a number of ways. The first is to have multiple threads of execution so that the hardware can issue a memory operation and then switch to other execution. Another way to hide latency is to issue the load instructions as early as possible, as execution is not blocked until the desired result is used in a subsequent (in time) instruction. The register in a store operation is available much more quickly. Table 19 gives estimates of the costs of using different kinds of memory.
 
-**Chapter 6. Instruction Operands**
-
-**96**
-
-**PTX ISA, Release 9.4**
 
 Table 19: Cost Estimates for Accessing State-Spaces
 
@@ -255,11 +231,3 @@ Table 19: Cost Estimates for Accessing State-Spaces
 
 
 **6.6. Operand Costs**
-
-**97**
-
-**PTX ISA, Release 9.4**
-
-**Chapter 6. Instruction Operands**
-
-**98**

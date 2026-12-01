@@ -1,7 +1,7 @@
 ---
 name: docs-md-sm90-09-instruction-set
 description: "PTX ISA 9.4: Instruction Set (vendor documentation for NVIDIA sm90 (PTX and CUDA C++))."
-when: "when you need PTX ISA 9.4: Instruction Set while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
+when: "you need PTX ISA 9.4: Instruction Set while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
 ---
 
 # Chapter 9. Instruction Set
@@ -28,13 +28,10 @@ For instructions that create a result value, the d operand is the destination op
 
 The setp instruction writes two destination registers. We use a | symbol to separate multiple destination registers.
 
-setp.lt.s32 p|q, a, b; ∕∕p = (a < b); q = !(a < b);
+setp.lt.s32 p|q, a, b; //p = (a < b); q = !(a < b);
 
 For some instructions the destination operand is optional. A _bit bucket_ operand denoted with an underscore ( _ ) may be used in place of a destination register.
 
-**121**
-
-**PTX ISA, Release 9.4**
 
 ## 9.3. Predicated Execution
 
@@ -52,11 +49,11 @@ if (i < n) j = j + 1;
 
 This can be written in PTX as
 
-setp.lt.s32 p, i, n; ∕∕p = (i < n) @p add.s32 j, j, 1; ∕∕if i < n, add 1 to j
+setp.lt.s32 p, i, n; //p = (i < n) @p add.s32 j, j, 1; //if i < n, add 1 to j
 
 To get a conditional branch or conditional function call, use a predicate to control the execution of the branch or call instructions. To implement the above example as a true conditional branch, the following PTX instruction sequence might be used:
 
-setp.lt.s32 p, i, n; ∕∕compare i to n @!p bra L1; ∕∕if False, branch over add.s32 j, j, 1; L1: ...
+setp.lt.s32 p, i, n; //compare i to n @!p bra L1; //if False, branch over add.s32 j, j, 1; L1: ...
 
 ### 9.3.1. Comparisons
 
@@ -66,11 +63,6 @@ The signed integer comparisons are the traditional eq (equal), ne (not-equal), l
 
 Table 22 shows the operators for signed integer, unsigned integer, and bit-size types.
 
-**Chapter 9. Instruction Set**
-
-**122**
-
-**PTX ISA, Release 9.4**
 
 Table 22: Operators for Signed Integer, Unsigned Integer, and Bit-Size Types
 
@@ -121,9 +113,6 @@ Table 24: Floating-Point Comparison Operators Accepting NaN
 
 **9.3. Predicated Execution**
 
-**123**
-
-**PTX ISA, Release 9.4**
 
 To test for NaN values, two operators num ( numeric ) and nan ( isNaN ) are provided. num returns True if both operands are numeric values (not NaN ), and nan returns True if either operand is NaN . Table 25 lists the floating-point comparison operators testing for NaN values.
 
@@ -142,7 +131,7 @@ Predicate values may be computed and manipulated using the following instruction
 
 There is no direct conversion between predicates and integer values, and no direct way to load or store predicate register values. However, setp can be used to generate a predicate from an integer, and the predicate-based select ( selp ) instruction can be used to generate an integer value based on the value of a predicate; for example:
 
-selp.u32 %r1,1,0,%p; ∕∕convert predicate to 32-bit value
+selp.u32 %r1,1,0,%p; //convert predicate to 32-bit value
 
 ## 9.4. Type Information for Instructions and Operands
 
@@ -150,21 +139,16 @@ Typed instructions must have a type-size modifier. For example, the add instruct
 
 #### **Example**
 
-.reg .u16 d, a, b; add.u16 d, a, b; ∕∕perform a 16-bit unsigned add
+.reg .u16 d, a, b; add.u16 d, a, b; //perform a 16-bit unsigned add
 
 Some instructions require multiple type-size modifiers, most notably the data conversion instruction cvt . It requires separate type-size modifiers for the result and source, and these are placed in the same order as the operands. For example:
 
 .reg .u16 a; .reg .f32 d;
 
-cvt.f32.u16 d, a; ∕∕convert 16-bit unsigned to 32-bit float
+cvt.f32.u16 d, a; //convert 16-bit unsigned to 32-bit float
 
 In general, an operand’s type must agree with the corresponding instruction-type modifier. The rules for operand and instruction type conformance are as follows:
 
-**Chapter 9. Instruction Set**
-
-**124**
-
-**PTX ISA, Release 9.4**
 
 - Bit-size types agree with any type of the same size.
 
@@ -189,7 +173,7 @@ Table 26: Type Checking Rules
 
 #### **Example**
 
-- ∕∕64-bit arithmetic right shift; shift amount 'b' is .u32 shr.s64 d,a,b;
+- //64-bit arithmetic right shift; shift amount 'b' is .u32 shr.s64 d,a,b;
 
 ### 9.4.1. Operand Size Exceeding Instruction-Type Size
 
@@ -201,9 +185,6 @@ Table 27 summarizes the relaxed type-checking rules for source operands. Note th
 
 **9.4. Type Information for Instructions and Operands**
 
-**125**
-
-**PTX ISA, Release 9.4**
 
 Table 27: Relaxed Type-checking Rules for Source Operands
 
@@ -240,11 +221,6 @@ When a destination operand has a size that exceeds the instruction-type size, th
 
 Table 28 summarizes the relaxed type-checking rules for destination operands.
 
-**Chapter 9. Instruction Set**
-
-**126**
-
-**PTX ISA, Release 9.4**
 
 Table 28: Relaxed Type-checking Rules for Destination Operands
 
@@ -280,9 +256,6 @@ Table 28: Relaxed Type-checking Rules for Destination Operands
 
 **9.4. Type Information for Instructions and Operands**
 
-**127**
-
-**PTX ISA, Release 9.4**
 
 ## 9.5. Divergence of Threads in Control Constructs
 
@@ -302,11 +275,6 @@ At the PTX language level, one solution would be to define semantics for 16-bit 
 
 Rather than introduce a performance penalty for 16-bit code running on 32-bit GPUs, the semantics of 16-bit instructions in PTX is machine-specific. A compiler or programmer may choose to enforce portable, machine-independent 16-bit semantics by adding explicit conversions to 16-bit values at appropriate points in the program to guarantee portability of the code. However, for many performance-critical applications, this is not desirable, and for many applications the difference in execution is preferable to limiting performance.
 
-**Chapter 9. Instruction Set**
-
-**128**
-
-**PTX ISA, Release 9.4**
 
 ## 9.7. Instructions
 
@@ -366,11 +334,6 @@ Integer arithmetic instructions operate on the integer types in register and con
 
 - dp2a
 
-**9.7. Instructions**
-
-**129**
-
-**PTX ISA, Release 9.4**
 
 **9.7.1.1 Integer Arithmetic Instructions: add**
 
@@ -396,15 +359,10 @@ Operands d , a and b have the same type as the instruction type. For instruction
 
 if (type == u16x2 || type == s16x2) { iA[0] = a[0:15]; iA[1] = a[16:31]; iB[0] = b[0:15]; iB[1] = b[16:31]; for (i = 0; i < 2; i++) { d[i] = iA[i] + iB[i]; } } else if (type == u8x4 || type == s8x4) { iA[0] = a[0:7]; iA[1] = a[8:15]; iA[2] = a[16:23]; iA[3] = a[24:31]; iB[0] = b[0:7]; iB[1] = b[8:15]; iB[2] = b[16:23]; iB[3] = b[24:31]; for (i = 0; i < 4; i++) { d[i] = iA[i] + iB[i]; } } else {
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**130**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
 d = a + b;
 
@@ -446,11 +404,6 @@ add{.sat}.u8x4 , add{.sat}.s8x4 , add.sat.u16x2 , add.sat.s16x2 and add.sat.u32 
 
 Subtract one value from another.
 
-**9.7. Instructions**
-
-**131**
-
-**PTX ISA, Release 9.4**
 
 #### **Syntax**
 
@@ -476,11 +429,6 @@ Saturation modifier:
 
 limits result to MININT..MAXINT (no overflow) for the size and signedness of the operation. Applies only to .s32 , .u8x4 , .s8x4 types.
 
-**Chapter 9. Instruction Set**
-
-**132**
-
-**PTX ISA, Release 9.4**
 
 #### **PTX ISA Notes**
 
@@ -518,13 +466,8 @@ Compute the product of two values.
 
 #### **Semantics**
 
-t = a * b; n = bitwidth of type; d = t; ∕∕for .wide d = t<2n-1..n>; ∕∕for .hi variant d = t<n-1..0>; ∕∕for .lo variant
+t = a * b; n = bitwidth of type; d = t; //for .wide d = t<2n-1..n>; //for .hi variant d = t<n-1..0>; //for .lo variant
 
-**9.7. Instructions**
-
-**133**
-
-**PTX ISA, Release 9.4**
 
 #### **Notes**
 
@@ -542,7 +485,7 @@ Supported on all target architectures.
 
 #### **Examples**
 
-mul.wide.s16 fa,fxs,fys; ∕∕16*16 bits yields 32 bits mul.lo.s16 fa,fxs,fys; ∕∕16*16 bits, save only the low 16 bits mul.wide.s32 z,x,y; ∕∕32*32 bits, creates 64 bit result
+mul.wide.s16 fa,fxs,fys; //16*16 bits yields 32 bits mul.lo.s16 fa,fxs,fys; //16*16 bits, save only the low 16 bits mul.wide.s32 z,x,y; //32*32 bits, creates 64 bit result
 
 **9.7.1.4 Integer Arithmetic Instructions: mad**
 
@@ -554,11 +497,6 @@ Multiply two values, optionally extract the high or low half of the intermediate
 
 mad.mode.type d, a, b, c; mad.hi.sat.s32 d, a, b, c; .mode = { .hi, .lo, .wide }; .type = { .u16, .u32, .u64, .s16, .s32, .s64 };
 
-**Chapter 9. Instruction Set**
-
-**134**
-
-**PTX ISA, Release 9.4**
 
 #### **Description**
 
@@ -566,7 +504,7 @@ Multiplies two values, optionally extracts the high or low half of the intermedi
 
 #### **Semantics**
 
-t = a * b; n = bitwidth of type; d = t + c; ∕∕for .wide d = t<2n-1..n> + c; ∕∕for .hi variant d = t<n-1..0> + c; ∕∕for .lo variant
+t = a * b; n = bitwidth of type; d = t + c; //for .wide d = t<2n-1..n> + c; //for .hi variant d = t<n-1..0> + c; //for .lo variant
 
 #### **Notes**
 
@@ -594,11 +532,6 @@ Supported on all target architectures.
 
 @p mad.lo.s32 d,a,b,c; mad.lo.s32 r,p,q,r;
 
-**9.7. Instructions**
-
-**135**
-
-**PTX ISA, Release 9.4**
 
 **9.7.1.5 Integer Arithmetic Instructions: clmad**
 
@@ -624,13 +557,8 @@ The modifier .mode specifies which part of the carryless product is stored in th
 
 #### **Semantics**
 
-tmp[127:0] = 0; ∕∕128-bit result of carryless multiplication. for (i = 0; i < 64; i++) { if ((a & (1 << i)) != 0) { tmp ^= b << i; } } ∕∕Select upper or lower 64 bits depending on the value of .mode. if (.mode == .lo) { d = tmp[63..0]; } else { d = tmp[127..64]; } d ^= c; ∕∕carryless accumulation.
+tmp[127:0] = 0; //128-bit result of carryless multiplication. for (i = 0; i < 64; i++) { if ((a & (1 << i)) != 0) { tmp ^= b << i; } } //Select upper or lower 64 bits depending on the value of .mode. if (.mode == .lo) { d = tmp[63..0]; } else { d = tmp[127..64]; } d ^= c; //carryless accumulation.
 
-**Chapter 9. Instruction Set**
-
-**136**
-
-**PTX ISA, Release 9.4**
 
 #### **PTX ISA Notes**
 
@@ -642,7 +570,7 @@ Requires sm_80 or higher.
 
 #### **Examples**
 
-.reg .u64 Rd, Ra, Rb, Rc; ∕∕Carryless multiply-add producing lower 64 bits of result. clmad.lo.u64 Rd, Ra, Rb, Rc; ∕∕Carryless multiply-add producing higher 64 bits of result. clmad.hi.u64 Rd, Ra, Rb, Rc;
+.reg .u64 Rd, Ra, Rb, Rc; //Carryless multiply-add producing lower 64 bits of result. clmad.lo.u64 Rd, Ra, Rb, Rc; //Carryless multiply-add producing higher 64 bits of result. clmad.hi.u64 Rd, Ra, Rb, Rc;
 
 **9.7.1.6 Integer Arithmetic Instructions: mul24**
 
@@ -660,13 +588,8 @@ Compute the product of two 24-bit integer values held in 32-bit source registers
 
 #### **Semantics**
 
-t = a * b; d = t<47..16>; ∕∕for .hi variant d = t<31..0>; ∕∕for .lo variant
+t = a * b; d = t<47..16>; //for .hi variant d = t<31..0>; //for .lo variant
 
-**9.7. Instructions**
-
-**137**
-
-**PTX ISA, Release 9.4**
 
 #### **Notes**
 
@@ -684,7 +607,7 @@ Supported on all target architectures.
 
 #### **Examples**
 
-mul24.lo.s32 d,a,b; ∕∕low 32-bits of 24x24-bit signed multiply.
+mul24.lo.s32 d,a,b; //low 32-bits of 24x24-bit signed multiply.
 
 **9.7.1.7 Integer Arithmetic Instructions: mad24**
 
@@ -700,15 +623,10 @@ mad24.mode.type d, a, b, c; mad24.hi.sat.s32 d, a, b, c; .mode = { .hi, .lo }; .
 
 Compute the product of two 24-bit integer values held in 32-bit source registers, and add a third, 32bit value to either the high or low 32-bits of the 48-bit result. Return either the high or low 32-bits of the 48-bit result.
 
-**Chapter 9. Instruction Set**
-
-**138**
-
-**PTX ISA, Release 9.4**
 
 #### **Semantics**
 
-t = a * b; d = t<47..16> + c; ∕∕for .hi variant d = t<31..0> + c; ∕∕for .lo variant
+t = a * b; d = t<47..16> + c; //for .hi variant d = t<31..0> + c; //for .lo variant
 
 #### **Notes**
 
@@ -732,7 +650,7 @@ Supported on all target architectures.
 
 #### **Examples**
 
-mad24.lo.s32 d,a,b,c; ∕∕low 32-bits of 24x24-bit signed multiply.
+mad24.lo.s32 d,a,b,c; //low 32-bits of 24x24-bit signed multiply.
 
 **9.7.1.8 Integer Arithmetic Instructions: sad**
 
@@ -740,11 +658,6 @@ mad24.lo.s32 d,a,b,c; ∕∕low 32-bits of 24x24-bit signed multiply.
 
 Sum of absolute differences.
 
-**9.7. Instructions**
-
-**139**
-
-**PTX ISA, Release 9.4**
 
 #### **Syntax**
 
@@ -768,7 +681,7 @@ Supported on all target architectures.
 
 #### **Examples**
 
-sad.s32 d,a,b,c; sad.u32 d,a,b,d; ∕∕running sum
+sad.s32 d,a,b,c; sad.u32 d,a,b,d; //running sum
 
 **9.7.1.9 Integer Arithmetic Instructions: div**
 
@@ -780,11 +693,6 @@ Divide one value by another.
 
 div.type d, a, b; .type = { .u16, .u32, .u64, .s16, .s32, .s64 };
 
-**Chapter 9. Instruction Set**
-
-**140**
-
-**PTX ISA, Release 9.4**
 
 #### **Description**
 
@@ -792,7 +700,7 @@ Divides a by b , stores result in d .
 
 #### **Semantics**
 
-d = a ∕b;
+d = a /b;
 
 #### **Notes**
 
@@ -820,11 +728,6 @@ The remainder of integer division.
 
 rem.type d, a, b; .type = { .u16, .u32, .u64, .s16, .s32, .s64 };
 
-**9.7. Instructions**
-
-**141**
-
-**PTX ISA, Release 9.4**
 
 #### **Description**
 
@@ -850,7 +753,7 @@ Supported on all target architectures.
 
 #### **Examples**
 
-rem.s32 x,x,8; ∕∕x = x%8;
+rem.s32 x,x,8; //x = x%8;
 
 **9.7.1.11 Integer Arithmetic Instructions: abs**
 
@@ -862,11 +765,6 @@ Absolute value.
 
 abs.type d, a; .type = { .s16, .s32, .s64 };
 
-**Chapter 9. Instruction Set**
-
-**142**
-
-**PTX ISA, Release 9.4**
 
 #### **Description**
 
@@ -902,11 +800,6 @@ Arithmetic negate.
 
 neg.type d, a; .type = { .s8x4, .s16, .s32, .s64 };
 
-**9.7. Instructions**
-
-**143**
-
-**PTX ISA, Release 9.4**
 
 #### **Description**
 
@@ -940,11 +833,6 @@ neg.s8x4 is supported on following family-specific architectures:
 
 - sm_120f or higher in the same family
 
-**Chapter 9. Instruction Set**
-
-**144**
-
-**PTX ISA, Release 9.4**
 
 #### **Examples**
 
@@ -974,17 +862,12 @@ Operands d , a and b have the same type as the instruction type. For instruction
 
 if (type == u16x2 || type == s16x2) { iA[0] = a[0:15]; iA[1] = a[16:31]; iB[0] = b[0:15]; iB[1] = b[16:31]; for (i = 0; i < 2; i++) { d[i] = (iA[i] < iB[i]) ? iA[i] : iB[i]; } } else if (type == u8x4 || type == s8x4) { iA[0] = a[0:7]; iA[1] = a[8:15]; iA[2] = a[16:23]; iA[3] = a[24:31]; iB[0] = b[0:7];
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**145**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-iB[1] = b[8:15]; iB[2] = b[16:23]; iB[3] = b[24:31]; for (i = 0; i < 4; i++) { d[i] = (iA[i] < iB[i]) ? iA[i] : iB[i]; } } else { d = (a < b) ? a : b; ∕∕Integer (signed and unsigned) }
+iB[1] = b[8:15]; iB[2] = b[16:23]; iB[3] = b[24:31]; for (i = 0; i < 4; i++) { d[i] = (iA[i] < iB[i]) ? iA[i] : iB[i]; } } else { d = (a < b) ? a : b; //Integer (signed and unsigned) }
 
 #### **Notes**
 
@@ -1014,11 +897,6 @@ min.u8x4 , min{.relu}.s8x4 are supported on following family-specific architectu
 
 min.s32 r0,a,b; @p min.u16 h,i,j; min.s16x2.relu u,v,w; min.u8x4 p, q, r;
 
-**Chapter 9. Instruction Set**
-
-**146**
-
-**PTX ISA, Release 9.4**
 
 **9.7.1.14 Integer Arithmetic Instructions: max**
 
@@ -1044,17 +922,12 @@ Operands d , a and b have the same type as the instruction type. For instruction
 
 if (type == u16x2 || type == s16x2) { iA[0] = a[0:15]; iA[1] = a[16:31]; iB[0] = b[0:15]; iB[1] = b[16:31]; for (i = 0; i < 2; i++) { d[i] = (iA[i] > iB[i]) ? iA[i] : iB[i]; } } else if (type == u8x4 || type == s8x4) { iA[0] = a[0:7]; iA[1] = a[8:15]; iA[2] = a[16:23]; iA[3] = a[24:31]; iB[0] = b[0:7]; iB[1] = b[8:15]; iB[2] = b[16:23]; iB[3] = b[24:31]; for (i = 0; i < 4; i++) { d[i] = (iA[i] > iB[i]) ? iA[i] : iB[i]; } } else {
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**147**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-d = (a > b) ? a : b; ∕∕Integer (signed and unsigned)
+d = (a > b) ? a : b; //Integer (signed and unsigned)
 
 }
 
@@ -1094,11 +967,6 @@ max.u32 d,a,b; max.s32 q,q,0; max.relu.s16x2 t,t,u; max.u8x4 p, q, r;
 
 Population count.
 
-**Chapter 9. Instruction Set**
-
-**148**
-
-**PTX ISA, Release 9.4**
 
 #### **Syntax**
 
@@ -1122,7 +990,7 @@ popc requires sm_20 or higher.
 
 #### **Examples**
 
-popc.b32 d, a; popc.b64 cnt, X; ∕∕cnt is .u32
+popc.b32 d, a; popc.b64 cnt, X; //cnt is .u32
 
 **9.7.1.16 Integer Arithmetic Instructions: clz**
 
@@ -1130,11 +998,6 @@ popc.b32 d, a; popc.b64 cnt, X; ∕∕cnt is .u32
 
 Count leading zeros.
 
-**9.7. Instructions**
-
-**149**
-
-**PTX ISA, Release 9.4**
 
 #### **Syntax**
 
@@ -1158,7 +1021,7 @@ clz requires sm_20 or higher.
 
 #### **Examples**
 
-clz.b32 d, a; clz.b64 cnt, X; ∕∕cnt is .u32
+clz.b32 d, a; clz.b64 cnt, X; //cnt is .u32
 
 **9.7.1.17 Integer Arithmetic Instructions: bfind**
 
@@ -1166,11 +1029,6 @@ clz.b32 d, a; clz.b64 cnt, X; ∕∕cnt is .u32
 
 Find most significant non-sign bit.
 
-**Chapter 9. Instruction Set**
-
-**150**
-
-**PTX ISA, Release 9.4**
 
 #### **Syntax**
 
@@ -1186,7 +1044,7 @@ bfind returns 0xffffffff if no non-sign bit is found.
 
 #### **Semantics**
 
-msb = (.type==.u32 || .type==.s32) ? 31 : 63; ∕∕negate negative signed inputs if ( (.type==.s32 || .type==.s64) && (a & (1<<msb)) ) { a = ~a; } .u32 d = 0xffffffff; for (.s32 i=msb; i>=0; i--) { if (a & (1<<i)) { d = i; break; } } if (.shiftamt && d != 0xffffffff) { d = msb - d; }
+msb = (.type==.u32 || .type==.s32) ? 31 : 63; //negate negative signed inputs if ( (.type==.s32 || .type==.s64) && (a & (1<<msb)) ) { a = ~a; } .u32 d = 0xffffffff; for (.s32 i=msb; i>=0; i--) { if (a & (1<<i)) { d = i; break; } } if (.shiftamt && d != 0xffffffff) { d = msb - d; }
 
 #### **PTX ISA Notes**
 
@@ -1196,15 +1054,10 @@ Introduced in PTX ISA version 2.0.
 
 bfind requires sm_20 or higher.
 
-**9.7. Instructions**
-
-**151**
-
-**PTX ISA, Release 9.4**
 
 #### **Examples**
 
-bfind.u32 d, a; bfind.shiftamt.s64 cnt, X; ∕∕cnt is .u32
+bfind.u32 d, a; bfind.shiftamt.s64 cnt, X; //cnt is .u32
 
 **9.7.1.18 Integer Arithmetic Instructions: fns**
 
@@ -1228,11 +1081,6 @@ Operand base must be <= 31, otherwise behavior is undefined.
 
 d = 0xffffffff; if (offset == 0) { if (mask[base] == 1) { d = base; } } else { pos = base; count = |offset| - 1; inc = (offset > 0) ? 1 : -1; while ((pos >= 0) && (pos < 32)) { if (mask[pos] == 1) { if (count == 0) { d = pos; break; } else { count = count - 1; } } pos = pos + inc; } }
 
-**Chapter 9. Instruction Set**
-
-**152**
-
-**PTX ISA, Release 9.4**
 
 #### **PTX ISA Notes**
 
@@ -1244,7 +1092,7 @@ fns requires sm_30 or higher.
 
 #### **Examples**
 
-fns.b32 d, 0xaaaaaaaa, 3, 1; ∕∕d = 3 fns.b32 d, 0xaaaaaaaa, 3, -1; ∕∕d = 3 fns.b32 d, 0xaaaaaaaa, 2, 1; ∕∕d = 3 fns.b32 d, 0xaaaaaaaa, 2, -1; ∕∕d = 1
+fns.b32 d, 0xaaaaaaaa, 3, 1; //d = 3 fns.b32 d, 0xaaaaaaaa, 3, -1; //d = 3 fns.b32 d, 0xaaaaaaaa, 2, 1; //d = 3 fns.b32 d, 0xaaaaaaaa, 2, -1; //d = 1
 
 **9.7.1.19 Integer Arithmetic Instructions: brev**
 
@@ -1264,11 +1112,6 @@ Perform bitwise reversal of input.
 
 msb = (.type==.b32) ? 31 : 63; for (i=0; i<=msb; i++) { d[i] = a[msb-i]; }
 
-**9.7. Instructions**
-
-**153**
-
-**PTX ISA, Release 9.4**
 
 #### **PTX ISA Notes**
 
@@ -1308,15 +1151,10 @@ msb of input a if the extracted field extends beyond the msb of a msb of extract
 
 The destination d is padded with the sign bit of the extracted field. If the start position is beyond the msb of the input, the destination d is filled with the replicated sign bit of the extracted field.
 
-**Chapter 9. Instruction Set**
-
-**154**
-
-**PTX ISA, Release 9.4**
 
 #### **Semantics**
 
-msb = (.type==.u32 || .type==.s32) ? 31 : 63; pos = b & 0xff; ∕∕pos restricted to 0..255 range len = c & 0xff; ∕∕len restricted to 0..255 range if (.type==.u32 || .type==.u64 || len==0) sbit = 0; else sbit = a[min(pos+len-1,msb)]; d = 0; for (i=0; i<=msb; i++) { d[i] = (i<len && pos+i<=msb) ? a[pos+i] : sbit; }
+msb = (.type==.u32 || .type==.s32) ? 31 : 63; pos = b & 0xff; //pos restricted to 0..255 range len = c & 0xff; //len restricted to 0..255 range if (.type==.u32 || .type==.u64 || len==0) sbit = 0; else sbit = a[min(pos+len-1,msb)]; d = 0; for (i=0; i<=msb; i++) { d[i] = (i<len && pos+i<=msb) ? a[pos+i] : sbit; }
 
 #### **PTX ISA Notes**
 
@@ -1340,11 +1178,6 @@ Bit Field Insert.
 
 bfi.type f, a, b, c, d; .type = { .b32, .b64 };
 
-**9.7. Instructions**
-
-**155**
-
-**PTX ISA, Release 9.4**
 
 #### **Description**
 
@@ -1358,7 +1191,7 @@ If the start position is beyond the msb of the input, the result is b .
 
 #### **Semantics**
 
-msb = (.type==.b32) ? 31 : 63; pos = c & 0xff; ∕∕pos restricted to 0..255 range len = d & 0xff; ∕∕len restricted to 0..255 range f = b; for (i=0; i<len && pos+i<=msb; i++) { f[pos+i] = a[i]; }
+msb = (.type==.b32) ? 31 : 63; pos = c & 0xff; //pos restricted to 0..255 range len = d & 0xff; //len restricted to 0..255 range f = b; for (i=0; i<len && pos+i<=msb; i++) { f[pos+i] = a[i]; }
 
 #### **PTX ISA Notes**
 
@@ -1378,11 +1211,6 @@ bfi.b32 d,a,b,start,len;
 
 Sign-extend or Zero-extend.
 
-**Chapter 9. Instruction Set**
-
-**156**
-
-**PTX ISA, Release 9.4**
 
 #### **Syntax**
 
@@ -1412,15 +1240,10 @@ Introduced in PTX ISA version 7.6.
 
 szext requires sm_70 or higher.
 
-**9.7. Instructions**
-
-**157**
-
-**PTX ISA, Release 9.4**
 
 #### **Examples**
 
-szext.clamp.s32 rd, ra, rb; szext.wrap.u32 rd, 0xffffffff, 0; ∕∕Result is 0.
+szext.clamp.s32 rd, ra, rb; szext.wrap.u32 rd, 0xffffffff, 0; //Result is 0.
 
 #### **9.7.1.23 Integer Arithmetic Instructions: bmsk**
 
@@ -1446,87 +1269,72 @@ The resulting bitmask is 0 in the following cases:
 
 a1 = a & 0x1f; mask0 = (~0) << a1; b1 = b & 0x1f; sum = a1 + b1; mask1 = (~0) << sum; sum-overflow = sum >= 32 ? true : false; bit-position-overflow = false; bit-width-overflow = false; if (.mode == .clamp) { if (a >= 32) { bit-position-overflow = true; mask0 = 0; } if (b >= 32) { bit-width-overflow = true; } }
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**158**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
 if (sum-overflow || bit-position-overflow || bit-width-overflow) { mask1 = 0; } else if (b1 == 0) { mask1 = ~0; } d = mask0 & ~mask1;
 
-#### **Notes**
+## **Notes**
 
 The bitmask width specified by operand b is limited to range 0..32 in .clamp mode and to range 0..31 in .wrap mode.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 7.6.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 bmsk requires sm_70 or higher.
 
-#### **Examples**
+## **Examples**
 
-bmsk.clamp.b32 rd, ra, rb; bmsk.wrap.b32 rd, 1, 2; ∕∕Creates a bitmask of 0x00000006.
+bmsk.clamp.b32 rd, ra, rb; bmsk.wrap.b32 rd, 1, 2; //Creates a bitmask of 0x00000006.
 
 **9.7.1.24 Integer Arithmetic Instructions: dp4a**
 
-#### **dp4a**
+## **dp4a**
 
 Four-way byte dot product-accumulate.
 
-#### **Syntax**
+## **Syntax**
 
 dp4a.atype.btype d, a, b, c; .atype = .btype = { .u32, .s32 };
 
-**9.7. Instructions**
 
-**159**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+## **Description**
 
 Four-way byte dot product which is accumulated in 32-bit result. Operand a and b are 32-bit inputs which hold 4 byte inputs in packed form for dot product. Operand c has type .u32 if both .atype and .btype are .u32 else operand c has type .s32 .
 
-#### **Semantics**
+## **Semantics**
 
-d = c; ∕∕Extract 4 bytes from a 32bit input and sign or zero extend ∕∕based on input type. Va = extractAndSignOrZeroExt_4(a, .atype); Vb = extractAndSignOrZeroExt_4(b, .btype); for (i = 0; i < 4; ++i) { d += Va[i] * Vb[i]; }
+d = c; //Extract 4 bytes from a 32bit input and sign or zero extend //based on input type. Va = extractAndSignOrZeroExt_4(a, .atype); Vb = extractAndSignOrZeroExt_4(b, .btype); for (i = 0; i < 4; ++i) { d += Va[i] * Vb[i]; }
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 5.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_61 or higher.
 
-#### **Examples**
+## **Examples**
 
 dp4a.u32.u32 d0, a0, b0, c0; dp4a.u32.s32 d1, a1, b1, c1;
 
 **9.7.1.25 Integer Arithmetic Instructions: dp2a**
 
-#### **dp2a**
+## **dp2a**
 
 Two-way dot product-accumulate.
 
-**Chapter 9. Instruction Set**
 
-**160**
-
-**PTX ISA, Release 9.4**
-
-#### **Syntax**
+## **Syntax**
 
 dp2a.mode.atype.btype d, a, b, c; .atype = .btype = { .u32, .s32 }; .mode = { .lo, .hi };
 
-#### **Description**
+## **Description**
 
 Two-way 16-bit to 8-bit dot product which is accumulated in 32-bit result.
 
@@ -1536,29 +1344,24 @@ Depending on the .mode specified, either lower half or upper half of operand b w
 
 Operand c has type .u32 if both .atype and .btype are .u32 else operand c has type .s32 .
 
-#### **Semantics**
+## **Semantics**
 
-d = c; ∕∕Extract two 16-bit values from a 32-bit input and sign or zero extend ∕∕based on input type. Va = extractAndSignOrZeroExt_2(a, .atype); ∕∕Extract four 8-bit values from a 32-bit input and sign or zer extend ∕∕based on input type. Vb = extractAndSignOrZeroExt_4(b, .btype); b_select = (.mode == .lo) ? 0 : 2; for (i = 0; i < 2; ++i) { d += Va[i] * Vb[b_select + i]; }
+d = c; //Extract two 16-bit values from a 32-bit input and sign or zero extend //based on input type. Va = extractAndSignOrZeroExt_2(a, .atype); //Extract four 8-bit values from a 32-bit input and sign or zer extend //based on input type. Vb = extractAndSignOrZeroExt_4(b, .btype); b_select = (.mode == .lo) ? 0 : 2; for (i = 0; i < 2; ++i) { d += Va[i] * Vb[b_select + i]; }
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 5.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_61 or higher.
 
-**9.7. Instructions**
 
-**161**
-
-**PTX ISA, Release 9.4**
-
-#### **Examples**
+## **Examples**
 
 dp2a.lo.u32.u32 d0, a0, b0, c0; dp2a.hi.u32.s32 d1, a1, b1, c1;
 
-### 9.7.2. Extended-Precision Integer Arithmetic Instructions
+# 9.7.2. Extended-Precision Integer Arithmetic Instructions
 
 Instructions add.cc , addc , sub.cc , subc , mad.cc and madc reference an implicitly specified condition code register ( CC ) having a single carry flag bit ( CC.CF ) holding carry-in/carry-out or borrow-in/borrowout. These instructions support extended-precision integer addition, subtraction, and multiplication. No other instructions access the condition code, and there is no support for setting, clearing, or testing the condition code. The condition code register is not preserved across calls and is mainly intended for use in straight-line code sequences for computing extended-precision integer addition, subtraction, and multiplication.
 
@@ -1572,31 +1375,26 @@ The extended-precision arithmetic instructions are:
 
 **9.7.2.1 Extended-Precision Arithmetic Instructions: add.cc**
 
-#### **add.cc**
+## **add.cc**
 
 Add two values with carry-out.
 
-#### **Syntax**
+## **Syntax**
 
 add.cc.type d, a, b; .type = { .u32, .s32, .u64, .s64 };
 
-#### **Description**
+## **Description**
 
 Performs integer addition and writes the carry-out value into the condition code register.
 
-#### **Semantics**
+## **Semantics**
 
 d = a + b;
 
 carry-out written to CC.CF
 
-**Chapter 9. Instruction Set**
 
-**162**
-
-**PTX ISA, Release 9.4**
-
-#### **Notes**
+## **Notes**
 
 No integer rounding modifiers.
 
@@ -1604,47 +1402,42 @@ No saturation.
 
 Behavior is the same for unsigned and signed integers.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 32-bit add.cc introduced in PTX ISA version 1.2. 64-bit add.cc introduced in PTX ISA version 4.3.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 32-bit add.cc is supported on all target architectures.
 
 64-bit add.cc requires sm_20 or higher.
 
-#### **Examples**
+## **Examples**
 
-@p add.cc.u32 x1,y1,z1; ∕∕extended-precision addition of @p addc.cc.u32 x2,y2,z2; ∕∕two 128-bit values @p addc.cc.u32 x3,y3,z3; @p addc.u32 x4,y4,z4;
+@p add.cc.u32 x1,y1,z1; //extended-precision addition of @p addc.cc.u32 x2,y2,z2; //two 128-bit values @p addc.cc.u32 x3,y3,z3; @p addc.u32 x4,y4,z4;
 
 **9.7.2.2 Extended-Precision Arithmetic Instructions: addc**
 
-#### **addc**
+## **addc**
 
 Add two values with carry-in and optional carry-out.
 
-#### **Syntax**
+## **Syntax**
 
 addc{.cc}.type d, a, b; .type = { .u32, .s32, .u64, .s64 };
 
-#### **Description**
+## **Description**
 
 Performs integer addition with carry-in and optionally writes the carry-out value into the condition code register.
 
-**9.7. Instructions**
 
-**163**
-
-**PTX ISA, Release 9.4**
-
-#### **Semantics**
+## **Semantics**
 
 d = a + b + CC.CF;
 
 if .cc specified, carry-out written to CC.CF
 
-#### **Notes**
+## **Notes**
 
 No integer rounding modifiers.
 
@@ -1652,49 +1445,44 @@ No saturation.
 
 Behavior is the same for unsigned and signed integers.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 32-bit addc introduced in PTX ISA version 1.2.
 
 64-bit addc introduced in PTX ISA version 4.3.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 32-bit addc is supported on all target architectures.
 
 64-bit addc requires sm_20 or higher.
 
-#### **Examples**
+## **Examples**
 
-@p add.cc.u32 x1,y1,z1; ∕∕extended-precision addition of @p addc.cc.u32 x2,y2,z2; ∕∕two 128-bit values @p addc.cc.u32 x3,y3,z3; @p addc.u32 x4,y4,z4;
+@p add.cc.u32 x1,y1,z1; //extended-precision addition of @p addc.cc.u32 x2,y2,z2; //two 128-bit values @p addc.cc.u32 x3,y3,z3; @p addc.u32 x4,y4,z4;
 
 **9.7.2.3 Extended-Precision Arithmetic Instructions: sub.cc**
 
-#### **sub.cc**
+## **sub.cc**
 
 Subtract one value from another, with borrow-out.
 
-#### **Syntax**
+## **Syntax**
 
 sub.cc.type d, a, b; .type = { .u32, .s32, .u64, .s64 };
 
-**Chapter 9. Instruction Set**
 
-**164**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+## **Description**
 
 Performs integer subtraction and writes the borrow-out value into the condition code register.
 
-#### **Semantics**
+## **Semantics**
 
 d = a - b;
 
 borrow-out written to CC.CF
 
-#### **Notes**
+## **Notes**
 
 No integer rounding modifiers.
 
@@ -1702,47 +1490,42 @@ No saturation.
 
 Behavior is the same for unsigned and signed integers.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 32-bit sub.cc introduced in PTX ISA version 1.2. 64-bit sub.cc introduced in PTX ISA version 4.3.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 32-bit sub.cc is supported on all target architectures.
 
 64-bit sub.cc requires sm_20 or higher.
 
-#### **Examples**
+## **Examples**
 
-@p sub.cc.u32 x1,y1,z1; ∕∕extended-precision subtraction @p subc.cc.u32 x2,y2,z2; ∕∕of two 128-bit values @p subc.cc.u32 x3,y3,z3; @p subc.u32 x4,y4,z4;
+@p sub.cc.u32 x1,y1,z1; //extended-precision subtraction @p subc.cc.u32 x2,y2,z2; //of two 128-bit values @p subc.cc.u32 x3,y3,z3; @p subc.u32 x4,y4,z4;
 
 **9.7.2.4 Extended-Precision Arithmetic Instructions: subc**
 
-#### **subc**
+## **subc**
 
 Subtract one value from another, with borrow-in and optional borrow-out.
 
-**9.7. Instructions**
 
-**165**
-
-**PTX ISA, Release 9.4**
-
-#### **Syntax**
+## **Syntax**
 
 subc{.cc}.type d, a, b; .type = { .u32, .s32, .u64, .s64 };
 
-#### **Description**
+## **Description**
 
 Performs integer subtraction with borrow-in and optionally writes the borrow-out value into the condition code register.
 
-#### **Semantics**
+## **Semantics**
 
 d = a - (b + CC.CF);
 
 if .cc specified, borrow-out written to CC.CF
 
-#### **Notes**
+## **Notes**
 
 No integer rounding modifiers.
 
@@ -1750,127 +1533,112 @@ No saturation.
 
 Behavior is the same for unsigned and signed integers.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 32-bit subc introduced in PTX ISA version 1.2.
 
 64-bit subc introduced in PTX ISA version 4.3.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 32-bit subc is supported on all target architectures.
 
 64-bit subc requires sm_20 or higher.
 
-#### **Examples**
+## **Examples**
 
-@p sub.cc.u32 x1,y1,z1; ∕∕extended-precision subtraction @p subc.cc.u32 x2,y2,z2; ∕∕of two 128-bit values @p subc.cc.u32 x3,y3,z3; @p subc.u32 x4,y4,z4;
+@p sub.cc.u32 x1,y1,z1; //extended-precision subtraction @p subc.cc.u32 x2,y2,z2; //of two 128-bit values @p subc.cc.u32 x3,y3,z3; @p subc.u32 x4,y4,z4;
 
-**Chapter 9. Instruction Set**
-
-**166**
-
-**PTX ISA, Release 9.4**
 
 **9.7.2.5 Extended-Precision Arithmetic Instructions: mad.cc**
 
-#### **mad.cc**
+## **mad.cc**
 
 Multiply two values, extract high or low half of result, and add a third value with carry-out.
 
-#### **Syntax**
+## **Syntax**
 
 mad{.hi,.lo}.cc.type d, a, b, c; .type = { .u32, .s32, .u64, .s64 };
 
-#### **Description**
+## **Description**
 
 Multiplies two values, extracts either the high or low part of the result, and adds a third value. Writes the result to the destination register and the carry-out from the addition into the condition code register.
 
-#### **Semantics**
+## **Semantics**
 
-t = a * b; d = t<63..32> + c; ∕∕for .hi variant d = t<31..0> + c; ∕∕for .lo variant
+t = a * b; d = t<63..32> + c; //for .hi variant d = t<31..0> + c; //for .lo variant
 
 carry-out from addition is written to CC.CF
 
-#### **Notes**
+## **Notes**
 
 Generally used in combination with madc and addc to implement extended-precision multi-word multiplication. See madc for an example.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 32-bit mad.cc introduced in PTX ISA version 3.0. 64-bit mad.cc introduced in PTX ISA version 4.3.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires target sm_20 or higher.
 
-**9.7. Instructions**
 
-**167**
-
-**PTX ISA, Release 9.4**
-
-#### **Examples**
+## **Examples**
 
 @p mad.lo.cc.u32 d,a,b,c; mad.lo.cc.u32 r,p,q,r;
 
 **9.7.2.6 Extended-Precision Arithmetic Instructions: madc**
 
-#### **madc**
+## **madc**
 
 Multiply two values, extract high or low half of result, and add a third value with carry-in and optional carry-out.
 
-#### **Syntax**
+## **Syntax**
 
 madc{.hi,.lo}{.cc}.type d, a, b, c; .type = { .u32, .s32, .u64, .s64 };
 
-#### **Description**
+## **Description**
 
 Multiplies two values, extracts either the high or low part of the result, and adds a third value along with carry-in. Writes the result to the destination register and optionally writes the carry-out from the addition into the condition code register.
 
-#### **Semantics**
+## **Semantics**
 
-t = a * b; d = t<63..32> + c + CC.CF; ∕∕for .hi variant d = t<31..0> + c + CC.CF; ∕∕for .lo variant
+t = a * b; d = t<63..32> + c + CC.CF; //for .hi variant d = t<31..0> + c + CC.CF; //for .lo variant
 
 if .cc specified, carry-out from addition is written to CC.CF
 
-#### **Notes**
+## **Notes**
 
 Generally used in combination with mad.cc and addc to implement extended-precision multi-word multiplication. See example below.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 32-bit madc introduced in PTX ISA version 3.0.
 
 64-bit madc introduced in PTX ISA version 4.3.
 
-**Chapter 9. Instruction Set**
 
-**168**
-
-**PTX ISA, Release 9.4**
-
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires target sm_20 or higher.
 
-#### **Examples**
+## **Examples**
 
-|∕∕extended-pre|cision multiply|:|[r3,r2,r1,r0] = [r5,r4] * [r7,r6]|
+|//extended-pre|cision multiply|:|[r3,r2,r1,r0] = [r5,r4] * [r7,r6]|
 |---|---|---|---|
-|mul.lo.u32|r0,r4,r6;<br><br>|∕∕<br>|r0=(r4*r6).[31:0], no carry-out<br>|
-|mul.hi.u32|r1,r4,r6;<br>|∕∕|r1=(r4*r6).[63:32], no carry-out|
-|mad.lo.cc.u32|r1,r5,r6,r1;<br>|∕∕|r1+=(r5*r6).[31:0], may carry-out|
-|madc.hi.u32|r2,r5,r6,0;<br><br>|∕∕<br>∕∕|r2 =(r5*r6).[63:32]+carry-in,<br>no carry-out|
-|mad.lo.cc.u32|r1,r4,r7,r1;<br>|∕∕|r1+=(r4*r7).[31:0], may carry-out|
-|madc.hi.cc.u32|r2,r4,r7,r2;<br><br>|∕∕<br>∕∕|r2+=(r4*r7).[63:32]+carry-in,<br>may carry-out|
-|addc.u32|r3,0,0;<br>|∕∕|r3 = carry-in, no carry-out|
-|mad.lo.cc.u32|r2,r5,r7,r2;<br><br>|∕∕<br>|r2+=(r5*r7).[31:0], may carry-out<br>|
-|madc.hi.u32|r3,r5,r7,r3;<br>|∕∕|r3+=(r5*r7).[63:32]+carry-in|
+|mul.lo.u32|r0,r4,r6;<br><br>|//<br>|r0=(r4*r6).[31:0], no carry-out<br>|
+|mul.hi.u32|r1,r4,r6;<br>|//|r1=(r4*r6).[63:32], no carry-out|
+|mad.lo.cc.u32|r1,r5,r6,r1;<br>|//|r1+=(r5*r6).[31:0], may carry-out|
+|madc.hi.u32|r2,r5,r6,0;<br><br>|//<br>//|r2 =(r5*r6).[63:32]+carry-in,<br>no carry-out|
+|mad.lo.cc.u32|r1,r4,r7,r1;<br>|//|r1+=(r4*r7).[31:0], may carry-out|
+|madc.hi.cc.u32|r2,r4,r7,r2;<br><br>|//<br>//|r2+=(r4*r7).[63:32]+carry-in,<br>may carry-out|
+|addc.u32|r3,0,0;<br>|//|r3 = carry-in, no carry-out|
+|mad.lo.cc.u32|r2,r5,r7,r2;<br><br>|//<br>|r2+=(r5*r7).[31:0], may carry-out<br>|
+|madc.hi.u32|r3,r5,r7,r3;<br>|//|r3+=(r5*r7).[63:32]+carry-in|
 
 
 
-### 9.7.3. Floating-Point Instructions
+# 9.7.3. Floating-Point Instructions
 
 Floating-point instructions operate on .f32 and .f64 register operands and constant immediate values. The floating-point instructions are:
 
@@ -1910,11 +1678,6 @@ Floating-point instructions operate on .f32 and .f64 register operands and const
 
 - lg2
 
-**9.7. Instructions**
-
-**169**
-
-**PTX ISA, Release 9.4**
 
 - ex2
 
@@ -1926,11 +1689,6 @@ Single-precision add , sub , mul , and mad support saturation of results to the 
 
 Table 29 summarizes floating-point instructions in PTX.
 
-**Chapter 9. Instruction Set**
-
-**170**
-
-**PTX ISA, Release 9.4**
 
 Table 29: Summary of Floating-Point Instructions
 
@@ -1956,113 +1714,98 @@ Table 29: Summary of Floating-Point Instructions
 
 
 
-**9.7. Instructions**
 
-**171**
+## **9.7.3.1 Floating Point Instructions: testp**
 
-**PTX ISA, Release 9.4**
-
-#### **9.7.3.1 Floating Point Instructions: testp**
-
-#### **testp**
+## **testp**
 
 Test floating-point property.
 
-#### **Syntax**
+## **Syntax**
 
-testp.op.type p, a; ∕∕result is .pred .op = { .finite, .infinite, .number, .notanumber, .normal, .subnormal }; .type = { .f32, .f64 };
+testp.op.type p, a; //result is .pred .op = { .finite, .infinite, .number, .notanumber, .normal, .subnormal }; .type = { .f32, .f64 };
 
-#### **Description**
+## **Description**
 
 testp tests common properties of floating-point numbers and returns a predicate value of 1 if True and 0 if False .
 
-#### **testp.finite**
+## **testp.finite**
 
 True if the input is not infinite or NaN
 
-#### **testp.infinite**
+## **testp.infinite**
 
 True if the input is positive or negative infinity
 
-#### **testp.number**
+## **testp.number**
 
 True if the input is not NaN
 
-#### **testp.notanumber**
+## **testp.notanumber**
 
 True if the input is NaN
 
-#### **testp.normal**
+## **testp.normal**
 
 True if the input is a normal number (not NaN , not infinity)
 
-#### **testp.subnormal**
+## **testp.subnormal**
 
 True if the input is a subnormal number (not NaN , not infinity)
 
 As a special case, positive and negative zero are considered normal numbers.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 2.0.
 
-**Chapter 9. Instruction Set**
 
-**172**
-
-**PTX ISA, Release 9.4**
-
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_20 or higher.
 
-#### **Examples**
+## **Examples**
 
 testp.notanumber.f32 isnan, f0; testp.infinite.f64 p, X;
 
 **9.7.3.2 Floating Point Instructions: copysign**
 
-#### **copysign**
+## **copysign**
 
 Copy sign of one input to another.
 
-#### **Syntax**
+## **Syntax**
 
 copysign.type d, a, b; .type = { .f32, .f64 };
 
-#### **Description**
+## **Description**
 
 Copy sign bit of a into value of b , and return the result as d .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 2.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_20 or higher.
 
-#### **Examples**
+## **Examples**
 
 copysign.f32 x, y, z; copysign.f64 A, B, C;
 
-**9.7. Instructions**
-
-**173**
-
-**PTX ISA, Release 9.4**
 
 **9.7.3.3 Floating Point Instructions: add**
 
-#### **add**
+## **add**
 
 Add two values.
 
-#### **Syntax**
+## **Syntax**
 
 add{.rnd}{.ftz}{.sat}.f32 d, a, b; add{.rnd}{.ftz}.f32x2 d, a, b; add{.rnd}.f64 d, a, b; .rnd = { .rn, .rz, .rm, .rp };
 
-#### **Description**
+## **Description**
 
 Performs addition and writes the resulting value into a destination register.
 
@@ -2070,11 +1813,11 @@ For .f32x2 instruction type, forms input vectors of single precision ( .f32 ) va
 
 For .f32x2 instruction type, operands d , a and b have .b64 type.
 
-#### **Semantics**
+## **Semantics**
 
 if (type == f32 || type == f64) { d = a + b; } else if (type == f32x2) { fA[0] = a[0:31]; fA[1] = a[32:63]; fB[0] = b[0:31]; fB[1] = b[32:63]; for (i = 0; i < 2; i++) { d[i] = fA[i] + fB[i]; } }
 
-#### **Notes**
+## **Notes**
 
 Rounding modifiers:
 
@@ -2088,23 +1831,18 @@ Rounding modifiers:
 
 The default value of rounding modifier is .rn . Note that an add instruction with an explicit rounding modifier is treated conservatively by the code optimizer. An add instruction with no rounding modifier
 
-**Chapter 9. Instruction Set**
-
-**174**
-
-**PTX ISA, Release 9.4**
 
 defaults to round-to-nearest-even and may be optimized aggressively by the code optimizer. In particular, mul / add sequences with no rounding modifiers may be optimized to use fused-multiply-add instructions on the target device.
 
 Subnormal numbers:
 
-#### **sm_20+**
+## **sm_20+**
 
 By default, subnormal numbers are supported.
 
 add.ftz.f32 , add.ftz.f32x2 flushes subnormal inputs and results to sign-preserving zero.
 
-#### **sm_1x**
+## **sm_1x**
 
 add.f64 supports subnormal numbers.
 
@@ -2114,13 +1852,13 @@ Saturation modifier:
 
 add.sat.f32 clamps the result to [0.0, 1.0]. NaN results are flushed to +0.0f .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.0.
 
 add.f32x2 introduced in PTX ISA version 8.6.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 add.f32 supported on all target architectures.
 
@@ -2138,27 +1876,22 @@ for add.f32 , requires sm_20 or higher.
 
 add.f32x2 requires sm_100 or higher.
 
-#### **Examples**
+## **Examples**
 
 @p add.rz.ftz.f32 f1,f2,f3; add.rp.ftz.f32x2 d, a, b;
 
-**9.7. Instructions**
-
-**175**
-
-**PTX ISA, Release 9.4**
 
 **9.7.3.4 Floating Point Instructions: sub**
 
-#### **sub**
+## **sub**
 
 Subtract one value from another.
 
-#### **Syntax**
+## **Syntax**
 
 sub{.rnd}{.ftz}{.sat}.f32 d, a, b; sub{.rnd}{.ftz}.f32x2 d, a, b; sub{.rnd}.f64 d, a, b; .rnd = { .rn, .rz, .rm, .rp };
 
-#### **Description**
+## **Description**
 
 Performs subtraction and writes the resulting value into a destination register.
 
@@ -2166,11 +1899,11 @@ For .f32x2 instruction type, forms input vectors of single precision ( .f32 ) va
 
 For .f32x2 instruction type, operands d , a and b have .b64 type.
 
-#### **Semantics**
+## **Semantics**
 
 if (type == f32 || type == f64) { d = a - b; } else if (type == f32x2) { fA[0] = a[0:31]; fA[1] = a[32:63]; fB[0] = b[0:31]; fB[1] = b[32:63]; for (i = 0; i < 2; i++) { d[i] = fA[i] - fB[i]; } }
 
-#### **Notes**
+## **Notes**
 
 Rounding modifiers:
 
@@ -2184,23 +1917,18 @@ Rounding modifiers:
 
 The default value of rounding modifier is .rn . Note that a sub instruction with an explicit rounding modifier is treated conservatively by the code optimizer. A sub instruction with no rounding modifier
 
-**Chapter 9. Instruction Set**
-
-**176**
-
-**PTX ISA, Release 9.4**
 
 defaults to round-to-nearest-even and may be optimized aggressively by the code optimizer. In particular, mul / sub sequences with no rounding modifiers may be optimized to use fused-multiply-add instructions on the target device.
 
 Subnormal numbers:
 
-#### **sm_20+**
+## **sm_20+**
 
 By default, subnormal numbers are supported.
 
 sub.ftz.f32 , sub.ftz.f32x2 flushes subnormal inputs and results to sign-preserving zero.
 
-#### **sm_1x**
+## **sm_1x**
 
 sub.f64 supports subnormal numbers.
 
@@ -2210,13 +1938,13 @@ Saturation modifier:
 
 sub.sat.f32 clamps the result to [0.0, 1.0]. NaN results are flushed to +0.0f .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.0.
 
 sub.f32x2 introduced in PTX ISA version 8.6.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 sub.f32 supported on all target architectures.
 
@@ -2234,27 +1962,22 @@ for sub.f32 , requires sm_20 or higher.
 
 sub.f32x2 requires sm_100 or higher.
 
-#### **Examples**
+## **Examples**
 
 sub.f32 c,a,b; sub.rn.ftz.f32 f1,f2,f3;
 
-**9.7. Instructions**
-
-**177**
-
-**PTX ISA, Release 9.4**
 
 **9.7.3.5 Floating Point Instructions: mul**
 
-#### **mul**
+## **mul**
 
 Multiply two values.
 
-#### **Syntax**
+## **Syntax**
 
 mul{.rnd}{.ftz}{.sat}.f32 d, a, b; mul{.rnd}{.ftz}.f32x2 d, a, b; mul{.rnd}.f64 d, a, b; .rnd = { .rn, .rz, .rm, .rp };
 
-#### **Description**
+## **Description**
 
 Compute the product of two values.
 
@@ -2262,11 +1985,11 @@ For .f32x2 instruction type, forms input vectors of single precision ( .f32 ) va
 
 For .f32x2 instruction type, operands d , a and b have .b64 type.
 
-#### **Semantics**
+## **Semantics**
 
 if (type == f32 || type == f64) { d = a * b; } else if (type == f32x2) { fA[0] = a[0:31]; fA[1] = a[32:63]; fB[0] = b[0:31]; fB[1] = b[32:63]; for (i = 0; i < 2; i++) { d[i] = fA[i] * fB[i]; } }
 
-#### **Notes**
+## **Notes**
 
 For floating-point multiplication, all operands must be the same size.
 
@@ -2280,23 +2003,18 @@ Rounding modifiers:
 
 - **.rp** mantissa LSB rounds towards positive infinity
 
-**Chapter 9. Instruction Set**
 
-**178**
-
-**PTX ISA, Release 9.4**
-
-The default value of rounding modifier is .rn . Note that a mul instruction with an explicit rounding modifier is treated conservatively by the code optimizer. A mul instruction with no rounding modifier defaults to round-to-nearest-even and may be optimized aggressively by the code optimizer. In particular, mul∕add and mul∕sub sequences with no rounding modifiers may be optimized to use fused-multiply-add instructions on the target device.
+The default value of rounding modifier is .rn . Note that a mul instruction with an explicit rounding modifier is treated conservatively by the code optimizer. A mul instruction with no rounding modifier defaults to round-to-nearest-even and may be optimized aggressively by the code optimizer. In particular, mul/add and mul/sub sequences with no rounding modifiers may be optimized to use fused-multiply-add instructions on the target device.
 
 Subnormal numbers:
 
-#### **sm_20+**
+## **sm_20+**
 
 By default, subnormal numbers are supported.
 
 mul.ftz.f32 , mul.ftz.f32x2 flushes subnormal inputs and results to sign-preserving zero.
 
-#### **sm_1x**
+## **sm_1x**
 
 mul.f64 supports subnormal numbers.
 
@@ -2306,13 +2024,13 @@ Saturation modifier:
 
 mul.sat.f32 clamps the result to [0.0, 1.0]. NaN results are flushed to +0.0f .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.0.
 
 mul.f32x2 introduced in PTX ISA version 8.6.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 mul.f32 supported on all target architectures.
 
@@ -2326,27 +2044,22 @@ Rounding modifiers have the following target requirements:
 
 mul.f32x2 requires sm_100 or higher.
 
-#### **Examples**
+## **Examples**
 
-mul.ftz.f32 circumf,radius,pi ∕∕a single-precision multiply
+mul.ftz.f32 circumf,radius,pi //a single-precision multiply
 
-**9.7. Instructions**
-
-**179**
-
-**PTX ISA, Release 9.4**
 
 **9.7.3.6 Floating Point Instructions: fma**
 
-#### **fma**
+## **fma**
 
 Fused multiply-add.
 
-#### **Syntax**
+## **Syntax**
 
 fma.rnd{.ftz}{.sat}.f32 d, a, b, c; fma.rnd{.ftz}.f32x2 d, a, b, c; fma.rnd.f64 d, a, b, c; .rnd = { .rn, .rz, .rm, .rp };
 
-#### **Description**
+## **Description**
 
 Performs a fused multiply-add with no loss of precision in the intermediate product and addition.
 
@@ -2354,11 +2067,11 @@ For .f32x2 instruction type, forms input vectors of single precision ( .f32 ) va
 
 For .f32x2 instruction type, operands d , a , b and c have .b64 type.
 
-#### **Semantics**
+## **Semantics**
 
 if (type == f32 || type == f64) { d = a * b + c; } else if (type == f32x2) { fA[0] = a[0:31]; fA[1] = a[32:63]; fB[0] = b[0:31]; fB[1] = b[32:63]; fC[0] = c[0:31]; fC[1] = c[32:63]; for (i = 0; i < 2; i++) { d[i] = fA[i] * fB[i] + fC[i]; } }
 
-#### **Notes**
+## **Notes**
 
 fma.f32 computes the product of a and b to infinite precision and then adds c to this product, again in infinite precision. The resulting value is then rounded to single precision using the rounding mode specified by .rnd .
 
@@ -2366,11 +2079,6 @@ fma.f64 computes the product of a and b to infinite precision and then adds c to
 
 fma.f64 is the same as mad.f64 .
 
-**Chapter 9. Instruction Set**
-
-**180**
-
-**PTX ISA, Release 9.4**
 
 Rounding modifiers (no default):
 
@@ -2384,13 +2092,13 @@ Rounding modifiers (no default):
 
 Subnormal numbers:
 
-#### **sm_20+**
+## **sm_20+**
 
 By default, subnormal numbers are supported.
 
 fma.ftz.f32 , fma.ftz.f32x2 flushes subnormal inputs and results to sign-preserving zero.
 
-#### **sm_1x**
+## **sm_1x**
 
 fma.f64 supports subnormal numbers.
 
@@ -2400,45 +2108,40 @@ Saturation:
 
 fma.sat.f32 clamps the result to [0.0, 1.0]. NaN results are flushed to +0.0f .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 fma.f64 introduced in PTX ISA version 1.4. fma.f32 introduced in PTX ISA version 2.0.
 
 fma.f32x2 introduced in PTX ISA version 8.6.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 fma.f32 requires sm_20 or higher. fma.f64 requires sm_13 or higher. fma.f32x2 requires sm_100 or higher.
 
-#### **Examples**
+## **Examples**
 
 fma.rn.ftz.f32 w,x,y,z; @p fma.rn.f64 d,a,b,c; fma.rp.ftz.f32x2 p,q,r,s;
 
-**9.7. Instructions**
 
-**181**
+## **9.7.3.7 Floating Point Instructions: mad**
 
-**PTX ISA, Release 9.4**
-
-#### **9.7.3.7 Floating Point Instructions: mad**
-
-#### **mad**
+## **mad**
 
 Multiply two values and add a third value.
 
-#### **Syntax**
+## **Syntax**
 
-mad{.ftz}{.sat}.f32 d, a, b, c; ∕∕.target sm_1x mad.rnd{.ftz}{.sat}.f32 d, a, b, c; ∕∕.target sm_20 mad.rnd.f64 d, a, b, c; ∕∕.target sm_13 and higher .rnd = { .rn, .rz, .rm, .rp };
+mad{.ftz}{.sat}.f32 d, a, b, c; //.target sm_1x mad.rnd{.ftz}{.sat}.f32 d, a, b, c; //.target sm_20 mad.rnd.f64 d, a, b, c; //.target sm_13 and higher .rnd = { .rn, .rz, .rm, .rp };
 
-#### **Description**
+## **Description**
 
 Multiplies two values and adds a third, and then writes the resulting value into a destination register.
 
-#### **Semantics**
+## **Semantics**
 
 d = a*b + c;
 
-#### **Notes**
+## **Notes**
 
 For .target sm_20 and higher:
 
@@ -2450,17 +2153,12 @@ For .target sm_20 and higher:
 
 For .target sm_1x :
 
-- mad.f32 computes the product of a and b at double precision, and then the mantissa is truncated to 23 bits, but the exponent is preserved. Note that this is different from computing the product with mul , where the mantissa can be rounded and the exponent will be clamped. The exception for mad.f32 is when c = +∕-0.0 , mad.f32 is identical to the result computed using separate mul and add instructions. When JIT-compiled for SM 2.0 devices, mad.f32 is implemented as a fused multiply-add (i.e., fma.rn.ftz.f32 ). In this case, mad.f32 can produce slightly different numeric results and backward compatibility is not guaranteed in this case.
+- mad.f32 computes the product of a and b at double precision, and then the mantissa is truncated to 23 bits, but the exponent is preserved. Note that this is different from computing the product with mul , where the mantissa can be rounded and the exponent will be clamped. The exception for mad.f32 is when c = +/-0.0 , mad.f32 is identical to the result computed using separate mul and add instructions. When JIT-compiled for SM 2.0 devices, mad.f32 is implemented as a fused multiply-add (i.e., fma.rn.ftz.f32 ). In this case, mad.f32 can produce slightly different numeric results and backward compatibility is not guaranteed in this case.
 
 - mad.f64 computes the product of a and b to infinite precision and then adds c to this product, again in infinite precision. The resulting value is then rounded to double precision using the rounding mode specified by .rnd . Unlike mad.f32 , the treatment of subnormal inputs and output follows IEEE 754 standard.
 
 - mad.f64 is the same as fma.f64 .
 
-**Chapter 9. Instruction Set**
-
-**182**
-
-**PTX ISA, Release 9.4**
 
 Rounding modifiers (no default):
 
@@ -2474,13 +2172,13 @@ Rounding modifiers (no default):
 
 Subnormal numbers:
 
-#### **sm_20+**
+## **sm_20+**
 
 By default, subnormal numbers are supported.
 
 mad.ftz.f32 flushes subnormal inputs and results to sign-preserving zero.
 
-#### **sm_1x**
+## **sm_1x**
 
 mad.f64 supports subnormal numbers.
 
@@ -2490,7 +2188,7 @@ Saturation modifier:
 
 mad.sat.f32 clamps the result to [0.0, 1.0]. NaN results are flushed to +0.0f .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.0.
 
@@ -2500,11 +2198,11 @@ Legacy mad.f64 instructions having no rounding modifier will map to mad.rn.f64 .
 
 In PTX ISA versions 2.0 and later, a rounding modifier is required for mad.f32 for sm_20 and higher targets.
 
-#### **Errata**
+## **Errata**
 
 mad.f32 requires a rounding modifier for sm_20 and higher targets. However for PTX ISA version 3.0 and earlier, ptxas does not enforce this requirement and mad.f32 silently defaults to mad.rn.f32 . For PTX ISA version 3.1, ptxas generates a warning and defaults to mad.rn.f32 , and in subsequent releases ptxas will enforce the requirement for PTX ISA version 3.2 and later.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 mad.f32 supported on all target architectures.
 
@@ -2516,49 +2214,39 @@ Rounding modifiers have the following target requirements:
 
 - .rn , .rz , .rm , .rp for mad.f32 , requires sm_20 or higher.
 
-**9.7. Instructions**
 
-**183**
-
-**PTX ISA, Release 9.4**
-
-#### **Examples**
+## **Examples**
 
 @p mad.f32 d,a,b,c;
 
 **9.7.3.8 Floating Point Instructions: div**
 
-#### **div**
+## **div**
 
 Divide one value by another.
 
-#### **Syntax**
+## **Syntax**
 
-div.approx{.ftz}.f32 d, a, b; ∕∕fast, approximate divide div.full{.ftz}.f32 d, a, b; ∕∕full-range approximate divide div.rnd{.ftz}.f32 d, a, b; ∕∕IEEE 754 compliant rounding div.rnd.f64 d, a, b; ∕∕IEEE 754 compliant rounding .rnd = { .rn, .rz, .rm, .rp };
+div.approx{.ftz}.f32 d, a, b; //fast, approximate divide div.full{.ftz}.f32 d, a, b; //full-range approximate divide div.rnd{.ftz}.f32 d, a, b; //IEEE 754 compliant rounding div.rnd.f64 d, a, b; //IEEE 754 compliant rounding .rnd = { .rn, .rz, .rm, .rp };
 
-#### **Description**
+## **Description**
 
 Divides a by b , stores result in d .
 
-#### **Semantics**
+## **Semantics**
 
-d = a ∕b;
+d = a /b;
 
-#### **Notes**
+## **Notes**
 
-#### **Fast, approximate single-precision divides:**
+## **Fast, approximate single-precision divides:**
 
-- div.approx.f32 implements a fast approximation to divide, computed as d = a * (1∕b) . For |b| in [2<sup>-126</sup> , 2<sup>126</sup> ], the maximum ulp error is 2. For 2<sup>126</sup> < |b| < 2<sup>128</sup> , if a is infinity, div. approx.f32 returns NaN , otherwise it returns a sign-preserving zero.
+- div.approx.f32 implements a fast approximation to divide, computed as d = a * (1/b) . For |b| in [2<sup>-126</sup> , 2<sup>126</sup> ], the maximum ulp error is 2. For 2<sup>126</sup> < |b| < 2<sup>128</sup> , if a is infinity, div. approx.f32 returns NaN , otherwise it returns a sign-preserving zero.
 
 - div.full.f32 implements a relatively fast, full-range approximation that scales operands to achieve better accuracy, but is not fully IEEE 754 compliant and does not support rounding modifiers. The maximum ulp error is 2 across the full range of inputs.
 
-**Chapter 9. Instruction Set**
 
-**184**
-
-**PTX ISA, Release 9.4**
-
-#### **Divide with IEEE 754 compliant rounding:**
+## **Divide with IEEE 754 compliant rounding:**
 
 Rounding modifiers (no default):
 
@@ -2572,19 +2260,19 @@ Rounding modifiers (no default):
 
 Subnormal numbers:
 
-#### **sm_20+**
+## **sm_20+**
 
 By default, subnormal numbers are supported.
 
 div.ftz.f32 flushes subnormal inputs and results to sign-preserving zero.
 
-#### **sm_1x**
+## **sm_1x**
 
 div.f64 supports subnormal numbers.
 
 div.f32 flushes subnormal inputs and results to sign-preserving zero.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 div.f32 and div.f64 introduced in PTX ISA version 1.0.
 
@@ -2592,51 +2280,46 @@ Explicit modifiers .approx , .full , .ftz , and rounding introduced in PTX ISA v
 
 For PTX ISA versions 1.0 through 1.3, div.f32 defaults to div.approx.ftz.f32 , and div.f64 defaults to div.rn.f64 .
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 div.approx.f32 and div.full.f32 supported on all target architectures. div.rnd.f32 requires sm_20 or higher. div.rn.f64 requires sm_13 or higher, or .target map_f64_to_f32 .
 
 div.{rz,rm,rp}.f64 requires sm_20 or higher.
 
-#### **Examples**
+## **Examples**
 
 div.approx.ftz.f32 diam,circum,3.14159; div.full.ftz.f32 x, y, z; div.rn.f64 xd, yd, zd;
 
-**9.7. Instructions**
 
-**185**
+## **9.7.3.9 Floating Point Instructions: abs**
 
-**PTX ISA, Release 9.4**
-
-#### **9.7.3.9 Floating Point Instructions: abs**
-
-#### **abs**
+## **abs**
 
 Absolute value.
 
-#### **Syntax**
+## **Syntax**
 
 abs{.ftz}.f32 d, a; abs.f64 d, a;
 
-#### **Description**
+## **Description**
 
 Take the absolute value of a and store the result in d .
 
-#### **Semantics**
+## **Semantics**
 
 d = |a|;
 
-#### **Notes**
+## **Notes**
 
 Subnormal numbers:
 
-#### **sm_20+**
+## **sm_20+**
 
 By default, subnormal numbers are supported.
 
 abs.ftz.f32 flushes subnormal inputs and results to sign-preserving zero.
 
-#### **sm_1x**
+## **sm_1x**
 
 abs.f64 supports subnormal numbers.
 
@@ -2644,53 +2327,48 @@ abs.f32 flushes subnormal inputs and results to sign-preserving zero.
 
 For abs.f32 , NaN input yields unspecified NaN . For abs.f64 , NaN input is passed through unchanged. Future implementations may comply with the IEEE 754 standard by preserving payload and modifying only the sign bit.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.0.
 
-**Chapter 9. Instruction Set**
 
-**186**
-
-**PTX ISA, Release 9.4**
-
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 abs.f32 supported on all target architectures. abs.f64 requires sm_13 or higher.
 
-#### **Examples**
+## **Examples**
 
 abs.ftz.f32 x,f0;
 
 **9.7.3.10 Floating Point Instructions: neg**
 
-#### **neg**
+## **neg**
 
 Arithmetic negate.
 
-#### **Syntax**
+## **Syntax**
 
 neg{.ftz}.f32 d, a; neg.f64 d, a;
 
-#### **Description**
+## **Description**
 
 Negate the sign of a and store the result in d .
 
-#### **Semantics**
+## **Semantics**
 
 d = -a;
 
-#### **Notes**
+## **Notes**
 
 Subnormal numbers:
 
-#### **sm_20+**
+## **sm_20+**
 
 By default, subnormal numbers are supported.
 
 neg.ftz.f32 flushes subnormal inputs and results to sign-preserving zero.
 
-#### **sm_1x**
+## **sm_1x**
 
 neg.f64 supports subnormal numbers.
 
@@ -2698,37 +2376,32 @@ neg.f32 flushes subnormal inputs and results to sign-preserving zero.
 
 NaN inputs yield an unspecified NaN . Future implementations may comply with the IEEE 754 standard by preserving payload and modifying only the sign bit.
 
-**9.7. Instructions**
 
-**187**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 neg.f32 supported on all target architectures.
 
 neg.f64 requires sm_13 or higher.
 
-#### **Examples**
+## **Examples**
 
 neg.ftz.f32 x,f0;
 
 **9.7.3.11 Floating Point Instructions: min**
 
-#### **min**
+## **min**
 
 Find the minimum of given values.
 
-#### **Syntax**
+## **Syntax**
 
 min{.ftz}{.NaN}{.xorsign.abs}.f32 d, a, b; min{.ftz}{.NaN}{.abs}.f32 d, a, b, c; min.f64 d, a, b;
 
-#### **Description**
+## **Description**
 
 Store the minimum of a , b and optionally c in d .
 
@@ -2742,33 +2415,23 @@ Qualifier .xorsign requires qualifier .abs to be specified. In such cases, .xors
 
 If the result of min is NaN then the .xorsign and .abs modifiers will be ignored.
 
-**Chapter 9. Instruction Set**
 
-**188**
+## **Semantics**
 
-**PTX ISA, Release 9.4**
+def min_num (z, x, y) { if (isNaN(x) && isNaN(y)) z = NaN; else if (isNaN(x)) z = y; else if (isNaN(y)) z = x; else //note: -0.0 < +0.0 here z = (x < y) ? x : y; return z; } def min_nan (z, x, y) { if (isNaN(x) || isNaN(y)) z = NaN; else //note: -0.0 < +0.0 here z = (x < y) ? x : y; return z; } def two_inputs_min (z, x, y) { if (.NaN) z = min_nan(z, x, y); else z = min_num(z, x, y); return z; } if (.xorsign && !isPresent(c)) { xorsign = getSignBit(a) ^ getSignBit(b); } if (.abs) { a = |a|; b = |b|; if (isPresent(c)) { c = |c|; } } d = two_inputs_min(d, a, b) if (isPresent(c)) { d = two_inputs_min(d, d, c) } if (.xorsign && !isPresent(c) && !isNaN(d)) { setSignBit(d, xorsign); }
 
-#### **Semantics**
 
-def min_num (z, x, y) { if (isNaN(x) && isNaN(y)) z = NaN; else if (isNaN(x)) z = y; else if (isNaN(y)) z = x; else ∕∕note: -0.0 < +0.0 here z = (x < y) ? x : y; return z; } def min_nan (z, x, y) { if (isNaN(x) || isNaN(y)) z = NaN; else ∕∕note: -0.0 < +0.0 here z = (x < y) ? x : y; return z; } def two_inputs_min (z, x, y) { if (.NaN) z = min_nan(z, x, y); else z = min_num(z, x, y); return z; } if (.xorsign && !isPresent(c)) { xorsign = getSignBit(a) ^ getSignBit(b); } if (.abs) { a = |a|; b = |b|; if (isPresent(c)) { c = |c|; } } d = two_inputs_min(d, a, b) if (isPresent(c)) { d = two_inputs_min(d, d, c) } if (.xorsign && !isPresent(c) && !isNaN(d)) { setSignBit(d, xorsign); }
-
-**9.7. Instructions**
-
-**189**
-
-**PTX ISA, Release 9.4**
-
-#### **Notes**
+## **Notes**
 
 Subnormal numbers:
 
-#### **sm_20+**
+## **sm_20+**
 
 By default, subnormal numbers are supported.
 
 min.ftz.f32 flushes subnormal inputs and results to sign-preserving zero.
 
-#### **sm_1x**
+## **sm_1x**
 
 min.f64 supports subnormal numbers.
 
@@ -2776,13 +2439,13 @@ min.f32 flushes subnormal inputs and results to sign-preserving zero.
 
 If values of both inputs are 0.0, then +0.0 > -0.0.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.0. min.NaN introduced in PTX ISA version 7.0. min.xorsign.abs introduced in PTX ISA version 7.2.
 
 min with three input arguments introduced in PTX ISA version 8.8.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 min.f32 supported on all target architectures.
 
@@ -2792,27 +2455,22 @@ min.xorsign.abs requires sm_86 or higher.
 
 min with three input arguments requires sm_100 or higher.
 
-#### **Examples**
+## **Examples**
 
-@p min.ftz.f32 z,z,x; min.f64 a,b,c; ∕∕fp32 min with .NaN min.NaN.f32 f0,f1,f2; ∕∕fp32 min with .xorsign.abs min.xorsign.abs.f32 Rd, Ra, Rb;
+@p min.ftz.f32 z,z,x; min.f64 a,b,c; //fp32 min with .NaN min.NaN.f32 f0,f1,f2; //fp32 min with .xorsign.abs min.xorsign.abs.f32 Rd, Ra, Rb;
 
-**Chapter 9. Instruction Set**
-
-**190**
-
-**PTX ISA, Release 9.4**
 
 **9.7.3.12 Floating Point Instructions: max**
 
-#### **max**
+## **max**
 
 Find the maximum of given values.
 
-#### **Syntax**
+## **Syntax**
 
 max{.ftz}{.NaN}{.xorsign.abs}.f32 d, a, b; max{.ftz}{.NaN}{.abs}.f32 d, a, b, c; max.f64 d, a, b;
 
-#### **Description**
+## **Description**
 
 Store the maximum of a , b and optionally c in d .
 
@@ -2826,33 +2484,28 @@ Qualifier .xorsign requires qualifier .abs to be specified. In such cases, .xors
 
 If the result of max is NaN then the .xorsign and .abs modifiers will be ignored.
 
-#### **Semantics**
+## **Semantics**
 
-def max_num (z, x, y) { if (isNaN(x) && isNaN(y)) z = NaN; else if (isNaN(x)) z = y; else if (isNaN(y)) z = x; else ∕∕note: +0.0 > -0.0 here z = (x > y) ? x : y; return z; } def max_nan (z, x, y) { if (isNaN(x) || isNaN(y)) z = NaN; else ∕∕note: +0.0 > -0.0 here z = (x > y) ? x : y; return z; }
+def max_num (z, x, y) { if (isNaN(x) && isNaN(y)) z = NaN; else if (isNaN(x)) z = y; else if (isNaN(y)) z = x; else //note: +0.0 > -0.0 here z = (x > y) ? x : y; return z; } def max_nan (z, x, y) { if (isNaN(x) || isNaN(y)) z = NaN; else //note: +0.0 > -0.0 here z = (x > y) ? x : y; return z; }
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**191**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
 def two_inputs_max (z, x, y) { if (.NaN) z = max_nan(z, x, y); else z = max_num(z, x, y); return z; } if (.xorsign && !isPresent(c)) { xorsign = getSignBit(a) ^ getSignBit(b); } if (.abs) { a = |a|; b = |b|; if (isPresent(c)) { c = |c|; } } d = two_inputs_max (d, a, b) if (isPresent(c)) { d = two_inputs_max (d, d, c) } if (.xorsign && !isPresent(c) !isNaN(d)) { setSignBit(d, xorsign); }
 
-#### **Notes**
+## **Notes**
 
 Subnormal numbers:
 
-#### **sm_20+**
+## **sm_20+**
 
 By default, subnormal numbers are supported.
 
 max.ftz.f32 flushes subnormal inputs and results to sign-preserving zero.
 
-#### **sm_1x**
+## **sm_1x**
 
 max.f64 supports subnormal numbers.
 
@@ -2860,7 +2513,7 @@ max.f32 flushes subnormal inputs and results to sign-preserving zero.
 
 If values of both inputs are 0.0, then +0.0 > -0.0.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.0.
 
@@ -2870,49 +2523,39 @@ max.xorsign.abs introduced in PTX ISA version 7.2.
 
 max with three input arguments introduced in PTX ISA version 8.8.
 
-**Chapter 9. Instruction Set**
 
-**192**
-
-**PTX ISA, Release 9.4**
-
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 max.f32 supported on all target architectures. max.f64 requires sm_13 or higher. max.NaN requires sm_80 or higher. max.xorsign.abs requires sm_86 or higher.
 
 max with three input arguments requires sm_100 or higher.
 
-#### **Examples**
+## **Examples**
 
-max.ftz.f32 f0,f1,f2; max.f64 a,b,c; ∕∕fp32 max with .NaN max.NaN.f32 f0,f1,f2; ∕∕fp32 max with .xorsign.abs max.xorsign.abs.f32 Rd, Ra, Rb;
+max.ftz.f32 f0,f1,f2; max.f64 a,b,c; //fp32 max with .NaN max.NaN.f32 f0,f1,f2; //fp32 max with .xorsign.abs max.xorsign.abs.f32 Rd, Ra, Rb;
 
 **9.7.3.13 Floating Point Instructions: rcp**
 
-#### **rcp**
+## **rcp**
 
 Take the reciprocal of a value.
 
-#### **Syntax**
+## **Syntax**
 
-rcp.approx{.ftz}.f32 d, a; ∕∕fast, approximate reciprocal rcp.rnd{.ftz}.f32 d, a; ∕∕IEEE 754 compliant rounding rcp.rnd.f64 d, a; ∕∕IEEE 754 compliant rounding .rnd = { .rn, .rz, .rm, .rp };
+rcp.approx{.ftz}.f32 d, a; //fast, approximate reciprocal rcp.rnd{.ftz}.f32 d, a; //IEEE 754 compliant rounding rcp.rnd.f64 d, a; //IEEE 754 compliant rounding .rnd = { .rn, .rz, .rm, .rp };
 
-#### **Description**
+## **Description**
 
-Compute 1∕a , store result in d .
+Compute 1/a , store result in d .
 
-#### **Semantics**
+## **Semantics**
 
-d = 1 ∕a;
+d = 1 /a;
 
-**9.7. Instructions**
 
-**193**
+## **Notes**
 
-**PTX ISA, Release 9.4**
-
-#### **Notes**
-
-#### **Fast, approximate single-precision reciprocal:**
+## **Fast, approximate single-precision reciprocal:**
 
 rcp.approx.f32 implements a fast approximation to reciprocal. The maximum ulp error is 1 across the full range of inputs.
 
@@ -2926,7 +2569,7 @@ rcp.approx.f32 implements a fast approximation to reciprocal. The maximum ulp er
 
 
 
-#### **Reciprocal with IEEE 754 compliant rounding:**
+## **Reciprocal with IEEE 754 compliant rounding:**
 
 Rounding modifiers (no default):
 
@@ -2940,19 +2583,19 @@ Rounding modifiers (no default):
 
 Subnormal numbers:
 
-#### **sm_20+**
+## **sm_20+**
 
 By default, subnormal numbers are supported.
 
 rcp.ftz.f32 flushes subnormal inputs and results to sign-preserving zero.
 
-#### **sm_1x**
+## **sm_1x**
 
 rcp.f64 supports subnormal numbers.
 
 rcp.f32 flushes subnormal inputs and results to sign-preserving zero.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 rcp.f32 and rcp.f64 introduced in PTX ISA version 1.0. rcp.rn.f64 and explicit modifiers .approx and .ftz were introduced in PTX ISA version 1.4. General rounding modifiers were added in PTX ISA version 2.0.
 
@@ -2960,33 +2603,28 @@ For PTX ISA version 1.4 and later, one of .approx or .rnd is required.
 
 For PTX ISA versions 1.0 through 1.3, rcp.f32 defaults to rcp.approx.ftz.f32 , and rcp.f64 defaults to rcp.rn.f64 .
 
-**Chapter 9. Instruction Set**
 
-**194**
-
-**PTX ISA, Release 9.4**
-
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 rcp.approx.f32 supported on all target architectures. rcp.rnd.f32 requires sm_20 or higher. rcp.rn.f64 requires sm_13 or higher, or .target map_f64_to_f32.
 
 rcp.{rz,rm,rp}.f64 requires sm_20 or higher.
 
-#### **Examples**
+## **Examples**
 
 rcp.approx.ftz.f32 ri,r; rcp.rn.ftz.f32 xi,x; rcp.rn.f64 xi,x;
 
 **9.7.3.14 Floating Point Instructions: rcp.approx.ftz.f64**
 
-#### **rcp.approx.ftz.f64**
+## **rcp.approx.ftz.f64**
 
 Compute a fast, gross approximation to the reciprocal of a value.
 
-#### **Syntax**
+## **Syntax**
 
 rcp.approx.ftz.f64 d, a;
 
-#### **Description**
+## **Description**
 
 Compute a fast, gross approximation to the reciprocal as follows:
 
@@ -2998,17 +2636,12 @@ Compute a fast, gross approximation to the reciprocal as follows:
 
 4. zero the least significant 32 mantissa bits of .f64 destination d .
 
-#### **Semantics**
+## **Semantics**
 
-tmp = a[63:32]; ∕∕upper word of a, 1.11.20 format d[63:32] = 1.0 ∕tmp; d[31:0] = 0x00000000;
+tmp = a[63:32]; //upper word of a, 1.11.20 format d[63:32] = 1.0 /tmp; d[31:0] = 0x00000000;
 
-**9.7. Instructions**
 
-**195**
-
-**PTX ISA, Release 9.4**
-
-#### **Notes**
+## **Notes**
 
 rcp.approx.ftz.f64 implements a fast, gross approximation to reciprocal.
 
@@ -3026,43 +2659,38 @@ rcp.approx.ftz.f64 implements a fast, gross approximation to reciprocal.
 
 Input NaN s map to a canonical NaN with encoding 0x7fffffff00000000 . Subnormal inputs and results are flushed to sign-preserving zero.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 rcp.approx.ftz.f64 introduced in PTX ISA version 2.1.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 rcp.approx.ftz.f64 requires sm_20 or higher.
 
-#### **Examples**
+## **Examples**
 
 rcp.approx.ftz.f64 xi,x;
 
 **9.7.3.15 Floating Point Instructions: sqrt**
 
-#### **sqrt**
+## **sqrt**
 
 Take the square root of a value.
 
-**Chapter 9. Instruction Set**
 
-**196**
+## **Syntax**
 
-**PTX ISA, Release 9.4**
+sqrt.approx{.ftz}.f32 d, a; //fast, approximate square root sqrt.rnd{.ftz}.f32 d, a; //IEEE 754 compliant rounding sqrt.rnd.f64 d, a; //IEEE 754 compliant rounding .rnd = { .rn, .rz, .rm, .rp };
 
-#### **Syntax**
-
-sqrt.approx{.ftz}.f32 d, a; ∕∕fast, approximate square root sqrt.rnd{.ftz}.f32 d, a; ∕∕IEEE 754 compliant rounding sqrt.rnd.f64 d, a; ∕∕IEEE 754 compliant rounding .rnd = { .rn, .rz, .rm, .rp };
-
-#### **Description**
+## **Description**
 
 Compute sqrt( a ) and store the result in d .
 
-#### **Semantics**
+## **Semantics**
 
 d = sqrt(a);
 
-#### **Notes**
+## **Notes**
 
 sqrt.approx.f32 implements a fast approximation to square root. The maximum relative error over the entire positive finite floating-point range is 2<sup>-23</sup> .
 
@@ -3079,7 +2707,7 @@ For various corner-case inputs, results of sqrt instruction are shown in below t
 
 
 
-#### **Square root with IEEE 754 compliant rounding:**
+## **Square root with IEEE 754 compliant rounding:**
 
 Rounding modifiers (no default):
 
@@ -3093,25 +2721,20 @@ Rounding modifiers (no default):
 
 Subnormal numbers:
 
-#### **sm_20+**
+## **sm_20+**
 
 By default, subnormal numbers are supported.
 
 sqrt.ftz.f32 flushes subnormal inputs and results to sign-preserving zero.
 
-**9.7. Instructions**
 
-**197**
-
-**PTX ISA, Release 9.4**
-
-#### **sm_1x**
+## **sm_1x**
 
 sqrt.f64 supports subnormal numbers.
 
 sqrt.f32 flushes subnormal inputs and results to sign-preserving zero.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 sqrt.f32 and sqrt.f64 introduced in PTX ISA version 1.0. sqrt.rn.f64 and explicit modifiers . approx and .ftz were introduced in PTX ISA version 1.4. General rounding modifiers were added in PTX ISA version 2.0.
 
@@ -3119,7 +2742,7 @@ For PTX ISA version 1.4 and later, one of .approx or .rnd is required.
 
 For PTX ISA versions 1.0 through 1.3, sqrt.f32 defaults to sqrt.approx.ftz.f32 , and sqrt.f64 defaults to sqrt.rn.f64 .
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 sqrt.approx.f32 supported on all target architectures.
 
@@ -3129,35 +2752,30 @@ sqrt.rn.f64 requires sm_13 or higher, or .target map_f64_to_f32 .
 
 sqrt.{rz,rm,rp}.f64 requires sm_20 or higher.
 
-#### **Examples**
+## **Examples**
 
 sqrt.approx.ftz.f32 r,x; sqrt.rn.ftz.f32 r,x; sqrt.rn.f64 r,x;
 
-#### **9.7.3.16 Floating Point Instructions: rsqrt**
+## **9.7.3.16 Floating Point Instructions: rsqrt**
 
-#### **rsqrt**
+## **rsqrt**
 
 Take the reciprocal of the square root of a value.
 
-#### **Syntax**
+## **Syntax**
 
 rsqrt.approx{.ftz}.f32 d, a; rsqrt.approx.f64 d, a;
 
-**Chapter 9. Instruction Set**
 
-**198**
+## **Description**
 
-**PTX ISA, Release 9.4**
+Compute 1/sqrt(a) and store the result in d .
 
-#### **Description**
+## **Semantics**
 
-Compute 1∕sqrt(a) and store the result in d .
+d = 1/sqrt(a);
 
-#### **Semantics**
-
-d = 1∕sqrt(a);
-
-#### **Notes**
+## **Notes**
 
 rsqrt.approx implements an approximation to the reciprocal square root.
 
@@ -3174,13 +2792,13 @@ rsqrt.approx implements an approximation to the reciprocal square root.
 
 The maximum relative error for rsqrt.f32 over the entire positive finite floating-point range is 2<sup>-22.9</sup> . Subnormal numbers:
 
-#### **sm_20+**
+## **sm_20+**
 
 By default, subnormal numbers are supported.
 
 rsqrt.ftz.f32 flushes subnormal inputs and results to sign-preserving zero.
 
-#### **sm_1x**
+## **sm_1x**
 
 rsqrt.f64 supports subnormal numbers.
 
@@ -3188,7 +2806,7 @@ rsqrt.f32 flushes subnormal inputs and results to sign-preserving zero.
 
 Note that rsqrt.approx.f64 is emulated in software and are relatively slow.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 rsqrt.f32 and rsqrt.f64 were introduced in PTX ISA version 1.0. Explicit modifiers .approx and .ftz were introduced in PTX ISA version 1.4.
 
@@ -3196,17 +2814,12 @@ For PTX ISA version 1.4 and later, the .approx modifier is required.
 
 For PTX ISA versions 1.0 through 1.3, rsqrt.f32 defaults to rsqrt.approx.ftz.f32 , and rsqrt. f64 defaults to rsqrt.approx.f64 .
 
-**9.7. Instructions**
 
-**199**
-
-**PTX ISA, Release 9.4**
-
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 rsqrt.f32 supported on all target architectures. rsqrt.f64 requires sm_13 or higher.
 
-#### **Examples**
+## **Examples**
 
 rsqrt.approx.ftz.f32 isr, x; rsqrt.approx.f64 ISR, X;
 
@@ -3216,27 +2829,22 @@ rsqrt.approx.ftz.f32 isr, x; rsqrt.approx.f64 ISR, X;
 
 Compute an approximation of the square root reciprocal of a value.
 
-#### **Syntax**
+## **Syntax**
 
 rsqrt.approx.ftz.f64 d, a;
 
-#### **Description**
+## **Description**
 
 Compute a double-precision ( .f64 ) approximation of the square root reciprocal of a value. The least significant 32 bits of the double-precision ( .f64 ) destination d are all zeros.
 
-#### **Semantics**
+## **Semantics**
 
-tmp = a[63:32]; ∕∕upper word of a, 1.11.20 format d[63:32] = 1.0 ∕sqrt(tmp); d[31:0] = 0x00000000;
+tmp = a[63:32]; //upper word of a, 1.11.20 format d[63:32] = 1.0 /sqrt(tmp); d[31:0] = 0x00000000;
 
-#### **Notes**
+## **Notes**
 
 rsqrt.approx.ftz.f64 implements a fast approximation of the square root reciprocal of a value.
 
-**Chapter 9. Instruction Set**
-
-**200**
-
-**PTX ISA, Release 9.4**
 
 |**Input**|**Result**|
 |---|---|
@@ -3252,43 +2860,38 @@ rsqrt.approx.ftz.f64 implements a fast approximation of the square root reciproc
 
 Input NaN s map to a canonical NaN with encoding 0x7fffffff00000000 . Subnormal inputs and results are flushed to sign-preserving zero.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 rsqrt.approx.ftz.f64 introduced in PTX ISA version 4.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 rsqrt.approx.ftz.f64 requires sm_20 or higher.
 
-#### **Examples**
+## **Examples**
 
 rsqrt.approx.ftz.f64 xi,x;
 
-#### **9.7.3.18 Floating Point Instructions: sin**
+## **9.7.3.18 Floating Point Instructions: sin**
 
-#### **sin**
+## **sin**
 
 Find the sine of a value.
 
-#### **Syntax**
+## **Syntax**
 
 sin.approx{.ftz}.f32 d, a;
 
-**9.7. Instructions**
 
-**201**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+## **Description**
 
 Find the sine of the angle a (in radians).
 
-#### **Semantics**
+## **Semantics**
 
 d = sin(a);
 
-#### **Notes**
+## **Notes**
 
 sin.approx.f32 implements a fast approximation to sine.
 
@@ -3314,17 +2917,17 @@ Outside of the range [-100pi .. +100pi], only best effort is provided. There are
 
 Subnormal numbers:
 
-#### **sm_20+**
+## **sm_20+**
 
 By default, subnormal numbers are supported.
 
 sin.ftz.f32 flushes subnormal inputs and results to sign-preserving zero.
 
-#### **sm_1x**
+## **sm_1x**
 
 Subnormal inputs and results to sign-preserving zero.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 sin.f32 introduced in PTX ISA version 1.0. Explicit modifiers .approx and .ftz introduced in PTX ISA version 1.4.
 
@@ -3332,39 +2935,34 @@ For PTX ISA version 1.4 and later, the .approx modifier is required.
 
 For PTX ISA versions 1.0 through 1.3, sin.f32 defaults to sin.approx.ftz.f32 .
 
-**Chapter 9. Instruction Set**
 
-**202**
-
-**PTX ISA, Release 9.4**
-
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on all target architectures.
 
-#### **Examples**
+## **Examples**
 
 sin.approx.ftz.f32 sa, a;
 
 **9.7.3.19 Floating Point Instructions: cos**
 
-#### **cos**
+## **cos**
 
 Find the cosine of a value.
 
-#### **Syntax**
+## **Syntax**
 
 cos.approx{.ftz}.f32 d, a;
 
-#### **Description**
+## **Description**
 
 Find the cosine of the angle a (in radians).
 
-#### **Semantics**
+## **Semantics**
 
 d = cos(a);
 
-#### **Notes**
+## **Notes**
 
 cos.approx.f32 implements a fast approximation to cosine.
 
@@ -3386,27 +2984,22 @@ The maximum absolute error over input range is as follows:
 
 
 
-**9.7. Instructions**
-
-**203**
-
-**PTX ISA, Release 9.4**
 
 Outside of the range [-100pi .. +100pi], only best effort is provided. There are no defined error guarantees.
 
 Subnormal numbers:
 
-#### **sm_20+**
+## **sm_20+**
 
 By default, subnormal numbers are supported.
 
 cos.ftz.f32 flushes subnormal inputs and results to sign-preserving zero.
 
-#### **sm_1x**
+## **sm_1x**
 
 Subnormal inputs and results to sign-preserving zero.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 cos.f32 introduced in PTX ISA version 1.0. Explicit modifiers .approx and .ftz introduced in PTX ISA version 1.4.
 
@@ -3414,39 +3007,34 @@ For PTX ISA version 1.4 and later, the .approx modifier is required.
 
 For PTX ISA versions 1.0 through 1.3, cos.f32 defaults to cos.approx.ftz.f32 .
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on all target architectures.
 
-#### **Examples**
+## **Examples**
 
 cos.approx.ftz.f32 ca, a;
 
 **9.7.3.20 Floating Point Instructions: lg2**
 
-#### **lg2**
+## **lg2**
 
 Find the base-2 logarithm of a value.
 
-#### **Syntax**
+## **Syntax**
 
 lg2.approx{.ftz}.f32 d, a;
 
-#### **Description**
+## **Description**
 
 Determine the log2 of a .
 
-**Chapter 9. Instruction Set**
 
-**204**
+## **Semantics**
 
-**PTX ISA, Release 9.4**
+d = log(a) /log(2);
 
-#### **Semantics**
-
-d = log(a) ∕log(2);
-
-#### **Notes**
+## **Notes**
 
 lg2.approx.f32 implements a fast approximation to log2(a).
 
@@ -3465,17 +3053,17 @@ The maximum absolute error is 2<sup>-22</sup> when the input operand is in the r
 
 Subnormal numbers:
 
-#### **sm_20+**
+## **sm_20+**
 
 By default, subnormal numbers are supported.
 
 lg2.ftz.f32 flushes subnormal inputs and results to sign-preserving zero.
 
-#### **sm_1x**
+## **sm_1x**
 
 Subnormal inputs and results to sign-preserving zero.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 lg2.f32 introduced in PTX ISA version 1.0. Explicit modifiers .approx and .ftz introduced in PTX ISA version 1.4.
 
@@ -3483,39 +3071,34 @@ For PTX ISA version 1.4 and later, the .approx modifier is required.
 
 For PTX ISA versions 1.0 through 1.3, lg2.f32 defaults to lg2.approx.ftz.f32 .
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on all target architectures.
 
-**9.7. Instructions**
 
-**205**
-
-**PTX ISA, Release 9.4**
-
-#### **Examples**
+## **Examples**
 
 lg2.approx.ftz.f32 la, a;
 
 **9.7.3.21 Floating Point Instructions: ex2**
 
-#### **ex2**
+## **ex2**
 
 Find the base-2 exponential of a value.
 
-#### **Syntax**
+## **Syntax**
 
 ex2.approx{.ftz}.f32 d, a;
 
-#### **Description**
+## **Description**
 
 Raise 2 to the power a .
 
-#### **Semantics**
+## **Semantics**
 
 d = 2 ^ a;
 
-#### **Notes**
+## **Notes**
 
 ex2.approx.f32 implements a fast approximation to 2<sup>a</sup> .
 
@@ -3531,23 +3114,18 @@ ex2.approx.f32 implements a fast approximation to 2<sup>a</sup> .
 
 The maximum ulp error is 2 ulp from correctly rounded result across the full range of inputs. Subnormal numbers:
 
-#### **sm_20+**
+## **sm_20+**
 
 By default, subnormal numbers are supported.
 
 ex2.ftz.f32 flushes subnormal inputs and results to sign-preserving zero.
 
-#### **sm_1x**
+## **sm_1x**
 
 Subnormal inputs and results to sign-preserving zero.
 
-**Chapter 9. Instruction Set**
 
-**206**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 ex2.f32 introduced in PTX ISA version 1.0. Explicit modifiers .approx and .ftz introduced in PTX ISA version 1.4.
 
@@ -3555,45 +3133,40 @@ For PTX ISA version 1.4 and later, the .approx modifier is required.
 
 For PTX ISA versions 1.0 through 1.3, ex2.f32 defaults to ex2.approx.ftz.f32 .
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on all target architectures.
 
-#### **Examples**
+## **Examples**
 
 ex2.approx.ftz.f32 xa, a;
 
 **9.7.3.22 Floating Point Instructions: tanh**
 
-#### **tanh**
+## **tanh**
 
 Find the hyperbolic tangent of a value (in radians)
 
-#### **Syntax**
+## **Syntax**
 
 tanh.approx.f32 d, a;
 
-#### **Description**
+## **Description**
 
 Take hyperbolic tangent value of a .
 
 The operands d and a are of type .f32 .
 
-#### **Semantics**
+## **Semantics**
 
 d = tanh(a);
 
-#### **Notes**
+## **Notes**
 
 tanh.approx.f32 implements a fast approximation to FP32 hyperbolic-tangent.
 
 Results of tanh for various corner-case inputs are as follows:
 
-**9.7. Instructions**
-
-**207**
-
-**PTX ISA, Release 9.4**
 
 |**Input**|**Result**|
 |---|---|
@@ -3607,19 +3180,19 @@ Results of tanh for various corner-case inputs are as follows:
 
 The maximum relative error over the entire floating point range is 2<sup>-11</sup> . The subnormal numbers are supported.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 7.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_75 or higher.
 
-#### **Examples**
+## **Examples**
 
 tanh.approx.f32 ta, a;
 
-### 9.7.4. Half Precision Floating-Point Instructions
+# 9.7.4. Half Precision Floating-Point Instructions
 
 Half precision floating-point instructions operate on .f16 and .f16x2 register operands. The half precision floating-point instructions are:
 
@@ -3645,23 +3218,18 @@ Half precision floating-point instructions operate on .f16 and .f16x2 register o
 
 Half-precision add , sub , mul , and fma support saturation of results to the range [0.0, 1.0], with NaN s being flushed to positive zero. Half-precision instructions return an unspecified NaN .
 
-**Chapter 9. Instruction Set**
-
-**208**
-
-**PTX ISA, Release 9.4**
 
 **9.7.4.1 Half Precision Floating Point Instructions: add**
 
-#### **add**
+## **add**
 
 Add two values.
 
-#### **Syntax**
+## **Syntax**
 
 add{.rnd}{.ftz}{.sat}.f16 d, a, b; add{.rnd}{.ftz}{.sat}.f16x2 d, a, b; add{.rnd}.bf16 d, a, b; add{.rnd}.bf16x2 d, a, b; .rnd = { .rn };
 
-#### **Description**
+## **Description**
 
 Performs addition and writes the resulting value into a destination register.
 
@@ -3669,17 +3237,12 @@ For .f16x2 and .bf16x2 instruction type, forms input vectors by half word values
 
 For .f16 instruction type, operands d , a and b have .f16 or .b16 type. For .f16x2 instruction type, operands d , a and b have .b32 type. For .bf16 instruction type, operands d , a , b have .b16 type. For .bf16x2 instruction type, operands d , a , b have .b32 type.
 
-#### **Semantics**
+## **Semantics**
 
 if (type == f16 || type == bf16) { d = a + b; } else if (type == f16x2 || type == bf16x2) { fA[0] = a[0:15]; fA[1] = a[16:31]; fB[0] = b[0:15]; fB[1] = b[16:31]; for (i = 0; i < 2; i++) { d[i] = fA[i] + fB[i]; } }
 
-**9.7. Instructions**
 
-**209**
-
-**PTX ISA, Release 9.4**
-
-#### **Notes**
+## **Notes**
 
 Rounding modifiers:
 
@@ -3687,55 +3250,50 @@ Rounding modifiers:
 
 The default value of rounding modifier is .rn . Note that an add instruction with an explicit rounding modifier is treated conservatively by the code optimizer. An add instruction with no rounding modifier defaults to round-to-nearest-even and may be optimized aggressively by the code optimizer. In particular, mul / add sequences with no rounding modifiers may be optimized to use fused-multiply-add instructions on the target device.
 
-#### **Subnormal numbers:**
+## **Subnormal numbers:**
 
 By default, subnormal numbers are supported. add.ftz.{f16, f16x2} flushes subnormal inputs and results to sign-preserving zero.
 
-#### **Saturation modifier:**
+## **Saturation modifier:**
 
 add.sat.{f16, f16x2} clamps the result to [0.0, 1.0]. NaN results are flushed to +0.0f .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 4.2.
 
 add{.rnd}.bf16 and add{.rnd}.bf16x2 introduced in PTX ISA version 7.8.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_53 or higher.
 
 add{.rnd}.bf16 and add{.rnd}.bf16x2 requires sm_90 or higher.
 
-#### **Examples**
+## **Examples**
 
-∕∕scalar f16 additions add.f16 d0, a0, b0; add.rn.f16 d1, a1, b1; add.bf16 bd0, ba0, bb0; add.rn.bf16 bd1, ba1, bb1; ∕∕SIMD f16 addition cvt.rn.f16.f32 h0, f0; cvt.rn.f16.f32 h1, f1; cvt.rn.f16.f32 h2, f2; cvt.rn.f16.f32 h3, f3; mov.b32 p1, {h0, h1}; ∕∕pack two f16 to 32bit f16x2 mov.b32 p2, {h2, h3}; ∕∕pack two f16 to 32bit f16x2 add.f16x2 p3, p1, p2; ∕∕SIMD f16x2 addition ∕∕SIMD bf16 addition cvt.rn.bf16x2.f32 p4, f4, f5; ∕∕Convert two f32 into packed bf16x2 cvt.rn.bf16x2.f32 p5, f6, f7; ∕∕Convert two f32 into packed bf16x2 add.bf16x2 p6, p4, p5; ∕∕SIMD bf16x2 addition
+//scalar f16 additions add.f16 d0, a0, b0; add.rn.f16 d1, a1, b1; add.bf16 bd0, ba0, bb0; add.rn.bf16 bd1, ba1, bb1; //SIMD f16 addition cvt.rn.f16.f32 h0, f0; cvt.rn.f16.f32 h1, f1; cvt.rn.f16.f32 h2, f2; cvt.rn.f16.f32 h3, f3; mov.b32 p1, {h0, h1}; //pack two f16 to 32bit f16x2 mov.b32 p2, {h2, h3}; //pack two f16 to 32bit f16x2 add.f16x2 p3, p1, p2; //SIMD f16x2 addition //SIMD bf16 addition cvt.rn.bf16x2.f32 p4, f4, f5; //Convert two f32 into packed bf16x2 cvt.rn.bf16x2.f32 p5, f6, f7; //Convert two f32 into packed bf16x2 add.bf16x2 p6, p4, p5; //SIMD bf16x2 addition
 
-∕∕SIMD fp16 addition
+//SIMD fp16 addition
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**210**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-ld.global.b32 f0, [addr]; ∕∕load 32 bit which hold packed f16x2 ld.global.b32 f1, [addr + 4]; ∕∕load 32 bit which hold packed f16x2 add.f16x2 f2, f0, f1; ∕∕SIMD f16x2 addition ld.global.b32 f3, [addr + 8]; ∕∕load 32 bit which hold packed bf16x2 ld.global.b32 f4, [addr + 12]; ∕∕load 32 bit which hold packed bf16x2 add.bf16x2 f5, f3, f4; ∕∕SIMD bf16x2 addition
+ld.global.b32 f0, [addr]; //load 32 bit which hold packed f16x2 ld.global.b32 f1, [addr + 4]; //load 32 bit which hold packed f16x2 add.f16x2 f2, f0, f1; //SIMD f16x2 addition ld.global.b32 f3, [addr + 8]; //load 32 bit which hold packed bf16x2 ld.global.b32 f4, [addr + 12]; //load 32 bit which hold packed bf16x2 add.bf16x2 f5, f3, f4; //SIMD bf16x2 addition
 
 **9.7.4.2 Half Precision Floating Point Instructions: sub**
 
-#### **sub**
+## **sub**
 
 Subtract two values.
 
-#### **Syntax**
+## **Syntax**
 
 sub{.rnd}{.ftz}{.sat}.f16 d, a, b; sub{.rnd}{.ftz}{.sat}.f16x2 d, a, b; sub{.rnd}.bf16 d, a, b; sub{.rnd}.bf16x2 d, a, b; .rnd = { .rn };
 
-#### **Description**
+## **Description**
 
 Performs subtraction and writes the resulting value into a destination register.
 
@@ -3743,17 +3301,12 @@ For .f16x2 and .bf16x2 instruction type, forms input vectors by half word values
 
 For .f16 instruction type, operands d , a and b have .f16 or .b16 type. For .f16x2 instruction type, operands d , a and b have .b32 type. For .bf16 instruction type, operands d , a , b have .b16 type. For .bf16x2 instruction type, operands d , a , b have .b32 type.
 
-#### **Semantics**
+## **Semantics**
 
 if (type == f16 || type == bf16) { d = a - b; } else if (type == f16x2 || type == bf16x2) { fA[0] = a[0:15]; fA[1] = a[16:31]; fB[0] = b[0:15]; fB[1] = b[16:31]; for (i = 0; i < 2; i++) { d[i] = fA[i] - fB[i]; } }
 
-**9.7. Instructions**
 
-**211**
-
-**PTX ISA, Release 9.4**
-
-#### **Notes**
+## **Notes**
 
 Rounding modifiers:
 
@@ -3761,55 +3314,50 @@ Rounding modifiers:
 
 The default value of rounding modifier is .rn . Note that a sub instruction with an explicit rounding modifier is treated conservatively by the code optimizer. A sub instruction with no rounding modifier defaults to round-to-nearest-even and may be optimized aggressively by the code optimizer. In particular, mul / sub sequences with no rounding modifiers may be optimized to use fused-multiply-add instructions on the target device.
 
-#### **Subnormal numbers:**
+## **Subnormal numbers:**
 
 By default, subnormal numbers are supported. sub.ftz.{f16, f16x2} flushes subnormal inputs and results to sign-preserving zero.
 
-#### **Saturation modifier:**
+## **Saturation modifier:**
 
 sub.sat.{f16, f16x2} clamps the result to [0.0, 1.0]. NaN results are flushed to +0.0f .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 4.2.
 
 sub{.rnd}.bf16 and sub{.rnd}.bf16x2 introduced in PTX ISA version 7.8.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_53 or higher.
 
 sub{.rnd}.bf16 and sub{.rnd}.bf16x2 requires sm_90 or higher.
 
-#### **Examples**
+## **Examples**
 
-∕∕scalar f16 subtractions sub.f16 d0, a0, b0; sub.rn.f16 d1, a1, b1; sub.bf16 bd0, ba0, bb0; sub.rn.bf16 bd1, ba1, bb1; ∕∕SIMD f16 subtraction cvt.rn.f16.f32 h0, f0; cvt.rn.f16.f32 h1, f1; cvt.rn.f16.f32 h2, f2; cvt.rn.f16.f32 h3, f3; mov.b32 p1, {h0, h1}; ∕∕pack two f16 to 32bit f16x2 mov.b32 p2, {h2, h3}; ∕∕pack two f16 to 32bit f16x2 sub.f16x2 p3, p1, p2; ∕∕SIMD f16x2 subtraction ∕∕SIMD bf16 subtraction cvt.rn.bf16x2.f32 p4, f4, f5; ∕∕Convert two f32 into packed bf16x2 cvt.rn.bf16x2.f32 p5, f6, f7; ∕∕Convert two f32 into packed bf16x2 sub.bf16x2 p6, p4, p5; ∕∕SIMD bf16x2 subtraction
+//scalar f16 subtractions sub.f16 d0, a0, b0; sub.rn.f16 d1, a1, b1; sub.bf16 bd0, ba0, bb0; sub.rn.bf16 bd1, ba1, bb1; //SIMD f16 subtraction cvt.rn.f16.f32 h0, f0; cvt.rn.f16.f32 h1, f1; cvt.rn.f16.f32 h2, f2; cvt.rn.f16.f32 h3, f3; mov.b32 p1, {h0, h1}; //pack two f16 to 32bit f16x2 mov.b32 p2, {h2, h3}; //pack two f16 to 32bit f16x2 sub.f16x2 p3, p1, p2; //SIMD f16x2 subtraction //SIMD bf16 subtraction cvt.rn.bf16x2.f32 p4, f4, f5; //Convert two f32 into packed bf16x2 cvt.rn.bf16x2.f32 p5, f6, f7; //Convert two f32 into packed bf16x2 sub.bf16x2 p6, p4, p5; //SIMD bf16x2 subtraction
 
-∕∕SIMD fp16 subtraction
+//SIMD fp16 subtraction
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**212**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-ld.global.b32 f0, [addr]; ∕∕load 32 bit which hold packed f16x2 ld.global.b32 f1, [addr + 4]; ∕∕load 32 bit which hold packed f16x2 sub.f16x2 f2, f0, f1; ∕∕SIMD f16x2 subtraction ∕∕SIMD bf16 subtraction ld.global.b32 f3, [addr + 8]; ∕∕load 32 bit which hold packed bf16x2 ld.global.b32 f4, [addr + 12]; ∕∕load 32 bit which hold packed bf16x2 sub.bf16x2 f5, f3, f4; ∕∕SIMD bf16x2 subtraction
+ld.global.b32 f0, [addr]; //load 32 bit which hold packed f16x2 ld.global.b32 f1, [addr + 4]; //load 32 bit which hold packed f16x2 sub.f16x2 f2, f0, f1; //SIMD f16x2 subtraction //SIMD bf16 subtraction ld.global.b32 f3, [addr + 8]; //load 32 bit which hold packed bf16x2 ld.global.b32 f4, [addr + 12]; //load 32 bit which hold packed bf16x2 sub.bf16x2 f5, f3, f4; //SIMD bf16x2 subtraction
 
 **9.7.4.3 Half Precision Floating Point Instructions: mul**
 
-#### **mul**
+## **mul**
 
 Multiply two values.
 
-#### **Syntax**
+## **Syntax**
 
 mul{.rnd}{.ftz}{.sat}.f16 d, a, b; mul{.rnd}{.ftz}{.sat}.f16x2 d, a, b; mul{.rnd}.bf16 d, a, b; mul{.rnd}.bf16x2 d, a, b; .rnd = { .rn };
 
-#### **Description**
+## **Description**
 
 Performs multiplication and writes the resulting value into a destination register.
 
@@ -3817,75 +3365,65 @@ For .f16x2 and .bf16x2 instruction type, forms input vectors by half word values
 
 For .f16 instruction type, operands d , a and b have .f16 or .b16 type. For .f16x2 instruction type, operands d , a and b have .b32 type. For .bf16 instruction type, operands d , a , b have .b16 type. For .bf16x2 instruction type, operands d , a , b have .b32 type.
 
-#### **Semantics**
+## **Semantics**
 
 if (type == f16 || type == bf16) { d = a * b; } else if (type == f16x2 || type == bf16x2) { fA[0] = a[0:15]; fA[1] = a[16:31]; fB[0] = b[0:15]; fB[1] = b[16:31]; for (i = 0; i < 2; i++) { d[i] = fA[i] * fB[i]; } }
 
-**9.7. Instructions**
 
-**213**
-
-**PTX ISA, Release 9.4**
-
-#### **Notes**
+## **Notes**
 
 Rounding modifiers:
 
 **.rn** mantissa LSB rounds to nearest even
 
-The default value of rounding modifier is .rn . Note that a mul instruction with an explicit rounding modifier is treated conservatively by the code optimizer. A mul instruction with no rounding modifier defaults to round-to-nearest-even and may be optimized aggressively by the code optimizer. In particular, mul / add and mul∕sub sequences with no rounding modifiers may be optimized to use fusedmultiply-add instructions on the target device.
+The default value of rounding modifier is .rn . Note that a mul instruction with an explicit rounding modifier is treated conservatively by the code optimizer. A mul instruction with no rounding modifier defaults to round-to-nearest-even and may be optimized aggressively by the code optimizer. In particular, mul / add and mul/sub sequences with no rounding modifiers may be optimized to use fusedmultiply-add instructions on the target device.
 
-#### **Subnormal numbers:**
+## **Subnormal numbers:**
 
 By default, subnormal numbers are supported. mul.ftz.{f16, f16x2} flushes subnormal inputs and results to sign-preserving zero.
 
-#### **Saturation modifier:**
+## **Saturation modifier:**
 
 mul.sat.{f16, f16x2} clamps the result to [0.0, 1.0]. NaN results are flushed to +0.0f .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 4.2.
 
 mul{.rnd}.bf16 and mul{.rnd}.bf16x2 introduced in PTX ISA version 7.8.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_53 or higher.
 
 mul{.rnd}.bf16 and mul{.rnd}.bf16x2 requires sm_90 or higher.
 
-#### **Examples**
+## **Examples**
 
-∕∕scalar f16 multiplications mul.f16 d0, a0, b0; mul.rn.f16 d1, a1, b1; mul.bf16 bd0, ba0, bb0; mul.rn.bf16 bd1, ba1, bb1;
+//scalar f16 multiplications mul.f16 d0, a0, b0; mul.rn.f16 d1, a1, b1; mul.bf16 bd0, ba0, bb0; mul.rn.bf16 bd1, ba1, bb1;
 
-∕∕SIMD f16 multiplication cvt.rn.f16.f32 h0, f0; cvt.rn.f16.f32 h1, f1; cvt.rn.f16.f32 h2, f2; cvt.rn.f16.f32 h3, f3; mov.b32 p1, {h0, h1}; ∕∕pack two f16 to 32bit f16x2 mov.b32 p2, {h2, h3}; ∕∕pack two f16 to 32bit f16x2 mul.f16x2 p3, p1, p2; ∕∕SIMD f16x2 multiplication ∕∕SIMD bf16 multiplication cvt.rn.bf16x2.f32 p4, f4, f5; ∕∕Convert two f32 into packed bf16x2 cvt.rn.bf16x2.f32 p5, f6, f7; ∕∕Convert two f32 into packed bf16x2 mul.bf16x2 p6, p4, p5; ∕∕SIMD bf16x2 multiplication
+//SIMD f16 multiplication cvt.rn.f16.f32 h0, f0; cvt.rn.f16.f32 h1, f1; cvt.rn.f16.f32 h2, f2; cvt.rn.f16.f32 h3, f3; mov.b32 p1, {h0, h1}; //pack two f16 to 32bit f16x2 mov.b32 p2, {h2, h3}; //pack two f16 to 32bit f16x2 mul.f16x2 p3, p1, p2; //SIMD f16x2 multiplication //SIMD bf16 multiplication cvt.rn.bf16x2.f32 p4, f4, f5; //Convert two f32 into packed bf16x2 cvt.rn.bf16x2.f32 p5, f6, f7; //Convert two f32 into packed bf16x2 mul.bf16x2 p6, p4, p5; //SIMD bf16x2 multiplication
 
-∕∕SIMD fp16 multiplication
+//SIMD fp16 multiplication
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**214**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-ld.global.b32 f0, [addr]; ∕∕load 32 bit which hold packed f16x2 ld.global.b32 f1, [addr + 4]; ∕∕load 32 bit which hold packed f16x2 mul.f16x2 f2, f0, f1; ∕∕SIMD f16x2 multiplication ∕∕SIMD bf16 multiplication ld.global.b32 f3, [addr + 8]; ∕∕load 32 bit which hold packed bf16x2 ld.global.b32 f4, [addr + 12]; ∕∕load 32 bit which hold packed bf16x2 mul.bf16x2 f5, f3, f4; ∕∕SIMD bf16x2 multiplication
+ld.global.b32 f0, [addr]; //load 32 bit which hold packed f16x2 ld.global.b32 f1, [addr + 4]; //load 32 bit which hold packed f16x2 mul.f16x2 f2, f0, f1; //SIMD f16x2 multiplication //SIMD bf16 multiplication ld.global.b32 f3, [addr + 8]; //load 32 bit which hold packed bf16x2 ld.global.b32 f4, [addr + 12]; //load 32 bit which hold packed bf16x2 mul.bf16x2 f5, f3, f4; //SIMD bf16x2 multiplication
 
 **9.7.4.4 Half Precision Floating Point Instructions: fma**
 
-#### **fma**
+## **fma**
 
 Fused multiply-add
 
-#### **Syntax**
+## **Syntax**
 
 fma.rnd{.ftz}{.sat}.f16 d, a, b, c; fma.rnd{.ftz}{.sat}.f16x2 d, a, b, c; fma.rnd{.ftz}.relu.f16 d, a, b, c; fma.rnd{.ftz}.relu.f16x2 d, a, b, c; fma.rnd{.relu}.bf16 d, a, b, c; fma.rnd{.relu}.bf16x2 d, a, b, c; fma.rnd.oob.{relu}.type d, a, b, c; .rnd = { .rn };
 
-#### **Description**
+## **Description**
 
 Performs a fused multiply-add with no loss of precision in the intermediate product and addition.
 
@@ -3893,87 +3431,72 @@ For .f16x2 and .bf16x2 instruction type, forms input vectors by half word values
 
 For .f16 instruction type, operands d , a , b and c have .f16 or .b16 type. For .f16x2 instruction type, operands d , a , b and c have .b32 type. For .bf16 instruction type, operands d , a , b and c have .b16 type. For .bf16x2 instruction type, operands d , a , b and c have .b32 type.
 
-#### **Semantics**
+## **Semantics**
 
 if (type == f16 || type == bf16) { d = a * b + c; } else if (type == f16x2 || type == bf16x2) { fA[0] = a[0:15]; fA[1] = a[16:31]; fB[0] = b[0:15]; fB[1] = b[16:31]; fC[0] = c[0:15];
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**215**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
 fC[1] = c[16:31]; for (i = 0; i < 2; i++) { d[i] = fA[i] * fB[i] + fC[i]; } }
 
-#### **Notes**
+## **Notes**
 
 Rounding modifiers (default is .rn ):
 
 **.rn** mantissa LSB rounds to nearest even
 
-#### **Subnormal numbers:**
+## **Subnormal numbers:**
 
 By default, subnormal numbers are supported. fma.ftz.{f16, f16x2} flushes subnormal inputs and results to sign-preserving zero.
 
-#### **Saturation modifier:**
+## **Saturation modifier:**
 
 fma.sat.{f16, f16x2} clamps the result to [0.0, 1.0]. NaN results are flushed to +0.0f . fma. relu.{f16, f16x2, bf16, bf16x2} clamps the result to 0 if negative. NaN result is converted to canonical NaN .
 
-#### **Out Of Bounds modifier:**
+## **Out Of Bounds modifier:**
 
 fma.oob.{f16, f16x2, bf16, bf16x2} clamps the result to 0 if either of the operands is OOB NaN (defined under _Tensors_ ) value. The test for the special NaN value and resultant forcing of the result to +0.0 is performed independently for each of the two SIMD operations.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 4.2.
 
 fma.relu.{f16, f16x2} and fma{.relu}.{bf16, bf16x2} introduced in PTX ISA version 7.0. Support for modifier .oob introduced in PTX ISA version 8.1.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_53 or higher.
 
 fma.relu.{f16, f16x2} and fma{.relu}.{bf16, bf16x2} require sm_80 or higher. fma{.oob}.{f16, f16x2, bf16, bf16x2} requires sm_90 or higher.
 
-#### **Examples**
+## **Examples**
 
-∕∕scalar f16 fused multiply-add fma.rn.f16 d0, a0, b0, c0; fma.rn.f16 d1, a1, b1, c1; fma.rn.relu.f16 d1, a1, b1, c1; fma.rn.oob.f16 d1, a1, b1, c1; fma.rn.oob.relu.f16 d1, a1, b1, c1;
+//scalar f16 fused multiply-add fma.rn.f16 d0, a0, b0, c0; fma.rn.f16 d1, a1, b1, c1; fma.rn.relu.f16 d1, a1, b1, c1; fma.rn.oob.f16 d1, a1, b1, c1; fma.rn.oob.relu.f16 d1, a1, b1, c1;
 
-∕∕scalar bf16 fused multiply-add
+//scalar bf16 fused multiply-add
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**216**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-fma.rn.bf16 d1, a1, b1, c1; fma.rn.relu.bf16 d1, a1, b1, c1; fma.rn.oob.bf16 d1, a1, b1, c1; fma.rn.oob.relu.bf16 d1, a1, b1, c1; ∕∕SIMD f16 fused multiply-add cvt.rn.f16.f32 h0, f0; cvt.rn.f16.f32 h1, f1; cvt.rn.f16.f32 h2, f2; cvt.rn.f16.f32 h3, f3; mov.b32 p1, {h0, h1}; ∕∕pack two f16 to 32bit f16x2 mov.b32 p2, {h2, h3}; ∕∕pack two f16 to 32bit f16x2 fma.rn.f16x2 p3, p1, p2, p2; ∕∕SIMD f16x2 fused multiply-add fma.rn.relu.f16x2 p3, p1, p2, p2; ∕∕SIMD f16x2 fused multiply-add with relu _�→_ saturation mode fma.rn.oob.f16x2 p3, p1, p2, p2; ∕∕SIMD f16x2 fused multiply-add with oob modifier fma.rn.oob.relu.f16x2 p3, p1, p2, p2; ∕∕SIMD f16x2 fused multiply-add with oob _�→_ modifier and relu saturation mode ∕∕SIMD fp16 fused multiply-add ld.global.b32 f0, [addr]; ∕∕load 32 bit which hold packed f16x2 ld.global.b32 f1, [addr + 4]; ∕∕load 32 bit which hold packed f16x2 fma.rn.f16x2 f2, f0, f1, f1; ∕∕SIMD f16x2 fused multiply-add ∕∕SIMD bf16 fused multiply-add fma.rn.bf16x2 f2, f0, f1, f1; ∕∕SIMD bf16x2 fused multiply-add fma.rn.relu.bf16x2 f2, f0, f1, f1; ∕∕SIMD bf16x2 fused multiply-add with relu _�→_ saturation mode fma.rn.oob.bf16x2 f2, f0, f1, f1; ∕∕SIMD bf16x2 fused multiply-add with oob modifier fma.rn.oob.relu.bf16x2 f2, f0, f1, f1; ∕∕SIMD bf16x2 fused multiply-add with oob _�→_ modifier and relu saturation mode
+fma.rn.bf16 d1, a1, b1, c1; fma.rn.relu.bf16 d1, a1, b1, c1; fma.rn.oob.bf16 d1, a1, b1, c1; fma.rn.oob.relu.bf16 d1, a1, b1, c1; //SIMD f16 fused multiply-add cvt.rn.f16.f32 h0, f0; cvt.rn.f16.f32 h1, f1; cvt.rn.f16.f32 h2, f2; cvt.rn.f16.f32 h3, f3; mov.b32 p1, {h0, h1}; //pack two f16 to 32bit f16x2 mov.b32 p2, {h2, h3}; //pack two f16 to 32bit f16x2 fma.rn.f16x2 p3, p1, p2, p2; //SIMD f16x2 fused multiply-add fma.rn.relu.f16x2 p3, p1, p2, p2; //SIMD f16x2 fused multiply-add with relu  saturation mode fma.rn.oob.f16x2 p3, p1, p2, p2; //SIMD f16x2 fused multiply-add with oob modifier fma.rn.oob.relu.f16x2 p3, p1, p2, p2; //SIMD f16x2 fused multiply-add with oob  modifier and relu saturation mode //SIMD fp16 fused multiply-add ld.global.b32 f0, [addr]; //load 32 bit which hold packed f16x2 ld.global.b32 f1, [addr + 4]; //load 32 bit which hold packed f16x2 fma.rn.f16x2 f2, f0, f1, f1; //SIMD f16x2 fused multiply-add //SIMD bf16 fused multiply-add fma.rn.bf16x2 f2, f0, f1, f1; //SIMD bf16x2 fused multiply-add fma.rn.relu.bf16x2 f2, f0, f1, f1; //SIMD bf16x2 fused multiply-add with relu  saturation mode fma.rn.oob.bf16x2 f2, f0, f1, f1; //SIMD bf16x2 fused multiply-add with oob modifier fma.rn.oob.relu.bf16x2 f2, f0, f1, f1; //SIMD bf16x2 fused multiply-add with oob  modifier and relu saturation mode
 
 **9.7.4.5 Half Precision Floating Point Instructions: neg**
 
-#### **neg**
+## **neg**
 
 Arithmetic negate.
 
-**9.7. Instructions**
 
-**217**
-
-**PTX ISA, Release 9.4**
-
-#### **Syntax**
+## **Syntax**
 
 neg{.ftz}.f16 d, a; neg{.ftz}.f16x2 d, a; neg.bf16 d, a; neg.bf16x2 d, a;
 
-#### **Description**
+## **Description**
 
 Negate the sign of a and store the result in d .
 
@@ -3981,51 +3504,46 @@ For .f16x2 and .bf16x2 instruction type, forms input vector by extracting half w
 
 For .f16 instruction type, operands d and a have .f16 or .b16 type. For .f16x2 instruction type, operands d and a have .b32 type. For .bf16 instruction type, operands d and a have .b16 type. For .bf16x2 instruction type, operands d and a have .b32 type.
 
-#### **Semantics**
+## **Semantics**
 
 if (type == f16 || type == bf16) { d = -a; } else if (type == f16x2 || type == bf16x2) { fA[0] = a[0:15]; fA[1] = a[16:31]; for (i = 0; i < 2; i++) { d[i] = -fA[i]; } }
 
-#### **Notes**
+## **Notes**
 
-#### **Subnormal numbers:**
+## **Subnormal numbers:**
 
 By default, subnormal numbers are supported. neg.ftz.{f16, f16x2} flushes subnormal inputs and results to sign-preserving zero.
 
 NaN inputs yield an unspecified NaN . Future implementations may comply with the IEEE 754 standard by preserving payload and modifying only the sign bit.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 6.0.
 
 neg.bf16 and neg.bf16x2 introduced in PTX ISA 7.0.
 
-**Chapter 9. Instruction Set**
 
-**218**
-
-**PTX ISA, Release 9.4**
-
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_53 or higher.
 
 neg.bf16 and neg.bf16x2 requires architecture sm_80 or higher.
 
-#### **Examples**
+## **Examples**
 
 neg.ftz.f16 x,f0; neg.bf16 x,b0; neg.bf16x2 x1,b1;
 
 **9.7.4.6 Half Precision Floating Point Instructions: abs**
 
-#### **abs**
+## **abs**
 
 Absolute value
 
-#### **Syntax**
+## **Syntax**
 
 abs{.ftz}.f16 d, a; abs{.ftz}.f16x2 d, a; abs.bf16 d, a; abs.bf16x2 d, a;
 
-#### **Description**
+## **Description**
 
 Take absolute value of a and store the result in d .
 
@@ -4033,57 +3551,47 @@ For .f16x2 and .bf16x2 instruction type, forms input vector by extracting half w
 
 For .f16 instruction type, operands d and a have .f16 or .b16 type. For .f16x2 instruction type, operands d and a have .f16x2 or .b32 type. For .bf16 instruction type, operands d and a have .b16 type. For .bf16x2 instruction type, operands d and a have .b32 type.
 
-#### **Semantics**
+## **Semantics**
 
 if (type == f16 || type == bf16) { d = |a|; } else if (type == f16x2 || type == bf16x2) { fA[0] = a[0:15]; fA[1] = a[16:31]; for (i = 0; i < 2; i++) { d[i] = |fA[i]|; } }
 
-**9.7. Instructions**
 
-**219**
+## **Notes**
 
-**PTX ISA, Release 9.4**
-
-#### **Notes**
-
-#### **Subnormal numbers:**
+## **Subnormal numbers:**
 
 By default, subnormal numbers are supported. abs.ftz.{f16, f16x2} flushes subnormal inputs and results to sign-preserving zero.
 
 NaN inputs yield an unspecified NaN . Future implementations may comply with the IEEE 754 standard by preserving payload and modifying only the sign bit.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 6.5.
 
 abs.bf16 and abs.bf16x2 introduced in PTX ISA 7.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_53 or higher.
 
 abs.bf16 and abs.bf16x2 requires architecture sm_80 or higher.
 
-#### **Examples**
+## **Examples**
 
 abs.ftz.f16 x,f0; abs.bf16 x,b0; abs.bf16x2 x1,b1;
 
 **9.7.4.7 Half Precision Floating Point Instructions: min**
 
-#### **min**
+## **min**
 
 Find the minimum of two values.
 
-#### **Syntax**
+## **Syntax**
 
 min{.ftz}{.NaN}{.xorsign.abs}.f16 d, a, b; min{.ftz}{.NaN}{.xorsign.abs}.f16x2 d, a, b; min{.NaN}{.xorsign.abs}.bf16 d, a, b; min{.NaN}{.xorsign.abs}.bf16x2 d, a, b;
 
-**Chapter 9. Instruction Set**
 
-**220**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+## **Description**
 
 Store the minimum of a and b in d .
 
@@ -4101,61 +3609,51 @@ Modifiers .abs and .xorsign must be specified together and .xorsign considers th
 
 If the result of min is NaN then the .xorsign and .abs modifiers will be ignored.
 
-#### **Semantics**
+## **Semantics**
 
 if (type == f16 || type == bf16) { if (.xorsign) { xorsign = getSignBit(a) ^ getSignBit(b); if (.abs) { a = |a|; b = |b|; } } if (isNaN(a) && isNaN(b)) d = NaN; if (.NaN && (isNaN(a) || isNaN(b))) d = NaN; else if (isNaN(a)) d = b; else if (isNaN(b)) d = a; else d = (a < b) ? a : b; if (.xorsign && !isNaN(d)) { setSignBit(d, xorsign); } } else if (type == f16x2 || type == bf16x2) { fA[0] = a[0:15]; fA[1] = a[16:31]; fB[0] = b[0:15]; fB[1] = b[16:31]; for (i = 0; i < 2; i++) { if (.xorsign) { xorsign = getSignBit(fA[i]) ^ getSignBit(fB[i]); if (.abs) { fA[i] = |fA[i]|; fB[i] = |fB[i]|; } } if (isNaN(fA[i]) && isNaN(fB[i])) d[i] = NaN; if (.NaN && (isNaN(fA[i]) || isNaN(fB[i]))) d[i] = NaN;
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**221**
 
-**PTX ISA, Release 9.4**
+ else if (isNaN(fA[i])) d[i] = fB[i]; else if (isNaN(fB[i])) d[i] = fA[i]; else d[i] = (fA[i] < fB[i]) ? fA[i]  : fB[i]; if (.xorsign && !isNaN(d[i])) { setSignBit(d[i], xorsign); } } }
 
-(continued from previous page) else if (isNaN(fA[i])) d[i] = fB[i]; else if (isNaN(fB[i])) d[i] = fA[i]; else d[i] = (fA[i] < fB[i]) ? fA[i] _�→_ : fB[i]; if (.xorsign && !isNaN(d[i])) { setSignBit(d[i], xorsign); } } }
+## **Notes**
 
-#### **Notes**
-
-#### **Subnormal numbers:**
+## **Subnormal numbers:**
 
 By default, subnormal numbers are supported. min.ftz.{f16, f16x2} flushes subnormal inputs and results to sign-preserving zero.
 
 If values of both inputs are 0.0, then +0.0 > -0.0.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 7.0.
 
 min.xorsign introduced in PTX ISA version 7.2.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_80 or higher.
 
 min.xorsign.abs support requires sm_86 or higher.
 
-#### **Examples**
+## **Examples**
 
-min.ftz.f16 h0,h1,h2; min.f16x2 b0,b1,b2; ∕∕SIMD fp16 min with .NaN min.NaN.f16x2 b0,b1,b2; min.bf16 h0, h1, h2; ∕∕SIMD bf16 min with NaN min.NaN.bf16x2 b0, b1, b2; ∕∕scalar bf16 min with xorsign.abs min.xorsign.abs.bf16 Rd, Ra, Rb
+min.ftz.f16 h0,h1,h2; min.f16x2 b0,b1,b2; //SIMD fp16 min with .NaN min.NaN.f16x2 b0,b1,b2; min.bf16 h0, h1, h2; //SIMD bf16 min with NaN min.NaN.bf16x2 b0, b1, b2; //scalar bf16 min with xorsign.abs min.xorsign.abs.bf16 Rd, Ra, Rb
 
-**Chapter 9. Instruction Set**
-
-**222**
-
-**PTX ISA, Release 9.4**
 
 **9.7.4.8 Half Precision Floating Point Instructions: max**
 
-#### **max**
+## **max**
 
 Find the maximum of two values.
 
-#### **Syntax**
+## **Syntax**
 
 max{.ftz}{.NaN}{.xorsign.abs}.f16 d, a, b; max{.ftz}{.NaN}{.xorsign.abs}.f16x2 d, a, b; max{.NaN}{.xorsign.abs}.bf16 d, a, b; max{.NaN}{.xorsign.abs}.bf16x2 d, a, b;
 
-#### **Description**
+## **Description**
 
 Store the maximum of a and b in d .
 
@@ -4173,63 +3671,53 @@ Modifiers .abs and .xorsign must be specified together and .xorsign considers th
 
 If the result of max is NaN then the .xorsign and .abs modifiers will be ignored.
 
-#### **Semantics**
+## **Semantics**
 
 if (type == f16 || type == bf16) { if (.xorsign) { xorsign = getSignBit(a) ^ getSignBit(b); if (.abs) { a = |a|; b = |b|; } } if (isNaN(a) && isNaN(b)) d = NaN; if (.NaN && (isNaN(a) || isNaN(b))) d = NaN; else if (isNaN(a)) d = b; else if (isNaN(b)) d = a; else d = (a > b) ? a : b; if (.xorsign && !isNaN(d)) {
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**223**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-setSignBit(d, xorsign); } } else if (type == f16x2 || type == bf16x2) { fA[0] = a[0:15]; fA[1] = a[16:31]; fB[0] = b[0:15]; fB[1] = b[16:31]; for (i = 0; i < 2; i++) { if (.xorsign) { xorsign = getSignBit(fA[i]) ^ getSignBit(fB[i]); if (.abs) { fA[i] = |fA[i]|; fB[i] = |fB[i]|; } } if (isNaN(fA[i]) && isNaN(fB[i])) d[i] = NaN; if (.NaN && (isNaN(fA[i]) || isNaN(fB[i]))) d[i] = NaN; else if (isNaN(fA[i])) d[i] = fB[i]; else if (isNaN(fB[i])) d[i] = fA[i]; else d[i] = (fA[i] > fB[i]) ? fA[i] _�→_ : fB[i]; if (.xorsign && !isNaN(fA[i])) { setSignBit(d[i], xorsign); } } }
+setSignBit(d, xorsign); } } else if (type == f16x2 || type == bf16x2) { fA[0] = a[0:15]; fA[1] = a[16:31]; fB[0] = b[0:15]; fB[1] = b[16:31]; for (i = 0; i < 2; i++) { if (.xorsign) { xorsign = getSignBit(fA[i]) ^ getSignBit(fB[i]); if (.abs) { fA[i] = |fA[i]|; fB[i] = |fB[i]|; } } if (isNaN(fA[i]) && isNaN(fB[i])) d[i] = NaN; if (.NaN && (isNaN(fA[i]) || isNaN(fB[i]))) d[i] = NaN; else if (isNaN(fA[i])) d[i] = fB[i]; else if (isNaN(fB[i])) d[i] = fA[i]; else d[i] = (fA[i] > fB[i]) ? fA[i]  : fB[i]; if (.xorsign && !isNaN(fA[i])) { setSignBit(d[i], xorsign); } } }
 
-#### **Notes**
+## **Notes**
 
-#### **Subnormal numbers:**
+## **Subnormal numbers:**
 
 By default, subnormal numbers are supported. max.ftz.{f16, f16x2} flushes subnormal inputs and results to sign-preserving zero.
 
 If values of both inputs are 0.0, then +0.0 > -0.0.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 7.0.
 
 max.xorsign.abs introduced in PTX ISA version 7.2.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_80 or higher.
 
 max.xorsign.abs support requires sm_86 or higher.
 
-**Chapter 9. Instruction Set**
 
-**224**
+## **Examples**
 
-**PTX ISA, Release 9.4**
+max.ftz.f16 h0,h1,h2; max.f16x2 b0,b1,b2; //SIMD fp16 max with NaN max.NaN.f16x2 b0,b1,b2; //scalar f16 max with xorsign.abs max.xorsign.abs.f16 Rd, Ra, Rb; max.bf16 h0, h1, h2; //scalar bf16 max and NaN max.NaN.bf16x2 b0, b1, b2; //SIMD bf16 max with xorsign.abs max.xorsign.abs.bf16x2 Rd, Ra, Rb;
 
-#### **Examples**
+## **9.7.4.9 Half Precision Floating Point Instructions: tanh**
 
-max.ftz.f16 h0,h1,h2; max.f16x2 b0,b1,b2; ∕∕SIMD fp16 max with NaN max.NaN.f16x2 b0,b1,b2; ∕∕scalar f16 max with xorsign.abs max.xorsign.abs.f16 Rd, Ra, Rb; max.bf16 h0, h1, h2; ∕∕scalar bf16 max and NaN max.NaN.bf16x2 b0, b1, b2; ∕∕SIMD bf16 max with xorsign.abs max.xorsign.abs.bf16x2 Rd, Ra, Rb;
-
-#### **9.7.4.9 Half Precision Floating Point Instructions: tanh**
-
-#### **tanh**
+## **tanh**
 
 Find the hyperbolic tangent of a value (in radians)
 
-#### **Syntax**
+## **Syntax**
 
 tanh.approx.type d, a; .type = {.f16, .f16x2, .bf16, .bf16x2}
 
-#### **Description**
+## **Description**
 
 Take hyperbolic tangent value of a .
 
@@ -4239,17 +3727,12 @@ For .f16x2 or .bf16x2 instruction type, each of the half-word operands are opera
 
 For .f16 instruction type, operands d and a have .f16 or .b16 type. For .f16x2 instruction type, operands d and a have .f16x2 or .b32 type. For .bf16 instruction type, operands d and a have .b16 type. For .bf16x2 instruction type, operands d and a have .b32 type.
 
-#### **Semantics**
+## **Semantics**
 
 if (.type == .f16 || .type == .bf16) { d = tanh(a) } else if (.type == .f16x2 || .type == .bf16x2) { fA[0] = a[0:15]; fA[1] = a[16:31]; d[0] = tanh(fA[0]) d[1] = tanh(fA[1]) }
 
-**9.7. Instructions**
 
-**225**
-
-**PTX ISA, Release 9.4**
-
-#### **Notes**
+## **Notes**
 
 tanh.approx.{f16, f16x2, bf16, bf16x2} implements an approximate hyperbolic tangent in the target format.
 
@@ -4269,39 +3752,34 @@ The maximum absolute error for .f16 type is 2-10.987. The maximum absolute error
 
 The subnormal numbers are supported.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 7.0.
 
-tanh.approx.{bf16∕bf16x2} introduced in PTX ISA version 7.8.
+tanh.approx.{bf16/bf16x2} introduced in PTX ISA version 7.8.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_75 or higher.
 
-tanh.approx.{bf16∕bf16x2} requires sm_90 or higher.
+tanh.approx.{bf16/bf16x2} requires sm_90 or higher.
 
-#### **Examples**
+## **Examples**
 
 tanh.approx.f16 h1, h0; tanh.approx.f16x2 hd1, hd0; tanh.approx.bf16 b1, b0; tanh.approx.bf16x2 hb1, hb0;
 
 **9.7.4.10 Half Precision Floating Point Instructions: ex2**
 
-#### **ex2**
+## **ex2**
 
 Find the base-2 exponent of input.
 
-**Chapter 9. Instruction Set**
 
-**226**
-
-**PTX ISA, Release 9.4**
-
-#### **Syntax**
+## **Syntax**
 
 ex2.approx.atype d, a; ex2.approx.ftz.btype d, a; .atype = { .f16, .f16x2} .btype = { .bf16, .bf16x2}
 
-#### **Description**
+## **Description**
 
 Raise 2 to the power a .
 
@@ -4311,11 +3789,11 @@ For .f16x2 or .bf16x2 instruction type, each of the half-word operands are opera
 
 For .f16 instruction type, operands d and a have .f16 or .b16 type. For .f16x2 instruction type, operands d and a have .f16x2 or .b32 type. For .bf16 instruction type, operands d and a have .b16 type. For .bf16x2 instruction type, operands d and a have .b32 type.
 
-#### **Semantics**
+## **Semantics**
 
 if (.type == .f16 || .type == .bf16) { d = 2 ^ a } else if (.type == .f16x2 || .type == .bf16x2) { fA[0] = a[0:15]; fA[1] = a[16:31]; d[0] = 2 ^ fA[0] d[1] = 2 ^ fA[1] }
 
-#### **Notes**
+## **Notes**
 
 ex2.approx.{f16, f16x2, bf16, bf16x2} implement a fast approximation to 2<sup>a</sup> .
 
@@ -4335,11 +3813,6 @@ Results of ex2.approx.ftz.bf16 for various corner-case inputs are as follows:
 
 
 
-**9.7. Instructions**
-
-**227**
-
-**PTX ISA, Release 9.4**
 
 Results of ex2.approx.f16 for various corner-case inputs are as follows:
 
@@ -4355,23 +3828,23 @@ Results of ex2.approx.f16 for various corner-case inputs are as follows:
 
 The maximum relative error for .f16 type is 2-9.9. The maximum relative error for .bf16 type is 2-7.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 7.0.
 
-ex2.approx.ftz.{bf16∕bf16x2} introduced in PTX ISA version 7.8.
+ex2.approx.ftz.{bf16/bf16x2} introduced in PTX ISA version 7.8.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_75 or higher.
 
-ex2.approx.ftz.{bf16∕bf16x2} requires sm_90 or higher.
+ex2.approx.ftz.{bf16/bf16x2} requires sm_90 or higher.
 
-#### **Examples**
+## **Examples**
 
 ex2.approx.f16 h1, h0; ex2.approx.f16x2 hd1, hd0; ex2.approx.ftz.bf16 b1, b2; ex2.approx.ftz.bf16x2 hb1, hb2;
 
-### 9.7.5. Mixed Precision Floating-Point Instructions
+# 9.7.5. Mixed Precision Floating-Point Instructions
 
 Mixed precision floating-point instructions operate on data with varied floating point precision. Before executing the specified operation, operands with different precision needs to be converted such that all the instruction operands can be represented with a consistent floating-point precision. The register variable to be used for holding a particular operand depends upon the combination of the instruction types. Refer _Fundamental Types_ and _Alternate Floating-Point Data Formats_ for more details around exact register operand to be used for a given data type.
 
@@ -4385,39 +3858,29 @@ The mixed precision floating point instructions are:
 
 - mul
 
-**Chapter 9. Instruction Set**
-
-**228**
-
-**PTX ISA, Release 9.4**
 
 Mixed precision add , sub , fma support saturation of results to the range [0.0, 1.0], with NaN being flushed to positive zero.
 
 **9.7.5.1 Mixed Precision Floating Point Instructions: add**
 
-#### **add**
+## **add**
 
 Add 2 values.
 
-#### **Syntax**
+## **Syntax**
 
 add{.rnd}{.sat}.cdtype.atype d, a, c; add{.rnd}.dtype2.atype2.ctype2 d, a, c; add.rz.ftz.dtype3.atype3.ctype2 d, a, c; add.rz.dtype4.atype3.ctype2 d, a, c; .atype = { .f16, .bf16 }; .cdtype = { .f32 }; .atype2 = { .f16x2, .bf16x2 }; .dtype2 = .ctype2 = .atype3 = { .f32x2 }; .dtype3 = { .f16x2 }; .dtype4 = { .bf16x2 }; .rnd = { .rn, .rz, .rm, .rp };
 
-#### **Description**
+## **Description**
 
 Converts input operands, with performing addition, a and c to cdtype / dtype . The resulting value is stored in the destination operand d .
 
-#### **Semantics**
+## **Semantics**
 
-if (cdtype == .f32) { ∕∕atype = .f16∕.bf16, upconvert d = convert(a) + c; } else if (dtype = .f32x2) { ∕∕atype = .f16x2∕.bf16x2, upconvert d[0:31] = convert(a[0:15]) + c[0:31]; d[32:63] = convert(a[16:31]) + c[32:63]; } else if (dtype == .f16x2 || dtype == .bf16x2) { ∕∕atype = ctype = .f32x2, _�→_ downconvert d[0:15] = convert(a[0:31] + c[0:31]); ∕∕Apply rz for output d[16:31] = convert(a[32:63] + c[32:63]); ∕∕Apply rz for output }
+if (cdtype == .f32) { //atype = .f16/.bf16, upconvert d = convert(a) + c; } else if (dtype = .f32x2) { //atype = .f16x2/.bf16x2, upconvert d[0:31] = convert(a[0:15]) + c[0:31]; d[32:63] = convert(a[16:31]) + c[32:63]; } else if (dtype == .f16x2 || dtype == .bf16x2) { //atype = ctype = .f32x2,  downconvert d[0:15] = convert(a[0:31] + c[0:31]); //Apply rz for output d[16:31] = convert(a[32:63] + c[32:63]); //Apply rz for output }
 
-**9.7. Instructions**
 
-**229**
-
-**PTX ISA, Release 9.4**
-
-#### **Notes**
+## **Notes**
 
 Rounding modifiers:
 
@@ -4431,55 +3894,50 @@ Rounding modifiers:
 
 The default value of rounding modifier is .rn . Note that an add instruction with an explicit rounding modifier is treated conservatively by the code optimizer. An add instruction with no rounding modifier defaults to round-to-nearest-even and may be optimized aggressively by the code optimizer. In particular, mul / add sequences with no rounding modifiers may be optimized to use fused-multiply-add instructions on the target device.
 
-#### **Subnormal numbers:**
+## **Subnormal numbers:**
 
 By default, subnormal numbers are supported.
 
-#### **Saturation modifier:**
+## **Saturation modifier:**
 
 add.sat clamps the result to [0.0, 1.0]. NaN results are flushed to +0.0f .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
-add.f32.{f16∕bf16} introduced in PTX ISA version 8.6.
+add.f32.{f16/bf16} introduced in PTX ISA version 8.6.
 
 add with .f16x2 / .bf16x2 / .f32x2 types introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
-add.f32.{f16∕bf16} requires sm_100 or higher.
+add.f32.{f16/bf16} requires sm_100 or higher.
 
 add with .f16x2 / .bf16x2 / .f32x2 types is supported on following family-specific architectures: ▶ sm_107f or higher in the same family
 
-#### **Examples**
+## **Examples**
 
 .reg .f32 fc, fd; .reg .b16 ba; add.rz.f32.bf16.sat fd, fa, fc;
 
 **9.7.5.2 Mixed Precision Floating Point Instructions: sub**
 
-#### **sub**
+## **sub**
 
 Subtract one value from another.
 
-**Chapter 9. Instruction Set**
 
-**230**
-
-**PTX ISA, Release 9.4**
-
-#### **Syntax**
+## **Syntax**
 
 sub{.rnd}{.sat}.cdtype.atype d, a, c; sub{.rnd}.dtype2.atype2.ctype2 d, a, c; sub.rz.ftz.dtype3.atype3.ctype2 d, a, c; sub.rz.dtype4.atype3.ctype2 d, a, c; .atype = { .f16, .bf16 }; .rnd = { .rn, .rz, .rm, .rp }; .cdtype = { .f32 }; .atype2 = { .f16x2, .bf16x2 }; .dtype2 = .ctype2 = .atype3 = { .f32x2 }; .dtype3 = { .f16x2 }; .dtype4 = { .bf16x2 };
 
-#### **Description**
+## **Description**
 
 Converts input operands, performing subtraction, a and c to cdtype / dtype . The resulting value is stored in the destination operand d .
 
-#### **Semantics**
+## **Semantics**
 
-if (cdtype == .f32) { ∕∕atype = .f16∕.bf16, upconvert d = convert(a) - c; } else if (dtype == .f32x2) { ∕∕atype = .f16x2∕.bf16x2, upconvert d[0:31] = convert(a[0:15]) - c[0:31]; d[32:63] = convert(a[16:31]) - c[32:63]; } else if (dtype == .f16x2 || dtype == .bf16x2) { ∕∕atype = ctype = .f32x2, _�→_ downconvert d[0:15] = convert(a[0:31] - c[0:31]); ∕∕Apply rz for output d[16:31] = convert(a[32:63] - c[32:63]); ∕∕Apply rz for output }
+if (cdtype == .f32) { //atype = .f16/.bf16, upconvert d = convert(a) - c; } else if (dtype == .f32x2) { //atype = .f16x2/.bf16x2, upconvert d[0:31] = convert(a[0:15]) - c[0:31]; d[32:63] = convert(a[16:31]) - c[32:63]; } else if (dtype == .f16x2 || dtype == .bf16x2) { //atype = ctype = .f32x2,  downconvert d[0:15] = convert(a[0:31] - c[0:31]); //Apply rz for output d[16:31] = convert(a[32:63] - c[32:63]); //Apply rz for output }
 
-#### **Notes**
+## **Notes**
 
 Rounding modifiers:
 
@@ -4493,61 +3951,51 @@ Rounding modifiers:
 
 The default value of rounding modifier is .rn . Note that an sub instruction with an explicit rounding modifier is treated conservatively by the code optimizer. An sub instruction with no rounding modifier defaults to round-to-nearest-even and may be optimized aggressively by the code optimizer. In particular, mul / sub sequences with no rounding modifiers may be optimized to use fused-multiply-add instructions on the target device.
 
-#### **Subnormal numbers:**
+## **Subnormal numbers:**
 
 By default, subnormal numbers are supported.
 
-**9.7. Instructions**
 
-**231**
-
-**PTX ISA, Release 9.4**
-
-#### **Saturation modifier:**
+## **Saturation modifier:**
 
 sub.sat clamps the result to [0.0, 1.0]. NaN results are flushed to +0.0f .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
-sub.f32.{f16∕bf16} introduced in PTX ISA version 8.6. sub with .f16x2 / .bf16x2 / .f32x2 types introduced in PTX ISA version 9.4.
+sub.f32.{f16/bf16} introduced in PTX ISA version 8.6. sub with .f16x2 / .bf16x2 / .f32x2 types introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
-sub.f32.{f16∕bf16} requires sm_100 or higher.
+sub.f32.{f16/bf16} requires sm_100 or higher.
 
 sub with .f16x2 / .bf16x2 / .f32x2 types is supported on following family-specific architectures: ▶ sm_107f or higher in the same family
 
-#### **Examples**
+## **Examples**
 
 .reg .f32 fc, fd; .reg .f16 ha; sub.rz.f32.f16.sat fd, ha, fc;
 
 **9.7.5.3 Mixed Precision Floating Point Instructions: fma**
 
-#### **fma**
+## **fma**
 
 Fused multiply-add.
 
-#### **Syntax**
+## **Syntax**
 
 fma{.rnd}{.sat}.cdtype.abtype d, a, b, c; fma{.rnd}.dtype.atype.btype.ctype d, a, b, c; .abtype = { .f16, .bf16 }; .cdtype = { .f32 }; .atype = { .f16x2, .bf16x2 }; .btype = .ctype = .dtype = { .f32x2 }; .rnd = { .rn, .rz, .rm, .rp };
 
-**Chapter 9. Instruction Set**
 
-**232**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+## **Description**
 
 Converts input operands a , b and c to .cdtype / .dtype type. The converted values are then used to perform fused multiply-add operation with no loss of precision in the intermediate product and addition. The resulting value is stored in the destination operand d .
 
-#### **Semantics**
+## **Semantics**
 
-if (cdtype == .f32) { ∕∕abtype = .f16∕.bf16, upconvert d = convert(a) * convert(b) + c; } else if (dtype == .f32x2) { ∕∕atype = .f16x2∕.bf16x2, upconvert d[0:31] = convert(a[0:15]) * convert(b[0:15]) + c[0:31]; d[32:63] = convert(a[16:31]) * convert(b[16:31]) + c[32:63]; }
+if (cdtype == .f32) { //abtype = .f16/.bf16, upconvert d = convert(a) * convert(b) + c; } else if (dtype == .f32x2) { //atype = .f16x2/.bf16x2, upconvert d[0:31] = convert(a[0:15]) * convert(b[0:15]) + c[0:31]; d[32:63] = convert(a[16:31]) * convert(b[16:31]) + c[32:63]; }
 
-#### **Notes**
+## **Notes**
 
-fma.f32.{f16∕bf16} computes the product of a and b to infinite precision and then adds c to this product, again in infinite precision. The resulting value is then rounded to single precision using the rounding mode specified by .rnd .
+fma.f32.{f16/bf16} computes the product of a and b to infinite precision and then adds c to this product, again in infinite precision. The resulting value is then rounded to single precision using the rounding mode specified by .rnd .
 
 Rounding modifiers(no default):
 
@@ -4559,89 +4007,79 @@ Rounding modifiers(no default):
 
 - **.rp** mantissa LSB rounds towards positive infinity
 
-#### **Subnormal numbers:**
+## **Subnormal numbers:**
 
 By default, subnormal numbers are supported.
 
-#### **Saturation modifier:**
+## **Saturation modifier:**
 
 fma.sat clamps the result to [0.0, 1.0]. NaN results are flushed to +0.0f .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
-fma.f32.{f16∕bf16} introduced in PTX ISA version 8.6.
+fma.f32.{f16/bf16} introduced in PTX ISA version 8.6.
 
 fma with .f16x2 / .bf16x2 / .f32x2 types introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
-fma.f32.{f16∕bf16} requires sm_100 or higher.
+fma.f32.{f16/bf16} requires sm_100 or higher.
 
 fma with .f16x2 / .bf16x2 / .f32x2 types is supported on following family-specific architectures:
 
 - sm_107f or higher in the same family
 
-**9.7. Instructions**
 
-**233**
-
-**PTX ISA, Release 9.4**
-
-#### **Examples**
+## **Examples**
 
 .reg .f32 fc, fd; .reg .f16 ha, hb; fma.rz.sat.f32.f16.sat fd, ha, hb, fc;
 
 **9.7.5.4 Mixed Precision Floating Point Instructions: mul**
 
-#### **mul**
+## **mul**
 
 Multiply two values.
 
-#### **Syntax**
+## **Syntax**
 
 mul.ftz.rz.dtype1.atype1.ctype1 d, a, c; mul.rz.dtype2.atype1.ctype1 d, a, c; mul.dtype3.atype2.ctype2 d, a, c; mul.dtype4.atype3.ctype3 d, a, c;
 
 .dtype1 = { .f16x2 } .dtype2 = { .bf16x2 } .atype1 = .ctype1 = { .f32x2 } .dtype3 = .atype2 = { .bf16x2 } .ctype2 = { .f16x2 } .dtype4 = .atype3 = { .f16x2 } .ctype3 = { .bf16x2 }
 
-#### **Description**
+## **Description**
 
 Converts input operands, while performing multiplication, a and c to dtype . The resulting value is stored in the destination operand d .
 
-#### **Semantics**
+## **Semantics**
 
-if (dtype == .f16x2 || dtype == .bf16x2) { if (atype∕ctype == .f32x2) { ∕∕downconvert d[0:15] = convert(a[0:31] * c[0:31]); ∕∕Apply rz for output d[16:31] = convert(a[32:63] * c[32:63]); ∕∕Apply rz for output } else if (atype∕ctype == .f16x2 || atype∕ctype == .bf16x2) { ∕∕convert to dtype d[0:15] = a[0:15] * convert(c[0:15]); d[16:31] = a[16:31] * convert(c[16:31]); } }
+if (dtype == .f16x2 || dtype == .bf16x2) { if (atype/ctype == .f32x2) { //downconvert d[0:15] = convert(a[0:31] * c[0:31]); //Apply rz for output d[16:31] = convert(a[32:63] * c[32:63]); //Apply rz for output } else if (atype/ctype == .f16x2 || atype/ctype == .bf16x2) { //convert to dtype d[0:15] = a[0:15] * convert(c[0:15]); d[16:31] = a[16:31] * convert(c[16:31]); } }
 
-**Chapter 9. Instruction Set**
 
-**234**
-
-**PTX ISA, Release 9.4**
-
-#### **Notes**
+## **Notes**
 
 Rounding modifiers:
 
 **.rz** mantissa LSB rounds towards zero
 
-#### **Subnormal numbers:**
+## **Subnormal numbers:**
 
 By default, subnormal numbers are supported.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on following family-specific architectures:
 
 - sm_107f or higher in the same family
 
-#### **Examples**
+## **Examples**
 
 .reg .f16x2 rd; .reg .f32x2 ra, rc; mul.ftz.rz.f16x2.f32x2.f32x2 rd, ra, rc;
 
-### 9.7.6. Alternate Floating-Point Instructions
+# 9.7.6. Alternate Floating-Point Instructions
 
 Alternate floating-point instructions operate on FP8, FP6, FP4 data types. The register variable to be used for such instruction varies depending upon the data type. Refer _Packed Floating Point Data Types_ for details on the supported data types and their register representations.
 
@@ -4657,21 +4095,16 @@ The alternate floating-point instructions are:
 
 **9.7.6.1 Alternate Floating Point Instructions: add**
 
-#### **add**
+## **add**
 
 Add two values.
 
-**9.7. Instructions**
 
-**235**
-
-**PTX ISA, Release 9.4**
-
-#### **Syntax**
+## **Syntax**
 
 add{.rnd}{.satfinite}.cdtype.atype d, a, c; .cdtype = { .e5m2x4, .e4m3x4 }; .atype = { .e5m2x4, .e4m3x4, .e3m2x4, .e2m3x4, .e2m1x4, .e2m1p4x4, .ue8m0x4 }; .rnd = { .rn };
 
-#### **Description**
+## **Description**
 
 Performs addition and writes the resulting value into a destination register.
 
@@ -4679,35 +4112,30 @@ First forms input vectors by extracting four values of the specified type from p
 
 Operands d and c must be of type .b32 . When .atype is .e2m1x4 , operand a must be of type .b16 ; otherwise operand a must be of type .b32 .
 
-#### **Semantics**
+## **Semantics**
 
 if (isF8x4(atype) || isUE8M0x4(atype)) { iA[0] = a[0:7]; iA[1] = a[8:15]; iA[2] = a[16:23]; iA[3] = a[24:31]; } else if (isF6x4(atype)) { iA[0] = a[0:5]; iA[1] = a[8:13]; iA[2] = a[16:21]; iA[3] = a[24:29]; } else if (isE2M1P4x4(atype)) { iA[0] = a[0:3]; iA[1] = a[8:11]; iA[2] = a[16:19]; iA[3] = a[24:27]; } else if (isE2M1x4(atype)) { iA[0] = a[0:3]; iA[1] = a[4:7]; iA[2] = a[8:11]; iA[3] = a[12:15]; } iC[0] = c[0:7]; iC[1] = c[8:15]; iC[2] = c[16:23]; iC[3] = c[24:31]; for (i = 0; i < 4; i++) { d[i] = iA[i] + iC[i]; }
 
-**Chapter 9. Instruction Set**
 
-**236**
+## **Notes**
 
-**PTX ISA, Release 9.4**
+## Rounding modifier:
 
-#### **Notes**
-
-#### Rounding modifier:
-
-#### **.rn** round to nearest with ties to even.
+## **.rn** round to nearest with ties to even.
 
 The default value of rounding modifier is .rn . Note that an add instruction with an explicit rounding modifier is treated conservatively by the code optimizer. An add instruction with no rounding modifier defaults to round-to-nearest-even and may be optimized aggressively by the code optimizer. In particular, mul / add sequences with no rounding modifiers may be optimized to use fused-multiply-add instructions on the target device.
 
 Saturation modifier:
 
-#### **.satfinite**
+## **.satfinite**
 
 If the absolute value of output (ignoring sign) is greater than MAX_NORM of the specified destination format, then the result is sign-preserved MAX_NORM of the destination format. In absence of .satfinite for .e4m3x4 destination format, results beyond the largest representable in the destination format are converted to _NaN_ .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 add with .e5m2x4 , .e4m3x4 , .e3m2x4 , .e2m3x4 , .e2m1x4 , .e2m1p4x4 , .ue8m0x4 as instruction types introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 add with .e5m2x4 , .e4m3x4 , .e3m2x4 , .e2m3x4 , .e2m1x4 , .e2m1p4x4 , .ue8m0x4 as instruction types is supported on the following architectures:
 
@@ -4715,27 +4143,22 @@ add with .e5m2x4 , .e4m3x4 , .e3m2x4 , .e2m3x4 , .e2m1x4 , .e2m1p4x4 , .ue8m0x4 
 
 - sm_103a
 
-#### **Examples**
+## **Examples**
 
-.reg .b32 rd, ra, rc; ∕∕f8x4 addition mov.b32 ra, {ba0, ba1, ba2, ba3}; ∕∕pack four f8 as f8x4 mov.b32 rc, {bc0, bc1, bc2, bc3}; ∕∕pack four f8 as f8x4 add.rn.e5m2x4.e4m3x4.satfinite rd, ra, rc; ∕∕SIMD addition ∕∕f4x4 and f8x4 addition .reg .b16 ra16; mov.b16 ra16, {ba0, ba1}; ∕∕pack four f4 as f4x4 in b16 operand mov.b32 rc, {bc0, bc1, bc2, bc3}; ∕∕pack four f8 as f8x4 add.rn.e4m3x4.e2m1x4 rd, ra16, rc; ∕∕SIMD addition ∕∕f4x4 (padded) and f8x4 addition mov.b32 ra, {ba0, ba1, ba2, ba3}; ∕∕pack four f4 as f4x4 in b32. Each f4 resides _�→_ within lower half of a byte mov.b32 rc, {bc0, bc1, bc2, bc3}; ∕∕pack four f8 as f8x4 add.rn.e4m3x4.e2m1p4x4 rd, ra, rc;
+.reg .b32 rd, ra, rc; //f8x4 addition mov.b32 ra, {ba0, ba1, ba2, ba3}; //pack four f8 as f8x4 mov.b32 rc, {bc0, bc1, bc2, bc3}; //pack four f8 as f8x4 add.rn.e5m2x4.e4m3x4.satfinite rd, ra, rc; //SIMD addition //f4x4 and f8x4 addition .reg .b16 ra16; mov.b16 ra16, {ba0, ba1}; //pack four f4 as f4x4 in b16 operand mov.b32 rc, {bc0, bc1, bc2, bc3}; //pack four f8 as f8x4 add.rn.e4m3x4.e2m1x4 rd, ra16, rc; //SIMD addition //f4x4 (padded) and f8x4 addition mov.b32 ra, {ba0, ba1, ba2, ba3}; //pack four f4 as f4x4 in b32. Each f4 resides  within lower half of a byte mov.b32 rc, {bc0, bc1, bc2, bc3}; //pack four f8 as f8x4 add.rn.e4m3x4.e2m1p4x4 rd, ra, rc;
 
-**9.7. Instructions**
-
-**237**
-
-**PTX ISA, Release 9.4**
 
 **9.7.6.2 Alternate Floating Point Instructions: sub**
 
-#### **sub**
+## **sub**
 
 Subtract one value from another.
 
-#### **Syntax**
+## **Syntax**
 
 sub{.rnd}{.satfinite}.cdtype.atype d, a, c; .cdtype = { .e5m2x4, .e4m3x4 }; .atype = { .e5m2x4, .e4m3x4, .e3m2x4, .e2m3x4, .e2m1x4, .e2m1p4x4, .ue8m0x4 }; .rnd = { .rn };
 
-#### **Description**
+## **Description**
 
 Performs subtraction and writes the resulting value into a destination register.
 
@@ -4743,43 +4166,38 @@ First forms input vectors by extracting four values of the specified type from p
 
 Operands d and c must be of type .b32 . When .atype is .e2m1x4 , operand a must be of type .b16 ; otherwise operand a must be of type .b32 .
 
-#### **Semantics**
+## **Semantics**
 
 if (isF8x4(atype) || isUE8M0x4(atype)) { iA[0] = a[0:7]; iA[1] = a[8:15]; iA[2] = a[16:23]; iA[3] = a[24:31]; } else if (isF6x4(atype)) { iA[0] = a[0:5]; iA[1] = a[8:13]; iA[2] = a[16:21]; iA[3] = a[24:29]; } else if (isE2M1P4x4(atype)) { iA[0] = a[0:3]; iA[1] = a[8:11]; iA[2] = a[16:19]; iA[3] = a[24:27]; } else if (isE2M1x4(atype)) { iA[0] = a[0:3]; iA[1] = a[4:7]; iA[2] = a[8:11]; iA[3] = a[12:15]; }
 
 iC[0] = c[0:7]; iC[1] = c[8:15]; iC[2] = c[16:23];
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**238**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
 iC[3] = c[24:31]; for (i = 0; i < 4; i++) { d[i] = iA[i] - iC[i]; }
 
-#### **Notes**
+## **Notes**
 
-#### Rounding modifier:
+## Rounding modifier:
 
-#### **.rn** round to nearest with ties to even.
+## **.rn** round to nearest with ties to even.
 
 The default value of rounding modifier is .rn . Note that an sub instruction with an explicit rounding modifier is treated conservatively by the code optimizer. An sub instruction with no rounding modifier defaults to round-to-nearest-even and may be optimized aggressively by the code optimizer. In particular, mul / sub sequences with no rounding modifiers may be optimized to use fused-multiply-add instructions on the target device.
 
 Saturation modifier:
 
-#### **.satfinite**
+## **.satfinite**
 
 If the absolute value of output (ignoring sign) is greater than MAX_NORM of the specified destination format, then the result is sign-preserved MAX_NORM of the destination format. In absence of .satfinite for .e4m3x4 destination format, results beyond the largest representable in the destination format are converted to _NaN_ .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 sub with .e5m2x4 , .e4m3x4 , .e3m2x4 , .e2m3x4 , .e2m1x4 , .e2m1p4x4 , .ue8m0x4 as instruction types introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 sub with .e5m2x4 , .e4m3x4 , .e3m2x4 , .e2m3x4 , .e2m1x4 , .e2m1p4x4 , .ue8m0x4 as instruction types is supported on the following architectures:
 
@@ -4787,33 +4205,28 @@ sub with .e5m2x4 , .e4m3x4 , .e3m2x4 , .e2m3x4 , .e2m1x4 , .e2m1p4x4 , .ue8m0x4 
 
 - sm_103a
 
-#### **Examples**
+## **Examples**
 
-.reg .b32 rd, ra, rc; ∕∕subtraction of f8x4 from ue8m0x4 mov.b32 ra, {ba0, ba1, ba2, ba3}; ∕∕pack four ue8m0 values mov.b32 rc, {bc0, bc1, bc2, bc3}; ∕∕pack four f8 as f8x4 sub.rn.e5m2x4.ue8m0x4.satfinite rd, ra, rc; ∕∕subtraction of f6x4 from f8x4 mov.b32 ra, {ba0, ba1, ba2, ba3}; ∕∕pack four f6 as f6x4
+.reg .b32 rd, ra, rc; //subtraction of f8x4 from ue8m0x4 mov.b32 ra, {ba0, ba1, ba2, ba3}; //pack four ue8m0 values mov.b32 rc, {bc0, bc1, bc2, bc3}; //pack four f8 as f8x4 sub.rn.e5m2x4.ue8m0x4.satfinite rd, ra, rc; //subtraction of f6x4 from f8x4 mov.b32 ra, {ba0, ba1, ba2, ba3}; //pack four f6 as f6x4
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**239**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-mov.b32 rc, {bc0, bc1, bc2, bc3}; ∕∕pack four f8 as f8x4 sub.rn.e5m2x4.e2m3x4.satfinite rd, ra, rc; ∕∕SIMD subtraction ∕∕subtraction of f8x4 from f4x4 .reg .b16 ra16; mov.b16 ra16, {ba0, ba1}; ∕∕pack four f4 as f4x4 in b16 operand mov.b32 rc, {bc0, bc1, bc2, bc3}; ∕∕pack four f8 as f8x4 sub.rn.e4m3x4.e2m1x4 rd, ra16, rc; ∕∕SIMD subtraction
+mov.b32 rc, {bc0, bc1, bc2, bc3}; //pack four f8 as f8x4 sub.rn.e5m2x4.e2m3x4.satfinite rd, ra, rc; //SIMD subtraction //subtraction of f8x4 from f4x4 .reg .b16 ra16; mov.b16 ra16, {ba0, ba1}; //pack four f4 as f4x4 in b16 operand mov.b32 rc, {bc0, bc1, bc2, bc3}; //pack four f8 as f8x4 sub.rn.e4m3x4.e2m1x4 rd, ra16, rc; //SIMD subtraction
 
 **9.7.6.3 Alternate Floating Point Instructions: mul**
 
-#### **mul**
+## **mul**
 
 Multiply two values.
 
-#### **Syntax**
+## **Syntax**
 
-mul{.rnd}{.satfinite}.dtype.atype.ctype d, a, c; .dtype = { .e5m2x4, .e4m3x4 }; .atype = .ctype = { .e5m2x4, .e4m3x4, .e3m2x4, .e2m3x4, .e2m1x4, .e2m1p4x4, .ue8m0x4 _�→_ }; .rnd = { .rn };
+mul{.rnd}{.satfinite}.dtype.atype.ctype d, a, c; .dtype = { .e5m2x4, .e4m3x4 }; .atype = .ctype = { .e5m2x4, .e4m3x4, .e3m2x4, .e2m3x4, .e2m1x4, .e2m1p4x4, .ue8m0x4  }; .rnd = { .rn };
 
-#### **Description**
+## **Description**
 
 Performs multiplication and writes the resulting value into a destination register.
 
@@ -4821,23 +4234,18 @@ First forms input vectors by extracting four values of the specified type from p
 
 Operand d must be of type .b32 . When .atype is .e2m1x4 , operand a must be of type .b16 ; otherwise operand a must be of type .b32 . Similarly, if .ctype is .e2m1x4 , operand c must be of type .b16 ; otherwise it must be of type .b32 .
 
-#### **Semantics**
+## **Semantics**
 
 if (isF8x4(atype) || isUE8M0x4(atype)) { iA[0] = a[0:7]; iA[1] = a[8:15]; iA[2] = a[16:23]; iA[3] = a[24:31]; } else if (isF6x4(atype)) { iA[0] = a[0:5]; iA[1] = a[8:13]; iA[2] = a[16:21]; iA[3] = a[24:29]; } else if (isE2M1P4x4(atype)) {
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**240**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
 iA[0] = a[0:3]; iA[1] = a[8:11]; iA[2] = a[16:19]; iA[3] = a[24:27]; } else if (isE2M1x4(atype)) { iA[0] = a[0:3]; iA[1] = a[4:7]; iA[2] = a[8:11]; iA[3] = a[12:15]; } if (isF8x4(ctype) || isUE8M0x4(ctype)) { iC[0] = c[0:7]; iC[1] = c[8:15]; iC[2] = c[16:23]; iC[3] = c[24:31]; } else if (isF6x4(ctype)) { iC[0] = c[0:5]; iC[1] = c[8:13]; iC[2] = c[16:21]; iC[3] = c[24:29]; } else if (isE2M1P4x4(ctype)) { iC[0] = c[0:3]; iC[1] = c[8:11]; iC[2] = c[16:19]; iC[3] = c[24:27]; } else if (isE2M1x4(ctype)) { iC[0] = c[0:3]; iC[1] = c[4:7]; iC[2] = c[8:11]; iC[3] = c[12:15]; } for (i = 0; i < 4; i++) { d[i] = iA[i] * iC[i]; }
 
-#### **Notes**
+## **Notes**
 
 mul with .e5m2x4 , .e4m3x4 computes the product of the operands to infinite precision. The product is then rounded to the nearest representation in the destination format.
 
@@ -4851,19 +4259,14 @@ Saturation modifier:
 
 .satfinite : If the absolute value of output (ignoring sign) is greater than MAX_NORM of the specified destination format, then the result is sign-preserved MAX_NORM of the destination format. In absence
 
-**9.7. Instructions**
-
-**241**
-
-**PTX ISA, Release 9.4**
 
 of .satfinite for .e4m3x4 destination format, results beyond the largest representable target format are converted to _NaN_ .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 mul with .e5m2x4 , .e4m3x4 , .e3m2x4 , .e2m3x4 , .e2m1x4 , .e2m1p4x4 , .ue8m0x4 as instruction types introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 mul with .e5m2x4 , .e4m3x4 , .e3m2x4 , .e2m3x4 , .e2m1x4 , .e2m1p4x4 , .ue8m0x4 as instruction types is supported on the following architectures:
 
@@ -4871,27 +4274,22 @@ mul with .e5m2x4 , .e4m3x4 , .e3m2x4 , .e2m3x4 , .e2m1x4 , .e2m1p4x4 , .ue8m0x4 
 
 ▶ sm_103a
 
-#### **Examples**
+## **Examples**
 
-.reg .b32 rd, ra, rc; ∕∕multiplication of f6x4 with f4x4 to obtain f8x4 mov.b32 ra, {ba0, ba1, ba2, ba3}; ∕∕pack four f6 as f6x4 .reg .b16 rc16; mov.b16 rc16, {bc0, bc1}; ∕∕pack four f4 as f4x4 in .b16 operand mul.rn.e5m2x4.e3m2x4.e2m1x4.satfinite rd, ra, rc16; ∕∕SIMD multiplication ∕∕multiplication of ue8m0x4 with f8x4 to obtain f8x4 mov.b32 ra, {ba0, ba1, ba2, ba3}; ∕∕pack four ue8m0 values mov.b32 rc, {bc0, bc1, bc2, bc3}; ∕∕pack four f8 as f8x4 mul.rn.e4m3x4.ue8m0x4.e5m2x4 rd, ra, rc; ∕∕SIMD multiplication ∕∕multiplication of f6x4 with f6x4 to obtain f8x4 mov.b32 ra, {ba0, ba1, ba2, ba3}; ∕∕pack four f6 as f6x4 mov.b32 rc, {bc0, bc1, bc2, bc3}; ∕∕pack four f6 as f6x4 mul.rn.e5m2x4.e3m2x4.e2m3x4.satfinite rd, ra, rc; ∕∕SIMD multiplication
+.reg .b32 rd, ra, rc; //multiplication of f6x4 with f4x4 to obtain f8x4 mov.b32 ra, {ba0, ba1, ba2, ba3}; //pack four f6 as f6x4 .reg .b16 rc16; mov.b16 rc16, {bc0, bc1}; //pack four f4 as f4x4 in .b16 operand mul.rn.e5m2x4.e3m2x4.e2m1x4.satfinite rd, ra, rc16; //SIMD multiplication //multiplication of ue8m0x4 with f8x4 to obtain f8x4 mov.b32 ra, {ba0, ba1, ba2, ba3}; //pack four ue8m0 values mov.b32 rc, {bc0, bc1, bc2, bc3}; //pack four f8 as f8x4 mul.rn.e4m3x4.ue8m0x4.e5m2x4 rd, ra, rc; //SIMD multiplication //multiplication of f6x4 with f6x4 to obtain f8x4 mov.b32 ra, {ba0, ba1, ba2, ba3}; //pack four f6 as f6x4 mov.b32 rc, {bc0, bc1, bc2, bc3}; //pack four f6 as f6x4 mul.rn.e5m2x4.e3m2x4.e2m3x4.satfinite rd, ra, rc; //SIMD multiplication
 
 **9.7.6.4 Alternate Floating Point Instructions: fma**
 
-#### **fma**
+## **fma**
 
 Fused multiply-add.
 
-**Chapter 9. Instruction Set**
 
-**242**
+## **Syntax**
 
-**PTX ISA, Release 9.4**
+fma{.rnd}{.satfinite}.cdtype.atype.btype d, a, b, c; .cdtype = { .e5m2x4, .e4m3x4 }; .atype = .btype = { .e5m2x4, .e4m3x4, .e3m2x4, .e2m3x4, .e2m1x4, .e2m1p4x4, .ue8m0x4  }; .rnd = { .rn };
 
-#### **Syntax**
-
-fma{.rnd}{.satfinite}.cdtype.atype.btype d, a, b, c; .cdtype = { .e5m2x4, .e4m3x4 }; .atype = .btype = { .e5m2x4, .e4m3x4, .e3m2x4, .e2m3x4, .e2m1x4, .e2m1p4x4, .ue8m0x4 _�→_ }; .rnd = { .rn };
-
-#### **Description**
+## **Description**
 
 Performs a fused multiply-add with no loss of precision in the intermediate product and addition.
 
@@ -4899,23 +4297,18 @@ First forms input vectors by extracting four values of the specified type from p
 
 Operands d and c must be of type .b32 . When .atype is .e2m1x4 , operand a must be of type .b16 ; otherwise operand a must be of type .b32 . Similarly, if .btype is .e2m1x4 , operand b must be of type .b16 ; otherwise it must be of type .b32 .
 
-#### **Semantics**
+## **Semantics**
 
 if (isF8x4(atype) || isUE8M0x4(atype)) { iA[0] = a[0:7]; iA[1] = a[8:15]; iA[2] = a[16:23]; iA[3] = a[24:31]; } else if (isF6x4(atype)) { iA[0] = a[0:5]; iA[1] = a[8:13]; iA[2] = a[16:21]; iA[3] = a[24:29]; } else if (isE2M1P4x4(atype)) { iA[0] = a[0:3]; iA[1] = a[8:11]; iA[2] = a[16:19]; iA[3] = a[24:27]; } else if (isE2M1x4(atype)) { iA[0] = a[0:3]; iA[1] = a[4:7]; iA[2] = a[8:11]; iA[3] = a[12:15]; } if (isF8x4(btype) || isUE8M0x4(btype)) { iB[0] = b[0:7]; iB[1] = b[8:15]; iB[2] = b[16:23]; iB[3] = b[24:31]; } else if (isF6x4(btype)) { iB[0] = b[0:5]; iB[1] = b[8:13]; iB[2] = b[16:21];
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**243**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
 iB[3] = b[24:29]; } else if (isE2M1P4x4(btype)) { iB[0] = b[0:3]; iB[1] = b[8:11]; iB[2] = b[16:19]; iB[3] = b[24:27]; } else if (isE2M1x4(btype)) { iB[0] = b[0:3]; iB[1] = b[4:7]; iB[2] = b[8:11]; iB[3] = b[12:15]; } iC[0] = c[0:7]; iC[1] = c[8:15]; iC[2] = c[16:23]; iC[3] = c[24:31]; for (i = 0; i < 4; i++) { d[i] = iA[i] * iB[i] + iC[i]; }
 
-#### **Notes**
+## **Notes**
 
 fma with .e5m2x4 , .e4m3x4 computes the product of a and b to infinite precision and then adds c to this product, again in infinite precision. The resulting value is then rounded to the nearest representation in the destination format.
 
@@ -4929,17 +4322,12 @@ Saturation modifier:
 
 .satfinite : If the absolute value of output (ignoring sign) is greater than MAX_NORM of the specified destination format, then the result is sign-preserved MAX_NORM of the destination format. In absence of .satfinite for .e4m3x4 destination format, results beyond the largest representable target format are converted to _NaN_ .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 fma with .e5m2x4 , .e4m3x4 , .e3m2x4 , .e2m3x4 , .e2m1x4 , .e2m1p4x4 , .ue8m0x4 as instruction types introduced in PTX ISA version 9.4.
 
-**Chapter 9. Instruction Set**
 
-**244**
-
-**PTX ISA, Release 9.4**
-
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 fma with .e5m2x4 , .e4m3x4 , .e3m2x4 , .e2m3x4 , .e2m1x4 , .e2m1p4x4 , .ue8m0x4 as instruction types is supported on the following architectures:
 
@@ -4947,11 +4335,11 @@ fma with .e5m2x4 , .e4m3x4 , .e3m2x4 , .e2m3x4 , .e2m1x4 , .e2m1p4x4 , .ue8m0x4 
 
 - sm_103a
 
-#### **Examples**
+## **Examples**
 
-.reg .b32 rd, ra, rb, rc; ∕∕multiply ue8m0x4 with f4x4 and add f8x4 mov.b32 ra, {ba0, ba1, ba2, ba3}; ∕∕pack four ue8m0 mov.b32 rb, {bb0, bb1, ba2, ba3}; ∕∕pack four f4 as f4x4 in b32 operand. Each f4 _�→_ resides within lower half of a byte. mov.b32 rc, {ba0, ba1, ba2, ba3}; ∕∕pack four f8 as f8x4 fma.rn.e5m2x4.ue8m0x4.e2m1p4x4.satfinite rd, ra, rb, rc; ∕∕multiply f6x4 with f4x4 and add f8x4 mov.b32 ra, {ba0, ba1, ba2, ba3}; ∕∕pack four f6 as f6x4 .reg .b16 rb16; mov.b16 rb16, {bb0, bb1}; ∕∕pack four f4 as f4x4 in .b16 operand mov.b32 rc, {ba0, ba1, ba2, ba3}; ∕∕pack four f8 as f8x4 fma.rn.e4m3x4.e3m2x4.e2m1x4.satfinite rd, ra, rb16, rc; ∕∕SIMD fused-multiply-add ∕∕multiply ue8m0x4 with f8x4 and add f8x4 mov.b32 ra, {ba0, ba1, ba2, ba3}; ∕∕pack four ue8m0 values mov.b32 rb, {bb0, bb1, bb2, bb3}; ∕∕pack four f8 as f8x4 mov.b32 rc, {ba0, ba1, ba2, ba3}; ∕∕pack four f8 as f8x4 fma.rn.e4m3x4.ue8m0x4.e5m2x4 rd, ra, rb, rc; ∕∕SIMD fused-multiply-add
+.reg .b32 rd, ra, rb, rc; //multiply ue8m0x4 with f4x4 and add f8x4 mov.b32 ra, {ba0, ba1, ba2, ba3}; //pack four ue8m0 mov.b32 rb, {bb0, bb1, ba2, ba3}; //pack four f4 as f4x4 in b32 operand. Each f4  resides within lower half of a byte. mov.b32 rc, {ba0, ba1, ba2, ba3}; //pack four f8 as f8x4 fma.rn.e5m2x4.ue8m0x4.e2m1p4x4.satfinite rd, ra, rb, rc; //multiply f6x4 with f4x4 and add f8x4 mov.b32 ra, {ba0, ba1, ba2, ba3}; //pack four f6 as f6x4 .reg .b16 rb16; mov.b16 rb16, {bb0, bb1}; //pack four f4 as f4x4 in .b16 operand mov.b32 rc, {ba0, ba1, ba2, ba3}; //pack four f8 as f8x4 fma.rn.e4m3x4.e3m2x4.e2m1x4.satfinite rd, ra, rb16, rc; //SIMD fused-multiply-add //multiply ue8m0x4 with f8x4 and add f8x4 mov.b32 ra, {ba0, ba1, ba2, ba3}; //pack four ue8m0 values mov.b32 rb, {bb0, bb1, bb2, bb3}; //pack four f8 as f8x4 mov.b32 rc, {ba0, ba1, ba2, ba3}; //pack four f8 as f8x4 fma.rn.e4m3x4.ue8m0x4.e5m2x4 rd, ra, rb, rc; //SIMD fused-multiply-add
 
-### 9.7.7. Comparison and Selection Instructions
+# 9.7.7. Comparison and Selection Instructions
 
 The comparison select instructions are:
 
@@ -4965,23 +4353,18 @@ The comparison select instructions are:
 
 As with single-precision floating-point instructions, the set , setp , and slct instructions support subnormal numbers for sm_20 and higher targets and flush single-precision subnormal inputs to signpreserving zero for sm_1x targets. The optional .ftz modifier provides backward compatibility with sm_1x targets by flushing subnormal inputs and results to sign-preserving zero regardless of the target architecture.
 
-**9.7. Instructions**
-
-**245**
-
-**PTX ISA, Release 9.4**
 
 **9.7.7.1 Comparison and Selection Instructions: set**
 
-#### **set**
+## **set**
 
 Compare two numeric values with a relational operator, and optionally combine this result with a predicate value by applying a Boolean operator.
 
-#### **Syntax**
+## **Syntax**
 
 set.CmpOp{.ftz}.dtype.stype d, a, b; set.CmpOp.BoolOp{.ftz}.dtype.stype d, a, b, {!}c; .CmpOp = { eq, ne, lt, le, gt, ge, lo, ls, hi, hs, equ, neu, ltu, leu, gtu, geu, num, nan }; .BoolOp = { and, or, xor }; .dtype = { .u32, .s32, .f32 }; .stype = { .b16, .b32, .b64, .u16, .u32, .u64, .s16, .s32, .s64, .f32, .f64 }; set.CmpOp.type d, a, b; .CmpOp = { eq, ne, lt, le, gt, ge, lo, ls, hi, hs}; .type = { .u8x4, .s8x4, .u16x2, .s16x2 };
 
-#### **Description**
+## **Description**
 
 Compares two numeric values and optionally combines the result with another predicate value by applying a Boolean operator. If this result is True , 1.0f is written for floating-point destination types, and 0xffffffff is written for integer destination types. Otherwise, 0x00000000 is written.
 
@@ -4991,17 +4374,12 @@ For .u8x4 , .s8x4 instruction types, forms input vectors by quarter word values 
 
 Operand d has type .dtype ; operands a and b have type .stype ; operand c has type .pred .
 
-**Chapter 9. Instruction Set**
 
-**246**
-
-**PTX ISA, Release 9.4**
-
-#### **Semantics**
+## **Semantics**
 
 if (type == u16x2 || type == s16x2) { iA[0] = a[0:15]; iA[1] = a[16:31]; iB[0] = b[0:15]; iB[1] = b[16:31]; for (i = 0; i < 2; i++) { d[i] = (iA[i] CmpOp iB[i]) ? 0xffff : 0x0000; } } else if (type == u8x4 || type == s8x4) { iA[0] = a[0:7]; iA[1] = a[8:15]; iA[2] = a[16:23]; iA[3] = a[24:31]; iB[0] = b[0:7]; iB[1] = b[8:15]; iB[2] = b[16:23]; iB[3] = b[24:31]; for (i = 0; i < 4; i++) { d[i] = (iA[i] CmpOp iB[i]) ? 0xff : 0x00; } } else { t = (a CmpOp b) ? 1 : 0; if (isFloat(dtype)) d = BoolOp(t, c) ? 1.0f : 0x00000000; else d = BoolOp(t, c) ? 0xffffffff : 0x00000000; }
 
-#### **Integer Notes**
+## **Integer Notes**
 
 The signed and unsigned comparison operators are eq , ne , lt , le , gt , ge .
 
@@ -5009,7 +4387,7 @@ For unsigned values, the comparison operators lo , ls , hi , and hs for lower, l
 
 The untyped, bit-size comparisons are eq and ne .
 
-#### **Floating Point Notes**
+## **Floating Point Notes**
 
 The ordered comparisons are eq , ne , lt , le , gt , ge . If either operand is NaN , the result is False .
 
@@ -5019,19 +4397,14 @@ num returns True if both operands are numeric values (not NaN ), and nan returns
 
 Subnormal numbers:
 
-#### **sm_20+**
+## **sm_20+**
 
 By default, subnormal numbers are supported.
 
 set.ftz.dtype.f32 flushes subnormal inputs to sign-preserving zero.
 
-**9.7. Instructions**
 
-**247**
-
-**PTX ISA, Release 9.4**
-
-#### **sm_1x**
+## **sm_1x**
 
 set.dtype.f64 supports subnormal numbers.
 
@@ -5039,13 +4412,13 @@ set.dtype.f32 flushes subnormal inputs to sign-preserving zero.
 
 Modifier .ftz applies only to .f32 comparisons.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.0.
 
 set with .u8x4 , .s8x4 , .u16x2 , .s16x2 introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 set with .f64 source type requires sm_13 or higher.
 
@@ -5053,37 +4426,32 @@ Support for set with .u8x4 , .s8x4 , .u16x2 , .s16x2 supported on following fami
 
 ▶ sm_107f or higher in the same family
 
-#### **Examples**
+## **Examples**
 
 @p set.lt.and.f32.s32 d,a,b,r; set.eq.u32.u32 d,i,n; set.ge.s16x2 bd, ba, bb;
 
 **9.7.7.2 Comparison and Selection Instructions: setp**
 
-#### **setp**
+## **setp**
 
 Compare two numeric values with a relational operator, and (optionally) combine this result with a predicate value by applying a Boolean operator.
 
-#### **Syntax**
+## **Syntax**
 
 setp.CmpOp{.ftz}.type p[|q], a, b; setp.CmpOp.BoolOp{.ftz}.type p[|q], a, b, {!}c; .CmpOp = { eq, ne, lt, le, gt, ge, lo, ls, hi, hs, equ, neu, ltu, leu, gtu, geu, num, nan }; .BoolOp = { and, or, xor }; .type = { .b16, .b32, .b64, .u16, .u32, .u64, .s16, .s32, .s64, .f32, .f64 };
 
-**Chapter 9. Instruction Set**
 
-**248**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+## **Description**
 
 Compares two values and combines the result with another predicate value by applying a Boolean operator. This result is written to the first destination operand. A related value computed using the complement of the compare result is written to the second destination operand.
 
 Applies to all numeric types. Operands a and b have type .type ; operands p , q , and c have type .pred . The sink symbol ‘_’ may be used in place of any one of the destination operands.
 
-#### **Semantics**
+## **Semantics**
 
 t = (a CmpOp b) ? 1 : 0; p = BoolOp(t, c); q = BoolOp(!t, c);
 
-#### **Integer Notes**
+## **Integer Notes**
 
 The signed and unsigned comparison operators are eq , ne , lt , le , gt , ge .
 
@@ -5091,7 +4459,7 @@ For unsigned values, the comparison operators lo , ls , hi , and hs for lower, l
 
 The untyped, bit-size comparisons are eq and ne .
 
-#### **Floating Point Notes**
+## **Floating Point Notes**
 
 The ordered comparisons are eq , ne , lt , le , gt , ge . If either operand is NaN , the result is False .
 
@@ -5101,13 +4469,13 @@ num returns True if both operands are numeric values (not NaN ), and nan returns
 
 Subnormal numbers:
 
-#### **sm_20+**
+## **sm_20+**
 
 By default, subnormal numbers are supported.
 
 setp.ftz.dtype.f32 flushes subnormal inputs to sign-preserving zero.
 
-#### **sm_1x**
+## **sm_1x**
 
 setp.dtype.f64 supports subnormal numbers.
 
@@ -5115,97 +4483,82 @@ setp.dtype.f32 flushes subnormal inputs to sign-preserving zero.
 
 Modifier .ftz applies only to .f32 comparisons.
 
-**9.7. Instructions**
 
-**249**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 setp with .f64 source type requires sm_13 or higher.
 
-#### **Examples**
+## **Examples**
 
 setp.lt.and.s32 p|q,a,b,r; @q setp.eq.u32 p,i,n;
 
 **9.7.7.3 Comparison and Selection Instructions: selp**
 
-#### **selp**
+## **selp**
 
 Select between source operands, based on the value of the predicate source operand.
 
-#### **Syntax**
+## **Syntax**
 
 selp.type d, a, b, c; .type = { .b16, .b32, .b64, .u16, .u32, .u64, .s16, .s32, .s64, .f32, .f64 };
 
-#### **Description**
+## **Description**
 
 Conditional selection. If c is True , a is stored in d , b otherwise. Operands d , a , and b must be of the same type. Operand c is a predicate.
 
-#### **Semantics**
+## **Semantics**
 
 d = (c == 1) ? a : b;
 
-**Chapter 9. Instruction Set**
 
-**250**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 selp.f64 requires sm_13 or higher.
 
-#### **Examples**
+## **Examples**
 
 selp.s32 r0,r,g,p; @q selp.f32 f0,t,x,xp;
 
 **9.7.7.4 Comparison and Selection Instructions: slct**
 
-#### **slct**
+## **slct**
 
 Select one source operand, based on the sign of the third operand.
 
-#### **Syntax**
+## **Syntax**
 
 slct.dtype.s32 d, a, b, c; slct{.ftz}.dtype.f32 d, a, b, c; .dtype = { .b16, .b32, .b64, .u16, .u32, .u64, .s16, .s32, .s64, .f32, .f64 };
 
-#### **Description**
+## **Description**
 
 Conditional selection. If c >= 0, a is stored in d , otherwise b is stored in d . Operands d , a , and b are treated as a bitsize type of the same width as the first instruction type; operand c must match the second instruction type ( .s32 or .f32 ). The selected input is copied to the output without modification.
 
-#### **Semantics**
+## **Semantics**
 
 d = (c >= 0) ? a : b;
 
-**9.7. Instructions**
 
-**251**
-
-**PTX ISA, Release 9.4**
-
-#### **Floating Point Notes**
+## **Floating Point Notes**
 
 For .f32 comparisons, negative zero equals zero.
 
 Subnormal numbers:
 
-#### **sm_20+**
+## **sm_20+**
 
 By default, subnormal numbers are supported.
 
 slct.ftz.dtype.f32 flushes subnormal values of operand c to sign-preserving zero, and operand a is selected.
 
-#### **sm_1x**
+## **sm_1x**
 
 slct.dtype.f32 flushes subnormal values of operand c to sign-preserving zero, and operand a is selected.
 
@@ -5213,19 +4566,19 @@ Modifier .ftz applies only to .f32 comparisons.
 
 If operand c is NaN , the comparison is ordered and operand b is selected.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 slct.f64 requires sm_13 or higher.
 
-#### **Examples**
+## **Examples**
 
 slct.u32.s32 x, y, z, val; slct.ftz.u64.f32 A, B, C, fval;
 
-### 9.7.8. Half Precision Comparison Instructions
+# 9.7.8. Half Precision Comparison Instructions
 
 The comparison instructions are:
 
@@ -5235,21 +4588,16 @@ The comparison instructions are:
 
 **9.7.8.1 Half Precision Comparison Instructions: set**
 
-#### **set**
+## **set**
 
 Compare two numeric values with a relational operator, and optionally combine this result with a predicate value by applying a Boolean operator.
 
-**Chapter 9. Instruction Set**
 
-**252**
-
-**PTX ISA, Release 9.4**
-
-#### **Syntax**
+## **Syntax**
 
 set.CmpOp{.ftz}.f16.stype d, a, b; set.CmpOp.BoolOp{.ftz}.f16.stype d, a, b, {!}c; set.CmpOp.bf16.stype d, a, b; set.CmpOp.BoolOp.bf16.stype d, a, b, {!}c; set.CmpOp{.ftz}.dtype.f16 d, a, b; set.CmpOp.BoolOp{.ftz}.dtype.f16 d, a, b, {!}c; .dtype = { .u16, .s16, .u32, .s32} set.CmpOp.dtype.bf16 d, a, b; set.CmpOp.BoolOp.dtype.bf16 d, a, b, {!}c; .dtype = { .u16, .s16, .u32, .s32} set.CmpOp{.ftz}.dtype.f16x2 d, a, b; set.CmpOp.BoolOp{.ftz}.dtype.f16x2 d, a, b, {!}c; .dtype = { .f16x2, .u32, .s32} set.CmpOp.dtype.bf16x2 d, a, b; set.CmpOp.BoolOp.dtype.bf16x2 d, a, b, {!}c; .dtype = { .bf16x2, .u32, .s32} .CmpOp = { eq, ne, lt, le, gt, ge, equ, neu, ltu, leu, gtu, geu, num, nan }; .BoolOp = { and, or, xor }; .stype = { .b16, .b32, .b64, .u16, .u32, .u64, .s16, .s32, .s64, .f16, .f32, .f64};
 
-#### **Description**
+## **Description**
 
 Compares two numeric values and optionally combines the result with another predicate value by applying a Boolean operator.
 
@@ -5273,17 +4621,12 @@ If the source type is .f16x2 or .bf16x2 then result of individual operations are
 
 Operand c has type .pred .
 
-**9.7. Instructions**
 
-**253**
+## **Semantics**
 
-**PTX ISA, Release 9.4**
+if (stype == .f16x2 || stype == .bf16x2) { fA[0] = a[0:15]; fA[1] = a[16:31]; fB[0] = b[0:15]; fB[1] = b[16:31]; t[0] = (fA[0] CmpOp fB[0]) ? 1 : 0; t[1] = (fA[1] CmpOp fB[1]) ? 1 : 0; if (dtype == .f16x2 || stype == .bf16x2) { for (i = 0; i < 2; i++) { d[i] = BoolOp(t[i], c) ? 1.0 : 0.0; } } else { for (i = 0; i < 2; i++) { d[i] = BoolOp(t[i], c) ? 0xffff : 0; } } } else if (dtype == .f16 || stype == .bf16) { t = (a CmpOp b) ? 1 : 0; d = BoolOp(t, c) ? 1.0 : 0.0; } else { //Integer destination type trueVal = (isU16(dtype) || isS16(dtype)) ? 0xffff : 0xffffffff; t = (a CmpOp b) ? 1 : 0; d = BoolOp(t, c) ? trueVal : 0; }
 
-#### **Semantics**
-
-if (stype == .f16x2 || stype == .bf16x2) { fA[0] = a[0:15]; fA[1] = a[16:31]; fB[0] = b[0:15]; fB[1] = b[16:31]; t[0] = (fA[0] CmpOp fB[0]) ? 1 : 0; t[1] = (fA[1] CmpOp fB[1]) ? 1 : 0; if (dtype == .f16x2 || stype == .bf16x2) { for (i = 0; i < 2; i++) { d[i] = BoolOp(t[i], c) ? 1.0 : 0.0; } } else { for (i = 0; i < 2; i++) { d[i] = BoolOp(t[i], c) ? 0xffff : 0; } } } else if (dtype == .f16 || stype == .bf16) { t = (a CmpOp b) ? 1 : 0; d = BoolOp(t, c) ? 1.0 : 0.0; } else { ∕∕Integer destination type trueVal = (isU16(dtype) || isS16(dtype)) ? 0xffff : 0xffffffff; t = (a CmpOp b) ? 1 : 0; d = BoolOp(t, c) ? trueVal : 0; }
-
-#### **Floating Point Notes**
+## **Floating Point Notes**
 
 The ordered comparisons are eq , ne , lt , le , gt , ge . If either operand is NaN , the result is False .
 
@@ -5291,13 +4634,13 @@ To aid comparison operations in the presence of NaN values, unordered versions a
 
 num returns True if both operands are numeric values (not NaN ), and nan returns True if either operand is NaN .
 
-#### **Subnormal numbers:**
+## **Subnormal numbers:**
 
 By default, subnormal numbers are supported.
 
 When .ftz modifier is specified then subnormal inputs and results are flushed to sign preserving zero.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 4.2.
 
@@ -5305,39 +4648,29 @@ set.{u16, u32, s16, s32}.f16 and set.{u32, s32}.f16x2 are introduced in PTX ISA 
 
 set.{u16, u32, s16, s32}.bf16 , set.{u32, s32, bf16x2}.bf16x2 , set.bf16.{s16,u16, f16,b16,s32,u32,f32,b32,s64,u64,f64,b64} are introduced in PTX ISA version 7.8.
 
-**Chapter 9. Instruction Set**
 
-**254**
+## **Target ISA Notes**
 
-**PTX ISA, Release 9.4**
-
-#### **Target ISA Notes**
-
-#### Requires sm_53 or higher.
+## Requires sm_53 or higher.
 
 set.{u16, u32, s16, s32}.bf16 , set.{u32, s32, bf16x2}.bf16x2 , set.bf16.{s16,u16, f16,b16,s32,u32,f32,b32,s64,u64,f64,b64} require sm_90 or higher.
 
-#### **Examples**
+## **Examples**
 
 set.lt.and.f16.f16 d,a,b,r; set.eq.f16x2.f16x2 d,i,n; set.eq.u32.f16x2 d,i,n; set.lt.and.u16.f16 d,a,b,r; set.ltu.or.bf16.f16 d,u,v,s; set.equ.bf16x2.bf16x2 d,j,m; set.geu.s32.bf16x2 d,j,m; set.num.xor.s32.bf16 d,u,v,s;
 
 **9.7.8.2 Half Precision Comparison Instructions: setp**
 
-#### **setp**
+## **setp**
 
 Compare two numeric values with a relational operator, and optionally combine this result with a predicate value by applying a Boolean operator.
 
-#### **Syntax**
+## **Syntax**
 
 setp.CmpOp{.ftz}.f16 p, a, b; setp.CmpOp.BoolOp{.ftz}.f16 p, a, b, {!}c; setp.CmpOp{.ftz}.f16x2 p|q, a, b; setp.CmpOp.BoolOp{.ftz}.f16x2 p|q, a, b, {!}c; setp.CmpOp.bf16 p, a, b; setp.CmpOp.BoolOp.bf16 p, a, b, {!}c; setp.CmpOp.bf16x2 p|q, a, b; setp.CmpOp.BoolOp.bf16x2 p|q, a, b, {!}c; .CmpOp = { eq, ne, lt, le, gt, ge, equ, neu, ltu, leu, gtu, geu, num, nan }; .BoolOp = { and, or, xor };
 
-**9.7. Instructions**
 
-**255**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+## **Description**
 
 Compares two values and combines the result with another predicate value by applying a Boolean operator. This result is written to the destination operand.
 
@@ -5349,11 +4682,11 @@ For instruction type .f16x2 , operands a and b have type .b32 . For instruction 
 
 For instruction type .bf16x2 , operands a and b have type .b32 .
 
-#### **Semantics**
+## **Semantics**
 
 if (type == .f16 || type == .bf16) { t = (a CmpOp b) ? 1 : 0; p = BoolOp(t, c); } else if (type == .f16x2 || type == .bf16x2) { fA[0] = a[0:15]; fA[1] = a[16:31]; fB[0] = b[0:15]; fB[1] = b[16:31]; t[0] = (fA[0] CmpOp fB[0]) ? 1 : 0; t[1] = (fA[1] CmpOp fB[1]) ? 1 : 0; p = BoolOp(t[0], c); q = BoolOp(t[1], c); }
 
-#### **Floating Point Notes**
+## **Floating Point Notes**
 
 The ordered comparisons are eq , ne , lt , le , gt , ge . If either operand is NaN , the result is False .
 
@@ -5361,35 +4694,30 @@ To aid comparison operations in the presence of NaN values, unordered versions a
 
 num returns True if both operands are numeric values (not NaN ), and nan returns True if either operand is NaN .
 
-#### **Subnormal numbers:**
+## **Subnormal numbers:**
 
 By default, subnormal numbers are supported.
 
 setp.ftz.{f16,f16x2} flushes subnormal inputs to sign-preserving zero.
 
-**Chapter 9. Instruction Set**
 
-**256**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 4.2.
 
-setp.{bf16∕bf16x2} introduced in PTX ISA version 7.8.
+setp.{bf16/bf16x2} introduced in PTX ISA version 7.8.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_53 or higher.
 
-setp.{bf16∕bf16x2} requires sm_90 or higher.
+setp.{bf16/bf16x2} requires sm_90 or higher.
 
-#### **Examples**
+## **Examples**
 
 setp.lt.and.f16x2 p|q,a,b,r; @q setp.eq.f16 p,i,n; setp.gt.or.bf16x2 u|v,c,d,s; @q setp.eq.bf16 u,j,m;
 
-### 9.7.9. Logic and Shift Instructions
+# 9.7.9. Logic and Shift Instructions
 
 The logic and shift instructions are fundamentally untyped, performing bit-wise operations on operands of any type, provided the operands are of the same size. This permits bit-wise operations on floating point values without having to define a union to access the bits. Instructions and , or , xor , and not also operate on predicates.
 
@@ -5413,223 +4741,193 @@ The logical shift instructions are:
 
 - shr
 
-**9.7. Instructions**
-
-**257**
-
-**PTX ISA, Release 9.4**
 
 **9.7.9.1 Logic and Shift Instructions: and**
 
-#### **and**
+## **and**
 
 Bitwise AND.
 
-#### **Syntax**
+## **Syntax**
 
 and.type d, a, b; .type = { .pred, .b16, .b32, .b64 };
 
-#### **Description**
+## **Description**
 
 Compute the bit-wise and operation for the bits in a and b .
 
-#### **Semantics**
+## **Semantics**
 
 d = a & b;
 
-#### **Notes**
+## **Notes**
 
 The size of the operands must match, but not necessarily the type. Allowed types include predicate registers.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on all target architectures.
 
-#### **Examples**
+## **Examples**
 
 and.b32 x,q,r; and.b32 sign,fpvalue,0x80000000;
 
-**Chapter 9. Instruction Set**
-
-**258**
-
-**PTX ISA, Release 9.4**
 
 **9.7.9.2 Logic and Shift Instructions: or**
 
-#### **or**
+## **or**
 
 Biwise OR.
 
-#### **Syntax**
+## **Syntax**
 
 or.type d, a, b; .type = { .pred, .b16, .b32, .b64 };
 
-#### **Description**
+## **Description**
 
 Compute the bit-wise or operation for the bits in a and b .
 
-#### **Semantics**
+## **Semantics**
 
 d = a | b;
 
-#### **Notes**
+## **Notes**
 
 The size of the operands must match, but not necessarily the type. Allowed types include predicate registers.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on all target architectures.
 
-#### **Examples**
+## **Examples**
 
 or.b32 mask mask,0x00010001 or.pred p,q,r;
 
-**9.7. Instructions**
-
-**259**
-
-**PTX ISA, Release 9.4**
 
 **9.7.9.3 Logic and Shift Instructions: xor**
 
-#### **xor**
+## **xor**
 
 Bitwise exclusive-OR (inequality).
 
-#### **Syntax**
+## **Syntax**
 
 xor.type d, a, b; .type = { .pred, .b16, .b32, .b64 };
 
-#### **Description**
+## **Description**
 
 Compute the bit-wise exclusive-or operation for the bits in a and b .
 
-#### **Semantics**
+## **Semantics**
 
 d = a ^ b;
 
-#### **Notes**
+## **Notes**
 
 The size of the operands must match, but not necessarily the type. Allowed types include predicate registers.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on all target architectures.
 
-#### **Examples**
+## **Examples**
 
 xor.b32 d,q,r; xor.b16 d,x,0x0001;
 
-**Chapter 9. Instruction Set**
-
-**260**
-
-**PTX ISA, Release 9.4**
 
 **9.7.9.4 Logic and Shift Instructions: not**
 
-#### **not**
+## **not**
 
 Bitwise negation; one’s complement.
 
-#### **Syntax**
+## **Syntax**
 
 not.type d, a; .type = { .pred, .b16, .b32, .b64 };
 
-#### **Description**
+## **Description**
 
 Invert the bits in a .
 
-#### **Semantics**
+## **Semantics**
 
 d = ~a;
 
-#### **Notes**
+## **Notes**
 
 The size of the operands must match, but not necessarily the type. Allowed types include predicates.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on all target architectures.
 
-#### **Examples**
+## **Examples**
 
 not.b32 mask,mask; not.pred p,q;
 
-**9.7. Instructions**
-
-**261**
-
-**PTX ISA, Release 9.4**
 
 **9.7.9.5 Logic and Shift Instructions: cnot**
 
-#### **cnot**
+## **cnot**
 
 C/C++ style logical negation.
 
-#### **Syntax**
+## **Syntax**
 
 cnot.type d, a; .type = { .b16, .b32, .b64 };
 
-#### **Description**
+## **Description**
 
 Compute the logical negation using C/C++ semantics.
 
-#### **Semantics**
+## **Semantics**
 
 d = (a==0) ? 1 : 0;
 
-#### **Notes**
+## **Notes**
 
 The size of the operands must match, but not necessarily the type.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on all target architectures.
 
-#### **Examples**
+## **Examples**
 
 cnot.b32 d,a;
 
-**Chapter 9. Instruction Set**
-
-**262**
-
-**PTX ISA, Release 9.4**
 
 **9.7.9.6 Logic and Shift Instructions: lop3**
 
-#### **lop3**
+## **lop3**
 
 Arbitrary logical operation on 3 inputs.
 
-#### **Syntax**
+## **Syntax**
 
 lop3.b32 d, a, b, c, immLut; lop3.BoolOp.b32 d|p, a, b, c, immLut, q; .BoolOp = { .or , .and };
 
-#### **Description**
+## **Description**
 
 Compute bitwise logical operation on inputs a , b , c and store the result in destination d .
 
@@ -5651,11 +4949,6 @@ If F = (a & b & c); immLut = 0xF0 & 0xCC & 0xAA = 0x80 If F = (a | b | c); immLu
 
 The following table illustrates computation of immLut for various logical operations:
 
-**9.7. Instructions**
-
-**263**
-
-**PTX ISA, Release 9.4**
 
 |**ta**|**tb**|**tc**|**Oper**<br>**(False)**|**0**|**Oper 1 (ta & tb**<br>**& tc)**|**Oper 2 (ta & tb &**<br>**~tc)**|**…**|**Oper 254 (ta |**<br>**tb | tc)**|**Oper**<br>**(True)**|**255**|
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -5671,51 +4964,46 @@ The following table illustrates computation of immLut for various logical operat
 
 
 
-#### **Semantics**
+## **Semantics**
 
-F = GetFunctionFromTable(immLut); ∕∕returns the function corresponding to immLut _�→_ value d = F(a, b, c); if (BoolOp specified) { p = (d != 0) BoolOp q; }
+F = GetFunctionFromTable(immLut); //returns the function corresponding to immLut  value d = F(a, b, c); if (BoolOp specified) { p = (d != 0) BoolOp q; }
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 4.3.
 
 Support for .BoolOp qualifier introduced in PTX ISA version 8.2.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_50 or higher.
 
 Qualifier .BoolOp requires sm_70 or higher.
 
-#### **Examples**
+## **Examples**
 
 lop3.b32 d, a, b, c, 0x40; lop3.or.b32 d|p, a, b, c, 0x3f, q; lop3.and.b32 _|p, a, b, c, 0x3f, q;
 
-**Chapter 9. Instruction Set**
-
-**264**
-
-**PTX ISA, Release 9.4**
 
 **9.7.9.7 Logic and Shift Instructions: shf**
 
-#### **shf**
+## **shf**
 
 Funnel shift.
 
-#### **Syntax**
+## **Syntax**
 
-shf.l.mode.b32 d, a, b, c; ∕∕left shift shf.r.mode.b32 d, a, b, c; ∕∕right shift .mode = { .clamp, .wrap };
+shf.l.mode.b32 d, a, b, c; //left shift shf.r.mode.b32 d, a, b, c; //right shift .mode = { .clamp, .wrap };
 
-#### **Description**
+## **Description**
 
 Shift the 64-bit value formed by concatenating operands a and b left or right by the amount specified by the unsigned 32-bit value in c . Operand b holds bits 63:32 and operand a holds bits 31:0 of the 64-bit source value. The source is shifted left or right by the clamped or wrapped value in c . For shf.l , the most-significant 32-bits of the result are written into d ; for shf.r , the least-significant 32-bits of the result are written into d .
 
-#### **Semantics**
+## **Semantics**
 
-u32 n = (.mode == .clamp) ? min(c, 32) : c & 0x1f; switch (shf.dir) { ∕∕shift concatenation of [b, a] case shf.l: ∕∕extract 32 msbs u32 d = (b << n) | (a >> (32-n)); case shf.r: ∕∕extract 32 lsbs u32 d = (b << (32-n)) | (a >> n); }
+u32 n = (.mode == .clamp) ? min(c, 32) : c & 0x1f; switch (shf.dir) { //shift concatenation of [b, a] case shf.l: //extract 32 msbs u32 d = (b << n) | (a >> (32-n)); case shf.r: //extract 32 lsbs u32 d = (b << (32-n)) | (a >> n); }
 
-#### **Notes**
+## **Notes**
 
 Use funnel shift for multi-word shift operations and for rotate operations. The shift amount is limited to the range 0..32 in clamp mode and 0..31 in wrap mode, so shifting multi-word values by distances greater than 32 requires first moving 32-bit words, then using shf to shift the remaining 0..31 distance.
 
@@ -5725,91 +5013,76 @@ To shift data sizes greater than 64 bits to the left, use repeated shf.l instruc
 
 Use funnel shift to perform 32-bit left or right rotate by supplying the same value for source arguments a and b .
 
-**9.7. Instructions**
 
-**265**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 3.1.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_32 or higher.
 
-#### **Example**
+## **Example**
 
-shf.l.clamp.b32 r3,r1,r0,16; ∕∕128-bit left shift; n < 32 ∕∕[r7,r6,r5,r4] = [r3,r2,r1,r0] << n shf.l.clamp.b32 r7,r2,r3,n; shf.l.clamp.b32 r6,r1,r2,n; shf.l.clamp.b32 r5,r0,r1,n; shl.b32 r4,r0,n; ∕∕128-bit right shift, arithmetic; n < 32 ∕∕[r7,r6,r5,r4] = [r3,r2,r1,r0] >> n shf.r.clamp.b32 r4,r0,r1,n; shf.r.clamp.b32 r5,r1,r2,n; shf.r.clamp.b32 r6,r2,r3,n; shr.s32 r7,r3,n; ∕∕result is sign-extended shf.r.clamp.b32 r1,r0,r0,n; ∕∕rotate right by n; n < 32 shf.l.clamp.b32 r1,r0,r0,n; ∕∕rotate left by n; n < 32 ∕∕extract 32-bits from [r1,r0] starting at position n < 32 shf.r.clamp.b32 r0,r0,r1,n;
+shf.l.clamp.b32 r3,r1,r0,16; //128-bit left shift; n < 32 //[r7,r6,r5,r4] = [r3,r2,r1,r0] << n shf.l.clamp.b32 r7,r2,r3,n; shf.l.clamp.b32 r6,r1,r2,n; shf.l.clamp.b32 r5,r0,r1,n; shl.b32 r4,r0,n; //128-bit right shift, arithmetic; n < 32 //[r7,r6,r5,r4] = [r3,r2,r1,r0] >> n shf.r.clamp.b32 r4,r0,r1,n; shf.r.clamp.b32 r5,r1,r2,n; shf.r.clamp.b32 r6,r2,r3,n; shr.s32 r7,r3,n; //result is sign-extended shf.r.clamp.b32 r1,r0,r0,n; //rotate right by n; n < 32 shf.l.clamp.b32 r1,r0,r0,n; //rotate left by n; n < 32 //extract 32-bits from [r1,r0] starting at position n < 32 shf.r.clamp.b32 r0,r0,r1,n;
 
 **9.7.9.8 Logic and Shift Instructions: shl**
 
-#### **shl**
+## **shl**
 
 Shift bits left, zero-fill on right.
 
-#### **Syntax**
+## **Syntax**
 
 shl.type d, a, b; .type = { .b16, .b32, .b64 };
 
-**Chapter 9. Instruction Set**
 
-**266**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+## **Description**
 
 Shift a left by the amount specified by unsigned 32-bit value in b .
 
-#### **Semantics**
+## **Semantics**
 
 d = a << b;
 
-#### **Notes**
+## **Notes**
 
 Shift amounts greater than the register width _N_ are clamped to _N_ .
 
 The sizes of the destination and first source operand must match, but not necessarily the type. The b operand must be a 32-bit value, regardless of the instruction type.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on all target architectures.
 
-#### **Example**
+## **Example**
 
 shl.b32 q,a,2;
 
 **9.7.9.9 Logic and Shift Instructions: shr**
 
-#### **shr**
+## **shr**
 
 Shift bits right, sign or zero-fill on left.
 
-#### **Syntax**
+## **Syntax**
 
 shr.type d, a, b; .type = { .b16, .b32, .b64, .u16, .u32, .u64, .s16, .s32, .s64 };
 
-**9.7. Instructions**
 
-**267**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+## **Description**
 
 Shift a right by the amount specified by unsigned 32-bit value in b . Signed shifts fill with the sign bit, unsigned and untyped shifts fill with 0 .
 
-#### **Semantics**
+## **Semantics**
 
 d = a >> b;
 
-#### **Notes**
+## **Notes**
 
 Shift amounts greater than the register width _N_ are clamped to _N_ .
 
@@ -5817,19 +5090,19 @@ The sizes of the destination and first source operand must match, but not necess
 
 Bit-size types are included for symmetry with shl .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on all target architectures.
 
-#### **Example**
+## **Example**
 
 shr.u16 c,a,2; shr.s32 i,i,1; shr.b16 k,i,j;
 
-### 9.7.10. Data Movement and Conversion Instructions
+# 9.7.10. Data Movement and Conversion Instructions
 
 These instructions copy data from place to place, and from state space to state space, possibly converting it from one format to another. mov , ld , ldu , and st operate on both scalar and vector types. The isspacep instruction is provided to query whether a generic address falls within a particular state space window. The cvta instruction converts addresses between generic and const , global , local , or shared state spaces.
 
@@ -5843,11 +5116,6 @@ The Data Movement and Conversion Instructions are:
 
 - prmt
 
-**Chapter 9. Instruction Set**
-
-**268**
-
-**PTX ISA, Release 9.4**
 
 - ld
 
@@ -5905,7 +5173,7 @@ The Data Movement and Conversion Instructions are:
 
 - spdecompress
 
-#### **9.7.10.1 Cache Operators**
+## **9.7.10.1 Cache Operators**
 
 PTX ISA version 2.0 introduced optional cache operators on load and store instructions. The cache operators require a target architecture of sm_20 or higher.
 
@@ -5913,11 +5181,6 @@ Cache operators on load or store instructions are treated as performance hints o
 
 For sm_20 and higher, the cache operators have the following definitions and behavior.
 
-**9.7. Instructions**
-
-**269**
-
-**PTX ISA, Release 9.4**
 
 Table 30: Cache Operators for Memory Load Instructions
 
@@ -5931,11 +5194,6 @@ Table 30: Cache Operators for Memory Load Instructions
 
 
 
-**Chapter 9. Instruction Set**
-
-**270**
-
-**PTX ISA, Release 9.4**
 
 Table 31: Cache Operators for Memory Store Instructions
 
@@ -5948,7 +5206,7 @@ Table 31: Cache Operators for Memory Store Instructions
 
 
 
-#### **9.7.10.2 Cache Eviction Priority Hints**
+## **9.7.10.2 Cache Eviction Priority Hints**
 
 PTX ISA version 7.4 adds optional cache eviction priority hints on load and store instructions. Cache eviction priority requires target architecture sm_70 or higher.
 
@@ -5966,23 +5224,18 @@ Table 32: Cache Eviction Priority Hints for Memory Load and Store Instructions
 
 
 
-**9.7. Instructions**
 
-**271**
+## **9.7.10.3 Data Movement and Conversion Instructions: mov**
 
-**PTX ISA, Release 9.4**
-
-#### **9.7.10.3 Data Movement and Conversion Instructions: mov**
-
-#### **mov**
+## **mov**
 
 Set a register variable with the value of a register variable or an immediate value. Take the non-generic address of a variable in global, local, or shared state space.
 
-#### **Syntax**
+## **Syntax**
 
-mov.type d, a; mov.type d, sreg; mov.type d, avar; ∕∕get address of variable mov.type d, avar+imm; ∕∕get address of variable with offset mov.u32 d, fname; ∕∕get address of device function mov.u64 d, fname; ∕∕get address of device function mov.u32 d, kernel; ∕∕get address of entry function mov.u64 d, kernel; ∕∕get address of entry function .type = { .pred, .b16, .b32, .b64, .u16, .u32, .u64, .s16, .s32, .s64, .f32, .f64 };
+mov.type d, a; mov.type d, sreg; mov.type d, avar; //get address of variable mov.type d, avar+imm; //get address of variable with offset mov.u32 d, fname; //get address of device function mov.u64 d, fname; //get address of device function mov.u32 d, kernel; //get address of entry function mov.u64 d, kernel; //get address of entry function .type = { .pred, .b16, .b32, .b64, .u16, .u32, .u64, .s16, .s32, .s64, .f32, .f64 };
 
-#### **Description**
+## **Description**
 
 Write register d with the value of a .
 
@@ -5992,55 +5245,45 @@ For variables declared in .const , .global , .local , and .shared state spaces, 
 
 Note that if the address of a device function parameter is moved to a register, the parameter will be copied onto the stack and the address will be in the local state space.
 
-#### **Semantics**
+## **Semantics**
 
-d = a; d = sreg; d = &avar; ∕∕address is non-generic; i.e., within the variable's declared _�→_ state space d = &avar+imm;
+d = a; d = sreg; d = &avar; //address is non-generic; i.e., within the variable's declared  state space d = &avar+imm;
 
-**Chapter 9. Instruction Set**
 
-**272**
-
-**PTX ISA, Release 9.4**
-
-#### **Notes**
+## **Notes**
 
 - Although only predicate and bit-size types are required, we include the arithmetic types for the programmer’s convenience: their use enhances program readability and allows additional type checking.
 
 - When moving address of a kernel or a device function, only .u32 or .u64 instruction types are allowed. However, if a signed type is used, it is not treated as a compilation error. The compiler issues a warning in this case.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.0.
 
 Taking the address of kernel entry functions requires PTX ISA version 3.1 or later. Kernel function addresses should only be used in the context of CUDA Dynamic Parallelism system calls. See the _CUDA Dynamic Parallelism Programming Guide_ for details.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 mov.f64 requires sm_13 or higher.
 
 Taking the address of kernel entry functions requires sm_35 or higher.
 
-#### **Examples**
+## **Examples**
 
-mov.f32 d,a; mov.u16 u,v; mov.f32 k,0.1; mov.u32 ptr, A; ∕∕move address of A into ptr mov.u32 ptr, A[5]; ∕∕move address of A[5] into ptr mov.u32 ptr, A+20; ∕∕move address with offset into ptr mov.u32 addr, myFunc; ∕∕get address of device function 'myFunc' mov.u64 kptr, main; ∕∕get address of entry function 'main'
+mov.f32 d,a; mov.u16 u,v; mov.f32 k,0.1; mov.u32 ptr, A; //move address of A into ptr mov.u32 ptr, A[5]; //move address of A[5] into ptr mov.u32 ptr, A+20; //move address with offset into ptr mov.u32 addr, myFunc; //get address of device function 'myFunc' mov.u64 kptr, main; //get address of entry function 'main'
 
 **9.7.10.4 Data Movement and Conversion Instructions: mov**
 
-#### **mov**
+## **mov**
 
 Move vector-to-scalar (pack) or scalar-to-vector (unpack).
 
-**9.7. Instructions**
 
-**273**
-
-**PTX ISA, Release 9.4**
-
-#### **Syntax**
+## **Syntax**
 
 mov.type d, a; .type = { .b16, .b32, .b64, .b128 };
 
-#### **Description**
+## **Description**
 
 Write scalar register d with the packed value of vector register a , or write vector register d with the unpacked values from scalar register a .
 
@@ -6048,31 +5291,26 @@ When destination operand d is a vector register, the sink symbol '_' may be used
 
 For bit-size types, mov may be used to pack vector elements into a scalar register or unpack sub-fields of a scalar register into a vector. Both the overall size of the vector and the size of the scalar must match the size of the instruction type.
 
-#### **Semantics**
+## **Semantics**
 
-∕∕pack two 8-bit elements into .b16 d = a.x | (a.y << 8) ∕∕pack four 8-bit elements into .b32 d = a.x | (a.y << 8) | (a.z << 16) | (a.w << 24) ∕∕pack two 16-bit elements into .b32 d = a.x | (a.y << 16) ∕∕pack four 16-bit elements into .b64 d = a.x | (a.y << 16) | (a.z << 32) | (a.w << 48) ∕∕pack two 32-bit elements into .b64 d = a.x | (a.y << 32) ∕∕pack four 32-bit elements into .b128 d = a.x | (a.y << 32) | (a.z << 64) | (a.w << 96) ∕∕pack two 64-bit elements into .b128 d = a.x | (a.y << 64) ∕∕unpack 8-bit elements from .b16 { d.x, d.y } = { a[0..7], a[8..15] } ∕∕unpack 8-bit elements from .b32 { d.x, d.y, d.z, d.w } { a[0..7], a[8..15], a[16..23], a[24..31] } ∕∕unpack 16-bit elements from .b32 { d.x, d.y } = { a[0..15], a[16..31] } ∕∕unpack 16-bit elements from .b64 { d.x, d.y, d.z, d.w } = { a[0..15], a[16..31], a[32..47], a[48..63] } ∕∕unpack 32-bit elements from .b64 { d.x, d.y } = { a[0..31], a[32..63] } ∕∕unpack 32-bit elements from .b128 { d.x, d.y, d.z, d.w } = { a[0..31], a[32..63], a[64..95], a[96..127] } ∕∕unpack 64-bit elements from .b128 { d.x, d.y } = { a[0..63], a[64..127] }
+//pack two 8-bit elements into .b16 d = a.x | (a.y << 8) //pack four 8-bit elements into .b32 d = a.x | (a.y << 8) | (a.z << 16) | (a.w << 24) //pack two 16-bit elements into .b32 d = a.x | (a.y << 16) //pack four 16-bit elements into .b64 d = a.x | (a.y << 16) | (a.z << 32) | (a.w << 48) //pack two 32-bit elements into .b64 d = a.x | (a.y << 32) //pack four 32-bit elements into .b128 d = a.x | (a.y << 32) | (a.z << 64) | (a.w << 96) //pack two 64-bit elements into .b128 d = a.x | (a.y << 64) //unpack 8-bit elements from .b16 { d.x, d.y } = { a[0..7], a[8..15] } //unpack 8-bit elements from .b32 { d.x, d.y, d.z, d.w } { a[0..7], a[8..15], a[16..23], a[24..31] } //unpack 16-bit elements from .b32 { d.x, d.y } = { a[0..15], a[16..31] } //unpack 16-bit elements from .b64 { d.x, d.y, d.z, d.w } = { a[0..15], a[16..31], a[32..47], a[48..63] } //unpack 32-bit elements from .b64 { d.x, d.y } = { a[0..31], a[32..63] } //unpack 32-bit elements from .b128 { d.x, d.y, d.z, d.w } = { a[0..31], a[32..63], a[64..95], a[96..127] } //unpack 64-bit elements from .b128 { d.x, d.y } = { a[0..63], a[64..127] }
 
-**Chapter 9. Instruction Set**
 
-**274**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.0.
 
 Support for .b128 type introduced in PTX ISA version 8.3.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on all target architectures.
 
 Support for .b128 type requires sm_70 or higher.
 
-#### **Examples**
+## **Examples**
 
-mov.b32 %r1,{a,b}; ∕∕a,b have type .u16 mov.b64 {lo,hi}, %x; ∕∕%x is a double; lo,hi are .u32 mov.b32 %r1,{x,y,z,w}; ∕∕x,y,z,w have type .b8 mov.b32 {r,g,b,a},%r1; ∕∕r,g,b,a have type .u8 mov.b64 {%r1, _}, %x; ∕∕%x is.b64, %r1 is .b32 mov.b128 {%b1, %b2}, %y; ∕∕%y is.b128, %b1 and % b2 are .b64 mov.b128 %y, {%b1, %b2}; ∕∕%y is.b128, %b1 and % b2 are .b64
+mov.b32 %r1,{a,b}; //a,b have type .u16 mov.b64 {lo,hi}, %x; //%x is a double; lo,hi are .u32 mov.b32 %r1,{x,y,z,w}; //x,y,z,w have type .b8 mov.b32 {r,g,b,a},%r1; //r,g,b,a have type .u8 mov.b64 {%r1, _}, %x; //%x is.b64, %r1 is .b32 mov.b128 {%b1, %b2}, %y; //%y is.b128, %b1 and % b2 are .b64 mov.b128 %y, {%b1, %b2}; //%y is.b128, %b1 and % b2 are .b64
 
 **9.7.10.5 Data Movement and Conversion Instructions: shfl (deprecated)**
 
@@ -6080,27 +5318,22 @@ mov.b32 %r1,{a,b}; ∕∕a,b have type .u16 mov.b64 {lo,hi}, %x; ∕∕%x is a d
 
 Register data shuffle within threads of a warp.
 
-#### **Syntax**
+## **Syntax**
 
 shfl.mode.b32 d[|p], a, b, c; .mode = { .up, .down, .bfly, .idx };
 
-#### **Deprecation Note**
+## **Deprecation Note**
 
 The shfl instruction without a .sync qualifier is deprecated in PTX ISA version 6.0.
 
 - Support for this instruction with .target lower than sm_70 may be removed in a future PTX ISA version.
 
-**9.7. Instructions**
 
-**275**
-
-**PTX ISA, Release 9.4**
-
-#### **Removal Note**
+## **Removal Note**
 
 Support for shfl instruction without a .sync qualifier is removed in PTX ISA version 6.4 for .target sm_70 or higher.
 
-#### **Description**
+## **Description**
 
 Exchange register data between threads of a warp.
 
@@ -6114,19 +5347,14 @@ Operand b specifies a source lane or source lane offset, depending on the mode.
 
 Operand c contains two packed values specifying a mask for logically splitting warps into subsegments and an upper bound for clamping the source lane index.
 
-#### **Semantics**
+## **Semantics**
 
-lane[4:0] = [Thread].laneid; ∕∕position of thread in warp bval[4:0] = b[4:0]; ∕∕source lane or lane offset (0..31) cval[4:0] = c[4:0]; ∕∕clamp value mask[4:0] = c[12:8];
+lane[4:0] = [Thread].laneid; //position of thread in warp bval[4:0] = b[4:0]; //source lane or lane offset (0..31) cval[4:0] = c[4:0]; //clamp value mask[4:0] = c[12:8];
 
-∕∕get value of source register a if thread is active and ∕∕guard predicate true, else unpredictable if (isActive(Thread) && isGuardPredicateTrue(Thread)) { SourceA[lane] = a; } else { ∕∕Value of SourceA[lane] is unpredictable for ∕∕inactive∕predicated-off threads in warp } maxLane = (lane[4:0] & mask[4:0]) | (cval[4:0] & ~mask[4:0]); minLane = (lane[4:0] & mask[4:0]); switch (.mode) { case .up: j = lane - bval; pval = (j >= maxLane); break; case .down: j = lane + bval; pval = (j <= maxLane); break; case .bfly: j = lane ^ bval; pval = (j <= maxLane); break; case .idx: j = minLane | (bval[4:0] & ~mask[4:0]); pval = (j <= maxLane); break; } if (!pval) j = lane; ∕∕copy from own lane d = SourceA[j]; ∕∕copy input a from lane j if (dest predicate selected) p = pval;
+//get value of source register a if thread is active and //guard predicate true, else unpredictable if (isActive(Thread) && isGuardPredicateTrue(Thread)) { SourceA[lane] = a; } else { //Value of SourceA[lane] is unpredictable for //inactive/predicated-off threads in warp } maxLane = (lane[4:0] & mask[4:0]) | (cval[4:0] & ~mask[4:0]); minLane = (lane[4:0] & mask[4:0]); switch (.mode) { case .up: j = lane - bval; pval = (j >= maxLane); break; case .down: j = lane + bval; pval = (j <= maxLane); break; case .bfly: j = lane ^ bval; pval = (j <= maxLane); break; case .idx: j = minLane | (bval[4:0] & ~mask[4:0]); pval = (j <= maxLane); break; } if (!pval) j = lane; //copy from own lane d = SourceA[j]; //copy input a from lane j if (dest predicate selected) p = pval;
 
-**Chapter 9. Instruction Set**
 
-**276**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 3.0.
 
@@ -6134,33 +5362,28 @@ Deprecated in PTX ISA version 6.0 in favor of shfl.sync .
 
 Not supported in PTX ISA version 6.4 for .target sm_70 or higher.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 shfl requires sm_30 or higher.
 
 shfl is not supported on sm_70 or higher starting PTX ISA version 6.4.
 
-#### **Examples**
+## **Examples**
 
-∕∕Warp-level INCLUSIVE PLUS SCAN: ∕∕ ∕∕Assumes input in following registers: ∕∕ - Rx = sequence value for this thread ∕∕ shfl.up.b32 Ry|p, Rx, 0x1, 0x0; @p add.f32 Rx, Ry, Rx; shfl.up.b32 Ry|p, Rx, 0x2, 0x0; @p add.f32 Rx, Ry, Rx; shfl.up.b32 Ry|p, Rx, 0x4, 0x0; @p add.f32 Rx, Ry, Rx; shfl.up.b32 Ry|p, Rx, 0x8, 0x0; @p add.f32 Rx, Ry, Rx; shfl.up.b32 Ry|p, Rx, 0x10, 0x0; @p add.f32 Rx, Ry, Rx;
+//Warp-level INCLUSIVE PLUS SCAN: // //Assumes input in following registers: // - Rx = sequence value for this thread // shfl.up.b32 Ry|p, Rx, 0x1, 0x0; @p add.f32 Rx, Ry, Rx; shfl.up.b32 Ry|p, Rx, 0x2, 0x0; @p add.f32 Rx, Ry, Rx; shfl.up.b32 Ry|p, Rx, 0x4, 0x0; @p add.f32 Rx, Ry, Rx; shfl.up.b32 Ry|p, Rx, 0x8, 0x0; @p add.f32 Rx, Ry, Rx; shfl.up.b32 Ry|p, Rx, 0x10, 0x0; @p add.f32 Rx, Ry, Rx;
 
-∕∕Warp-level INCLUSIVE PLUS REVERSE-SCAN:
+//Warp-level INCLUSIVE PLUS REVERSE-SCAN:
 
-∕∕ ∕∕Assumes input in following registers: ∕∕ - Rx = sequence value for this thread ∕∕ shfl.down.b32 Ry|p, Rx, 0x1, 0x1f; @p add.f32 Rx, Ry, Rx; shfl.down.b32 Ry|p, Rx, 0x2, 0x1f; @p add.f32 Rx, Ry, Rx; shfl.down.b32 Ry|p, Rx, 0x4, 0x1f; @p add.f32 Rx, Ry, Rx; shfl.down.b32 Ry|p, Rx, 0x8, 0x1f; @p add.f32 Rx, Ry, Rx; shfl.down.b32 Ry|p, Rx, 0x10, 0x1f; @p add.f32 Rx, Ry, Rx;
+// //Assumes input in following registers: // - Rx = sequence value for this thread // shfl.down.b32 Ry|p, Rx, 0x1, 0x1f; @p add.f32 Rx, Ry, Rx; shfl.down.b32 Ry|p, Rx, 0x2, 0x1f; @p add.f32 Rx, Ry, Rx; shfl.down.b32 Ry|p, Rx, 0x4, 0x1f; @p add.f32 Rx, Ry, Rx; shfl.down.b32 Ry|p, Rx, 0x8, 0x1f; @p add.f32 Rx, Ry, Rx; shfl.down.b32 Ry|p, Rx, 0x10, 0x1f; @p add.f32 Rx, Ry, Rx;
 
-∕∕BUTTERFLY REDUCTION: ∕∕ ∕∕Assumes input in following registers: ∕∕ - Rx = sequence value for this thread ∕∕
+//BUTTERFLY REDUCTION: // //Assumes input in following registers: // - Rx = sequence value for this thread //
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**277**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-|shfl.bfly.b32|Ry, Rx, 0x10,|0x1f;|∕∕no predicate dest|
+|shfl.bfly.b32|Ry, Rx, 0x10,|0x1f;|//no predicate dest|
 |---|---|---|---|
 |add.f32|Rx, Ry, Rx;|||
 |shfl.bfly.b32|Ry, Rx, 0x8,|0x1f;||
@@ -6170,22 +5393,22 @@ shfl is not supported on sm_70 or higher starting PTX ISA version 6.4.
 |shfl.bfly.b32|Ry, Rx, 0x2,|0x1f;||
 |add.f32|Rx, Ry, Rx;|||
 |shfl.bfly.b32|Ry, Rx, 0x1,|0x1f;||
-|add.f32<br>∕∕|Rx, Ry, Rx;|||
-|∕∕All threads|now hold sum|in Rx||
+|add.f32<br>//|Rx, Ry, Rx;|||
+|//All threads|now hold sum|in Rx||
 
 
 
 **9.7.10.6 Data Movement and Conversion Instructions: shfl.sync**
 
-#### **shfl.sync**
+## **shfl.sync**
 
 Register data shuffle within threads of a warp.
 
-#### **Syntax**
+## **Syntax**
 
 shfl.sync.mode.b32 d[|p], a, b, c, membermask; .mode = { .up, .down, .bfly, .idx };
 
-#### **Description**
+## **Description**
 
 Exchange register data between threads of a warp.
 
@@ -6205,51 +5428,41 @@ Operand b specifies a source lane or source lane offset, depending on the mode.
 
 Operand c contains two packed values specifying a mask for logically splitting warps into subsegments and an upper bound for clamping the source lane index.
 
-**Chapter 9. Instruction Set**
-
-**278**
-
-**PTX ISA, Release 9.4**
 
 The behavior of shfl.sync is undefined if the executing thread is not in the membermask .
 
 **Note:** For .target sm_6x or below, all threads in membermask must execute the same shfl.sync instruction in convergence, and only threads belonging to some membermask can be active when the shfl.sync instruction is executed. Otherwise, the behavior is undefined.
 
-#### **Semantics**
+## **Semantics**
 
-∕∕wait for all threads in membermask to arrive wait_for_specified_threads(membermask);
+//wait for all threads in membermask to arrive wait_for_specified_threads(membermask);
 
-lane[4:0] = [Thread].laneid; ∕∕position of thread in warp bval[4:0] = b[4:0]; ∕∕source lane or lane offset (0..31) cval[4:0] = c[4:0]; ∕∕clamp value segmask[4:0] = c[12:8]; ∕∕get value of source register a if thread is active and ∕∕guard predicate true, else unpredictable if (isActive(Thread) && isGuardPredicateTrue(Thread)) { SourceA[lane] = a; } else { ∕∕Value of SourceA[lane] is unpredictable for ∕∕inactive∕predicated-off threads in warp } maxLane = (lane[4:0] & segmask[4:0]) | (cval[4:0] & ~segmask[4:0]); minLane = (lane[4:0] & segmask[4:0]); switch (.mode) { case .up: j = lane - bval; pval = (j >= maxLane); break; case .down: j = lane + bval; pval = (j <= maxLane); break; case .bfly: j = lane ^ bval; pval = (j <= maxLane); break; case .idx: j = minLane | (bval[4:0] & ~segmask[4:0]); pval = (j <= maxLane); break; } if (!pval) j = lane; ∕∕copy from own lane d = SourceA[j]; ∕∕copy input a from lane j if (dest predicate selected) p = pval;
+lane[4:0] = [Thread].laneid; //position of thread in warp bval[4:0] = b[4:0]; //source lane or lane offset (0..31) cval[4:0] = c[4:0]; //clamp value segmask[4:0] = c[12:8]; //get value of source register a if thread is active and //guard predicate true, else unpredictable if (isActive(Thread) && isGuardPredicateTrue(Thread)) { SourceA[lane] = a; } else { //Value of SourceA[lane] is unpredictable for //inactive/predicated-off threads in warp } maxLane = (lane[4:0] & segmask[4:0]) | (cval[4:0] & ~segmask[4:0]); minLane = (lane[4:0] & segmask[4:0]); switch (.mode) { case .up: j = lane - bval; pval = (j >= maxLane); break; case .down: j = lane + bval; pval = (j <= maxLane); break; case .bfly: j = lane ^ bval; pval = (j <= maxLane); break; case .idx: j = minLane | (bval[4:0] & ~segmask[4:0]); pval = (j <= maxLane); break; } if (!pval) j = lane; //copy from own lane d = SourceA[j]; //copy input a from lane j if (dest predicate selected) p = pval;
 
-**9.7. Instructions**
 
-**279**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 6.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_30 or higher.
 
-#### **Examples**
+## **Examples**
 
 shfl.sync.up.b32 Ry|p, Rx, 0x1, 0x0, 0xffffffff;
 
 **9.7.10.7 Data Movement and Conversion Instructions: prmt**
 
-#### **prmt**
+## **prmt**
 
 Permute bytes from register pair.
 
-#### **Syntax**
+## **Syntax**
 
 prmt.b32{.mode} d, a, b, c; .mode = { .f4e, .b4e, .rc8, .ecl, .ecr, .rc16 };
 
-#### **Description**
+## **Description**
 
 Pick four arbitrary bytes from two 32-bit registers, and reassemble them into a 32-bit destination register.
 
@@ -6268,11 +5481,6 @@ Thus, the four 4-bit values fully specify an arbitrary byte permute, as a 16b pe
 
 The more specialized form of the permute control uses the two lsb’s of operand c (which is typically an address pointer) to control the byte extraction.
 
-**Chapter 9. Instruction Set**
-
-**280**
-
-**PTX ISA, Release 9.4**
 
 |**mode**|**selector**<br>**c[1:0]**|**d.b3**<br>**source**|**d.b2**<br>**source**|**d.b1**<br>**source**|**d.b0**<br>**source**|
 |---|---|---|---|---|---|
@@ -6303,57 +5511,47 @@ The more specialized form of the permute control uses the two lsb’s of operand
 
 
 
-#### **Semantics**
+## **Semantics**
 
-tmp64 = (b<<32) | a; ∕∕create 8 byte source if ( ! mode ) { ctl[0] = (c >> 0) & 0xf; ctl[1] = (c >> 4) & 0xf; ctl[2] = (c >> 8) & 0xf; ctl[3] = (c >> 12) & 0xf; } else {
+tmp64 = (b<<32) | a; //create 8 byte source if ( ! mode ) { ctl[0] = (c >> 0) & 0xf; ctl[1] = (c >> 4) & 0xf; ctl[2] = (c >> 8) & 0xf; ctl[3] = (c >> 12) & 0xf; } else {
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**281**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
 ctl[0] = ctl[1] = ctl[2] = ctl[3] = (c >> 0) & 0x3; } tmp[07:00] = ReadByte( mode, ctl[0], tmp64 ); tmp[15:08] = ReadByte( mode, ctl[1], tmp64 ); tmp[23:16] = ReadByte( mode, ctl[2], tmp64 ); tmp[31:24] = ReadByte( mode, ctl[3], tmp64 );
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 2.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 prmt requires sm_20 or higher.
 
-#### **Examples**
+## **Examples**
 
 prmt.b32 r1, r2, r3, r4; prmt.b32.f4e r1, r2, r3, r4;
 
 **9.7.10.8 Data Movement and Conversion Instructions: ld**
 
-#### **ld**
+## **ld**
 
 Load a register variable from an addressable state space variable.
 
-#### **Syntax**
+## **Syntax**
 
-ld{.weak}{.ss}{.cop}{.level::cache_hint}{.level::prefetch_size}{.vec}.type d, [a]{. _�→_ unified}{, cache_policy};
+ld{.weak}{.ss}{.cop}{.level::cache_hint}{.level::prefetch_size}{.vec}.type d, [a]{.  unified}{, cache_policy};
 
-ld{.weak}{.ss}{.level1::eviction_priority}{.level2::eviction_priority}{.level::cache �→_ hint}{.level::prefetch_size}{.vec}.type d, [a]{.unified}{, cache_policy};
+ld{.weak}{.ss}{.level1::eviction_priority}{.level2::eviction_priority}{.level::cache  hint}{.level::prefetch_size}{.vec}.type d, [a]{.unified}{, cache_policy};
 
-ld.volatile{.ss}{.level::prefetch_size}{.vec}.type d, [a]; ld.relaxed.scope{.ss}{.level1::eviction_priority}{.level2::eviction_priority}{. _�→_ level::cache_hint}{.level::prefetch_size}{.vec}.type d, [a]{, cache_policy}; ld.acquire.scope{.ss}{.level1::eviction_priority}{.level2::eviction_priority}{. _�→_ level::cache_hint}{.level::prefetch_size}{.vec}.type d, [a]{, cache_policy}; ld.mmio.sem.sys{.global}.type d, [a]; ld{.ss}.type.proxy::readonly d, [a];
+ld.volatile{.ss}{.level::prefetch_size}{.vec}.type d, [a]; ld.relaxed.scope{.ss}{.level1::eviction_priority}{.level2::eviction_priority}{.  level::cache_hint}{.level::prefetch_size}{.vec}.type d, [a]{, cache_policy}; ld.acquire.scope{.ss}{.level1::eviction_priority}{.level2::eviction_priority}{.  level::cache_hint}{.level::prefetch_size}{.vec}.type d, [a]{, cache_policy}; ld.mmio.sem.sys{.global}.type d, [a]; ld{.ss}.type.proxy::readonly d, [a];
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**282**
 
-**PTX ISA, Release 9.4**
-
-|.ss =<br>_�→_shared{::cta, ::cluster}|{ .const, .g<br> };<br>|lobal,<br>|(continued from previous page)<br> .local, .param{::entry, ::func}, .<br>|
+|.ss =<br>shared{::cta, ::cluster}|{ .const, .g<br> };<br>|lobal,<br>|<br> .local, .param{::entry, ::func}, .<br>|
 |---|---|---|---|
 |.cop =|{ .ca, .cg, <br>|.cs, .<br>|lu, .cv };<br>|
 |.sem =|{ .acquire,|.relax|ed };|
@@ -6367,7 +5565,7 @@ ld.volatile{.ss}{.level::prefetch_size}{.vec}.type d, [a]; ld.relaxed.scope{.ss}
 
 
 
-#### **Description**
+## **Description**
 
 Load register variable d from the location specified by the source address operand a in specified state space. If no state space is given, perform the load using _Generic Addressing_ .
 
@@ -6391,11 +5589,6 @@ The optional qualifier .proxy::readonly may be used to indicate that the memory 
 
 The semantic details of .mmio qualifier are described in the _Memory Consistency Model_ . Only .sys thread scope is valid for ld.mmio operation.
 
-**9.7. Instructions**
-
-**283**
-
-**PTX ISA, Release 9.4**
 
 The semantic details of .volatile qualifier are described in the _Memory Consistency Model_ .
 
@@ -6455,11 +5648,6 @@ The qualifier .level::prefetch_size may only be used with .global state space an
 
 The .level::prefetch_size qualifier is treated as a performance hint only.
 
-**Chapter 9. Instruction Set**
-
-**284**
-
-**PTX ISA, Release 9.4**
 
 When the optional argument cache_policy is specified, the qualifier .level::cache_hint is required. The 64-bit operand cache_policy specifies the cache eviction policy that may be used during the memory access.
 
@@ -6469,11 +5657,11 @@ cache_policy is a hint to the cache subsystem and may not always be respected. I
 
 > 1 This synchronization is further extended to other threads through the transitive nature of _causality order_ , as described in the memory consistency model.
 
-#### **Semantics**
+## **Semantics**
 
-d = a; ∕∕named variable a d = *(&a+immOff) ∕∕variable-plus-offset d = *a; ∕∕register d = *(a+immOff); ∕∕register-plus-offset d = *(immAddr); ∕∕immediate address
+d = a; //named variable a d = *(&a+immOff) //variable-plus-offset d = *a; //register d = *(a+immOff); //register-plus-offset d = *(immAddr); //immediate address
 
-#### **Notes**
+## **Notes**
 
 Destination d must be in the .reg state space.
 
@@ -6483,7 +5671,7 @@ A destination register wider than the specified type may be used. The value load
 
 .f16x2 data may be loaded using ld.b32 and then used in half precision floating point instructions.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 ld introduced in PTX ISA version 1.0. ld.volatile introduced in PTX ISA version 1.1.
 
@@ -6505,11 +5693,6 @@ Support for .mmio qualifier introduced in PTX ISA version 8.2.
 
 Support for ::entry and ::func sub-qualifiers on .param space introduced in PTX ISA version 8.3. Support for .b128 type introduced in PTX ISA version 8.3.
 
-**9.7. Instructions**
-
-**285**
-
-**PTX ISA, Release 9.4**
 
 Support for .sys scope with .b128 type introduced in PTX ISA version 8.4.
 
@@ -6521,7 +5704,7 @@ Support for .acquire qualifier with .mmio qualifier introduced in PTX ISA versio
 
 Support for .proxy::readonly qualifier introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 ld.f64 requires sm_13 or higher.
 
@@ -6553,43 +5736,33 @@ Support for .acquire qualifier with .mmio qualifier requires sm_75 or higher.
 
 Support for .proxy::readonly qualifier requires sm_90 or higher.
 
-#### **Examples**
+## **Examples**
 
-ld.global.f32 d,[a]; ld.shared.v4.b32 Q,[p]; ld.const.s32 d,[p+4]; ld.local.b32 x,[p+-8]; ∕∕negative offset ld.local.b64 x,[240]; ∕∕immediate address ld.global.b16 %r,[fs]; ∕∕load .f16 data into 32-bit reg cvt.f32.f16 %r,%r; ∕∕up-convert f16 data to f32 ld.global.b32 %r0, [fs]; ∕∕load .f16x2 data in 32-bit reg ld.global.b32 %r1, [fs + 4]; ∕∕load .f16x2 data in 32-bit reg add.rn.f16x2 %d0, %r0, %r1; ∕∕addition of f16x2 data ld.global.relaxed.gpu.u32 %r0, [gbl];
+ld.global.f32 d,[a]; ld.shared.v4.b32 Q,[p]; ld.const.s32 d,[p+4]; ld.local.b32 x,[p+-8]; //negative offset ld.local.b64 x,[240]; //immediate address ld.global.b16 %r,[fs]; //load .f16 data into 32-bit reg cvt.f32.f16 %r,%r; //up-convert f16 data to f32 ld.global.b32 %r0, [fs]; //load .f16x2 data in 32-bit reg ld.global.b32 %r1, [fs + 4]; //load .f16x2 data in 32-bit reg add.rn.f16x2 %d0, %r0, %r1; //addition of f16x2 data ld.global.relaxed.gpu.u32 %r0, [gbl];
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**286**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-ld.shared.acquire.gpu.u32 %r1, [sh]; ld.global.relaxed.cluster.u32 %r2, [gbl]; ld.shared::cta.acquire.gpu.u32 %r2, [sh + 4]; ld.shared::cluster.u32 %r3, [sh + 8]; ld.global.mmio.relaxed.sys.u32 %r3, [gbl]; ld.local.volatile.u32 %r4, [lcl]; ld.global.f32 d,[ugbl].unified; ld.b32 %r0, [%r1].unified; ld.global.L1::evict_last.u32 d, [p]; ld.global.L2::64B.b32 %r0, [gbl]; ∕∕Prefetch 64B to L2 ld.L2::128B.f64 %r1, [gbl]; ∕∕Prefetch 128B to L2 ld.global.L2::256B.f64 %r2, [gbl]; ∕∕Prefetch 256B to L2 createpolicy.fractional.L2::evict_last.L2::evict_unchanged.b64 cache_policy, 1.0; ld.global.L2::cache_hint.b64 x, [p], cache_policy; ld.param::entry.b32 %rp1, [kparam1]; ld.global.b128 %r0, [gbl]; ∕∕128-bit load ld.global.acquire.mmio.sys.u32 %r0, [gbl]; ∕∕256-bit load ld.global.L2::evict_last.v8.f32 { %reg0, _, %reg2, %reg3, %reg4, %reg5, %reg6, %reg7}, _�→_ [addr]; ld.global.L2::evict_last.L1::evict_last.v4.u64 { %reg0, %reg1, %reg2, %reg3}, [addr]; ld.global.u32.proxy::readonly %r0, [%rd0]; ld.u32.proxy::readonly %r1, [%rd1];
+ld.shared.acquire.gpu.u32 %r1, [sh]; ld.global.relaxed.cluster.u32 %r2, [gbl]; ld.shared::cta.acquire.gpu.u32 %r2, [sh + 4]; ld.shared::cluster.u32 %r3, [sh + 8]; ld.global.mmio.relaxed.sys.u32 %r3, [gbl]; ld.local.volatile.u32 %r4, [lcl]; ld.global.f32 d,[ugbl].unified; ld.b32 %r0, [%r1].unified; ld.global.L1::evict_last.u32 d, [p]; ld.global.L2::64B.b32 %r0, [gbl]; //Prefetch 64B to L2 ld.L2::128B.f64 %r1, [gbl]; //Prefetch 128B to L2 ld.global.L2::256B.f64 %r2, [gbl]; //Prefetch 256B to L2 createpolicy.fractional.L2::evict_last.L2::evict_unchanged.b64 cache_policy, 1.0; ld.global.L2::cache_hint.b64 x, [p], cache_policy; ld.param::entry.b32 %rp1, [kparam1]; ld.global.b128 %r0, [gbl]; //128-bit load ld.global.acquire.mmio.sys.u32 %r0, [gbl]; //256-bit load ld.global.L2::evict_last.v8.f32 { %reg0, _, %reg2, %reg3, %reg4, %reg5, %reg6, %reg7},  [addr]; ld.global.L2::evict_last.L1::evict_last.v4.u64 { %reg0, %reg1, %reg2, %reg3}, [addr]; ld.global.u32.proxy::readonly %r0, [%rd0]; ld.u32.proxy::readonly %r1, [%rd1];
 
-#### **9.7.10.9 Data Movement and Conversion Instructions: ld.global.nc**
+## **9.7.10.9 Data Movement and Conversion Instructions: ld.global.nc**
 
-#### **ld.global.nc**
+## **ld.global.nc**
 
 Load a register variable from global state space via non-coherent cache.
 
-#### **Syntax**
+## **Syntax**
 
-ld.global{.cop}.nc{.level::cache_hint}{.level::prefetch_size}.type d, _�→_ [a]{, cache_policy}; ld.global{.cop}.nc{.level::cache_hint}{.level::prefetch_size}.vec.type d, _�→_ [a]{, cache_policy};
+ld.global{.cop}.nc{.level::cache_hint}{.level::prefetch_size}.type d,  [a]{, cache_policy}; ld.global{.cop}.nc{.level::cache_hint}{.level::prefetch_size}.vec.type d,  [a]{, cache_policy};
 
-ld.global.nc{.level1::eviction_priority}{.level2::eviction_priority}{.level::cache �→_ hint}{.level::prefetch_size}.type d, [a]{, cache_policy}; ld.global.nc{.level1::eviction_priority}{.level2::eviction_priority}{.level::cache �→_ hint}{.level::prefetch_size}.vec.type d, [a]{, cache_policy}; .cop = { .ca, .cg, .cs }; ∕∕cache operation .level1::eviction_priority = { .L1::evict_normal, .L1::evict_unchanged, .L1::evict_first, .L1::evict_last, .L1::no_allocate}; (continues on next page)
+ld.global.nc{.level1::eviction_priority}{.level2::eviction_priority}{.level::cache  hint}{.level::prefetch_size}.type d, [a]{, cache_policy}; ld.global.nc{.level1::eviction_priority}{.level2::eviction_priority}{.level::cache  hint}{.level::prefetch_size}.vec.type d, [a]{, cache_policy}; .cop = { .ca, .cg, .cs }; //cache operation .level1::eviction_priority = { .L1::evict_normal, .L1::evict_unchanged, .L1::evict_first, .L1::evict_last, .L1::no_allocate};
 
-**9.7. Instructions**
 
-**287**
+ .level2::eviction_priority = {.L2::evict_normal, .L2::evict_first, .L2::evict_last}; .level::cache_hint = { .L2::cache_hint }; .level::prefetch_size = { .L2::64B, .L2::128B, .L2::256B } .vec = { .v2, .v4, .v8 }; .type = { .b8, .b16, .b32, .b64, .b128, .u8, .u16, .u32, .u64, .s8, .s16, .s32, .s64, .f32, .f64 };
 
-**PTX ISA, Release 9.4**
-
-(continued from previous page) .level2::eviction_priority = {.L2::evict_normal, .L2::evict_first, .L2::evict_last}; .level::cache_hint = { .L2::cache_hint }; .level::prefetch_size = { .L2::64B, .L2::128B, .L2::256B } .vec = { .v2, .v4, .v8 }; .type = { .b8, .b16, .b32, .b64, .b128, .u8, .u16, .u32, .u64, .s8, .s16, .s32, .s64, .f32, .f64 };
-
-#### **Description**
+## **Description**
 
 Load register variable d from the location specified by the source address operand a in the global state space, and optionally cache in non-coherent read-only cache.
 
@@ -6631,21 +5804,16 @@ The .level::prefetch_size qualifier is a hint to fetch additional data of the sp
 
 The .level::prefetch_size qualifier is treated as a performance hint only.
 
-**Chapter 9. Instruction Set**
-
-**288**
-
-**PTX ISA, Release 9.4**
 
 When the optional argument cache_policy is specified, the qualifier .level::cache_hint is required. The 64-bit operand cache_policy specifies the cache eviction policy that may be used during the memory access.
 
 cache_policy is a hint to the cache subsystem and may not always be respected. It is treated as a performance hint only, and does not change the memory consistency behavior of the program.
 
-#### **Semantics**
+## **Semantics**
 
-d = a; ∕∕named variable a d = *(&a+immOff) ∕∕variable-plus-offset d = *a; ∕∕register d = *(a+immOff); ∕∕register-plus-offset d = *(immAddr); ∕∕immediate address
+d = a; //named variable a d = *(&a+immOff) //variable-plus-offset d = *a; //register d = *(a+immOff); //register-plus-offset d = *(immAddr); //immediate address
 
-#### **Notes**
+## **Notes**
 
 Destination d must be in the .reg state space.
 
@@ -6653,7 +5821,7 @@ A destination register wider than the specified type may be used. The value load
 
 .f16 data may be loaded using ld.b16 , and then converted to .f32 or .f64 using cvt .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 3.1.
 
@@ -6663,7 +5831,7 @@ Support for .b128 type introduced in PTX ISA version 8.3.
 
 Support for .level2::eviction_priority qualifier and .v8.b32 / .v4.b64 introduced in PTX ISA version 8.8.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_32 or higher.
 
@@ -6677,43 +5845,33 @@ Support for .b128 type requires sm_70 or higher.
 
 Support for .level2::eviction_priority qualifier and .v8.b32 / .v4.b64 require sm_100 or higher.
 
-**9.7. Instructions**
 
-**289**
+## **Examples**
 
-**PTX ISA, Release 9.4**
-
-#### **Examples**
-
-ld.global.nc.f32 d, [a]; ld.gloal.nc.L1::evict_last.u32 d, [a]; createpolicy.fractional.L2::evict_last.b64 cache_policy, 0.5; ld.global.nc.L2::cache_hint.f32 d, [a], cache_policy; ld.global.nc.L2::64B.b32 d, [a]; ∕∕Prefetch 64B to L2 ld.global.nc.L2::256B.f64 d, [a]; ∕∕Prefetch 256B to L2 ld.global.nc.b128 d, [a]; ld.global.nc.L2::evict_first.v4.f64 {%reg0, %reg1. %reg2, %reg3}. [a]; ∕∕256-bit load
+ld.global.nc.f32 d, [a]; ld.gloal.nc.L1::evict_last.u32 d, [a]; createpolicy.fractional.L2::evict_last.b64 cache_policy, 0.5; ld.global.nc.L2::cache_hint.f32 d, [a], cache_policy; ld.global.nc.L2::64B.b32 d, [a]; //Prefetch 64B to L2 ld.global.nc.L2::256B.f64 d, [a]; //Prefetch 256B to L2 ld.global.nc.b128 d, [a]; ld.global.nc.L2::evict_first.v4.f64 {%reg0, %reg1. %reg2, %reg3}. [a]; //256-bit load
 
 **9.7.10.10 Data Movement and Conversion Instructions: ldu**
 
-#### **ldu**
+## **ldu**
 
 Load read-only data from an address that is common across threads in the warp.
 
-#### **Syntax**
+## **Syntax**
 
-ldu{.ss}.type d, [a]; ∕∕load from address ldu{.ss}.vec.type d, [a]; ∕∕vec load from address .ss = { .global }; ∕∕state space .vec = { .v2, .v4 }; .type = { .b8, .b16, .b32, .b64, .b128, .u8, .u16, .u32, .u64, .s8, .s16, .s32, .s64, .f32, .f64 };
+ldu{.ss}.type d, [a]; //load from address ldu{.ss}.vec.type d, [a]; //vec load from address .ss = { .global }; //state space .vec = { .v2, .v4 }; .type = { .b8, .b16, .b32, .b64, .b128, .u8, .u16, .u32, .u64, .s8, .s16, .s32, .s64, .f32, .f64 };
 
-#### **Description**
+## **Description**
 
 Load _read-only_ data into register variable d from the location specified by the source address operand a in the global state space, where the address is guaranteed to be the same across all threads in the warp. If no state space is given, perform the load using _Generic Addressing_ .
 
 Supported addressing modes for operand a and alignment requirements are described in _Addresses as Operands_ .
 
-**Chapter 9. Instruction Set**
 
-**290**
+## **Semantics**
 
-**PTX ISA, Release 9.4**
+d = a; //named variable a d = *(&a+immOff) //variable-plus-offset d = *a; //register d = *(a+immOff); //register-plus-offset d = *(immAddr); //immediate address
 
-#### **Semantics**
-
-d = a; ∕∕named variable a d = *(&a+immOff) ∕∕variable-plus-offset d = *a; ∕∕register d = *(a+immOff); ∕∕register-plus-offset d = *(immAddr); ∕∕immediate address
-
-#### **Notes**
+## **Notes**
 
 Destination d must be in the .reg state space.
 
@@ -6723,39 +5881,34 @@ A destination register wider than the specified type may be used. The value load
 
 .f16x2 data may be loaded using ldu.b32 and then used in half precision floating point instructions.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 2.0.
 
 Support for .b128 type introduced in PTX ISA version 8.3.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 ldu.f64 requires sm_13 or higher.
 
 Support for .b128 type requires sm_70 or higher.
 
-#### **Examples**
+## **Examples**
 
 ldu.global.f32 d,[a]; ldu.global.b32 d,[p+4]; ldu.global.v4.f32 Q,[p]; ldu.global.b128 d,[a];
 
 **9.7.10.11 Data Movement and Conversion Instructions: st**
 
-#### **st**
+## **st**
 
 Store data to an addressable state space variable.
 
-**9.7. Instructions**
 
-**291**
+## **Syntax**
 
-**PTX ISA, Release 9.4**
+st{.weak}{.ss}{.cop}{.level::cache_hint}{.vec}.type [a], b{, cache_policy}; st{.weak}{.ss}{.level1::eviction_priority}{.level2::eviction_priority}{.level::cache  hint}{.vec}.type [a], b{, cache_policy}; st.volatile{.ss}{.vec}.type [a], b; st.relaxed.scope{.ss}{.level1::eviction_priority}{.level2::eviction_priority}{.  level::cache_hint}{.vec}.type [a], b{, cache_policy}; st.release.scope{.ss}{.level1::eviction_priority}{.level2::eviction_priority}{.  level::cache_hint}{.vec}.type [a], b{, cache_policy}; st.mmio.sem.sys{.global}.type [a], b; .ss = { .global, .local, .param{::func}, .shared{::cta,  ::cluster} }; .sem = { .release, .relaxed }; .level1::eviction_priority = { .L1::evict_normal, .L1::evict_unchanged, .L1::evict_first, .L1::evict_last, .L1::no_allocate }; .level2::eviction_priority = { .L2::evict_normal, .L2::evict_first, .L2::evict_last }; .level::cache_hint = { .L2::cache_hint }; .cop = { .wb, .cg, .cs, .wt }; .sem = { .relaxed, .release }; .scope = { .cta, .cluster, .gpu, .sys }; .vec = { .v2, .v4, .v8 }; .type = { .b8, .b16, .b32, .b64, .b128, .u8, .u16, .u32, .u64, .s8, .s16, .s32, .s64, .f32, .f64 };
 
-#### **Syntax**
-
-st{.weak}{.ss}{.cop}{.level::cache_hint}{.vec}.type [a], b{, cache_policy}; st{.weak}{.ss}{.level1::eviction_priority}{.level2::eviction_priority}{.level::cache �→_ hint}{.vec}.type [a], b{, cache_policy}; st.volatile{.ss}{.vec}.type [a], b; st.relaxed.scope{.ss}{.level1::eviction_priority}{.level2::eviction_priority}{. _�→_ level::cache_hint}{.vec}.type [a], b{, cache_policy}; st.release.scope{.ss}{.level1::eviction_priority}{.level2::eviction_priority}{. _�→_ level::cache_hint}{.vec}.type [a], b{, cache_policy}; st.mmio.sem.sys{.global}.type [a], b; .ss = { .global, .local, .param{::func}, .shared{::cta, _�→_ ::cluster} }; .sem = { .release, .relaxed }; .level1::eviction_priority = { .L1::evict_normal, .L1::evict_unchanged, .L1::evict_first, .L1::evict_last, .L1::no_allocate }; .level2::eviction_priority = { .L2::evict_normal, .L2::evict_first, .L2::evict_last }; .level::cache_hint = { .L2::cache_hint }; .cop = { .wb, .cg, .cs, .wt }; .sem = { .relaxed, .release }; .scope = { .cta, .cluster, .gpu, .sys }; .vec = { .v2, .v4, .v8 }; .type = { .b8, .b16, .b32, .b64, .b128, .u8, .u16, .u32, .u64, .s8, .s16, .s32, .s64, .f32, .f64 };
-
-#### **Description**
+## **Description**
 
 Store the value of operand b in the location specified by the destination address operand a in specified state space. If no state space is given, perform the store using _Generic Addressing_ . Stores to const memory are illegal.
 
@@ -6773,11 +5926,6 @@ The semantic details of .mmio qualifier are described in the _Memory Consistency
 
 The semantic details of .volatile qualifier are described in the _Memory Consistency Model_ .
 
-**Chapter 9. Instruction Set**
-
-**292**
-
-**PTX ISA, Release 9.4**
 
 The .weak , .volatile , .relaxed and .release qualifiers are mutually exclusive. When none of these is specified, the .weak qualifier is assumed by default.
 
@@ -6833,17 +5981,12 @@ cache_policy is a hint to the cache subsystem and may not always be respected. I
 
 > 1 This synchronization is further extended to other threads through the transitive nature of _causality order_ , as described in the memory consistency model.
 
-**9.7. Instructions**
 
-**293**
+## **Semantics**
 
-**PTX ISA, Release 9.4**
+d = a; //named variable d *(&a+immOffset) = b; //variable-plus-offset *a = b; //register *(a+immOffset) = b; //register-plus-offset *(immAddr) = b; //immediate address
 
-#### **Semantics**
-
-d = a; ∕∕named variable d *(&a+immOffset) = b; ∕∕variable-plus-offset *a = b; ∕∕register *(a+immOffset) = b; ∕∕register-plus-offset *(immAddr) = b; ∕∕immediate address
-
-#### **Notes**
+## **Notes**
 
 Operand b must be in the .reg state space.
 
@@ -6853,7 +5996,7 @@ A source register wider than the specified type may be used. The lower n bits co
 
 .f16x2 data may be stored using st.b32 .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 st introduced in PTX ISA version 1.0. st.volatile introduced in PTX ISA version 1.1.
 
@@ -6881,13 +6024,8 @@ Support for .volatile qualifier with .local state space introduced in PTX ISA ve
 
 Support for .release qualifier with .mmio qualifier introduced in PTX ISA version 9.3.
 
-**Chapter 9. Instruction Set**
 
-**294**
-
-**PTX ISA, Release 9.4**
-
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 st.f64 requires sm_13 or higher.
 
@@ -6909,35 +6047,30 @@ Support for .level2::eviction_priority qualifier and .v8.b32 / .v4.b64 require s
 
 Support for .release qualifier with .mmio qualifier requires sm_75 or higher.
 
-#### **Examples**
+## **Examples**
 
-st.global.f32 [a],b; st.local.b32 [q+4],a; st.global.v4.s32 [p],Q; st.local.b32 [q+-8],a; ∕∕negative offset st.local.s32 [100],r7; ∕∕immediate address cvt.f16.f32 %r,%r; ∕∕%r is 32-bit register st.b16 [fs],%r; ∕∕store lower st.global.relaxed.sys.u32 [gbl], %r0; st.shared.release.cta.u32 [sh], %r1; st.global.relaxed.cluster.u32 [gbl], %r2; st.shared::cta.release.cta.u32 [sh + 4], %r1; st.shared::cluster.u32 [sh + 8], %r1; st.global.mmio.relaxed.sys.u32 [gbl], %r1; st.local.volatile.u32 [lcl], %r2; st.global.L1::no_allocate.f32 [p], a; createpolicy.fractional.L2::evict_last.b64 cache_policy, 0.25; st.global.L2::cache_hint.b32 [a], b, cache_policy; st.param::func.b64 [param1], %rp1; st.global.b128 [a], b; ∕∕128-bit store st.global.release.mmio.sys.u32 [gbl], %r0; ∕∕256-bit store st.global.L2::evict_last.v8.f32 [addr], { %reg0, _, %reg2, %reg3, %reg4, %reg5, %reg6, _�→_ %reg7};
+st.global.f32 [a],b; st.local.b32 [q+4],a; st.global.v4.s32 [p],Q; st.local.b32 [q+-8],a; //negative offset st.local.s32 [100],r7; //immediate address cvt.f16.f32 %r,%r; //%r is 32-bit register st.b16 [fs],%r; //store lower st.global.relaxed.sys.u32 [gbl], %r0; st.shared.release.cta.u32 [sh], %r1; st.global.relaxed.cluster.u32 [gbl], %r2; st.shared::cta.release.cta.u32 [sh + 4], %r1; st.shared::cluster.u32 [sh + 8], %r1; st.global.mmio.relaxed.sys.u32 [gbl], %r1; st.local.volatile.u32 [lcl], %r2; st.global.L1::no_allocate.f32 [p], a; createpolicy.fractional.L2::evict_last.b64 cache_policy, 0.25; st.global.L2::cache_hint.b32 [a], b, cache_policy; st.param::func.b64 [param1], %rp1; st.global.b128 [a], b; //128-bit store st.global.release.mmio.sys.u32 [gbl], %r0; //256-bit store st.global.L2::evict_last.v8.f32 [addr], { %reg0, _, %reg2, %reg3, %reg4, %reg5, %reg6,  %reg7};
 
-**9.7. Instructions**
-
-**295**
-
-**PTX ISA, Release 9.4**
 
 **9.7.10.12 Data Movement and Conversion Instructions: st.async**
 
-#### **st.async**
+## **st.async**
 
 Asynchronous store operation.
 
-#### **Syntax**
+## **Syntax**
 
 st.async{.weak}{.ss}.completion_mechanism{.vec}.type [a], b, [mbar];
 
 .ss = { .shared::cluster }; .type = { .b32, .b64, .b128, .u32, .u64, .s32, .s64, .f32, .f64 }; .vec = { .v2, .v4 }; .completion_mechanism = { .mbarrier::complete_tx::bytes }; st.async{.mmio}.sem.scope{.ss}.type [a], b; .sem = { .release }; .scope = { .gpu, .sys }; .ss = { .global }; .type = { .b8, .b16, .b32, .b64, .u8, .u16, .u32, .u64, .s8, .s16, .s32, .s64, .f32, .f64 };
 
-#### **Description**
+## **Description**
 
 st.async is a non-blocking instruction which initiates an asynchronous store operation that stores the value specified by source operand b to the destination memory location specified by operand a .
 
 st.async is performed in the generic proxy.
 
-#### **Operands**
+## **Operands**
 
 - a is a destination address, and must be either a register, or of the form register + immOff , as described in _Addresses as Operands_ .
 
@@ -6945,13 +6078,8 @@ st.async is performed in the generic proxy.
 
 - mbar is an mbarrier object address.
 
-**Chapter 9. Instruction Set**
 
-**296**
-
-**PTX ISA, Release 9.4**
-
-#### **Qualifiers**
+## **Qualifiers**
 
 - .mmio indicates whether this is an _mmio Operation_ .
 
@@ -6971,7 +6099,7 @@ st.async is performed in the generic proxy.
 
 - .type specifies the type of the source operand b .
 
-#### **Conditions**
+## **Conditions**
 
 When .sem is .weak :
 
@@ -7005,11 +6133,6 @@ When .sem is .release :
 
 - If .ss is specified, it must be .global .
 
-**9.7. Instructions**
-
-**297**
-
-**PTX ISA, Release 9.4**
 
 - If .ss is not specified, generic addressing is used for operand a . If the generic address specified does not fall within the address window of .global state space, the behavior is undefined.
 
@@ -7019,7 +6142,7 @@ When .sem is .release :
 
    - .v4 qualifier is supported with .b32 , .s32 , .u32 and .f32 types.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.1.
 
@@ -7027,13 +6150,13 @@ Support for .mmio qualifier, .release semantics, .global state space, and .scope
 
 Support for .b128 type introduced in PTX ISA version 9.2.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_90 or higher.
 
 .mmio qualifier, .release semantics, .global state space, and .scope qualifier require sm_100 or higher.
 
-#### **Examples**
+## **Examples**
 
 st.async.shared::cluster.mbarrier::complete_tx::bytes.u32 [addr], b, [mbar_addr]; st.async.sys.release.global.u32 [addr], b;
 
@@ -7043,35 +6166,30 @@ st.async.shared::cluster.mbarrier::complete_tx::bytes.b128 [addr], b, [mbar_addr
 
 **9.7.10.13 Data Movement and Conversion Instructions: multimem.st.async**
 
-#### **multimem.st.async**
+## **multimem.st.async**
 
 Perform asynchronous store with release ordering on the multimem address.
 
-#### **Syntax**
+## **Syntax**
 
 multimem.st.async.sem.scope{.ss}.type [a], b;
 
 .sem = { .release }; .scope = { .gpu, .sys }; .ss = { .global }; .type = { .b8, .b16, .b32, .b64, .u8, .u16, .u32, .u64, .s8, .s16, .s32, .s64, .f32, .f64 };
 
-**Chapter 9. Instruction Set**
 
-**298**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+## **Description**
 
 multimem.st.async is a non-blocking instruction which initiates an asynchronous store operation that stores the value specified by source operand b to the memory locations residing on each GPU’s memory referred to by the destination multimem address operand a .
 
 Address operand a must be a multimem address. Otherwise, the behavior is undefined.
 
-#### **Operands**
+## **Operands**
 
 - a is a destination address, and must be either a register, or of the form register + immOff , as described in _Addresses as Operands_ .
 
 - b is a source value, of the type indicated by qualifier .type .
 
-#### **Qualifiers**
+## **Qualifiers**
 
 - The mandatory .sem modifier specifies the memory ordering semantics as described in the _Memory Consistency Model_ .
 
@@ -7081,37 +6199,32 @@ Address operand a must be a multimem address. Otherwise, the behavior is undefin
 
 - .type specifies the type of the source operand b .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 9.3.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires architecture sm_100 or higher.
 
-#### **Examples**
+## **Examples**
 
-∕∕Release store to multimem address, GPU scope, explicit .global state space. multimem.st.async.release.gpu.global.u32 [mm_addr], src_u32;
+//Release store to multimem address, GPU scope, explicit .global state space. multimem.st.async.release.gpu.global.u32 [mm_addr], src_u32;
 
-∕∕Release store, system scope, generic addressing for multimem operand. multimem.st.async.release.sys.f64 [mm_addr], src_f64;
+//Release store, system scope, generic addressing for multimem operand. multimem.st.async.release.sys.f64 [mm_addr], src_f64;
 
-**9.7. Instructions**
-
-**299**
-
-**PTX ISA, Release 9.4**
 
 **9.7.10.14 Data Movement and Conversion Instructions: st.bulk**
 
-#### **st.bulk**
+## **st.bulk**
 
 Initializes a region of memory as specified by state space.
 
-#### **Syntax**
+## **Syntax**
 
-st.bulk{.weak}{.shared::cta} [a], size, initval; ∕∕initval must be zero
+st.bulk{.weak}{.shared::cta} [a], size, initval; //initval must be zero
 
-#### **Description**
+## **Description**
 
 st.bulk instruction initializes a region of shared memory starting from the location specified by destination address operand a .
 
@@ -7123,25 +6236,20 @@ If no state space is specified then _Generic Addressing_ is used. If the address
 
 The optional qualifier .weak specify the memory synchronizing effect of the st.bulk instruction as described in the _Memory Consistency Model_ .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.6.
 
 Support for size operand with 32-bit length is introduced in PTX ISA version 9.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_100 or higher.
 
-#### **Examples**
+## **Examples**
 
 st.bulk.weak.shared::cta [dst], n, 0; st.bulk [gdst], 4096, 0;
 
-**Chapter 9. Instruction Set**
-
-**300**
-
-**PTX ISA, Release 9.4**
 
 - **9.7.10.15 Data Movement and Conversion Instructions: multimem.ld_reduce , multimem.st , multimem.red**
 
@@ -7155,23 +6263,18 @@ Refer to _CUDA programming guide_ for creation and management of the multimem ad
 
 Perform memory operations on the multimem address.
 
-#### **Syntax**
+## **Syntax**
 
-∕∕Integer type: multimem.ld_reduce{.ldsem}{.scope}{.ss}.op.type d, [a]; multimem.ld_reduce.weak{.ss}.op.type d, [a]; multimem.st{.stsem}{.scope}{.ss}.type [a], b; multimem.st.weak{.ss}.type [a], b; multimem.red{.redsem}{.scope}{.ss}.op.type [a], b; .ss = { .global } .ldsem = { .relaxed, .acquire } .stsem = { .relaxed, .release } .redsem = { .relaxed, .release } .scope = { .cta, .cluster, .gpu, .sys } .op = { .min, .max, .add, .and, .or, .xor } .type = { .b32, .b64, .u32, .u64, .s32, .s64 } ∕∕Floating point type: multimem.ld_reduce{.ldsem}{.scope}{.ss}.op{.acc_prec}{.vec}.type d, [a]; multimem.ld_reduce.weak{.ss}.op{.acc_prec}{.vec}.type d, [a]; multimem.st{.stsem}{.scope}{.ss}{.vec}.type [a], b; multimem.st.weak{.ss}{.vec}.type [a], b; multimem.red{.redsem}{.scope}{.ss}.redop{.vec}.redtype [a], b;
+//Integer type: multimem.ld_reduce{.ldsem}{.scope}{.ss}.op.type d, [a]; multimem.ld_reduce.weak{.ss}.op.type d, [a]; multimem.st{.stsem}{.scope}{.ss}.type [a], b; multimem.st.weak{.ss}.type [a], b; multimem.red{.redsem}{.scope}{.ss}.op.type [a], b; .ss = { .global } .ldsem = { .relaxed, .acquire } .stsem = { .relaxed, .release } .redsem = { .relaxed, .release } .scope = { .cta, .cluster, .gpu, .sys } .op = { .min, .max, .add, .and, .or, .xor } .type = { .b32, .b64, .u32, .u64, .s32, .s64 } //Floating point type: multimem.ld_reduce{.ldsem}{.scope}{.ss}.op{.acc_prec}{.vec}.type d, [a]; multimem.ld_reduce.weak{.ss}.op{.acc_prec}{.vec}.type d, [a]; multimem.st{.stsem}{.scope}{.ss}{.vec}.type [a], b; multimem.st.weak{.ss}{.vec}.type [a], b; multimem.red{.redsem}{.scope}{.ss}.redop{.vec}.redtype [a], b;
 
 .ss = { .global } .ldsem = { .relaxed, .acquire } .stsem = { .relaxed, .release } .redsem = { .relaxed, .release } .scope = { .cta, .cluster, .gpu, .sys } .op = { .min, .max, .add } .redop = { .add } .acc_prec = { .acc::f32, .acc::f16 } .vec = { .v2, .v4, .v8 }
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**301**
 
-**PTX ISA, Release 9.4**
+ .type= { .f16, .f16x2, .bf16, .bf16x2, .f32, .f64, .e5m2, .e5m2x2, .e5m2x4, .  e4m3, .e4m3x2, .e4m3x4 } .redtype = { .f16, .f16x2, .bf16, .bf16x2, .f32, .f64 }
 
-(continued from previous page) .type= { .f16, .f16x2, .bf16, .bf16x2, .f32, .f64, .e5m2, .e5m2x2, .e5m2x4, . _�→_ e4m3, .e4m3x2, .e4m3x4 } .redtype = { .f16, .f16x2, .bf16, .bf16x2, .f32, .f64 }
-
-#### **Description**
+## **Description**
 
 Instruction multimem.ld_reduce performs the following operations:
 
@@ -7204,11 +6307,6 @@ For floating-point type multi- operations, the size of the specified type along 
 
 The following table describes the valid combinations of .op and base type:
 
-**Chapter 9. Instruction Set**
-
-**302**
-
-**PTX ISA, Release 9.4**
 
 |**op**|**Base type**|
 |---|---|
@@ -7234,7 +6332,7 @@ Optional qualifiers .ldsem , .stsem and .redsem specify the memory synchronizing
 
 The optional .scope qualifier specifies the set of threads that can directly observe the memory synchronizing effect of this operation, as described in _Memory Consistency Model_ . If the .scope qualifier is not specified for multimem.red then .sys scope is assumed by default.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.1.
 
@@ -7244,7 +6342,7 @@ Support for types .e5m2 , .e5m2x2 , .e5m2x4 , .e4m3 , .e4m3x2 , .e4m3x4 introduc
 
 Support for .acc::f16 qualifier introduced in PTX ISA version 8.6.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_90 or higher.
 
@@ -7258,11 +6356,6 @@ Types .e5m2 , .e5m2x2 , .e5m2x4 , .e4m3 , .e4m3x2 , .e4m3x4 are supported on fol
 
 - sm_121a
 
-**9.7. Instructions**
-
-**303**
-
-**PTX ISA, Release 9.4**
 
 - And are supported on following family-specific architectures from PTX ISA version 8.8:
 
@@ -7290,31 +6383,26 @@ Qualifier .acc::f16 is supported on following architectures:
 
 - sm_110f or higher in the same family
 
-#### **Examples**
+## **Examples**
 
-multimem.ld_reduce.and.b32 val1_b32, [addr1]; multimem.ld_reduce.acquire.gpu.global.add.u32 val2_u32, [addr2]; multimem.st.relaxed.gpu.b32 [addr3], val3_b32; multimem.st.release.cta.global.u32 [addr4], val4_u32; multimem.red.relaxed.gpu.max.f64 [addr5], val5_f64; multimem.red.release.cta.global.add.v4.f32 [addr6], {val6, val7, val8, val9}; multimem.ld_reduce.add.acc::f32.v2.f16x2 {val_10, val_11}, [addr7]; multimem.ld_reduce.relaxed.cta.min.v2.e4m3x2 {val_12, val_13}, [addr8]; multimem.ld_reduce.relaxed.cta.add.v4.e4m3 {val_14, val_15, val_16, val_17}, _�→_ [addr9]; multimem.ld_reduce.add.acc::f16.v4.e5m2 {val_18, val_19, val_20, val_21}, _�→_ [addr10];
+multimem.ld_reduce.and.b32 val1_b32, [addr1]; multimem.ld_reduce.acquire.gpu.global.add.u32 val2_u32, [addr2]; multimem.st.relaxed.gpu.b32 [addr3], val3_b32; multimem.st.release.cta.global.u32 [addr4], val4_u32; multimem.red.relaxed.gpu.max.f64 [addr5], val5_f64; multimem.red.release.cta.global.add.v4.f32 [addr6], {val6, val7, val8, val9}; multimem.ld_reduce.add.acc::f32.v2.f16x2 {val_10, val_11}, [addr7]; multimem.ld_reduce.relaxed.cta.min.v2.e4m3x2 {val_12, val_13}, [addr8]; multimem.ld_reduce.relaxed.cta.add.v4.e4m3 {val_14, val_15, val_16, val_17},  [addr9]; multimem.ld_reduce.add.acc::f16.v4.e5m2 {val_18, val_19, val_20, val_21},  [addr10];
 
 **9.7.10.16 Data Movement and Conversion Instructions: prefetch , prefetchu**
 
-#### **prefetch , prefetchu**
+## **prefetch , prefetchu**
 
 Prefetch line containing a generic address at a specified level of memory hierarchy, in specified state space.
 
-**Chapter 9. Instruction Set**
 
-**304**
+## **Syntax**
 
-**PTX ISA, Release 9.4**
+prefetch{.space}.level [a]; //prefetch to data cache prefetch{.global}.level::prefetch_size.valid_addr [a]; //prefetch to L1 data cache prefetch.global.level::eviction_priority [a]; //prefetch to data cache
 
-#### **Syntax**
+prefetchu.L1 [a]; //prefetch to uniform cache
 
-prefetch{.space}.level [a]; ∕∕prefetch to data cache prefetch{.global}.level::prefetch_size.valid_addr [a]; ∕∕prefetch to L1 data cache prefetch.global.level::eviction_priority [a]; ∕∕prefetch to data cache
+prefetch{.tensormap_space}.tensormap [a]; //prefetch the tensormap .space = { .global, .local }; .level = { .L1, .L2 }; .level::prefetch_size = { .L1::32B }; .level::eviction_priority = { .L2::evict_last, .L2::evict_normal }; .tensormap_space = { .const, .param };
 
-prefetchu.L1 [a]; ∕∕prefetch to uniform cache
-
-prefetch{.tensormap_space}.tensormap [a]; ∕∕prefetch the tensormap .space = { .global, .local }; .level = { .L1, .L2 }; .level::prefetch_size = { .L1::32B }; .level::eviction_priority = { .L2::evict_last, .L2::evict_normal }; .tensormap_space = { .const, .param };
-
-#### **Description**
+## **Description**
 
 The prefetch instruction brings the cache line containing the specified address in global or local memory state space into the specified cache level.
 
@@ -7338,13 +6426,8 @@ A prefetch to a shared memory location performs no operation.
 
 A prefetch into the uniform cache requires a generic address, and no operation occurs if the address maps to a const , local , or shared memory location.
 
-**9.7. Instructions**
 
-**305**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 2.0.
 
@@ -7352,7 +6435,7 @@ Support for .level::eviction_priority qualifier introduced in PTX ISA version 7.
 
 Support for .valid_addr and .L1::32B qualifiers introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 prefetch and prefetchu require sm_20 or higher.
 
@@ -7362,59 +6445,54 @@ Support for the .tensormap qualifier requires sm_90 or higher.
 
 Support for .valid_addr and .L1::32B qualifiers requires sm_90 or higher.
 
-#### **Examples**
+## **Examples**
 
 prefetch.global.L1 [ptr]; prefetch.global.L1::32B.valid_addr [ptr]; prefetch.global.L2::evict_last [ptr]; prefetchu.L1 [addr]; prefetch.const.tensormap [ptr];
 
 **9.7.10.17 Data Movement and Conversion Instructions: applypriority**
 
-#### **applypriority**
+## **applypriority**
 
 Apply the cache eviction priority to the specified address in the specified cache level.
 
-#### **Syntax**
+## **Syntax**
 
 applypriority{.global}.level::eviction_priority [a], size; .level::eviction_priority = { .L2::evict_normal };
 
-#### **Description**
+## **Description**
 
 The applypriority instruction applies the cache eviction priority specified by the . level::eviction_priority qualifier to the address range [a..a+size) in the specified cache level. If no state space is specified then _Generic Addressing_ is used. If the specified address does not fall within the address window of .global state space then the behavior is undefined.
 
 The operand size is an integer constant that specifies the amount of data, in bytes, in the specified cache level on which the priority is to be applied. The only supported value for the size operand is 128.
 
-**Chapter 9. Instruction Set**
-
-**306**
-
-**PTX ISA, Release 9.4**
 
 Supported addressing modes for operand a are described in _Addresses as Operands_ . a must be aligned to 128 bytes.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 7.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_80 or higher.
 
-#### **Examples**
+## **Examples**
 
 applypriority.global.L2::evict_normal [ptr], 128;
 
 **9.7.10.18 Data Movement and Conversion Instructions: applypriority.async.bulk**
 
-#### **applypriority.async.bulk**
+## **applypriority.async.bulk**
 
 Apply the cache eviction priority to the specified address in the specified cache level.
 
-#### **Syntax**
+## **Syntax**
 
-applypriority.async.bulk{.src}.completion_mechanism.level::eviction_priority [a], _�→_ size;
+applypriority.async.bulk{.src}.completion_mechanism.level::eviction_priority [a],  size;
 
 .level::eviction_priority = { .L2::evict_normal }; .src = { .global }; .completion_mechanism = { .bulk_group };
 
-#### **Description**
+## **Description**
 
 The applypriority.async.bulk instruction applies the cache eviction priority specified by the . level::eviction_priority qualifier to the address range [a..a+size) in the specified cache level.
 
@@ -7428,39 +6506,34 @@ The qualifier .bulk_group specifies that the applypriority.async.bulk variant us
 
 The applypriority.async.bulk instruction is treated as a weak memory operation in the _Memory Consistency Model_ .
 
-**9.7. Instructions**
 
-**307**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Support for applypriority.async.bulk introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on following family-specific architectures:
 
 - sm_107f or higher in the same family
 
-#### **Examples**
+## **Examples**
 
 applypriority.async.bulk.global.bulk_group.L2::evict_normal [ptr], 128;
 
 **9.7.10.19 Data Movement and Conversion Instructions: applypriority.async.bulk.tensor**
 
-#### **applypriority.async.bulk.tensor**
+## **applypriority.async.bulk.tensor**
 
 Apply the cache eviction priority to the specified tensor address in the specified cache level.
 
-#### **Syntax**
+## **Syntax**
 
-applypriority.async.bulk.tensor.dim{.src}.completion_mechansim{.load_mode} .level::eviction_priority{.override::global_address}{.override_attribute} [tensorMap{, gAddrToOverride}{, attributeOverrideInfo}, tensorCoords]{, im2colInfo} _�→_ ;
+applypriority.async.bulk.tensor.dim{.src}.completion_mechansim{.load_mode} .level::eviction_priority{.override::global_address}{.override_attribute} [tensorMap{, gAddrToOverride}{, attributeOverrideInfo}, tensorCoords]{, im2colInfo}  ;
 
 .dim = { .1d, .2d, .3d, .4d, .5d }; .level::eviction_priority = { .L2::evict_normal }; .src = { .global }; .override_attribute = { .override::global_dim_stride, .override::global_dim }; .completion_mechanism = { .bulk_group }; .load_mode = { .tile, .tile::gather4, .im2col, .im2col::w, .im2col::w::128 };
 
-#### **Description**
+## **Description**
 
 The applypriority.async.bulk.tensor instruction applies the cache eviction priority to the tensor. Qualifier .level::eviction_priority specifies the priority and the cache level.
 
@@ -7470,41 +6543,36 @@ Various tensor attributes such as the base address and size of the tensor are sp
 
 The optional qualifiers .override::global_address and .override_attribute supports value override functionality for various tensor properties present in the tensorMap object. For more details refer _Overriding tensor property value_ .
 
-**Chapter 9. Instruction Set**
-
-**308**
-
-**PTX ISA, Release 9.4**
 
 The qualifier .bulk_group specifies that the applypriority.async.bulk.tensor variant uses bulk async-group based completion mechanism.
 
 The applypriority.async.bulk.tensor instruction is treated as a weak memory operation in the _Memory Consistency Model_ .
 
-#### **PTX ISA Notes**
+# **PTX ISA Notes**
 
 Support for applypriority.async.bulk.tensor introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 Supported on the following family-specific architectures:
 
 ▶ sm_107f or higher in the same family
 
-#### **Examples**
+# **Examples**
 
-applypriority.async.bulk.tensor.1d.global.bulk_group.L2::evict_normal [tensorDesc,{u} _�→_ ]; applypriority.async.bulk.tensor.2d.global.bulk_group.tile.L2::evict_normal _�→_ [tensorDesc, {u, v}];
+applypriority.async.bulk.tensor.1d.global.bulk_group.L2::evict_normal [tensorDesc,{u}  ]; applypriority.async.bulk.tensor.2d.global.bulk_group.tile.L2::evict_normal  [tensorDesc, {u, v}];
 
 **9.7.10.20 Data Movement and Conversion Instructions: discard**
 
-#### **discard**
+# **discard**
 
 Discard the data at the specified address range and cache level.
 
-#### **Syntax**
+# **Syntax**
 
 discard{.global}.level [a], size; .level = { .L2 };
 
-#### **Description**
+# **Description**
 
 Semantically, this behaves like a weak write of an _unstable indeterminate value_ : reads of memory locations with _unstable indeterminate values_ may return different bit patterns each time until the memory is overwritten. This operation _hints_ to the implementation that data in the specified cache .level can be destructively discarded without writing it back to memory.
 
@@ -7512,43 +6580,33 @@ The operand size is an integer constant that specifies the length in bytes of th
 
 If no state space is specified then _Generic Addressing_ is used. If the specified address does not fall within the address window of .global state space then the behavior is undefined.
 
-**9.7. Instructions**
-
-**309**
-
-**PTX ISA, Release 9.4**
 
 Supported addressing modes for address operand a are described in _Addresses as Operands_ . a must be aligned to 128 bytes.
 
-#### **PTX ISA Notes**
+# **PTX ISA Notes**
 
 Introduced in PTX ISA version 7.4.
 
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 Requires sm_80 or higher.
 
-#### **Examples**
+# **Examples**
 
-discard.global.L2 [ptr], 128; ld.weak.u32 r0, [ptr]; ld.weak.u32 r1, [ptr]; ∕∕The values in r0 and r1 may differ!
+discard.global.L2 [ptr], 128; ld.weak.u32 r0, [ptr]; ld.weak.u32 r1, [ptr]; //The values in r0 and r1 may differ!
 
 **9.7.10.21 Data Movement and Conversion Instructions: createpolicy**
 
-#### **createpolicy**
+# **createpolicy**
 
 Create a cache eviction policy for the specified cache level.
 
-#### **Syntax**
+# **Syntax**
 
-∕∕Range-based policy createpolicy.range{.global}.level::primary_priority{.level::secondary_priority}.b64 cache_policy, [a], primary-size, total-size; ∕∕Fabric range-based policy createpolicy.range.fabric.level::primary_priority{.level::secondary_priority}.b64 cache_policy, [aLe, aOff], primary-size, total- _�→_ size; ∕∕Fraction-based policy createpolicy.fractional.level::primary_priority{.level::secondary_priority}.b64 cache_policy{, fraction}; ∕∕Converting the access property from CUDA APIs createpolicy.cvt.L2.b64 cache_policy, access-property; .level::primary_priority = { .L2::evict_last, .L2::evict_normal, .L2::evict_first, .L2::evict_unchanged }; .level::secondary_priority = { .L2::evict_first, .L2::evict_unchanged };
+//Range-based policy createpolicy.range{.global}.level::primary_priority{.level::secondary_priority}.b64 cache_policy, [a], primary-size, total-size; //Fabric range-based policy createpolicy.range.fabric.level::primary_priority{.level::secondary_priority}.b64 cache_policy, [aLe, aOff], primary-size, total-  size; //Fraction-based policy createpolicy.fractional.level::primary_priority{.level::secondary_priority}.b64 cache_policy{, fraction}; //Converting the access property from CUDA APIs createpolicy.cvt.L2.b64 cache_policy, access-property; .level::primary_priority = { .L2::evict_last, .L2::evict_normal, .L2::evict_first, .L2::evict_unchanged }; .level::secondary_priority = { .L2::evict_first, .L2::evict_unchanged };
 
-**Chapter 9. Instruction Set**
 
-**310**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+# **Description**
 
 The createpolicy instruction creates a cache eviction policy for the specified cache level in an opaque 64-bit register specified by the destination operand cache_policy . The cache eviction policy specifies how cache eviction priorities are applied to global memory addresses used in memory operations with .level::cache_hint qualifier.
 
@@ -7588,11 +6646,6 @@ If no state space is specified then _Generic Addressing_ is used. If the specifi
 
 A memory operation with .level::cache_hint qualifier can use the fraction-based cache eviction policy to request the cache eviction priority specified by .level::primary_priority to be applied to a fraction of cache accesses specified by the 32-bit floating point operand fraction . The remainder of the cache accesses get the eviction priority specified by . level::secondary_priority . This implies that in a memory operation that uses a fraction-
 
-**9.7. Instructions**
-
-**311**
-
-**PTX ISA, Release 9.4**
 
 based cache policy, the memory access has a probability specified by the operand fraction of getting the cache eviction priority specified by .level::primary_priority .
 
@@ -7602,39 +6655,34 @@ If .level::secondary_priority is not specified, then it defaults to . L2::evict_
 
 The access property created using the CUDA APIs can be converted into cache eviction policy by the instruction createpolicy.cvt . The source operand access-property is a 64-bit opaque register. Refer to _CUDA programming guide_ for more details.
 
-#### **PTX ISA Notes**
+# **PTX ISA Notes**
 
 Introduced in PTX ISA version 7.4.
 
 createpolicy.range.fabric introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 Requires sm_80 or higher.
 
 createpolicy.range.fabric requires sm_100 or higher.
 
-#### **Examples**
+# **Examples**
 
-createpolicy.fractional.L2::evict_last.b64 policy, 1.0; createpolicy.fractional.L2::evict_last.L2::evict_unchanged.b64 policy, 0.5; createpolicy.range.L2::evict_last.L2::evict_first.b64 policy, [ptr], 0x100000, 0x200000; createpolicy.range.fabric.L2::evict_last.L2::evict_first.b64 policy, [leid, off], 0x100000, 0x200000; ∕∕access-prop is created by CUDA APIs. createpolicy.cvt.L2.b64 policy, access-prop;
+createpolicy.fractional.L2::evict_last.b64 policy, 1.0; createpolicy.fractional.L2::evict_last.L2::evict_unchanged.b64 policy, 0.5; createpolicy.range.L2::evict_last.L2::evict_first.b64 policy, [ptr], 0x100000, 0x200000; createpolicy.range.fabric.L2::evict_last.L2::evict_first.b64 policy, [leid, off], 0x100000, 0x200000; //access-prop is created by CUDA APIs. createpolicy.cvt.L2.b64 policy, access-prop;
 
 **9.7.10.22 Data Movement and Conversion Instructions: isspacep**
 
-#### **isspacep**
+# **isspacep**
 
 Query whether a generic address falls within a specified state space window.
 
-**Chapter 9. Instruction Set**
 
-**312**
+# **Syntax**
 
-**PTX ISA, Release 9.4**
+isspacep.space p, a; //result is .pred .space = { const, .global, .local, .shared{::cta, ::cluster}, .param{::entry} };
 
-#### **Syntax**
-
-isspacep.space p, a; ∕∕result is .pred .space = { const, .global, .local, .shared{::cta, ::cluster}, .param{::entry} };
-
-#### **Description**
+# **Description**
 
 Write predicate register p with 1 if generic address a falls within the specified state space window and with 0 otherwise. Destination p has type .pred ; the source address operand must be of type .u32 or .u64 .
 
@@ -7646,7 +6694,7 @@ If no sub-qualifier is specified with .shared state space, then ::cta is assumed
 
 **Note:** ispacep.shared::cluster will return 1 for every shared memory address that is accessible to the threads in the cluster, whereas ispacep.shared::cta will return 1 only if the address is of a variable declared in the executing CTA.
 
-#### **PTX ISA Notes**
+# **PTX ISA Notes**
 
 Introduced in PTX ISA version 2.0.
 
@@ -7654,7 +6702,7 @@ isspacep.const introduced in PTX ISA version 3.1. isspacep.param introduced in P
 
 Support for ::cta and ::cluster sub-qualifiers introduced in PTX ISA version 7.8. Support for sub-qualifier ::entry on .param space introduced in PTX ISA version 8.3.
 
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 isspacep requires sm_20 or higher.
 
@@ -7662,27 +6710,22 @@ isspacep.param{::entry} requires sm_70 or higher.
 
 Sub-qualifier ::cta requires sm_30 or higher. Sub-qualifier ::cluster requires sm_90 or higher.
 
-**9.7. Instructions**
 
-**313**
-
-**PTX ISA, Release 9.4**
-
-#### **Examples**
+# **Examples**
 
 isspacep.const iscnst, cptr; isspacep.global isglbl, gptr; isspacep.local islcl, lptr; isspacep.shared isshrd, sptr; isspacep.param::entry isparam, pptr; isspacep.shared::cta isshrdcta, sptr; isspacep.shared::cluster ishrdany sptr;
 
-#### **9.7.10.23 Data Movement and Conversion Instructions: cvta**
+# **9.7.10.23 Data Movement and Conversion Instructions: cvta**
 
-#### **cvta**
+# **cvta**
 
 Convert address from .const , _Kernel Function Parameters_ ( .param ), .global , .local , or .shared state space to generic, or vice-versa. Take the generic address of a variable declared in .const , _Kernel Function Parameters_ ( .param ), .global , .local , or .shared state space.
 
-#### **Syntax**
+# **Syntax**
 
-∕∕convert const, global, local, or shared address to generic address cvta.space.size p, a; ∕∕source address in register a cvta.space.size p, var; ∕∕get generic address of var cvta.space.size p, var+imm; ∕∕generic address of var+offset ∕∕convert generic address to const, global, local, or shared address cvta.to.space.size p, a; .space = { .const, .global, .local, .shared{::cta, ::cluster}, .param{::entry} }; .size = { .u32, .u64 };
+//convert const, global, local, or shared address to generic address cvta.space.size p, a; //source address in register a cvta.space.size p, var; //get generic address of var cvta.space.size p, var+imm; //generic address of var+offset //convert generic address to const, global, local, or shared address cvta.to.space.size p, a; .space = { .const, .global, .local, .shared{::cta, ::cluster}, .param{::entry} }; .size = { .u32, .u64 };
 
-#### **Description**
+# **Description**
 
 Convert a const , _Kernel Function Parameters_ ( .param ), global , local , or shared address to a generic address, or vice-versa. The source and destination addresses must be the same size. Use cvt.u32. u64 or cvt.u64.u32 to truncate or zero-extend addresses.
 
@@ -7692,15 +6735,10 @@ When converting a generic address into a const , _Kernel Function Parameters_ ( 
 
 For cvta with .shared state space, the address must belong to the space specified by ::cta or ::cluster sub-qualifier, otherwise the behavior is undefined. If no sub-qualifier is specified with .shared state space, then ::cta is assumed by default.
 
-**Chapter 9. Instruction Set**
-
-**314**
-
-**PTX ISA, Release 9.4**
 
 If .param is specified without any sub-qualifiers then it defaults to .param::entry . For . param{::entry} state space, operand a must be a kernel parameter address, otherwise behavior is undefined.
 
-#### **PTX ISA Notes**
+# **PTX ISA Notes**
 
 Introduced in PTX ISA version 2.0.
 
@@ -7714,7 +6752,7 @@ Support for ::cta and ::cluster sub-qualifiers introduced in PTX ISA version 7.8
 
 Support for sub-qualifier ::entry on .param space introduced in PTX ISA version 8.3.
 
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 cvta requires sm_20 or higher.
 
@@ -7724,39 +6762,29 @@ Sub-qualifier ::cta requires sm_30 or higher.
 
 Sub-qualifier ::cluster requires sm_90 or higher.
 
-#### **Examples**
+# **Examples**
 
 cvta.const.u32 ptr,cvar; cvta.local.u32 ptr,lptr; cvta.shared::cta.u32 p,As+4; cvta.shared::cluster.u32 ptr, As; cvta.to.global.u32 p,gptr; cvta.param.u64 ptr,pvar; cvta.to.param::entry.u64 epptr, ptr;
 
 **9.7.10.24 Data Movement and Conversion Instructions: cvt**
 
-#### **cvt**
+# **cvt**
 
 Convert a value from one type to another.
 
-**9.7. Instructions**
 
-**315**
+# **Syntax**
 
-**PTX ISA, Release 9.4**
+cvt{.irnd}{.ftz}{.sat}.dtype.atype d, a; //integer rounding cvt{.frnd}{.ftz}{.sat}.dtype.atype d, a; //fp rounding cvt.frnd2{.relu}{.satfinite}{.pzo}.f16.f32 d, a; cvt.frnd2{.relu}{.satfinite}{.pzo}.f16x2.f32 d, a, b; cvt.rs{.relu}{.satfinite}.f16x2.f32 d, a, b, rbits; cvt.frnd2{.relu}{.satfinite}{.pzo}.bf16.f32 d, a; cvt.frnd2{.relu}{.satfinite}{.pzo}.bf16x2.f32 d, a, b; cvt.rs{.relu}{.satfinite}.bf16x2.f32 d, a, b, rbits; cvt.rna{.satfinite}.tf32.f32 d, a; cvt.frnd2{.satfinite}{.relu}{.pzo}.tf32.f32 d, a; cvt.frnd2.satfinite{.relu}{.pzo}{.scaled::n1::ue8m0}.f8x2type.f32 d, a, b{,  scale-factor}; cvt.frnd2.satfinite{.relu}{.pzo}{.scaled::n1::ue8m0}.f8x2type.fp16x2 d, a{, scale-  factor}; cvt.rn{.relu}.f16x2.f8x2type d, a; cvt.rn{.relu}{.satfinite}{.scaled::n2::ue8m0}.bf16x2.f8x2type d, a{, scale-factor}; cvt.rs{.relu}.satfinite.f8x4type.f32 d, {a, b, e, f}, rbits; cvt.frnd2.satfinite{.relu}{.pzo}{.scaled::n1::ue8m0}.f4x2type.f32 d, a, b{,  scale-factor}; cvt.frnd2.satfinite{.relu}{.pzo}{.scaled::n1::ue8m0}.f4x2type.fp16x2type d, a{, scale-  factor}; cvt.rn{.relu}.f16x2.f4x2type d, a; cvt.rn{.relu}{.satfinite}{.scaled::n2::ue8m0}.bf16x2.f4x2type d, a{, scale-factor}; cvt.rs{.relu}.satfinite.f4x4type.f32 d, {a, b, e, f}, rbits; cvt.frnd2.satfinite{.relu}{.pzo}{.scaled::n1::ue8m0}.f6x2type.f32 d, a, b{,  scale-factor}; cvt.frnd2.satfinite{.relu}{.pzo}{.scaled::n1::ue8m0}.f6x2type.fp16x2type d, a{, scale-  factor}; cvt.rn{.relu}.f16x2.f6x2type d, a; cvt.rn{.relu}{.satfinite}{.scaled::n2::ue8m0}.bf16x2.f6x2type d, a{, scale-factor}; cvt.rs{.relu}.satfinite.f6x4type.f32 d, {a, b, e, f}, rbits; cvt.frnd3{.satfinite}.ue8m0x2.f32 d, a, b; cvt.frnd3{.satfinite}.ue8m0x2.bf16x2 d, a; cvt.rn.bf16x2.ue8m0x2 d, a; cvt.frnd2.satfinite{.relu}{.scaled::n2::ue8m0}.s2f6x2.f32 d, a, b{, scale-factor}; cvt.frnd2.satfinite{.relu}{.scaled::n2::ue8m0}.s2f6x2.bf16x2 d, a{, scale-factor}; cvt.rn{.satfinite}{.relu}{.scaled::n2::ue8m0}.bf16x2.s2f6x2 d, a{, scale-factor}; cvt.frnd4{.satfinite}.ue5m3x2.f32 d, a, b; cvt.frnd2{.satfinite}.scaled::n1::ue8m0.ue5m3x2.f32 d, a, b, scale-factor; cvt.frnd4{.satfinite}.ue5m3x2.fp16x2type d, a; cvt.frnd2{.satfinite}.scaled::n1::ue8m0.ue5m3x2.fp16x2type d, a, scale-factor; cvt.rn.f16x2.ue5m3x2 d, a; cvt.rn{.satfinite}{.scaled::n2::ue8m0}.bf16x2.ue5m3x2 d, a{, scale-factor};
 
-#### **Syntax**
 
-cvt{.irnd}{.ftz}{.sat}.dtype.atype d, a; ∕∕integer rounding cvt{.frnd}{.ftz}{.sat}.dtype.atype d, a; ∕∕fp rounding cvt.frnd2{.relu}{.satfinite}{.pzo}.f16.f32 d, a; cvt.frnd2{.relu}{.satfinite}{.pzo}.f16x2.f32 d, a, b; cvt.rs{.relu}{.satfinite}.f16x2.f32 d, a, b, rbits; cvt.frnd2{.relu}{.satfinite}{.pzo}.bf16.f32 d, a; cvt.frnd2{.relu}{.satfinite}{.pzo}.bf16x2.f32 d, a, b; cvt.rs{.relu}{.satfinite}.bf16x2.f32 d, a, b, rbits; cvt.rna{.satfinite}.tf32.f32 d, a; cvt.frnd2{.satfinite}{.relu}{.pzo}.tf32.f32 d, a; cvt.frnd2.satfinite{.relu}{.pzo}{.scaled::n1::ue8m0}.f8x2type.f32 d, a, b{, _�→_ scale-factor}; cvt.frnd2.satfinite{.relu}{.pzo}{.scaled::n1::ue8m0}.f8x2type.fp16x2 d, a{, scale- _�→_ factor}; cvt.rn{.relu}.f16x2.f8x2type d, a; cvt.rn{.relu}{.satfinite}{.scaled::n2::ue8m0}.bf16x2.f8x2type d, a{, scale-factor}; cvt.rs{.relu}.satfinite.f8x4type.f32 d, {a, b, e, f}, rbits; cvt.frnd2.satfinite{.relu}{.pzo}{.scaled::n1::ue8m0}.f4x2type.f32 d, a, b{, _�→_ scale-factor}; cvt.frnd2.satfinite{.relu}{.pzo}{.scaled::n1::ue8m0}.f4x2type.fp16x2type d, a{, scale- _�→_ factor}; cvt.rn{.relu}.f16x2.f4x2type d, a; cvt.rn{.relu}{.satfinite}{.scaled::n2::ue8m0}.bf16x2.f4x2type d, a{, scale-factor}; cvt.rs{.relu}.satfinite.f4x4type.f32 d, {a, b, e, f}, rbits; cvt.frnd2.satfinite{.relu}{.pzo}{.scaled::n1::ue8m0}.f6x2type.f32 d, a, b{, _�→_ scale-factor}; cvt.frnd2.satfinite{.relu}{.pzo}{.scaled::n1::ue8m0}.f6x2type.fp16x2type d, a{, scale- _�→_ factor}; cvt.rn{.relu}.f16x2.f6x2type d, a; cvt.rn{.relu}{.satfinite}{.scaled::n2::ue8m0}.bf16x2.f6x2type d, a{, scale-factor}; cvt.rs{.relu}.satfinite.f6x4type.f32 d, {a, b, e, f}, rbits; cvt.frnd3{.satfinite}.ue8m0x2.f32 d, a, b; cvt.frnd3{.satfinite}.ue8m0x2.bf16x2 d, a; cvt.rn.bf16x2.ue8m0x2 d, a; cvt.frnd2.satfinite{.relu}{.scaled::n2::ue8m0}.s2f6x2.f32 d, a, b{, scale-factor}; cvt.frnd2.satfinite{.relu}{.scaled::n2::ue8m0}.s2f6x2.bf16x2 d, a{, scale-factor}; cvt.rn{.satfinite}{.relu}{.scaled::n2::ue8m0}.bf16x2.s2f6x2 d, a{, scale-factor}; cvt.frnd4{.satfinite}.ue5m3x2.f32 d, a, b; cvt.frnd2{.satfinite}.scaled::n1::ue8m0.ue5m3x2.f32 d, a, b, scale-factor; cvt.frnd4{.satfinite}.ue5m3x2.fp16x2type d, a; cvt.frnd2{.satfinite}.scaled::n1::ue8m0.ue5m3x2.fp16x2type d, a, scale-factor; cvt.rn.f16x2.ue5m3x2 d, a; cvt.rn{.satfinite}{.scaled::n2::ue8m0}.bf16x2.ue5m3x2 d, a{, scale-factor};
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**316**
-
-**PTX ISA, Release 9.4**
-
-(continued from previous page)
 
 .irnd = { .rni, .rzi, .rmi, .rpi }; .frnd = { .rn, .rz, .rm, .rp }; .frnd2 = { .rn, .rz }; .frnd3 = { .rz, .rp }; .frnd4 = { .rn, .rz, .rp }; .dtype = .atype = { .u8, .u16, .u32, .u64, .s8, .s16, .s32, .s64, .bf16, .f16, .f32, .f64 }; .f8x2type = { .e4m3x2, .e5m2x2 }; .f4x2type = { .e2m1x2 }; .f6x2type = { .e2m3x2, .e3m2x2 }; .f4x4type = { .e2m1x4 }; .f8x4type = { .e4m3x4, .e5m2x4 }; .f6x4type = { .e2m3x4, .e3m2x4 }; .fp16x2type = { .f16x2, .bf16x2 };
 
-#### **Description**
+# **Description**
 
 Convert between different types and sizes.
 
@@ -7770,11 +6798,6 @@ When converting from .e4m3x2 / .e5m2x2 / .ue5m3x2 to .f16x2 / .bf16x2 , source o
 
 When converting to .e2m1x2 data formats, the destination operand d has .b8 type. When converting two .f32 inputs to .e2m1x2 , each input is converted to the specified format, and the converted values are packed in the destination operand d such that the value converted from input a is stored in
 
-**9.7. Instructions**
-
-**317**
-
-**PTX ISA, Release 9.4**
 
 the upper 4 bits of d and the value converted from input b is stored in the lower 4 bits of d . When converting an .f16x2 / .bf16x2 input to .e2m1x2 , each .f16 / .bf16 input from operand a is converted to the specified format. The converted values are packed in d so that the value from the upper 16 bits of a is stored in the upper 4 bits of d , and the value from the lower 16 bits of a is stored in the lower 4 bits of d .
 
@@ -7790,11 +6813,6 @@ When converting to .e5m2x4 / .e4m3x4 / .e3m2x4 / .e2m3x4 data format, the destin
 
 When converting to .ue8m0x2 data formats, the destination operand d has .b16 type. When converting two .f32 or two packed .bf16 inputs to .ue8m0x2 , each input is converted to the specified format, and the converted values are packed in the destination operand d such that the value converted from input a is stored in the upper 8 bits of d and the value converted from input b is stored in the lower 8 bits of d .
 
-**Chapter 9. Instruction Set**
-
-**318**
-
-**PTX ISA, Release 9.4**
 
 When converting from .ue8m0x2 / .ue5m3x2 to .bf16x2 , source operand a has .b16 type. Each 8-bit input value in operand a is converted to .bf16 type. The converted values are packed in the destination operand d such that the value converted from the upper 8 bits of a is stored in the upper 16 bits of d and the value converted from the lower 8 bits of a is stored in the lower 16 bits of d .
 
@@ -7822,11 +6840,6 @@ Rounding modifier is mandatory in all of the following cases:
 
 - float-to-float conversions, when destination type is smaller than source type
 
-**9.7. Instructions**
-
-**319**
-
-**PTX ISA, Release 9.4**
 
    - All float-to-int conversions
 
@@ -7842,21 +6855,16 @@ Rounding modifier is mandatory in all of the following cases:
 
 The .pzo qualifier is only supported for float-to-float conversions where the destination type is strictly smaller than the source type. When this qualifier is specified, it enforces the generation of positive zeros only in the output. In other words, if the result of the conversion produces -0.0 , it will be forced to +0.0 . Note that the .pzo qualifier applies only to the results of the data format conversion. In other words, .pzo qualifier has no impact on other additional operands such as rbits .
 
-#### **Semantics**
+# **Semantics**
 
-if (∕* inst type is .f16x2 or .bf16x2 *∕) { d[31:16] = convert(a); d[15:0] = convert(b); } else if (∕* inst destination type is .e5m2x2 or .e4m3x2 or .ue8m0x2 or .ue5m3x2 *∕) _�→_ { if (∕* inst source type is .f32 *∕) { d[15:8] = convert(a ∕scale-factor[7:0]); ∕∕scale-factor if present d[7:0] = convert(b ∕scale-factor[7:0]); ∕∕scale-factor if present } else { d[15:8] = convert(a[31:16] ∕scale-factor[7:0]); ∕∕scale-factor if present d[7:0] = convert(a[15:0] ∕scale-factor[7:0]); ∕∕scale-factor if present } } else if (∕* inst destination type is .s2f6x2 *∕) { if (∕* inst source type is .f32 *∕) { d[15:8] = convert(a ∕scale-factor[15:8]); d[7:0] = convert(b ∕scale-factor[7:0]); } else { d[15:8] = convert(a[15:8] ∕scale-factor[15:8]); d[7:0] = convert(a[7:0] ∕scale-factor[7:0]); } } else if (∕* inst source type is .s2f6x2 *∕) { d[31:16] = convert(a[15:8]) * scale-factor[15:8]; d[15:0] = convert(a[7:0]) * scale-factor[7:0]; } else if (∕* inst destination type is .e2m1x2 *∕) { if (∕* inst source type is .f32 *∕) { d[7:4] = convert(a ∕scale-factor[7:0]); ∕∕scale-factor if present d[3:0] = convert(b ∕scale-factor[7:0]); ∕∕scale-factor if present } else { d[7:4] = convert(a[31:16] ∕scale-factor[7:0]); ∕∕scale-factor if present d[3:0] = convert(a[15:0] ∕scale-factor[7:0]); ∕∕scale-factor if present } } else if (∕* inst destination type is .e2m3x2 or .e3m2x2 *∕) { if (∕* inst source type is .f32 *∕) { d[15:14] = 0; d[13:8] = convert(a ∕scale-factor[7:0]); ∕∕scale-factor if present
+if (/* inst type is .f16x2 or .bf16x2 */) { d[31:16] = convert(a); d[15:0] = convert(b); } else if (/* inst destination type is .e5m2x2 or .e4m3x2 or .ue8m0x2 or .ue5m3x2 */)  { if (/* inst source type is .f32 */) { d[15:8] = convert(a /scale-factor[7:0]); //scale-factor if present d[7:0] = convert(b /scale-factor[7:0]); //scale-factor if present } else { d[15:8] = convert(a[31:16] /scale-factor[7:0]); //scale-factor if present d[7:0] = convert(a[15:0] /scale-factor[7:0]); //scale-factor if present } } else if (/* inst destination type is .s2f6x2 */) { if (/* inst source type is .f32 */) { d[15:8] = convert(a /scale-factor[15:8]); d[7:0] = convert(b /scale-factor[7:0]); } else { d[15:8] = convert(a[15:8] /scale-factor[15:8]); d[7:0] = convert(a[7:0] /scale-factor[7:0]); } } else if (/* inst source type is .s2f6x2 */) { d[31:16] = convert(a[15:8]) * scale-factor[15:8]; d[15:0] = convert(a[7:0]) * scale-factor[7:0]; } else if (/* inst destination type is .e2m1x2 */) { if (/* inst source type is .f32 */) { d[7:4] = convert(a /scale-factor[7:0]); //scale-factor if present d[3:0] = convert(b /scale-factor[7:0]); //scale-factor if present } else { d[7:4] = convert(a[31:16] /scale-factor[7:0]); //scale-factor if present d[3:0] = convert(a[15:0] /scale-factor[7:0]); //scale-factor if present } } else if (/* inst destination type is .e2m3x2 or .e3m2x2 */) { if (/* inst source type is .f32 */) { d[15:14] = 0; d[13:8] = convert(a /scale-factor[7:0]); //scale-factor if present
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**320**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-d[7:6] = 0; d[5:0] = convert(b ∕scale-factor[7:0]); ∕∕scale-factor if present } else { d[15:14] = 0; d[13:8] = convert(a[31:16] ∕scale-factor[7:0]); ∕∕scale-factor if present d[7:6] = 0; d[5:0] = convert(a[15:0] ∕scale-factor[7:0]); ∕∕scale-factor if present } } else if (∕* inst destination type is .e2m1x4 *∕) { d[15:12] = convert(a); d[11:8] = convert(b); d[7:4] = convert(e); d[3:0] = convert(f); } else if (∕* inst destination type is .e4m3x4 or .e5m2x4 *∕) { d[31:24] = convert(a); d[23:16] = convert(b); d[15:8] = convert(e); d[7:0] = convert(f); } else if (∕* inst destination type is .e2m3x4 or .e3m2x4 *∕) { d[31:30] = 0; d[29:24] = convert(a); d[23:22] = 0; d[21:16] = convert(b); d[15:14] = 0; d[13:8] = convert(e); d[7:6] = 0; d[5:0] = convert(f); } else if (∕* inst source type is .e4m3x2 or .e5m2x2 or .e3m2x2 or .e2m3x2 or . _�→_ ue5m3x2 *∕) { d[31:16] = convert(a[15:8]) * scale-factor[15:8]; ∕∕scale-factor if present for . _�→_ bf16x2 dest type d[15:0] = convert(a[7:0]) * scale-factor[7:0]; ∕∕scale-factor if present for . _�→_ bf16x2 dest type } else if (∕* inst source type is .e2m1x2 *∕) { d[31:16] = convert(a[7:4]) * scale-factor[15:8]; ∕∕scale-factor if present for . _�→_ bf16x2 dest type d[15:0] = convert(a[3:0]) * scale-factor[7:0]; ∕∕scale-factor if present for . _�→_ bf16x2 dest type } else { d = convert(a); }
+d[7:6] = 0; d[5:0] = convert(b /scale-factor[7:0]); //scale-factor if present } else { d[15:14] = 0; d[13:8] = convert(a[31:16] /scale-factor[7:0]); //scale-factor if present d[7:6] = 0; d[5:0] = convert(a[15:0] /scale-factor[7:0]); //scale-factor if present } } else if (/* inst destination type is .e2m1x4 */) { d[15:12] = convert(a); d[11:8] = convert(b); d[7:4] = convert(e); d[3:0] = convert(f); } else if (/* inst destination type is .e4m3x4 or .e5m2x4 */) { d[31:24] = convert(a); d[23:16] = convert(b); d[15:8] = convert(e); d[7:0] = convert(f); } else if (/* inst destination type is .e2m3x4 or .e3m2x4 */) { d[31:30] = 0; d[29:24] = convert(a); d[23:22] = 0; d[21:16] = convert(b); d[15:14] = 0; d[13:8] = convert(e); d[7:6] = 0; d[5:0] = convert(f); } else if (/* inst source type is .e4m3x2 or .e5m2x2 or .e3m2x2 or .e2m3x2 or .  ue5m3x2 */) { d[31:16] = convert(a[15:8]) * scale-factor[15:8]; //scale-factor if present for .  bf16x2 dest type d[15:0] = convert(a[7:0]) * scale-factor[7:0]; //scale-factor if present for .  bf16x2 dest type } else if (/* inst source type is .e2m1x2 */) { d[31:16] = convert(a[7:4]) * scale-factor[15:8]; //scale-factor if present for .  bf16x2 dest type d[15:0] = convert(a[3:0]) * scale-factor[7:0]; //scale-factor if present for .  bf16x2 dest type } else { d = convert(a); }
 
 // Random bits rbits semantics for .rs rounding:
 
@@ -7870,11 +6878,6 @@ Figure 39: Random bits layout for .rs rounding with .f16 destination type
 
 3. Destination type .e2m1x4 : Refer Figure 41 for random bits layout details.
 
-**9.7. Instructions**
-
-**321**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -7890,25 +6893,25 @@ Figure 41: Random bits layout for .rs rounding with .e2m1x4 destination type
 
 Figure 42: Random bits layout for .rs rounding with .e5m2x4 / .e4m3x4 / .e3m2x4 / .e2m3x4 destination type
 
-#### **Integer Notes**
+# **Integer Notes**
 
 Integer rounding is required for float-to-integer conversions, and for same-size float-to-float conversions where the value is rounded to an integer. Integer rounding is illegal in all other instances.
 
 Integer rounding modifiers:
 
-#### **.rni**
+# **.rni**
 
 round to nearest integer, choosing even integer if source is equidistant between two integers
 
-#### **.rzi**
+# **.rzi**
 
 round to nearest integer in the direction of zero
 
-#### **.rmi**
+# **.rmi**
 
 round to nearest integer in direction of negative infinity
 
-#### **.rpi**
+# **.rpi**
 
 round to nearest integer in direction of positive infinity
 
@@ -7920,31 +6923,26 @@ In float-to-integer conversions, depending upon conversion types, NaN input resu
 
 Subnormal numbers:
 
-**Chapter 9. Instruction Set**
 
-**322**
-
-**PTX ISA, Release 9.4**
-
-#### **sm_20+**
+# **sm_20+**
 
 By default, subnormal numbers are supported.
 
 For cvt.ftz.dtype.f32 float-to-integer conversions and cvt.ftz.f32.f32 float-to-float conversions with integer rounding, subnormal inputs are flushed to sign-preserving zero. Modifier .ftz can only be specified when either .dtype or .atype is .f32 and applies only to single precision ( .f32 ) inputs and results.
 
-#### **sm_1x**
+# **sm_1x**
 
 For cvt.ftz.dtype.f32 float-to-integer conversions and cvt.ftz.f32.f32 float-to-float conversions with integer rounding, subnormal inputs are flushed to sign-preserving zero. The optional .ftz modifier may be specified in these cases for clarity.
 
 **Note:** In PTX ISA versions 1.4 and earlier, the cvt instruction did not flush single-precision subnormal inputs or results to zero if the destination type size was 64-bits. The compiler will preserve this behavior for legacy PTX code.
 
-#### **.scaled::n1::ue8m0 :**
+# **.scaled::n1::ue8m0 :**
 
 When qualifier .scaled::n1::ue8m0 is specified, subnormal values for inputs a and b are flushed to zero before conversion.
 
 Saturation modifier:
 
-#### **.sat**
+# **.sat**
 
 For integer destination types, .sat limits the result to MININT..MAXINT for the size of the operation. Note that saturation applies to both signed and unsigned integer types.
 
@@ -7952,7 +6950,7 @@ The saturation modifier is allowed only in cases where the destination type’s 
 
 - For float-to-integer conversions, the result is clamped to the destination range by default; i.e, .sat is redundant.
 
-#### **Floating Point Notes**
+# **Floating Point Notes**
 
 Floating-point rounding is required for float-to-float conversions that result in loss of precision, and for integer-to-float conversions. Floating-point rounding is illegal in all other instances.
 
@@ -7960,7 +6958,7 @@ Floating-point rounding modifiers:
 
 - **.rn** rounding to nearest, with ties to even
 
-#### **.rna**
+# **.rna**
 
 rounding to nearest, with ties away from zero
 
@@ -7974,19 +6972,14 @@ rounding to nearest, with ties away from zero
 
 A floating-point value may be rounded to an integral value using the integer rounding modifiers (see Integer Notes). The operands must be of the same size. The result is an integral value, stored in floating-point format.
 
-**9.7. Instructions**
 
-**323**
+# Subnormal numbers:
 
-**PTX ISA, Release 9.4**
-
-#### Subnormal numbers:
-
-#### **sm_20+**
+# **sm_20+**
 
 By default, subnormal numbers are supported. Modifier .ftz may be specified to flush singleprecision subnormal inputs and results to sign-preserving zero. Modifier .ftz can only be specified when either .dtype or .atype is .f32 and applies only to single precision ( .f32 ) inputs and results.
 
-#### **sm_1x**
+# **sm_1x**
 
 Single-precision subnormal inputs and results are flushed to sign-preserving zero. The optional .ftz modifier may be specified in these cases for clarity.
 
@@ -8006,7 +6999,7 @@ For .f16 , .f16x2 , .bf16 , .bf16x2 , .e4m3x2 , .e5m2x2 , .e2m1x2 , .e2m3x2 , .e
 
 For .f16 , .f16x2 , .bf16 , .bf16x2 , .e4m3x2 , .e5m2x2 , .ue5m3x2 , .ue8m0x2 , .e4m3x4 , . e5m2x4 and .tf32 destination formats, if the input value is NaN , then the result is NaN in the specified destination format. For .e2m1x2 , .e2m3x2 , .e3m2x2 , .e2m1x4 , .e2m3x4 , .e3m2x4 , .s2f6x2 destination formats NaN results are converted to positive _MAX_NORM_ . If the absolute value of input (ignoring sign) is greater than _MAX_NORM_ of the specified destination format, then the result is sign-preserved _MAX_NORM_ of the destination format and a positive _MAX_NORM_ in .ue8m0x2 and .ue5m3x2 for which the destination sign is not supported.
 
-#### **Notes**
+# **Notes**
 
 A source register wider than the specified type may be used, except when the source operand has .bf16 or .bf16x2 format. The lower n bits corresponding to the instruction-type width are used in the conversion. See _Operand Size Exceeding Instruction-Type Size_ for a description of these relaxed type-checking rules.
 
@@ -8014,13 +7007,8 @@ A destination register wider than the specified type may be used, except when th
 
 For cvt.f32.bf16 , NaN input yields unspecified NaN .
 
-**Chapter 9. Instruction Set**
 
-**324**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+# **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.0.
 
@@ -8028,7 +7016,7 @@ Introduced in PTX ISA version 1.0.
 
 cvt.f32.bf16 introduced in PTX ISA version 7.1.
 
-cvt.bf16.{u8∕s8∕u16∕s16∕u32∕s32∕u64∕s64∕f16∕f64∕bf16} , cvt.{u8∕s8∕u16∕s16∕u32∕ s32∕u64∕s64∕f16∕f64}.bf16 , and cvt.tf32.f32.{relu}.{rn∕rz} introduced in PTX ISA version 7.8.
+cvt.bf16.{u8/s8/u16/s16/u32/s32/u64/s64/f16/f64/bf16} , cvt.{u8/s8/u16/s16/u32/ s32/u64/s64/f16/f64}.bf16 , and cvt.tf32.f32.{relu}.{rn/rz} introduced in PTX ISA version 7.8.
 
 .ftz qualifier for cvt.f32.bf16 introduced in PTX ISA version 7.8.
 
@@ -8038,25 +7026,25 @@ cvt.satfinite.{e4m3x2, e5m2x2}.{f32, f16x2} for sm_90 or higher introduced in PT
 
 cvt with .e4m3x2 / .e5m2x2 for sm_89 introduced in PTX ISA version 8.1.
 
-cvt.satfinite.{e4m3x2, e5m2x2}.{f32, f16x2} for sm_89 introduced in PTX ISA version 8.1. cvt.satfinite.{f16, bf16, f16x2, bf16x2, tf32}.f32 introduced in PTX ISA version 8.1. cvt.{rn∕rz}.satfinite.tf32.f32 introduced in PTX ISA version 8.6.
+cvt.satfinite.{e4m3x2, e5m2x2}.{f32, f16x2} for sm_89 introduced in PTX ISA version 8.1. cvt.satfinite.{f16, bf16, f16x2, bf16x2, tf32}.f32 introduced in PTX ISA version 8.1. cvt.{rn/rz}.satfinite.tf32.f32 introduced in PTX ISA version 8.6.
 
-cvt.rn.satfinite{.relu}.{e2m1x2∕e2m3x2∕e3m2x2∕ue8m0x2}.f32 introduced in PTX ISA version 8.6.
+cvt.rn.satfinite{.relu}.{e2m1x2/e2m3x2/e3m2x2/ue8m0x2}.f32 introduced in PTX ISA version 8.6.
 
-cvt.rn{.relu}.f16x2.{e2m1x2∕e2m3x2∕e3m2x2} introduced in PTX ISA version 8.6.
+cvt.rn{.relu}.f16x2.{e2m1x2/e2m3x2/e3m2x2} introduced in PTX ISA version 8.6.
 
-cvt.{rp∕rz}{.satfinite}{.relu}.ue8m0x2.bf16x2 introduced in PTX ISA version 8.6. cvt.{rz∕rp}.satfinite.ue8m0x2.f32 introduced in PTX ISA version 8.6.
+cvt.{rp/rz}{.satfinite}{.relu}.ue8m0x2.bf16x2 introduced in PTX ISA version 8.6. cvt.{rz/rp}.satfinite.ue8m0x2.f32 introduced in PTX ISA version 8.6.
 
 cvt.rn.bf16x2.ue8m0x2 introduced in PTX ISA version 8.6.
 
 .rs rounding mode introduced in PTX ISA version 8.7.
 
-cvt.rs{.e2m1x4∕.e4m3x4∕.e5m2x4∕.e3m2x4∕.e2m3x4}.f32 introduced in PTX ISA version 8.7. cvt.rn.satfinite{.relu}{.e5m2x2∕.e4m3x2}{.bf16x2} introduced in PTX ISA version 9.1. cvt.rn.satfinite{.relu}{.e2m3x2∕.e3m2x2∕.e2m1x2}{.f16x2∕.bf16x2} introduced in PTX ISA version 9.1.
+cvt.rs{.e2m1x4/.e4m3x4/.e5m2x4/.e3m2x4/.e2m3x4}.f32 introduced in PTX ISA version 8.7. cvt.rn.satfinite{.relu}{.e5m2x2/.e4m3x2}{.bf16x2} introduced in PTX ISA version 9.1. cvt.rn.satfinite{.relu}{.e2m3x2/.e3m2x2/.e2m1x2}{.f16x2/.bf16x2} introduced in PTX ISA version 9.1.
 
 cvt with .s2f6x2 instruction type introduced in PTX ISA version 9.1.
 
-cvt.rn{.satfinite}{.relu}.bf16x2{.e4m3x2∕.e5m2x2∕.e3m2x2∕.e2m3x2∕.e2m1x2} introduced in PTX ISA version 9.2.
+cvt.rn{.satfinite}{.relu}.bf16x2{.e4m3x2/.e5m2x2/.e3m2x2/.e2m3x2/.e2m1x2} introduced in PTX ISA version 9.2.
 
-.rz rounding mode on cvt.{e4m3x2, e5m2x2, e2m3x2, e3m2x2, e2m1x2}.{f32∕f16x2∕ bf16x2} introduced in PTX ISA version 9.4.
+.rz rounding mode on cvt.{e4m3x2, e5m2x2, e2m3x2, e3m2x2, e2m1x2}.{f32/f16x2/ bf16x2} introduced in PTX ISA version 9.4.
 
 .pzo qualifier is introduced in PTX ISA version 9.4.
 
@@ -8064,13 +7052,8 @@ cvt.rn{.satfinite}{.relu}.bf16x2{.e4m3x2∕.e5m2x2∕.e3m2x2∕.e2m3x2∕.e2m1x2
 
 cvt with .ue5m3x2 instruction type introduced in PTX ISA version 9.4.
 
-**9.7. Instructions**
 
-**325**
-
-**PTX ISA, Release 9.4**
-
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 cvt to or from .f64 requires sm_13 or higher.
 
@@ -8078,7 +7061,7 @@ cvt to or from .f64 requires sm_13 or higher.
 
 cvt.f32.bf16 requires sm_80 or higher.
 
-cvt.bf16.{u8∕s8∕u16∕s16∕u32∕s32∕u64∕s64∕f16∕f64∕bf16} , cvt.{u8∕s8∕u16∕s16∕u32∕ s32∕u64∕s64∕f16∕f64}.bf16 , and cvt.tf32.f32.{relu}.{rn∕rz} require sm_90 or higher.
+cvt.bf16.{u8/s8/u16/s16/u32/s32/u64/s64/f16/f64/bf16} , cvt.{u8/s8/u16/s16/u32/ s32/u64/s64/f16/f64}.bf16 , and cvt.tf32.f32.{relu}.{rn/rz} require sm_90 or higher.
 
 .ftz qualifier for cvt.f32.bf16 requires sm_90 or higher.
 
@@ -8086,27 +7069,9 @@ cvt with .e4m3x2 / .e5m2x2 requires sm89 or higher.
 
 cvt.satfinite.{e4m3x2, e5m2x2}.{f32, f16x2} requires sm_89 or higher.
 
-cvt.{rn∕rz}.satfinite.tf32.f32 requires sm_100 or higher.
+cvt.{rn/rz}.satfinite.tf32.f32 requires sm_100 or higher.
 
-cvt.rn.satfinite{.relu}.{e2m1x2∕e2m3x2∕e3m2x2∕ue8m0x2}.f32 is supported on following architectures:
-
-   - sm_100a
-
-   - sm_101a (Renamed to sm_110a from PTX ISA version 9.0)
-
-   - sm_120a
-
-   - And is supported on following family-specific architectures from PTX ISA version 8.8:
-
-      - sm_100f or higher in the same family
-
-      - sm_101f or higher in the same family (Renamed to sm_110f from PTX ISA version 9.0)
-
-      - sm_120f or higher in the same family
-
-   - sm_110f or higher in the same family
-
-- cvt.rn{.relu}.f16x2.{e2m1x2∕e2m3x2∕e3m2x2} is supported on following architectures:
+cvt.rn.satfinite{.relu}.{e2m1x2/e2m3x2/e3m2x2/ue8m0x2}.f32 is supported on following architectures:
 
    - sm_100a
 
@@ -8124,7 +7089,25 @@ cvt.rn.satfinite{.relu}.{e2m1x2∕e2m3x2∕e3m2x2∕ue8m0x2}.f32 is supported on
 
    - sm_110f or higher in the same family
 
-cvt.{rz∕rp}{.satfinite}{.relu}.ue8m0x2.bf16x2 is supported on following architectures:
+- cvt.rn{.relu}.f16x2.{e2m1x2/e2m3x2/e3m2x2} is supported on following architectures:
+
+   - sm_100a
+
+   - sm_101a (Renamed to sm_110a from PTX ISA version 9.0)
+
+   - sm_120a
+
+   - And is supported on following family-specific architectures from PTX ISA version 8.8:
+
+      - sm_100f or higher in the same family
+
+      - sm_101f or higher in the same family (Renamed to sm_110f from PTX ISA version 9.0)
+
+      - sm_120f or higher in the same family
+
+   - sm_110f or higher in the same family
+
+cvt.{rz/rp}{.satfinite}{.relu}.ue8m0x2.bf16x2 is supported on following architectures:
 
 - sm_100a
 
@@ -8138,17 +7121,12 @@ cvt.{rz∕rp}{.satfinite}{.relu}.ue8m0x2.bf16x2 is supported on following archit
 
    - sm_101f or higher in the same family (Renamed to sm_110f from PTX ISA version 9.0)
 
-**Chapter 9. Instruction Set**
-
-**326**
-
-**PTX ISA, Release 9.4**
 
    - sm_120f or higher in the same family
 
 - sm_110f or higher in the same family
 
-cvt.{rz∕rp}.satfinite.ue8m0x2.f32 is supported on following architectures:
+cvt.{rz/rp}.satfinite.ue8m0x2.f32 is supported on following architectures:
 
 - sm_100a
 
@@ -8192,7 +7170,7 @@ cvt.rn.bf16x2.ue8m0x2 is supported on following architectures:
 
 - sm_107a
 
-cvt.rs{.e2m1x4∕.e4m3x4∕.e5m2x4∕.e3m2x4∕.e2m3x4}.f32 is supported on following architectures:
+cvt.rs{.e2m1x4/.e4m3x4/.e5m2x4/.e3m2x4/.e2m3x4}.f32 is supported on following architectures:
 
 - sm_100a
 
@@ -8200,7 +7178,7 @@ cvt.rs{.e2m1x4∕.e4m3x4∕.e5m2x4∕.e3m2x4∕.e2m3x4}.f32 is supported on foll
 
 - sm_107a
 
-cvt.rn.satfinite{.relu}{.e5m2x2∕.e4m3x2}{.bf16x2} is supported on following familyspecific architectures:
+cvt.rn.satfinite{.relu}{.e5m2x2/.e4m3x2}{.bf16x2} is supported on following familyspecific architectures:
 
 - sm_100f or higher in the same family
 
@@ -8208,15 +7186,10 @@ cvt.rn.satfinite{.relu}{.e5m2x2∕.e4m3x2}{.bf16x2} is supported on following fa
 
 - sm_120f or higher in the same family
 
-cvt.rn.satfinite{.relu}{.e2m3x2∕.e3m2x2∕.e2m1x2}{.f16x2∕.bf16x2} is supported on following family-specific architectures:
+cvt.rn.satfinite{.relu}{.e2m3x2/.e3m2x2/.e2m1x2}{.f16x2/.bf16x2} is supported on following family-specific architectures:
 
 - sm_100f or higher in the same family
 
-**9.7. Instructions**
-
-**327**
-
-**PTX ISA, Release 9.4**
 
 - sm_110f or higher in the same family
 
@@ -8236,7 +7209,7 @@ cvt with .s2f6x2 instruction type is supported on following architectures:
 
 - sm_121a
 
-cvt.rn{.satfinite}{.relu}.bf16x2{.e4m3x2∕.e5m2x2∕.e3m2x2∕.e2m3x2∕.e2m1x2} is supported on following family-specific architectures:
+cvt.rn{.satfinite}{.relu}.bf16x2{.e4m3x2/.e5m2x2/.e3m2x2/.e2m3x2/.e2m1x2} is supported on following family-specific architectures:
 
 - sm_100f or higher in the same family
 
@@ -8244,7 +7217,7 @@ cvt.rn{.satfinite}{.relu}.bf16x2{.e4m3x2∕.e5m2x2∕.e3m2x2∕.e2m3x2∕.e2m1x2
 
 - sm_120f or higher in the same family
 
-.rz rounding mode on cvt.{e4m3x2, e5m2x2, e2m3x2, e3m2x2, e2m1x2}.{f32∕f16x2∕ bf16x2} is supported on following family-specific architectures:
+.rz rounding mode on cvt.{e4m3x2, e5m2x2, e2m3x2, e3m2x2, e2m1x2}.{f32/f16x2/ bf16x2} is supported on following family-specific architectures:
 
 - sm_107f or higher in the same family
 
@@ -8260,49 +7233,39 @@ cvt with .ue5m3x2 instruction type is supported on following family-specific arc
 
 - sm_107f or higher in the same family
 
-#### **Examples**
+# **Examples**
 
-cvt.f32.s32 f,i; cvt.s32.f64 j,r; ∕∕float-to-int saturates by default cvt.rni.f32.f32 x,y; ∕∕round to nearest int, result is fp cvt.f32.f32 x,y; ∕∕note .ftz behavior for sm_1x targets cvt.rn.relu.f16.f32 b, f; ∕∕result is saturated with .relu saturation _�→_ mode cvt.rz.f16x2.f32 b1, f, f1; ∕∕convert two fp32 values to packed fp16 _�→_ outputs cvt.rn.relu.satfinite.f16x2.f32 b1, f, f1; ∕∕convert two fp32 values to packed _�→_ fp16 outputs with .relu saturation on each output cvt.rn.bf16.f32 b, f; ∕∕convert fp32 to bf16 cvt.rz.relu.satfinite.bf16.f3 2 b, f; ∕∕convert fp32 to bf16 with .relu _�→_ and .satfinite saturation cvt.rz.satfinite.bf16x2.f32 b1, f, f1; ∕∕convert two fp32 values to packed _�→_ bf16 outputs cvt.rn.relu.bf16x2.f32 b1, f, f1; ∕∕convert two fp32 values to packed bf16 _�→_ outputs with .relu saturation on each output
+cvt.f32.s32 f,i; cvt.s32.f64 j,r; //float-to-int saturates by default cvt.rni.f32.f32 x,y; //round to nearest int, result is fp cvt.f32.f32 x,y; //note .ftz behavior for sm_1x targets cvt.rn.relu.f16.f32 b, f; //result is saturated with .relu saturation  mode cvt.rz.f16x2.f32 b1, f, f1; //convert two fp32 values to packed fp16  outputs cvt.rn.relu.satfinite.f16x2.f32 b1, f, f1; //convert two fp32 values to packed  fp16 outputs with .relu saturation on each output cvt.rn.bf16.f32 b, f; //convert fp32 to bf16 cvt.rz.relu.satfinite.bf16.f3 2 b, f; //convert fp32 to bf16 with .relu  and .satfinite saturation cvt.rz.satfinite.bf16x2.f32 b1, f, f1; //convert two fp32 values to packed  bf16 outputs cvt.rn.relu.bf16x2.f32 b1, f, f1; //convert two fp32 values to packed bf16  outputs with .relu saturation on each output
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**328**
 
-**PTX ISA, Release 9.4**
+ cvt.rna.satfinite.tf32.f32 b1, f; //convert fp32 to tf32 format cvt.rn.relu.tf32.f32 d, a; //convert fp32 to tf32 format cvt.f64.bf16.rp f, b; //convert bf16 to f64 format cvt.bf16.f16.rz b, f //convert f16 to bf16 format cvt.bf16.u64.rz b, u //convert u64 to bf16 format cvt.s8.bf16.rpi s, b //convert bf16 to s8 format cvt.bf16.bf16.rpi b1, b2 //convert bf16 to corresponding int  represented in bf16 format cvt.rn.satfinite.e4m3x2.f32 d, a, b; //convert a, b to .e4m3 and pack as .e4m3x2  output cvt.rn.relu.satfinite.e5m2x2.f16x2 d, a; //unpack a and convert the values to .e5m2  outputs with .relu //saturation on each output and pack as .  e5m2x2 cvt.rn.f16x2.e4m3x2 d, a; //unpack a, convert two .e4m3 values to packed  f16x2 output cvt.rn.satfinite.tf32.f32 d, a; //convert fp32 to tf32 format cvt.rn.relu.f16x2.e2m1x2 d, a; //unpack a, convert two .e2m1 values to packed  f16x2 output cvt.rn.satfinite.e2m3x2.f32 d, a, b; //convert a, b to .e2m3 and pack as .e2m3x2  output cvt.rn.relu.f16x2.e3m2x2 d, a; //unpack a, convert two .e3m2 values to packed  f16x2 output cvt.rs.f16x2.f32 d, a, b, rbits; //convert 2 fp32 values to packed fp16 with  applying .rs rounding cvt.rs.satfinite.e2m1x4.f32 d, {a, b, e, f}, rbits; //convert 4 fp32 values to  packed 4 e2m1 values with applying .rs rounding
 
-(continued from previous page) cvt.rna.satfinite.tf32.f32 b1, f; ∕∕convert fp32 to tf32 format cvt.rn.relu.tf32.f32 d, a; ∕∕convert fp32 to tf32 format cvt.f64.bf16.rp f, b; ∕∕convert bf16 to f64 format cvt.bf16.f16.rz b, f ∕∕convert f16 to bf16 format cvt.bf16.u64.rz b, u ∕∕convert u64 to bf16 format cvt.s8.bf16.rpi s, b ∕∕convert bf16 to s8 format cvt.bf16.bf16.rpi b1, b2 ∕∕convert bf16 to corresponding int _�→_ represented in bf16 format cvt.rn.satfinite.e4m3x2.f32 d, a, b; ∕∕convert a, b to .e4m3 and pack as .e4m3x2 _�→_ output cvt.rn.relu.satfinite.e5m2x2.f16x2 d, a; ∕∕unpack a and convert the values to .e5m2 _�→_ outputs with .relu ∕∕saturation on each output and pack as . _�→_ e5m2x2 cvt.rn.f16x2.e4m3x2 d, a; ∕∕unpack a, convert two .e4m3 values to packed _�→_ f16x2 output cvt.rn.satfinite.tf32.f32 d, a; ∕∕convert fp32 to tf32 format cvt.rn.relu.f16x2.e2m1x2 d, a; ∕∕unpack a, convert two .e2m1 values to packed _�→_ f16x2 output cvt.rn.satfinite.e2m3x2.f32 d, a, b; ∕∕convert a, b to .e2m3 and pack as .e2m3x2 _�→_ output cvt.rn.relu.f16x2.e3m2x2 d, a; ∕∕unpack a, convert two .e3m2 values to packed _�→_ f16x2 output cvt.rs.f16x2.f32 d, a, b, rbits; ∕∕convert 2 fp32 values to packed fp16 with _�→_ applying .rs rounding cvt.rs.satfinite.e2m1x4.f32 d, {a, b, e, f}, rbits; ∕∕convert 4 fp32 values to _�→_ packed 4 e2m1 values with applying .rs rounding
+cvt.rn.satfinite.relu.e2m1x2.f16x2 d, a; //unpack a and convert to two .e2m1 values cvt.rn.satfinite.e2m3x2.bf16x2 d, a; //unpack a and convert to two .e2m3 values
 
-cvt.rn.satfinite.relu.e2m1x2.f16x2 d, a; ∕∕unpack a and convert to two .e2m1 values cvt.rn.satfinite.e2m3x2.bf16x2 d, a; ∕∕unpack a and convert to two .e2m3 values
+//Convert 2 f32 values to s2f6 after applying scale factor for dividing the value cvt.rn.satfinite.scaled::n2::ue8m0.s2f6x2.f32 d, a, b, scale-factor;
 
-∕∕Convert 2 f32 values to s2f6 after applying scale factor for dividing the value cvt.rn.satfinite.scaled::n2::ue8m0.s2f6x2.f32 d, a, b, scale-factor;
+cvt.rz.satfinite.e2m3x2.f32 d, a, b; //convert a, b to .e2m3 and pack as .e2m3x2  with round towards zero mode
 
-cvt.rz.satfinite.e2m3x2.f32 d, a, b; ∕∕convert a, b to .e2m3 and pack as .e2m3x2 _�→_ with round towards zero mode
-
-cvt.rn.bf16.f32.pzo b, f; ∕∕convert fp32 to bf16 with positive zero _�→_ 's only cvt.rn.relu.satfinite.f16x2.f32.pzo b1, f, f1; ∕∕convert two fp32 values to _�→_ packed fp16 outputs with .relu saturation on each output and produce positive zero _�→_ 's only
+cvt.rn.bf16.f32.pzo b, f; //convert fp32 to bf16 with positive zero  's only cvt.rn.relu.satfinite.f16x2.f32.pzo b1, f, f1; //convert two fp32 values to  packed fp16 outputs with .relu saturation on each output and produce positive zero  's only
 
 cvt.rn.satfinite.scaled::n1::ue8m0.e4m3x2.bf16x2 b16_0, b32_0, b8_0;
 
 cvt.bf16x2.e5m2x2.rn.relu.scaled::n2::ue8m0.satfinite d, a, scale-factor;
 
-**9.7. Instructions**
 
-**329**
+# **9.7.10.25 Data Movement and Conversion Instructions: cvt.pack**
 
-**PTX ISA, Release 9.4**
-
-#### **9.7.10.25 Data Movement and Conversion Instructions: cvt.pack**
-
-#### **cvt.pack**
+# **cvt.pack**
 
 Convert two integer values from one integer type to another and pack the results.
 
-#### **Syntax**
+# **Syntax**
 
 cvt.pack.sat.convertType.abType d, a, b; .convertType = { .u16, .s16 } .abType = { .s32 } cvt.pack.sat.convertType.abType.cType d, a, b, c; .convertType = { .u2, .s2, .u4, .s4, .u8, .s8 } .abType = { .s32 } .cType = { .b32 }
 
-#### **Description**
+# **Description**
 
 Convert two 32-bit integers a and b into specified type and pack the results into d .
 
@@ -8312,49 +7275,39 @@ The inputs a and b are converted to values of type specified by .convertType wit
 
 If operand c is specified then remaining bits of d are copied from lower bits of c .
 
-#### **Semantics**
+# **Semantics**
 
 ta = a < MIN(convertType) ? MIN(convertType) : a; ta = a > MAX(convertType) ? MAX(convertType) : a; tb = b < MIN(convertType) ? MIN(convertType) : b; tb = b > MAX(convertType) ? MAX(convertType) : b; size = sizeInBits(convertType); td = tb ; for (i = size; i <= 2 * size - 1; i++) { td[i] = ta[i - size]; } if (isU16(convertType) || isS16(convertType)) { d = td; } else { for (i = 0; i < 2 * size; i++) { d[i] = td[i]; } for (i = 2 * size; i <= 31; i++) { d[i] = c[i - 2 * size]; } }
 
-**Chapter 9. Instruction Set**
-
-**330**
-
-**PTX ISA, Release 9.4**
 
 .sat modifier limits the converted values to MIN(convertType) .. MAX(convertedType) (no overflow) if the corresponding inputs are not in the range of datatype specified as .convertType .
 
-#### **PTX ISA Notes**
+# **PTX ISA Notes**
 
 Introduced in PTX ISA version 6.5.
 
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 Requires sm_72 or higher.
 
 Sub byte types ( .u4 / .s4 and .u2 / .s2 ) requires sm_75 or higher.
 
-#### **Examples**
+# **Examples**
 
-cvt.pack.sat.s16.s32 %r1, %r2, %r3; ∕∕32-bit to 16-bit conversion cvt.pack.sat.u8.s32.b32 %r4, %r5, %r6, 0; ∕∕32-bit to 8-bit conversion cvt.pack.sat.u8.s32.b32 %r7, %r8, %r9, %r4; ∕∕%r7 = { %r5, %r6, %r8, %r9 } cvt.pack.sat.u4.s32.b32 %r10, %r12, %r13, %r14; ∕∕32-bit to 4-bit conversion cvt.pack.sat.s2.s32.b32 %r15, %r16, %r17, %r18; ∕∕32-bits to 2-bit conversion
+cvt.pack.sat.s16.s32 %r1, %r2, %r3; //32-bit to 16-bit conversion cvt.pack.sat.u8.s32.b32 %r4, %r5, %r6, 0; //32-bit to 8-bit conversion cvt.pack.sat.u8.s32.b32 %r7, %r8, %r9, %r4; //%r7 = { %r5, %r6, %r8, %r9 } cvt.pack.sat.u4.s32.b32 %r10, %r12, %r13, %r14; //32-bit to 4-bit conversion cvt.pack.sat.s2.s32.b32 %r15, %r16, %r17, %r18; //32-bits to 2-bit conversion
 
 **9.7.10.26 Data Movement and Conversion Instructions: mapa**
 
-#### **mapa**
+# **mapa**
 
 Map the address of the shared variable in the target CTA.
 
-#### **Syntax**
+# **Syntax**
 
-mapa{.space}.type d, a, b; ∕∕Maps shared memory address in register a into CTA b. mapa.shared::cluster.type d, a, b; ∕∕Maps shared memory variable into CTA b. mapa.shared::cluster.type d, sh, b; ∕∕Maps shared memory variable into CTA b. mapa.shared::cluster.type d, sh + imm, b; ∕∕Maps generic address in register a into CTA b. mapa.type d, a, b; .space = { .shared::cluster } .type = { .u32, .u64 }
+mapa{.space}.type d, a, b; //Maps shared memory address in register a into CTA b. mapa.shared::cluster.type d, a, b; //Maps shared memory variable into CTA b. mapa.shared::cluster.type d, sh, b; //Maps shared memory variable into CTA b. mapa.shared::cluster.type d, sh + imm, b; //Maps generic address in register a into CTA b. mapa.type d, a, b; .space = { .shared::cluster } .type = { .u32, .u64 }
 
-**9.7. Instructions**
 
-**331**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+# **Description**
 
 Get address in the CTA specified by operand b which corresponds to the address specified by operand a .
 
@@ -8366,47 +7319,42 @@ b is a 32-bit integer operand representing the rank of the target CTA.
 
 Destination register d will hold an address in CTA b corresponding to operand a .
 
-#### **PTX ISA Notes**
+# **PTX ISA Notes**
 
 Introduced in PTX ISA version 7.8.
 
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 Requires sm_90 or higher.
 
-#### **Examples**
+# **Examples**
 
 mapa.shared::cluster.u64 d1, %reg1, cta; mapa.shared::cluster.u32 d2, sh, 3; mapa.u64 d3, %reg2, cta;
 
 **9.7.10.27 Data Movement and Conversion Instructions: getctarank**
 
-#### **getctarank**
+# **getctarank**
 
 Generate the CTA rank of the address.
 
-#### **Syntax**
+# **Syntax**
 
 getctarank{.space}.type d, a;
 
-∕∕Get cta rank from source shared memory address in register a. getctarank.shared::cluster.type d, a;
+//Get cta rank from source shared memory address in register a. getctarank.shared::cluster.type d, a;
 
-∕∕Get cta rank from shared memory variable. getctarank.shared::cluster.type d, var;
+//Get cta rank from shared memory variable. getctarank.shared::cluster.type d, var;
 
-∕∕Get cta rank from shared memory variable+offset. getctarank.shared::cluster.type d, var + imm;
+//Get cta rank from shared memory variable+offset. getctarank.shared::cluster.type d, var + imm;
 
-∕∕Get cta rank from generic address of shared memory variable in register a. (continues on next page)
+//Get cta rank from generic address of shared memory variable in register a.
 
-**Chapter 9. Instruction Set**
 
-**332**
 
-**PTX ISA, Release 9.4**
-
-(continued from previous page)
 
 getctarank.type d, a; .space = { .shared::cluster } .type = { .u32, .u64 }
 
-#### **Description**
+# **Description**
 
 Write the destination register d with the rank of the CTA which contains the address specified in operand a .
 
@@ -8414,19 +7362,19 @@ Instruction type .type indicates the type of source operand a .
 
 When space is .shared::cluster , source a is either a shared memory variable or a register containing a valid shared memory address. When the optional qualifier .space is not specified, a is a register containing a generic addresses pointing to shared memory. Destination d is always a 32-bit register which holds the rank of the CTA.
 
-#### **PTX ISA Notes**
+# **PTX ISA Notes**
 
 Introduced in PTX ISA version 7.8.
 
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 Requires sm_90 or higher.
 
-#### **Examples**
+# **Examples**
 
 getctarank.shared::cluster.u32 d1, addr; getctarank.shared::cluster.u64 d2, sh + 4; getctarank.u64 d3, src;
 
-#### **9.7.10.28 Data Movement and Conversion Instructions: Asynchronous copy**
+# **9.7.10.28 Data Movement and Conversion Instructions: Asynchronous copy**
 
 An asynchronous copy operation performs the underlying operation asynchronously in the background, thus allowing the issuing threads to perform subsequent tasks.
 
@@ -8442,13 +7390,8 @@ An asynchronous copy operation typically includes the following sequence:
 
 - Writes being made visible to the executing thread or other threads.
 
-**9.7. Instructions**
 
-**333**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.10.28.1 Completion Mechanisms for Asynchronous Copy Operations**
+# **9.7.10.28.1 Completion Mechanisms for Asynchronous Copy Operations**
 
 A thread must explicitly wait for the completion of an asynchronous copy operation in order to access the result of the operation. Once an asynchronous copy operation is initiated, modifying the source memory location or tensor descriptor or reading from the destination memory location before the asynchronous operation completes, exhibits undefined behavior.
 
@@ -8456,7 +7399,7 @@ This section describes two asynchronous copy operation completion mechanisms sup
 
 Asynchronous operations may be tracked by either of the completion mechanisms or both mechanisms. The tracking mechanism is instruction/instruction-variant specific.
 
-#### **9.7.10.28.1.1 Async-group mechanism**
+# **9.7.10.28.1.1 Async-group mechanism**
 
 When using the async-group completion mechanism, the issuing thread specifies a group of asynchronous operations, called _async-group_ , using a _commit_ operation and tracks the completion of this group using a _wait_ operation. The thread issuing the asynchronous operation must create separate _async-groups_ for bulk and non-bulk asynchronous operations.
 
@@ -8474,7 +7417,7 @@ A typical pattern of using _async-group_ as the completion mechanism is as follo
 
 - Once the _async-group_ completes, access the results of all asynchronous operations in that _asyncgroup_ .
 
-#### **9.7.10.28.1.2 Mbarrier-based mechanism**
+# **9.7.10.28.1.2 Mbarrier-based mechanism**
 
 A thread can track the completion of one or more asynchronous operations using the current phase of an _mbarrier object_ . When the current phase of the _mbarrier object_ is complete, it implies that all asynchronous operations tracked by this phase are complete, and all threads participating in that _mbarrier object_ can access the result of the asynchronous operations.
 
@@ -8482,11 +7425,6 @@ The _mbarrier object_ to be used for tracking the completion of an asynchronous 
 
 A typical pattern of using mbarrier-based completion mechanism is as follows:
 
-**Chapter 9. Instruction Set**
-
-**334**
-
-**PTX ISA, Release 9.4**
 
 - Initiate the asynchronous operations.
 
@@ -8496,17 +7434,12 @@ A typical pattern of using mbarrier-based completion mechanism is as follows:
 
 - Once the mbarrier.test_wait or mbarrier.try_wait operation returns True , access the results of the asynchronous operations tracked by the _mbarrier object_ .
 
-#### **9.7.10.28.1.3 Report Mechanisms for Asynchronous Copy Operations**
+# **9.7.10.28.1.3 Report Mechanisms for Asynchronous Copy Operations**
 
 Asynchronous copy operations with copy-direction from .global to .shared::cta or . shared::cluster support reporting data validity through an mbarrier object. When the qualifier .report_mechanism is specified, the copy operation inspects the data being copied and signals a _report-on_ operation on the mbarrier if the data matches the pattern as specified in the qualifier. To avoid data inspection, the report mechanism must be set to .mbarrier::report::disabled . When the report mechanism is unspecified, it defaults to .mbarrier::report::disabled . The granularity of the data inspection is also specified as part of the qualifier. Note that when the . report_mechanism is specified for data inspection, the associated mbarrier operand must have been initialized with the layout .layout::v1 , otherwise the behavior is undefined. For more details on mbarrier layout, refer _Layouts of the mbarrier object_ .
 
 Table 33 lists all supported report mechanisms.
 
-**9.7. Instructions**
-
-**335**
-
-**PTX ISA, Release 9.4**
 
 Table 33: Report mechanisms for asynchronous copy operations
 
@@ -8521,31 +7454,26 @@ Table 33: Report mechanisms for asynchronous copy operations
 
 
 
-#### **9.7.10.28.2 Async Proxy**
+# **9.7.10.28.2 Async Proxy**
 
 The cp{.reduce}.async.bulk operations are performed in the _asynchronous proxy_ (or _async proxy_ ). Accessing the same memory location across multiple proxies needs a cross-proxy fence. For the _async proxy_ , fence.proxy.async should be used to synchronize memory between _generic proxy_ and the _async proxy_ .
 
 The completion of a cp{.reduce}.async.bulk operation is followed by an implicit _generic-async_ proxy fence. So the result of the asynchronous operation is made visible to the generic proxy as soon as its completion is observed. _Async-group_ OR _mbarrier-based_ completion mechanism must be used to wait for the completion of the cp{.reduce}.async.bulk instructions.
 
-**Chapter 9. Instruction Set**
 
-**336**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.10.28.3 Data Movement and Conversion Instructions: Non-bulk copy**
+# **9.7.10.28.3 Data Movement and Conversion Instructions: Non-bulk copy**
 
 **9.7.10.28.3.1 Data Movement and Conversion Instructions: cp.async**
 
-#### **cp.async**
+# **cp.async**
 
 Initiates an asynchronous copy operation from one state space to another.
 
-#### **Syntax**
+# **Syntax**
 
 cp.async.ca.shared{::cta}.global{.level::cache_hint}{.level::prefetch_size} [dst], [src], cp-size{, src-size}{, cache_policy} ; cp.async.cg.shared{::cta}.global{.level::cache_hint}{.level::prefetch_size} [dst], [src], 16{, src-size}{, cache_policy} ; cp.async.ca.shared{::cta}.global{.level::cache_hint}{.level::prefetch_size} [dst], [src], cp-size{, ignore-src}{, cache_policy} ; cp.async.cg.shared{::cta}.global{.level::cache_hint}{.level::prefetch_size} [dst], [src], 16{, ignore-src}{, cache_policy} ; .level::cache_hint = { .L2::cache_hint } .level::prefetch_size = { .L2::64B, .L2::128B, .L2::256B } cp-size = { 4, 8, 16 }
 
-#### **Description**
+# **Description**
 
 cp.async is a non-blocking instruction which initiates an asynchronous copy operation of data from the location specified by source address operand src to the location specified by destination address operand dst . Operand src specifies a location in the global state space and dst specifies a location in the shared state space.
 
@@ -8561,11 +7489,6 @@ The mandatory .async qualifier indicates that the cp instruction will initiate t
 
 There is no ordering guarantee between two cp.async operations if they are not explicitly synchronized using cp.async.wait_all or cp.async.wait_group or _mbarrier instructions_ .
 
-**9.7. Instructions**
-
-**337**
-
-**PTX ISA, Release 9.4**
 
 As described in _Cache Operators_ , the .cg qualifier indicates caching of data only at global level cache L2 and not at L1 whereas .ca qualifier indicates caching of data at all levels including L1 cache. Cache operator are treated as performance hints only.
 
@@ -8583,7 +7506,7 @@ The qualifier .level::cache_hint is only supported for .global state space and f
 
 cache_policy is a hint to the cache subsystem and may not always be respected. It is treated as a performance hint only, and does not change the memory consistency behavior of the program.
 
-#### **PTX ISA Notes**
+# **PTX ISA Notes**
 
 Introduced in PTX ISA version 7.0.
 
@@ -8593,39 +7516,34 @@ Support for ignore-src operand introduced in PTX ISA version 7.5.
 
 Support for sub-qualifier ::cta introduced in PTX ISA version 7.8.
 
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 Requires sm_80 or higher.
 
 Sub-qualifier ::cta requires sm_30 or higher.
 
-#### **Examples**
+# **Examples**
 
 cp.async.ca.shared.global [shrd], [gbl + 4], 4; cp.async.ca.shared::cta.global [%r0 + 8], [%r1], 8; cp.async.cg.shared.global [%r2], [%r3], 16; cp.async.cg.shared.global.L2::64B [%r2], [%r3], 16; cp.async.cg.shared.global.L2::128B [%r0 + 16], [%r1], 16; cp.async.cg.shared.global.L2::256B [%r2 + 32], [%r3], 16; createpolicy.fractional.L2::evict_last.L2::evict_unchanged.b64 cache_policy, 0.25; cp.async.ca.shared.global.L2::cache_hint [%r2], [%r1], 4, cache_policy;
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**338**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
 cp.async.ca.shared.global [shrd], [gbl], 4, p; cp.async.cg.shared.global.L2::cache_hint [%r0], [%r2], 16, q, cache_policy;
 
 **9.7.10.28.3.2 Data Movement and Conversion Instructions: cp.async.commit_group**
 
-#### **cp.async.commit_group**
+# **cp.async.commit_group**
 
 Commits all prior initiated but uncommitted cp.async instructions into a _cp.async-group_ .
 
-#### **Syntax**
+# **Syntax**
 
 cp.async.commit_group ;
 
-#### **Description**
+# **Description**
 
 cp.async.commit_group instruction creates a new _cp.async-group_ per thread and batches all prior cp.async instructions initiated by the executing thread but not committed to any _cp.async-group_ into the new _cp.async-group_ . If there are no uncommitted cp.async instructions then cp.async. commit_group results in an empty _cp.async-group._
 
@@ -8633,29 +7551,24 @@ An executing thread can wait for the completion of all cp.async operations in a 
 
 There is no memory ordering guarantee provided between any two cp.async operations within the same _cp.async-group_ . So two or more cp.async operations within a _cp.async-group_ copying data to the same location results in undefined behavior.
 
-#### **PTX ISA Notes**
+# **PTX ISA Notes**
 
 Introduced in PTX ISA version 7.0.
 
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 Requires sm_80 or higher.
 
-#### **Examples**
+# **Examples**
 
-∕∕Example 1: cp.async.ca.shared.global [shrd], [gbl], 4; cp.async.commit_group ; ∕∕Marks the end of a cp.async group ∕∕Example 2: cp.async.ca.shared.global [shrd1], [gbl1], 8; cp.async.ca.shared.global [shrd1+8], [gbl1+8], 8; cp.async.commit_group ; ∕∕Marks the end of cp.async group 1
+//Example 1: cp.async.ca.shared.global [shrd], [gbl], 4; cp.async.commit_group ; //Marks the end of a cp.async group //Example 2: cp.async.ca.shared.global [shrd1], [gbl1], 8; cp.async.ca.shared.global [shrd1+8], [gbl1+8], 8; cp.async.commit_group ; //Marks the end of cp.async group 1
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**339**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-cp.async.ca.shared.global [shrd2], [gbl2], 16; cp.async.cg.shared.global [shrd2+16], [gbl2+16], 16; cp.async.commit_group ; ∕∕Marks the end of cp.async group 2
+cp.async.ca.shared.global [shrd2], [gbl2], 16; cp.async.cg.shared.global [shrd2+16], [gbl2+16], 16; cp.async.commit_group ; //Marks the end of cp.async group 2
 
 - **9.7.10.28.3.3 Data Movement and Conversion Instructions: cp.async.wait_group / cp.async. wait_all**
 
@@ -8663,11 +7576,11 @@ cp.async.ca.shared.global [shrd2], [gbl2], 16; cp.async.cg.shared.global [shrd2+
 
 Wait for completion of prior asynchronous copy operations.
 
-#### **Syntax**
+# **Syntax**
 
 cp.async.wait_group N; cp.async.wait_all ;
 
-#### **Description**
+# **Description**
 
 cp.async.wait_group instruction will cause executing thread to wait till only N or fewer of the most recent _cp.async-group_ s are pending and all the prior _cp.async-group_ s committed by the executing threads are complete. For example, when N is 0, the executing thread waits on all the prior _cp.asyncgroup_ s to complete. Operand N is an integer constant.
 
@@ -8689,105 +7602,85 @@ There is no ordering between two cp.async operations that are not synchronized w
 
 cp.async.wait_group and cp.async.wait_all does not provide any ordering and visibility guarantees for any other memory operation apart from cp.async .
 
-**Chapter 9. Instruction Set**
 
-**340**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+# **PTX ISA Notes**
 
 Introduced in PTX ISA version 7.0.
 
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 Requires sm_80 or higher.
 
-#### **Examples**
+# **Examples**
 
-∕∕Example of .wait_all: cp.async.ca.shared.global [shrd1], [gbl1], 4; cp.async.cg.shared.global [shrd2], [gbl2], 16; cp.async.wait_all; ∕∕waits for all prior cp.async to complete ∕∕Example of .wait_group : cp.async.ca.shared.global [shrd3], [gbl3], 8; cp.async.commit_group; ∕∕End of group 1 cp.async.cg.shared.global [shrd4], [gbl4], 16; cp.async.commit_group; ∕∕End of group 2 cp.async.cg.shared.global [shrd5], [gbl5], 16; cp.async.commit_group; ∕∕End of group 3 cp.async.wait_group 1; ∕∕waits for group 1 and group 2 to complete
+//Example of .wait_all: cp.async.ca.shared.global [shrd1], [gbl1], 4; cp.async.cg.shared.global [shrd2], [gbl2], 16; cp.async.wait_all; //waits for all prior cp.async to complete //Example of .wait_group : cp.async.ca.shared.global [shrd3], [gbl3], 8; cp.async.commit_group; //End of group 1 cp.async.cg.shared.global [shrd4], [gbl4], 16; cp.async.commit_group; //End of group 2 cp.async.cg.shared.global [shrd5], [gbl5], 16; cp.async.commit_group; //End of group 3 cp.async.wait_group 1; //waits for group 1 and group 2 to complete
 
-#### **9.7.10.28.4 Data Movement and Conversion Instructions: Bulk copy**
+# **9.7.10.28.4 Data Movement and Conversion Instructions: Bulk copy**
 
 **9.7.10.28.4.1 Data Movement and Conversion Instructions: cp.async.bulk**
 
-#### **cp.async.bulk**
+# **cp.async.bulk**
 
 Initiates an asynchronous copy operation from one state space to another.
 
-#### **Syntax**
+# **Syntax**
 
-∕∕global -> shared::cta cp.async.bulk{.sem}.dst.src.completion_mechanism{.level::cache_hint}{.ignore_oob} [dstMem], [srcMem], size{, ignoreBytesLeft, ignoreBytesRight},
+//global -> shared::cta cp.async.bulk{.sem}.dst.src.completion_mechanism{.level::cache_hint}{.ignore_oob} [dstMem], [srcMem], size{, ignoreBytesLeft, ignoreBytesRight},
 
-_�→_ [mbar] {, cache_policy}
+ [mbar] {, cache_policy}
 
 .sem = { .weak } .dst = { .shared::cta } .src = { .global } .completion_mechanism = { .mbarrier::complete_tx::bytes{.report_mechanism} } .level::cache_hint = { .L2::cache_hint } .report_mechanism = { .mbarrier::report::disabled, .mbarrier::report::validity::per_16bytes::80000000, .mbarrier::report::validity::per_16bytes::8000,
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**341**
 
-**PTX ISA, Release 9.4**
-
-(continued from previous page) .mbarrier::report::validity::per_16bytes::80, .mbarrier::report::validity::per_16bytes::8, .mbarrier::report::validity::per_element::ff
+ .mbarrier::report::validity::per_16bytes::80, .mbarrier::report::validity::per_16bytes::8, .mbarrier::report::validity::per_element::ff
 
 }
 
-cp.async.bulk.sem.scope.dst.src.completion_mechanism{.level::cache_hint}{.ignore_oob}. _�→_ type
+cp.async.bulk.sem.scope.dst.src.completion_mechanism{.level::cache_hint}{.ignore_oob}.  type
 
 [dstMem], [srcMem], size{, ignoreBytesLeft, ignoreBytesRight},
 
-_�→_ [mbar] {, cache_policy};
+ [mbar] {, cache_policy};
 
 .sem = { .relaxed } .scope = { .cta, .cluster, .gpu, .sys } .dst = { .shared::cta } .src = { .global } .completion_mechanism = { .mbarrier::complete_tx::bytes{.report_mechanism} } .level::cache_hint = { .L2::cache_hint } .type = { .b128 } .report_mechanism = { .mbarrier::report::disabled, .mbarrier::report::validity::per_16bytes::80000000, .mbarrier::report::validity::per_16bytes::8000, .mbarrier::report::validity::per_16bytes::80, .mbarrier::report::validity::per_16bytes::8, .mbarrier::report::validity::per_element::ff }
 
-∕∕global -> shared::cluster cp.async.bulk{.sem}.dst.src.completion_mechanism{.multicast}{.level::cache_hint} [dstMem], [srcMem], size, [mbar] {, ctaMask} {, cache_policy}
+//global -> shared::cluster cp.async.bulk{.sem}.dst.src.completion_mechanism{.multicast}{.level::cache_hint} [dstMem], [srcMem], size, [mbar] {, ctaMask} {, cache_policy}
 
 .sem = { .weak } .dst = { .shared::cluster } .src = { .global } .completion_mechanism = { .mbarrier::complete_tx::bytes{.report_mechanism} } .level::cache_hint = { .L2::cache_hint } .multicast = { .multicast::cluster{::16b, ::32b} } .report_mechanism = { .mbarrier::report::disabled, .mbarrier::report::validity::per_16bytes::80000000, .mbarrier::report::validity::per_16bytes::8000, .mbarrier::report::validity::per_16bytes::80, .mbarrier::report::validity::per_16bytes::8, .mbarrier::report::validity::per_element::ff }
 
-cp.async.bulk.sem.scope.dst.src.completion_mechanism{.multicast}{.level::cache_hint}. _�→_ type
+cp.async.bulk.sem.scope.dst.src.completion_mechanism{.multicast}{.level::cache_hint}.  type
 
 [dstMem], [srcMem], size, [mbar] {, ctaMask} {, cache_policy}; .sem = { .relaxed } .scope = { .cta, .cluster, .gpu, .sys } .dst = { .shared::cluster } .src = { .global } .completion_mechanism = { .mbarrier::complete_tx::bytes{.report_mechanism} } .level::cache_hint = { .L2::cache_hint } .type = { .b128 } .multicast = { .multicast::cluster{::16b, ::32b} }
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**342**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
 .report_mechanism = { .mbarrier::report::disabled, .mbarrier::report::validity::per_16bytes::80000000, .mbarrier::report::validity::per_16bytes::8000, .mbarrier::report::validity::per_16bytes::80, .mbarrier::report::validity::per_16bytes::8, .mbarrier::report::validity::per_element::ff }
 
-∕∕shared::cta -> shared::cluster cp.async.bulk{.sem}.dst.src.completion_mechanism [dstMem], [srcMem], size, [mbar]
+//shared::cta -> shared::cluster cp.async.bulk{.sem}.dst.src.completion_mechanism [dstMem], [srcMem], size, [mbar]
 
 .sem = { .weak } .dst = { .shared::cluster } .src = { .shared::cta } .completion_mechanism = { .mbarrier::complete_tx::bytes }
 
-cp.async.bulk.sem.scope.dst.src.completion_mechanism.type [dstMem], [srcMem], size, _�→_ [mbar];
+cp.async.bulk.sem.scope.dst.src.completion_mechanism.type [dstMem], [srcMem], size,  [mbar];
 
 .sem = { .relaxed } .scope = { .cta, .cluster } .dst = { .shared::cluster } .src = { .shared::cta } .completion_mechanism = { .mbarrier::complete_tx::bytes } .type = { .b128 }
 
-∕∕shared::cta -> global cp.async.bulk{.sem}.dst.src.completion_mechanism{.level::cache_hint}{.cp_mask} [dstMem], [srcMem], size {, cache_policy} {, byteMask}
+//shared::cta -> global cp.async.bulk{.sem}.dst.src.completion_mechanism{.level::cache_hint}{.cp_mask} [dstMem], [srcMem], size {, cache_policy} {, byteMask}
 
 .sem = { .weak } .dst = { .global } .src = { .shared::cta } .completion_mechanism = { .bulk_group } .level::cache_hint = { .L2::cache_hint }
 
-cp.async.bulk.sem.scope.dst.src.completion_mechanism{.level::cache_hint}{.cp_mask}. _�→_ type
+cp.async.bulk.sem.scope.dst.src.completion_mechanism{.level::cache_hint}{.cp_mask}.  type
 
 [dstMem], [srcMem], size {, cache_policy} {, byteMask};
 
 .sem = { .relaxed } .scope = { .cta, .cluster, .gpu, .sys } .dst = { .global } .src = { .shared::cta } .completion_mechanism = { .bulk_group } .level::cache_hint = { .L2::cache_hint } .type = { .b128 }
 
-**9.7. Instructions**
 
-**343**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+# **Description**
 
 cp.async.bulk is a non-blocking instruction which initiates an asynchronous bulk-copy operation from the location specified by source address operand srcMem to the location specified by destination address operand dstMem .
 
@@ -8818,11 +7711,6 @@ The modifier .bulk_group specifies that the cp.async.bulk variant uses _bulk asy
 
 The optional qualifier .multicast::cluster allows copying of data from global memory to shared memory of multiple CTAs in the cluster. Operand ctaMask specifies the destination CTAs in the cluster such that each bit position in the 16-bit or otherwise 32-bit ctaMask operand corresponds to the
 
-**Chapter 9. Instruction Set**
-
-**344**
-
-**PTX ISA, Release 9.4**
 
 %cluster_ctarank of the destination CTA. The additional sub-qualifier ::16b or ::32b can be specified to correspond to the width of the ctaMask argument. By default, ctaMask is assumed to be of 16-bit width. The source data is multicast to the same CTA-relative offset as dstMem in the shared memory of each destination CTA. The mbarrier signal is also multicast to the same CTA-relative offset as mbar in the shared memory of the destination CTA.
 
@@ -8844,11 +7732,11 @@ The optional .sem modifier specifies the memory ordering semantics as described 
 
 The _complete-tx_ operation on the mbarrier has .release semantics at the .cluster scope as described in the _Memory Consistency Model_ .
 
-#### **Notes**
+# **Notes**
 
 The copy operation with shared::cluster.global is optimized for target architecture sm_90a / sm_100f / sm_100a / sm_103f / sm_103a / sm_107a / sm_107f / sm_110f / sm_110a and may have substantially reduced performance on other targets and hence such operation is advised to be used with .target sm_90a / sm_100f / sm_100a / sm_103f / sm_103a / sm_107a / sm_107f / sm_110f / sm_110a .
 
-#### **PTX ISA Notes**
+# **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.0.
 
@@ -8864,13 +7752,8 @@ Support for .multicast::cluster::16b and .multicast::cluster::32b qualifiers int
 
 Support for .report_mechanism qualifier introduced in PTX ISA version 9.4.
 
-**9.7. Instructions**
 
-**345**
-
-**PTX ISA, Release 9.4**
-
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 Requires sm_90 or higher.
 
@@ -8894,71 +7777,61 @@ Qualifier .report_mechanism is supported on following family-specific architectu
 
 - sm_107f or higher in the same family
 
-#### **Examples**
+# **Examples**
 
-∕∕.global -> .shared::cta (strictly non-remote): cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [dstMem], [srcMem], _�→_ size, [mbar];
+//.global -> .shared::cta (strictly non-remote): cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes [dstMem], [srcMem],  size, [mbar];
 
-cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.L2::cache_hint [dstMem], [srcMem], size, [mbar], cache �→_ policy; ∕∕.global -> .shared::cluster: cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [dstMem], [srcMem], _�→_ size, [mbar]; cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster [dstMem], [srcMem], size, [mbar], _�→_ ctaMask; cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint [dstMem], [srcMem], size, [mbar], cache �→_ policy; cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes. _�→_ multicast::cluster::32b [dstMem], [srcMem], size, [mbar], _�→_ ctaMask32;
+cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.L2::cache_hint [dstMem], [srcMem], size, [mbar], cache  policy; //.global -> .shared::cluster: cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [dstMem], [srcMem],  size, [mbar]; cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes.multicast::cluster [dstMem], [srcMem], size, [mbar],  ctaMask; cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes.L2::cache_hint [dstMem], [srcMem], size, [mbar], cache  policy; cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes.  multicast::cluster::32b [dstMem], [srcMem], size, [mbar],  ctaMask32;
 
-∕∕Validity check using 0x8000 pattern on every 16B cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes. _�→_ mbarrier::report::validity::per_16bytes::8000
+//Validity check using 0x8000 pattern on every 16B cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes.  mbarrier::report::validity::per_16bytes::8000
 
 [dstMem], [srcMem], size, [mbar];
 
-∕∕.shared::cta -> .shared::cluster (strictly remote): cp.async.bulk.shared::cluster.shared::cta.mbarrier::complete_tx::bytes [dstMem], _�→_ [srcMem], size, [mbar];
+//.shared::cta -> .shared::cluster (strictly remote): cp.async.bulk.shared::cluster.shared::cta.mbarrier::complete_tx::bytes [dstMem],  [srcMem], size, [mbar];
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**346**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-∕∕.shared::cta -> .global: cp.async.bulk.global.shared::cta.bulk_group [dstMem], [srcMem], size;
+//.shared::cta -> .global: cp.async.bulk.global.shared::cta.bulk_group [dstMem], [srcMem], size;
 
-cp.async.bulk.global.shared::cta.bulk_group.L2::cache_hint} [dstMem], [srcMem], size, _�→_ cache_policy;
+cp.async.bulk.global.shared::cta.bulk_group.L2::cache_hint} [dstMem], [srcMem], size,  cache_policy;
 
-∕∕.shared::cta -> .global with .cp_mask: cp.async.bulk.global.shared::cta.bulk_group.L2::cache_hint.cp_mask [dstMem], [srcMem], _�→_ size, cache_policy, byteMask;
+//.shared::cta -> .global with .cp_mask: cp.async.bulk.global.shared::cta.bulk_group.L2::cache_hint.cp_mask [dstMem], [srcMem],  size, cache_policy, byteMask;
 
-∕∕ignore_oob cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.ignore_oob [dstMem], _�→_ [srcMem], size, ignoreBytesLeft, ignoreBytesRight, [mbar];
+//ignore_oob cp.async.bulk.shared::cta.global.mbarrier::complete_tx::bytes.ignore_oob [dstMem],  [srcMem], size, ignoreBytesLeft, ignoreBytesRight, [mbar];
 
-∕∕.global -> .shared::cta with .relaxed scope and .b128 type cp.async.bulk.relaxed.shared::cta.global.mbarrier::complete_tx::bytes.b128 [dstMem], _�→_ [srcMem], size, [mbar];
+//.global -> .shared::cta with .relaxed scope and .b128 type cp.async.bulk.relaxed.shared::cta.global.mbarrier::complete_tx::bytes.b128 [dstMem],  [srcMem], size, [mbar];
 
-cp.async.bulk.relaxed.shared::cta.global.mbarrier::complete_tx::bytes.L2::cache_hint. _�→_ b128
+cp.async.bulk.relaxed.shared::cta.global.mbarrier::complete_tx::bytes.L2::cache_hint.  b128
 
 [dstMem], [srcMem], size, [mbar], cache_
 
-_�→_ policy;
+ policy;
 
 **9.7.10.28.4.2 Data Movement and Conversion Instructions: cp.reduce.async.bulk**
 
-#### **cp.reduce.async.bulk**
+# **cp.reduce.async.bulk**
 
 Initiates an asynchronous reduction operation.
 
-#### **Syntax**
+# **Syntax**
 
 cp.reduce.async.bulk{.sem.scope}.dst.src.completion_mechanism.redOp.type [dstMem], [srcMem], size, [mbar]
 
 .sem = { .relaxed } .scope = { .cta, .cluster } .dst = { .shared::cluster } .src = { .shared::cta } .completion_mechanism = { .mbarrier::complete_tx::bytes } .redOp= { .and, .or, .xor, .add, .inc, .dec, .min, .max } .type = { .b32, .u32, .s32, .b64, .u64 }
 
-cp.reduce.async.bulk{.sem.scope}.dst.src.completion_mechanism{.level::cache_hint}. _�→_ redOp.type [dstMem], [srcMem], size{, cache_policy} .sem = { .relaxed } .scope = { .cta, .cluster, .gpu, .sys }
+cp.reduce.async.bulk{.sem.scope}.dst.src.completion_mechanism{.level::cache_hint}.  redOp.type [dstMem], [srcMem], size{, cache_policy} .sem = { .relaxed } .scope = { .cta, .cluster, .gpu, .sys }
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**347**
 
-**PTX ISA, Release 9.4**
+ .dst = { .global } .src = { .shared::cta } .completion_mechanism = { .bulk_group } .level::cache_hint = { .L2::cache_hint } .redOp= { .and, .or, .xor, .add, .inc, .dec, .min, .max } .type = { .f16, .bf16, .b32, .u32, .s32, .b64, .u64, .s64, .f32, .f64  }
 
-(continued from previous page) .dst = { .global } .src = { .shared::cta } .completion_mechanism = { .bulk_group } .level::cache_hint = { .L2::cache_hint } .redOp= { .and, .or, .xor, .add, .inc, .dec, .min, .max } .type = { .f16, .bf16, .b32, .u32, .s32, .b64, .u64, .s64, .f32, .f64 _�→_ }
+cp.reduce.async.bulk{.sem.scope}.dst.src.completion_mechanism{.level::cache_hint}.add.  noftz.type [dstMem], [srcMem], size{, cache_policy} .sem = { .relaxed } .scope = { .cta, .cluster, .gpu, .sys } .dst = { .global } .src = { .shared::cta } .completion_mechanism = { .bulk_group } .type = { .f16, .bf16, .f32 }
 
-cp.reduce.async.bulk{.sem.scope}.dst.src.completion_mechanism{.level::cache_hint}.add. _�→_ noftz.type [dstMem], [srcMem], size{, cache_policy} .sem = { .relaxed } .scope = { .cta, .cluster, .gpu, .sys } .dst = { .global } .src = { .shared::cta } .completion_mechanism = { .bulk_group } .type = { .f16, .bf16, .f32 }
-
-#### **Description**
+# **Description**
 
 cp.reduce.async.bulk is a non-blocking instruction which initiates an asynchronous reduction operation on an array of memory locations specified by the destination address operand dstMem with the source array whose location is specified by the source address operand srcMem . The size of the source and the destination array must be the same and is specified by the operand size .
 
@@ -8978,11 +7851,6 @@ The operations supported by .redOp are classified as follows:
 
 The following table describes the valid combinations of .redOp and element type:
 
-**Chapter 9. Instruction Set**
-
-**348**
-
-**PTX ISA, Release 9.4**
 
 |**.dst**|**.redOp**|**Element type**|
 |---|---|---|
@@ -9019,45 +7887,35 @@ The optional .sem.scope qualifier specifies the memory ordering semantics of eac
 
 The load operations from srcMem in cp.reduce.async.bulk are treated as weak memory operation and the _complete-tx_ operation on the mbarrier has .release semantics at the .cluster scope as described in the _Memory Consistency Model_ . The memory operations are performed in the async proxy.
 
-**9.7. Instructions**
 
-**349**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+# **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.0.
 
 Support for .sem.scope qualifier is introduced in PTX ISA version 9.3. Qualifier .noftz with .f32 type introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 Requires sm_90 or higher.
 
-#### **Examples**
+# **Examples**
 
-cp.reduce.async.bulk.shared::cluster.shared::cta.mbarrier::complete_tx::bytes.add.u64 [dstMem], [srcMem], _�→_ size, [mbar]; cp.reduce.async.bulk.shared::cluster.shared::cta.mbarrier::complete_tx::bytes.min.s32 [dstMem], [srcMem], _�→_ size, [mbar]; cp.reduce.async.bulk.global.shared::cta.bulk_group.min.f16 [dstMem], [srcMem], size; cp.reduce.async.bulk.global.shared::cta.bulk_group.L2::cache_hint.xor.s32 [dstMem], _�→_ [srcMem], size, policy;
+cp.reduce.async.bulk.shared::cluster.shared::cta.mbarrier::complete_tx::bytes.add.u64 [dstMem], [srcMem],  size, [mbar]; cp.reduce.async.bulk.shared::cluster.shared::cta.mbarrier::complete_tx::bytes.min.s32 [dstMem], [srcMem],  size, [mbar]; cp.reduce.async.bulk.global.shared::cta.bulk_group.min.f16 [dstMem], [srcMem], size; cp.reduce.async.bulk.global.shared::cta.bulk_group.L2::cache_hint.xor.s32 [dstMem],  [srcMem], size, policy;
 
-cp.reduce.async.bulk.global.shared::cta.bulk_group.add.noftz.f16 [dstMem], [srcMem], _�→_ size; cp.reduce.async.bulk.global.shared::cta.bulk_group.add.noftz.f32 [dstMem], [srcMem], _�→_ size; cp.reduce.async.bulk.relaxed.cta.global.bulk_group.add.u64 [dstMem], [srcMem], size, _�→_ [mbar];
+cp.reduce.async.bulk.global.shared::cta.bulk_group.add.noftz.f16 [dstMem], [srcMem],  size; cp.reduce.async.bulk.global.shared::cta.bulk_group.add.noftz.f32 [dstMem], [srcMem],  size; cp.reduce.async.bulk.relaxed.cta.global.bulk_group.add.u64 [dstMem], [srcMem], size,  [mbar];
 
 **9.7.10.28.4.3 Data Movement and Conversion Instructions: cp.async.bulk.prefetch**
 
-#### **cp.async.bulk.prefetch**
+# **cp.async.bulk.prefetch**
 
 Provides a hint to the system to initiate the asynchronous prefetch of data to the cache.
 
-**Chapter 9. Instruction Set**
 
-**350**
+# **Syntax**
 
-**PTX ISA, Release 9.4**
+cp.async.bulk.prefetch.L2.src{.level::cache_hint} [srcMem], size {, cache  policy}; cp.async.bulk.prefetch.L2.src{.level::eviction_priority} [srcMem], size; .src = { .global } .level::cache_hint = { .L2::cache_hint } .level::eviction_priority = { .L2::evict_last }
 
-#### **Syntax**
-
-cp.async.bulk.prefetch.L2.src{.level::cache_hint} [srcMem], size {, cache �→_ policy}; cp.async.bulk.prefetch.L2.src{.level::eviction_priority} [srcMem], size; .src = { .global } .level::cache_hint = { .L2::cache_hint } .level::eviction_priority = { .L2::evict_last }
-
-#### **Description**
+# **Description**
 
 cp.async.bulk.prefetch is a non-blocking instruction which may initiate an asynchronous prefetch of data from the location specified by source address operand srcMem , in .src statespace, to the L2 cache.
 
@@ -9071,41 +7929,36 @@ cp.async.bulk.prefetch is treated as a weak memory operation in the _Memory Cons
 
 Qualifier .level::eviction_priority specifies the eviction priority to be applied for the prefetched cache line.
 
-#### **PTX ISA Notes**
+# **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.0.
 
 Support for .level::eviction_priority qualifier introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 Requires sm_90 or higher.
 
 Qualifier .level::eviction_priority is supported on the following family-specific architectures: ▶ sm_107f or higher in the same family
 
-**9.7. Instructions**
 
-**351**
-
-**PTX ISA, Release 9.4**
-
-#### **Examples**
+# **Examples**
 
 cp.async.bulk.prefetch.L2.global [srcMem], size; cp.async.bulk.prefetch.L2.global.L2::cache_hint [srcMem], size, policy; cp.async.bulk.prefetch.L2.global.L2::evict_last [srcMem], size;
 
 **9.7.10.28.4.4 Data Movement and Conversion Instructions: multimem.cp.async.bulk**
 
-#### **multimem.cp.async.bulk**
+# **multimem.cp.async.bulk**
 
 Initiates an asynchronous copy operation to a multimem address range.
 
-#### **Syntax**
+# **Syntax**
 
 multimem.cp.async.bulk{.sem}.dst.src.completion_mechanism{.cp_mask} [dstMem], [srcMem], size{, byteMask};
 
 .sem = { .weak } .dst = { .global } .src = { .shared::cta } .completion_mechanism = { .bulk_group } multimem.cp.async.bulk.sem.scope.dst.src.completion_mechanism{.cp_mask}.type [dstMem], [srcMem], size{, byteMask}; .sem = { .relaxed } .scope = { .cta, .cluster, .gpu, .sys } .dst = { .global } .src = { .shared::cta } .completion_mechanism = { .bulk_group } .type = { .b128 }
 
-#### **Description**
+# **Description**
 
 Instruction multimem.cp.async.bulk initiates an asynchronous bulk-copy operation from source address range [srcMem, srcMem + size) to memory locations residing on each GPU’s memory referred to by the destination multimem address range [dstMem, dstMem + size) . The direction of bulk-copy is from the state space specified by the .src modifier to the state space specified by the .dst modifiers.
 
@@ -9113,11 +7966,6 @@ The 32-bit operand size specifies the amount of memory to be copied, in terms of
 
 The modifier .completion_mechanism specifies the completion mechanism that is supported by the instruction. The modifier .bulk_group specifies that the multimem.cp.async.bulk instruction uses bulk async-group based completion mechanism.
 
-**Chapter 9. Instruction Set**
-
-**352**
-
-**PTX ISA, Release 9.4**
 
 When the optional modifier .cp_mask is specified, the argument byteMask is required. The i-th bit in the 16-bit wide byteMask operand specifies whether the i-th byte of each 16-byte wide chunk of source data is copied to the destination. If the bit is set, the byte is copied.
 
@@ -9129,13 +7977,13 @@ The optional .sem qualifier specifies the memory ordering semantics as described
 
 - When .sem is .relaxed , the data copy accesses memory with naturally-aligned strong memory operations with element-wise atomic size specified by .type and thread scope specified by . scope .
 
-#### **PTX ISA Notes**
+# **PTX ISA Notes**
 
 Introduced in PTX ISA version 9.1.
 
 Support for .weak and .relaxed semantics, .scope and .type qualifiers are introduced in PTX ISA version 9.3.
 
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 Requires sm_90 or higher.
 
@@ -9149,35 +7997,30 @@ Qualifiers .weak , .relaxed , .scope and .type supported on following architectu
 
 - sm_110f or higher in the same family
 
-#### **Examples**
+# **Examples**
 
-multimem.cp.async.bulk.global.shared::cta.bulk_group [dstMem], [srcMem], size; multimem.cp.async.bulk.global.shared::cta.bulk_group [dstMem], [srcMem], 512; multimem.cp.async.bulk.global.shared::cta.bulk_group.cp_mask [dstMem], [srcMem], size, _�→_ byteMask;
+multimem.cp.async.bulk.global.shared::cta.bulk_group [dstMem], [srcMem], size; multimem.cp.async.bulk.global.shared::cta.bulk_group [dstMem], [srcMem], 512; multimem.cp.async.bulk.global.shared::cta.bulk_group.cp_mask [dstMem], [srcMem], size,  byteMask;
 
 multimem.cp.async.bulk.relaxed.cta.global.bulk_group.b128 [dstMem], [srcMem], size;
 
-**9.7. Instructions**
-
-**353**
-
-**PTX ISA, Release 9.4**
 
 **9.7.10.28.4.5 Data Movement and Conversion Instructions: multimem.cp.reduce.async.bulk**
 
-#### **multimem.cp.reduce.async.bulk**
+# **multimem.cp.reduce.async.bulk**
 
 Initiates an asynchronous reduction operation to a multimem address range.
 
-#### **Syntax**
+# **Syntax**
 
-multimem.cp.reduce.async.bulk{.sem.scope}.dst.src.completion_mechanism.redOp.type _�→_ [dstMem], [srcMem], size;
+multimem.cp.reduce.async.bulk{.sem.scope}.dst.src.completion_mechanism.redOp.type  [dstMem], [srcMem], size;
 
 .sem = { .relaxed } .scope = { .cta, .cluster, .gpu, .sys } .dst = { .global } .src = { .shared::cta } .completion_mechanism = { .bulk_group } .redOp = { .and, .or, .xor, .add, .inc, .dec, .min, .max } .type = { .f16, .bf16, .b32, .u32, .s32, .b64, .u64, .s64, .f32, .f64 }
 
-multimem.cp.reduce.async.bulk{.sem.scope}.dst.src.completion_mechanism.add.noftz.type _�→_ [dstMem], [srcMem], size;
+multimem.cp.reduce.async.bulk{.sem.scope}.dst.src.completion_mechanism.add.noftz.type  [dstMem], [srcMem], size;
 
 .sem = { .relaxed } .scope = { .cta, .cluster, .gpu, .sys } .dst = { .global } .src = { .shared::cta } .completion_mechanism = { .bulk_group } .type = { .f16, .bf16, .f32 }
 
-#### **Description**
+# **Description**
 
 Instruction multimem.cp.reduce.async.bulk initiates an element-wise asynchronous reduction operation with elements from source memory address range [srcMem, srcMem + size) to memory locations residing on each GPU’s memory referred to by the multimem destination address range [dstMem, dstMem + size) .
 
@@ -9187,11 +8030,6 @@ The source address operand srcMem is in the state space specified by .src and th
 
 The 32-bit operand size specifies the amount of memory to be copied from the source location and used in the reduction operation, in terms of number of bytes. Operand size must be a multiple of 16. The memory range [dstMem, dstMem + size) must not overflow the destination multimem memory space. The memory range [srcMem, srcMem + size) must not overflow the source memory space. The addresses dstMem and srcMem must be aligned to 16 bytes. If any of these preconditions is not met, the behavior is undefined.
 
-**Chapter 9. Instruction Set**
-
-**354**
-
-**PTX ISA, Release 9.4**
 
 The operations supported by .redOp are classified as follows:
 
@@ -9218,7 +8056,7 @@ The optional .sem.scope qualifier specifies the memory ordering semantics of eac
 
 The load operations from srcMem in multimem.cp.reduce.async.bulk are treated as weak memory operations as described in the _Memory Consistency Model_ .
 
-#### **PTX ISA Notes**
+# **PTX ISA Notes**
 
 Introduced in PTX ISA version 9.1.
 
@@ -9226,41 +8064,36 @@ Support for .sem.scope qualifier is introduced in PTX ISA version 9.3.
 
 Qualifier .noftz with .f32 type introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 Requires sm_90 or higher.
 
-**9.7. Instructions**
 
-**355**
+# **Examples**
 
-**PTX ISA, Release 9.4**
+multimem.cp.reduce.async.bulk.global.shared::cta.bulk_group.add.u32 [dstMem],  [srcMem], size;
 
-#### **Examples**
+- multimem.cp.reduce.async.bulk.global.shared::cta.bulk_group.xor.b64 [dstMem],  [srcMem], size;
 
-multimem.cp.reduce.async.bulk.global.shared::cta.bulk_group.add.u32 [dstMem], _�→_ [srcMem], size;
+- multimem.cp.reduce.async.bulk.global.shared::cta.bulk_group.inc.u32 [dstMem],  [srcMem], size;
 
-- multimem.cp.reduce.async.bulk.global.shared::cta.bulk_group.xor.b64 [dstMem], _�→_ [srcMem], size;
+- multimem.cp.reduce.async.bulk.global.shared::cta.bulk_group.dec.u32 [dstMem],  [srcMem], size;
 
-- multimem.cp.reduce.async.bulk.global.shared::cta.bulk_group.inc.u32 [dstMem], _�→_ [srcMem], size;
+multimem.cp.reduce.async.bulk.global.shared::cta.bulk_group.max.s32 [dstMem],  [srcMem], size;
 
-- multimem.cp.reduce.async.bulk.global.shared::cta.bulk_group.dec.u32 [dstMem], _�→_ [srcMem], size;
+multimem.cp.reduce.async.bulk.global.shared::cta.bulk_group.add.noftz.f16 [dstMem],  [srcMem], size;
 
-multimem.cp.reduce.async.bulk.global.shared::cta.bulk_group.max.s32 [dstMem], _�→_ [srcMem], size;
+- multimem.cp.reduce.async.bulk.global.shared::cta.bulk_group.min.bf16 [dstMem],  [srcMem], size;
 
-multimem.cp.reduce.async.bulk.global.shared::cta.bulk_group.add.noftz.f16 [dstMem], _�→_ [srcMem], size;
+multimem.cp.reduce.async.bulk.global.shared::cta.bulk_group.add.noftz.bf16 [dstMem],  [srcMem], size;
 
-- multimem.cp.reduce.async.bulk.global.shared::cta.bulk_group.min.bf16 [dstMem], _�→_ [srcMem], size;
+- multimem.cp.reduce.async.bulk.global.shared::cta.bulk_group.add.noftz.f32 [dstMem],  [srcMem], size;
 
-multimem.cp.reduce.async.bulk.global.shared::cta.bulk_group.add.noftz.bf16 [dstMem], _�→_ [srcMem], size;
+- multimem.cp.reduce.async.bulk.relaxed.cta.global.bulk_group.add.u64 [dstMem],  [srcMem], size, [mbar];
 
-- multimem.cp.reduce.async.bulk.global.shared::cta.bulk_group.add.noftz.f32 [dstMem], _�→_ [srcMem], size;
+# **9.7.10.28.5 Data Movement and Conversion Instructions: Tensor copy**
 
-- multimem.cp.reduce.async.bulk.relaxed.cta.global.bulk_group.add.u64 [dstMem], _�→_ [srcMem], size, [mbar];
-
-#### **9.7.10.28.5 Data Movement and Conversion Instructions: Tensor copy**
-
-#### **9.7.10.28.5.1 Restriction on Tensor Copy instructions**
+# **9.7.10.28.5.1 Restriction on Tensor Copy instructions**
 
 Following are the restrictions on the types .b4x16 , .b4x16_p64 , .b6x16_p32 and .b6p2x16 :
 
@@ -9280,11 +8113,6 @@ Following are the restrictions on the types .b4x16 , .b4x16_p64 , .b6x16_p32 and
 
       2. 64B or 128B for .global.shared::cta direction on sm_107f .
 
-**Chapter 9. Instruction Set**
-
-**356**
-
-**PTX ISA, Release 9.4**
 
       3. 96B on sm_100f .
 
@@ -9348,11 +8176,6 @@ Following are the restrictions on the 96B swizzle mode:
 
 3. Box-Size[0] must be less than or equal to 96B.
 
-**9.7. Instructions**
-
-**357**
-
-**PTX ISA, Release 9.4**
 
 4. The type must not be among following: .b4x16_p64 , .b6x16_p32 and .b6p2x16 .
 
@@ -9404,21 +8227,16 @@ Following are the restrictions for sm_103a while using type .b6p2x16 on cp.async
 
    3. 64B swizzle with 16B swizzle atomicity
 
-#### **9.7.10.28.5.2 Overriding tensor property value**
+# **9.7.10.28.5.2 Overriding tensor property value**
 
 PTX instructions operating on tensor data require an opaque tensor-map object. The _tensor-map_ specifies various properties associated with the tensor. Certain PTX instructions, when qualified with .override::* qualifier, ignore a specific property from the tensor-map; instead, the explicit instruction operand’s value is used for that property. The following subsection describes semantics around overriding various properties from the tensor-map object.
 
-**Chapter 9. Instruction Set**
 
-**358**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.10.28.5.3 Tensor Base Address Override**
+## **9.7.10.28.5.3 Tensor Base Address Override**
 
 The optional qualifier .override::global_address allows overriding of the tensor base address. When .override::global_address is specified, the global memory address present in the opaque tensorMap object is ignored and instead the address specified by the explicit 64-bit operand gAddrToOverride is used. The gAddrToOverride address must be 16B aligned; otherwise, a runtime error is raised. Additionally, the memory address range [ gAddrToOverride , gAddrToOverride + 128 KiB) must be allocated and accessible during execution; otherwise, the behavior is undefined.
 
-#### **9.7.10.28.5.4 Tensor Attribute Override**
+## **9.7.10.28.5.4 Tensor Attribute Override**
 
 The optional qualifier .override_attribute allows overriding of tensor attributes. The only attributes that are allowed to be overridden are global dimension ( global_dim ) and global stride ( global_stride ). When the qualifier .override_attribute is specified, attribute values from the tensorMap object are ignored and values specified via the additional operand attributeOverrideInfo are used. The following conditions must be satisfied for valid usage of .override_attribute qualifier:
 
@@ -9443,11 +8261,6 @@ Table 34: Nature of attributeOverrideInfo
 
 When .override::global_dim is used, the operand tensorSizeToOverride specifies the new value for dimension. In this case, the operand tensorSizeToOverride is a brace-enclosed vector expression comprising singleton 8-bit or otherwise 16-bit register. Note that, when .b16 register is specified, 8-bit value must be wrapped inside lower half of the register operand. When . override::global_dim_stride is specified the operand tensorSizeToOverride must be a vector expression with number of 8-bit or otherwise 16-bit register elements exactly matching to the tensor dimensionality as specified by the qualifier .dim . Note that, when vector comprising .b16 register is specified, 8-bit value must be wrapped inside lower half of each of the register operand. In this
 
-**9.7. Instructions**
-
-**359**
-
-**PTX ISA, Release 9.4**
 
 case, additional operands tensorLowerStrideToOverride and tensorUpperStrideToOverride specify the new values to be used for tensor lower stride and tensor upper stride respectively. The tensorLowerStrideToOverride is a brace-enclosed vector expression comprising of 32-bit registers. The vector size for tensorLowerStrideToOverride must be one less than the tensor dimensionality as given by .dim . The tensorUpperStrideToOverride operand must be single .b16 register holding at most four 4-bit tensor upper stride values. The total number of 4-bit tensor upper stride values packed within the tensorUpperStrideToOverride operand must be one less than the tensor dimensionality given by .dim otherwise the behavior is undefined. Any unused bits from tensorUpperStrideToOverride can be populated with zero. As an example, when .dim is set to .4d , lower 12-bits from tensorUpperStrideToOverride operand specify tensor upper stride values whereas upper 4-bits can be set to zero.
 
@@ -9468,37 +8281,32 @@ _tensorGlobalStride[i] = ((tensorLowerStrideToOverride[i] + (tensorUpperStrideTo
 
 **9.7.10.28.5.5 Data Movement and Conversion Instructions: cp.async.bulk.tensor**
 
-#### **cp.async.bulk.tensor**
+## **cp.async.bulk.tensor**
 
 Initiates an asynchronous copy operation on the tensor data from one state space to another.
 
-#### **Syntax**
+## **Syntax**
 
-∕∕global -> shared::cta cp.async.bulk.tensor.dim.dst.src{.load_mode}.completion_mechanism{.cta_group}{. _�→_ level::cache_hint}{.override::global_address}{.override_attribute}
+//global -> shared::cta cp.async.bulk.tensor.dim.dst.src{.load_mode}.completion_mechanism{.cta_group}{.  level::cache_hint}{.override::global_address}{.override_attribute}
 
-[dstMem], [tensorMap{, gAddrToOverride}{, _�→_ attributeOverrideInfo}, tensorCoords], [mbar]{, im2colInfo} {, cache_policy}
+[dstMem], [tensorMap{, gAddrToOverride}{,  attributeOverrideInfo}, tensorCoords], [mbar]{, im2colInfo} {, cache_policy}
 
 .dst = { .shared::cta } .src = { .global } .dim = { .1d, .2d, .3d, .4d, .5d } .completion_mechanism = { .mbarrier::complete_tx::bytes{.report_mechanism} }
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**360**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-|.cta_group =<br>.load_mode =<br>_�→_}|{ .cta_group::1, .cta_group::2 }<br>{ .tile, .tile::gather4, .im2col, .im2col::w, .im2col::w::128|
+|.cta_group =<br>.load_mode =<br>}|{ .cta_group::1, .cta_group::2 }<br>{ .tile, .tile::gather4, .im2col, .im2col::w, .im2col::w::128|
 |---|---|
 |.level::cache_hint =<br>.override_attribute =<br>.report_mechanism =|{ .L2::cache_hint }<br>{ .override::global_dim, .override::global_dim_stride }<br>{ .mbarrier::report::disabled,<br>.mbarrier::report::validity::per_16bytes::80000000,<br>.mbarrier::report::validity::per_16bytes::8000,<br>.mbarrier::report::validity::per_16bytes::80,<br>.mbarrier::report::validity::per_16bytes::8,<br>.mbarrier::report::validity::per_element::ff<br>}|
 
 
 
-∕∕global -> shared::cluster
+//global -> shared::cluster
 
-cp.async.bulk.tensor.dim.dst.src{.load_mode}.completion_mechanism{.multicast}{.cta �→_ group}{.level::cache_hint}{.override::global_address}{.override_attribute} [dstMem], [tensorMap{, gAddrToOverride}{, _�→_ attributeOverrideInfo}, tensorCoords], [mbar]{, im2colInfo}
+cp.async.bulk.tensor.dim.dst.src{.load_mode}.completion_mechanism{.multicast}{.cta  group}{.level::cache_hint}{.override::global_address}{.override_attribute} [dstMem], [tensorMap{, gAddrToOverride}{,  attributeOverrideInfo}, tensorCoords], [mbar]{, im2colInfo}
 
 {, ctaMask} {, cache_policy}
 
@@ -9507,27 +8315,22 @@ cp.async.bulk.tensor.dim.dst.src{.load_mode}.completion_mechanism{.multicast}{.c
 |.src =<br>|{ .global }<br>|
 |.dim =<br>.completion_mechanism =|{ .1d, .2d, .3d, .4d, .5d }<br> { .mbarrier::complete_tx::bytes{.report_mechanism} }<br>|
 |.cta_group =|{ .cta_group::1, .cta_group::2 }|
-|.load_mode =<br>_�→_}|{ .tile, .tile::gather4, .im2col, .im2col::w, .im2col::w::128|
+|.load_mode =<br>}|{ .tile, .tile::gather4, .im2col, .im2col::w, .im2col::w::128|
 |.level::cache_hint =<br>.multicast =|{ .L2::cache_hint }<br>{ .multicast::cluster{::16b, ::32b} }|
 |.override_attribute =<br>.report_mechanism =|{ .override::global_dim, .override::global_dim_stride }<br>{ .mbarrier::report::disabled,<br>.mbarrier::report::validity::per_16bytes::80000000,<br>.mbarrier::report::validity::per_16bytes::8000,<br>.mbarrier::report::validity::per_16bytes::80,<br>.mbarrier::report::validity::per_16bytes::8,<br>.mbarrier::report::validity::per_element::ff<br>}|
 
 
 
-∕∕shared::cta -> global
+//shared::cta -> global
 
-cp.async.bulk.tensor.dim.dst.src{.load_mode}.completion_mechanism{.level::cache_hint} _�→_ {.override::global_address}{.override_attribute}
+cp.async.bulk.tensor.dim.dst.src{.load_mode}.completion_mechanism{.level::cache_hint}  {.override::global_address}{.override_attribute}
 
-[tensorMap{, gAddrToOverride}{, _�→_ attributeOverrideInfo}, tensorCoords], [srcMem] {, cache_policy}
+[tensorMap{, gAddrToOverride}{,  attributeOverrideInfo}, tensorCoords], [srcMem] {, cache_policy}
 
-.dst = { .global } .src = { .shared::cta } .dim = { .1d, .2d, .3d, .4d, .5d } .completion_mechanism = { .bulk_group } .load_mode = { .tile, .tile::scatter4, .im2col_no_offs, .im2col_no_offs::w _�→_ } .level::cache_hint = { .L2::cache_hint } .override_attribute = { .override::global_dim, .override::global_dim_stride }
+.dst = { .global } .src = { .shared::cta } .dim = { .1d, .2d, .3d, .4d, .5d } .completion_mechanism = { .bulk_group } .load_mode = { .tile, .tile::scatter4, .im2col_no_offs, .im2col_no_offs::w  } .level::cache_hint = { .L2::cache_hint } .override_attribute = { .override::global_dim, .override::global_dim_stride }
 
-**9.7. Instructions**
 
-**361**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+## **Description**
 
 cp.async.bulk.tensor is a non-blocking instruction which initiates an asynchronous copy operation of tensor data from the location in .src state space to the location in the .dst state space.
 
@@ -9552,11 +8355,6 @@ The vector operand tensorCoords specifies the starting coordinates in the tensor
 
 The modifier .completion_mechanism specifies the completion mechanism that is supported on the instruction variant. The completion mechanisms that are supported for different variants are summarized in the following table:
 
-**Chapter 9. Instruction Set**
-
-**362**
-
-**PTX ISA, Release 9.4**
 
 |**.completion-**<br>|**.dst**|**.src**|**Completion mechani**|**sm**|
 |---|---|---|---|---|
@@ -9579,11 +8377,6 @@ In .tile mode, the multi-dimensional layout of the source tensor is preserved at
 
 In .im2col , .im2col::* , .im2col_no_offs and .im2col_no_offs::w modes, some dimensions of the source tensors are unrolled in a single dimensional column at the destination. Details of various im2col modes are described in _im2col mode_ . In each of these modes, the tensor has to be at least 3-dimensional. The vector operand im2colInfo can be specified only when .load_mode is .im2col or .im2col::w or .im2col::w::128 . The format of the vector argument im2colInfo is dependent on the exact im2col mode and is as follows:
 
-**9.7. Instructions**
-
-**363**
-
-**PTX ISA, Release 9.4**
 
 |**Exact im2col mode**|**im2colInfo argument**|**Semantics**|
 |---|---|---|
@@ -9614,19 +8407,14 @@ The optional qualifier .report_mechanism specifies the mbarrier reporting mechan
 
 The copy operation in cp.async.bulk.tensor is treated as a weak memory operation and the _complete-tx_ operation on the mbarrier has .release semantics at the .cluster scope as described
 
-**Chapter 9. Instruction Set**
-
-**364**
-
-**PTX ISA, Release 9.4**
 
 in the _Memory Consistency Model_ .
 
-#### **Notes**
+## **Notes**
 
 The copy operation with shared::cluster.global is optimized for target architecture sm_90a / sm_100f / sm_100a / sm_103f / sm_103a / sm_107a / sm_107f / sm_110f / sm_110a and may have substantially reduced performance on other targets and hence such operation is advised to be used with .target sm_90a / sm_100f / sm_100a / sm_103f / sm_103a / sm_107a / sm_107f / sm_110f / sm_110a .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.0.
 
@@ -9640,7 +8428,7 @@ Support for qualifier .im2col_no_offs::w introduced in PTX ISA version 9.4.
 
 Support for qualifier .report_mechanism introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_90 or higher.
 
@@ -9668,11 +8456,6 @@ Qualifier .tile::scatter4 is supported on following architectures:
 
 Qualifier .im2col::w::128 is supported on following architectures:
 
-**9.7. Instructions**
-
-**365**
-
-**PTX ISA, Release 9.4**
 
 - sm_100a
 
@@ -9716,63 +8499,53 @@ Qualifier .report_mechanism is supported on following family-specific architectu
 
 - sm_107f or higher in the same family
 
-#### **Examples**
+## **Examples**
 
 .reg .b16 ctaMask; .reg .u16 i2cOffW, i2cOffH, i2cOffD; .reg .b64 l2CachePolicy; .reg .b8 newTensorSize_<5>; .reg .b32 newTensorLowerStrd_<4>; .reg .b16 tensorUpperStrd; .reg .u64 gAddrToOverride<3>;
 
-cp.async.bulk.tensor.1d.shared::cta.global.mbarrier::complete_tx::bytes.tile [sMem0], _�→_ [tensorMap0, {tc0}], [mbar0];
+cp.async.bulk.tensor.1d.shared::cta.global.mbarrier::complete_tx::bytes.tile [sMem0],  [tensorMap0, {tc0}], [mbar0];
 
 - @p cp.async.bulk.tensor.5d.shared::cta.global.im2col.mbarrier::complete_tx::bytes [sMem2], [tensorMap2, {tc0, tc1, tc2, tc3, tc4}], [mbar2],
 
-- _�→_ {i2cOffW, i2cOffH, i2cOffD};
+-  {i2cOffW, i2cOffH, i2cOffD};
 
-- cp.async.bulk.tensor.1d.shared::cluster.global.mbarrier::complete_tx::bytes.tile _�→_ [sMem0], [tensorMap0, {tc0}], [mbar0];
+- cp.async.bulk.tensor.1d.shared::cluster.global.mbarrier::complete_tx::bytes.tile  [sMem0], [tensorMap0, {tc0}], [mbar0];
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**366**
 
-**PTX ISA, Release 9.4**
+ @p cp.async.bulk.tensor.2d.shared::cluster.global.mbarrier::complete_tx::bytes.  multicast::cluster [sMem1], [tensorMap1, {tc0, tc1}], [mbar2], ctaMask; @p cp.async.bulk.tensor.5d.shared::cluster.global.im2col.mbarrier::complete_tx::bytes [sMem2], [tensorMap2, {tc0, tc1, tc2, tc3, tc4}], [mbar2],  {i2cOffW, i2cOffH, i2cOffD}; @p cp.async.bulk.tensor.3d.im2col.shared::cluster.global.mbarrier::complete_tx::bytes.  L2::cache_hint [sMem3], [tensorMap3, {tc0, tc1, tc2}], [mbar3], {i2cOffW},  policy; @p cp.async.bulk.tensor.1d.global.shared::cta.bulk_group [tensorMap3, {tc0}],  [sMem3]; cp.async.bulk.tensor.2d.tile::gather4.shared::cluster.global.mbarrier::complete  tx::bytes [sMem5], [tensorMap6, {x0, y0, y1, y2, y3}], [mbar5]; cp.async.bulk.tensor.3d.im2col::w.shared::cluster.global.mbarrier::complete_tx::bytes [sMem4], [tensorMap5, {t0, t1, t2}], [mbar4], {im2colwHalo,  im2colOff}; cp.async.bulk.tensor.1d.shared::cluster.global.tile.cta_group::2 [sMem6], [tensorMap7, {tc0}], [peerMbar]; cp.async.bulk.tensor.mbarrier::complete_tx::bytes.shared::cta.global.1d.  override::global_address
 
-(continued from previous page) @p cp.async.bulk.tensor.2d.shared::cluster.global.mbarrier::complete_tx::bytes. _�→_ multicast::cluster [sMem1], [tensorMap1, {tc0, tc1}], [mbar2], ctaMask; @p cp.async.bulk.tensor.5d.shared::cluster.global.im2col.mbarrier::complete_tx::bytes [sMem2], [tensorMap2, {tc0, tc1, tc2, tc3, tc4}], [mbar2], _�→_ {i2cOffW, i2cOffH, i2cOffD}; @p cp.async.bulk.tensor.3d.im2col.shared::cluster.global.mbarrier::complete_tx::bytes. _�→_ L2::cache_hint [sMem3], [tensorMap3, {tc0, tc1, tc2}], [mbar3], {i2cOffW}, _�→_ policy; @p cp.async.bulk.tensor.1d.global.shared::cta.bulk_group [tensorMap3, {tc0}], _�→_ [sMem3]; cp.async.bulk.tensor.2d.tile::gather4.shared::cluster.global.mbarrier::complete �→_ tx::bytes [sMem5], [tensorMap6, {x0, y0, y1, y2, y3}], [mbar5]; cp.async.bulk.tensor.3d.im2col::w.shared::cluster.global.mbarrier::complete_tx::bytes [sMem4], [tensorMap5, {t0, t1, t2}], [mbar4], {im2colwHalo, _�→_ im2colOff}; cp.async.bulk.tensor.1d.shared::cluster.global.tile.cta_group::2 [sMem6], [tensorMap7, {tc0}], [peerMbar]; cp.async.bulk.tensor.mbarrier::complete_tx::bytes.shared::cta.global.1d. _�→_ override::global_address
+[sMem7], [tensorMap8, gAddrToOverride1, {tc0}], [peerMbar]; cp.async.bulk.tensor.mbarrier::complete_tx::bytes.shared::cta.global.5d.tile.  override::global_address.cta_group::1.override::global_dim_stride [sMem8], [tensorMap9, gAddrToOverride2, {newTensorSize_0,  newTensorSize_1, newTensorSize_2, newTensorSize_3, newTensorSize_4},  {newTensorLowerStrd_0, newTensorLowerStrd_1, newTensorLowerStrd_2,  newTensorLowerStrd_3}, tensorUpperStrd, {0, 0, 0, 0, 0}], [mbar];
 
-[sMem7], [tensorMap8, gAddrToOverride1, {tc0}], [peerMbar]; cp.async.bulk.tensor.mbarrier::complete_tx::bytes.shared::cta.global.5d.tile. _�→_ override::global_address.cta_group::1.override::global_dim_stride [sMem8], [tensorMap9, gAddrToOverride2, {newTensorSize_0, _�→_ newTensorSize_1, newTensorSize_2, newTensorSize_3, newTensorSize_4}, _�→_ {newTensorLowerStrd_0, newTensorLowerStrd_1, newTensorLowerStrd_2, _�→_ newTensorLowerStrd_3}, tensorUpperStrd, {0, 0, 0, 0, 0}], [mbar];
+cp.async.bulk.tensor.global.shared::cta.1d.bulk_group.tile.override::global_address.  override::global_dim [tensorMap10, gAddrToOverride3, {newTensorSize_0}, {0}], [sMem9]; cp.async.bulk.tensor.mbarrier::complete_tx::bytes.shared::cluster.global.4d.  im2col::w::128.override::global_address.cta_group::1 [sMem10], [tensorMap11, gAddrToOverride4, {tc0, tc1, tc2, tc3}],  [mbar5], {im2col_0, im2col_1}; cp.async.bulk.tensor.3d.global.shared::cta.bulk_group.im2col_no_offs::w [tensorMap6,  {tc0, tc1, tc2}], [sMem11];
 
-cp.async.bulk.tensor.global.shared::cta.1d.bulk_group.tile.override::global_address. _�→_ override::global_dim [tensorMap10, gAddrToOverride3, {newTensorSize_0}, {0}], [sMem9]; cp.async.bulk.tensor.mbarrier::complete_tx::bytes.shared::cluster.global.4d. _�→_ im2col::w::128.override::global_address.cta_group::1 [sMem10], [tensorMap11, gAddrToOverride4, {tc0, tc1, tc2, tc3}], _�→_ [mbar5], {im2col_0, im2col_1}; cp.async.bulk.tensor.3d.global.shared::cta.bulk_group.im2col_no_offs::w [tensorMap6, _�→_ {tc0, tc1, tc2}], [sMem11];
+//Validity check using 0x8 pattern on every 16B cp.async.bulk.tensor.1d.shared::cluster.global.mbarrier::complete_tx::bytes.  mbarrier::report::validity::per_16bytes::8 [sMem], [tensorDesc, {u}], [mbar];
 
-∕∕Validity check using 0x8 pattern on every 16B cp.async.bulk.tensor.1d.shared::cluster.global.mbarrier::complete_tx::bytes. _�→_ mbarrier::report::validity::per_16bytes::8 [sMem], [tensorDesc, {u}], [mbar];
+//Validity check using 0xff pattern on per element cp.async.bulk.tensor.2d.shared::cluster.global.tile::gather4.mbarrier::complete  tx::bytes.mbarrier::report::validity::per_element::ff
 
-∕∕Validity check using 0xff pattern on per element cp.async.bulk.tensor.2d.shared::cluster.global.tile::gather4.mbarrier::complete �→_ tx::bytes.mbarrier::report::validity::per_element::ff
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**367**
 
-**PTX ISA, Release 9.4**
-
-(continued from previous page)
 
 [sMem], [tensorDesc, {u, v, w, x, y}], [mbar];
 
 **9.7.10.28.5.6 Data Movement and Conversion Instructions: cp.reduce.async.bulk.tensor**
 
-#### **cp.reduce.async.bulk.tensor**
+## **cp.reduce.async.bulk.tensor**
 
 Initiates an asynchronous reduction operation on the tensor data.
 
-#### **Syntax**
+## **Syntax**
 
-∕∕shared::cta -> global: cp.reduce.async.bulk.tensor.dim.dst.src.redOp{.load_mode}.completion_mechanism{. _�→_ level::cache_hint}{.override::global_address}{.override_attribute}
+//shared::cta -> global: cp.reduce.async.bulk.tensor.dim.dst.src.redOp{.load_mode}.completion_mechanism{.  level::cache_hint}{.override::global_address}{.override_attribute}
 
-[tensorMap{, gAddrToOverride}{, _�→_ attributeOverrideInfo}, tensorCoords], [srcMem] {,cache_policy}
+[tensorMap{, gAddrToOverride}{,  attributeOverrideInfo}, tensorCoords], [srcMem] {,cache_policy}
 
 .dst = { .global } .src = { .shared::cta } .dim = { .1d, .2d, .3d, .4d, .5d } .completion_mechanism = { .bulk_group } .load_mode = { .tile, .im2col_no_offs, .im2col_no_offs::w } .redOp = { .add, .min, .max, .inc, .dec, .and, .or, .xor} .override_attribute = { .override::global_dim, .override::global_dim_stride }
 
-#### **Description**
+## **Description**
 
 cp.reduce.async.bulk.tensor is a non-blocking instruction which initiates an asynchronous reduction operation of tensor data in the .dst state space with tensor data in the .src state space.
 
@@ -9788,11 +8561,6 @@ The vector operand tensorCoords specifies the starting coordinates of the tensor
 
 The following table describes the valid combinations of .redOp and element type:
 
-**Chapter 9. Instruction Set**
-
-**368**
-
-**PTX ISA, Release 9.4**
 
 |**.redOp**|**Element type**|
 |---|---|
@@ -9815,7 +8583,7 @@ cache_policy is a hint to the cache subsystem and may not always be respected. I
 
 Each reduction operation performed by cp.reduce.async.bulk.tensor has individually . relaxed.gpu memory ordering semantics and are element-wise atomic. The load operations in cp. reduce.async.bulk.tensor are treated as weak memory operations and the _complete-tx_ operation on the mbarrier has .release semantics at the .cluster scope as described in the _Memory Consistency Model_ .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.0.
 
@@ -9823,13 +8591,8 @@ Support for qualifiers .override::global_address and .override_attribute introdu
 
 Support for qualifier .im2col_no_offs::w introduced in PTX ISA version 9.4.
 
-**9.7. Instructions**
 
-**369**
-
-**PTX ISA, Release 9.4**
-
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_90 or higher.
 
@@ -9841,55 +8604,50 @@ Qualifier .im2col_no_offs::w is supported on following family-specific architect
 
 - sm_107f or higher in the same family
 
-#### **Examples**
+## **Examples**
 
 .reg .b8 newTensorSize_<2>; .reg .u64 gAddrToOverride<3>;
 
-cp.reduce.async.bulk.tensor.1d.global.shared::cta.add.tile.bulk_group [tensorMap0, {tc0}], [sMem0]; cp.reduce.async.bulk.tensor.2d.global.shared::cta.and.bulk_group.L2::cache_hint [tensorMap1, {tc0, tc1}], [sMem1] , _�→_ policy; cp.reduce.async.bulk.tensor.3d.global.shared::cta.xor.im2col.bulk_group [tensorMap2, {tc0, tc1, tc2}], [sMem2]; cp.reduce.async.bulk.tensor.global.shared::cta.bulk_group.2d.tile.min. _�→_ override::global_address [tensorMap3, gAddrToOverride1, {tc0, tc1} _�→_ ], [sMem3];
+cp.reduce.async.bulk.tensor.1d.global.shared::cta.add.tile.bulk_group [tensorMap0, {tc0}], [sMem0]; cp.reduce.async.bulk.tensor.2d.global.shared::cta.and.bulk_group.L2::cache_hint [tensorMap1, {tc0, tc1}], [sMem1] ,  policy; cp.reduce.async.bulk.tensor.3d.global.shared::cta.xor.im2col.bulk_group [tensorMap2, {tc0, tc1, tc2}], [sMem2]; cp.reduce.async.bulk.tensor.global.shared::cta.bulk_group.2d.tile.min.  override::global_address [tensorMap3, gAddrToOverride1, {tc0, tc1}  ], [sMem3];
 
-cp.reduce.async.bulk.tensor.global.shared::cta.bulk_group.1d.max.L2::cache_hint. _�→_ override::global_address.override::global_dim
+cp.reduce.async.bulk.tensor.global.shared::cta.bulk_group.1d.max.L2::cache_hint.  override::global_address.override::global_dim
 
-[tensorMap4, gAddrToOverride2, _�→_ {newTensorSize_0}, {0}], [sMem4], policy;
+[tensorMap4, gAddrToOverride2,  {newTensorSize_0}, {0}], [sMem4], policy;
 
 cp.reduce.async.bulk.tensor.3d.global.shared::cta.or.im2col_no_offs::w.bulk_group [tensorMap5, {tc0, tc1, tc2}], [sMem5];
 
 **9.7.10.28.5.7 Data Movement and Conversion Instructions: cp.async.bulk.prefetch.tensor**
 
-#### **cp.async.bulk.prefetch.tensor**
+## **cp.async.bulk.prefetch.tensor**
 
 Provides a hint to the system to initiate the asynchronous prefetch of tensor data to the cache.
 
-**Chapter 9. Instruction Set**
 
-**370**
+## **Syntax**
 
-**PTX ISA, Release 9.4**
+//global -> L2: cp.async.bulk.prefetch.tensor.dim.L2.src{.load_mode}{.level::cache_hint}{.
 
-#### **Syntax**
-
-∕∕global -> L2: cp.async.bulk.prefetch.tensor.dim.L2.src{.load_mode}{.level::cache_hint}{.
-
-_�→_ override::global_address}{.override_attribute}
+ override::global_address}{.override_attribute}
 
 [tensorMap{,
 
-_�→_ gAddrToOverride}{, attributeOverrideInfo}, tensorCoords]
+ gAddrToOverride}{, attributeOverrideInfo}, tensorCoords]
 
 {, im2colInfo } {, cache_
 
-_�→_ policy}
+ policy}
 
 cp.async.bulk.prefetch.tensor.dim.L2.src{.load_mode}{.level::eviction_priority}{.
 
-_�→_ override::global_address}{.override_attribute}
+ override::global_address}{.override_attribute}
 
-_�→_ gAddrToOverride}{, attributeOverrideInfo}, tensorCoords]
+ gAddrToOverride}{, attributeOverrideInfo}, tensorCoords]
 
 [tensorMap{, {, im2colInfo }
 
 .src = { .global } .dim = { .1d, .2d, .3d, .4d, .5d } .load_mode = { .tile, .tile::gather4, .im2col, .im2col::w, .im2col::w::128 } .level::cache_hint = { .L2::cache_hint } .level::eviction_priority = { .L2::evict_last } .override_attribute = { .override::global_dim, .override::global_dim_stride }
 
-#### **Description**
+## **Description**
 
 cp.async.bulk.prefetch.tensor is a non-blocking instruction which may initiate an asynchronous prefetch of tensor data from the location in .src statespace to the L2 cache.
 
@@ -9906,11 +8664,6 @@ The vector operand tensorCoords specifies the starting coordinates in the tensor
 
 
 
-**9.7. Instructions**
-
-**371**
-
-**PTX ISA, Release 9.4**
 
 The qualifier .load_mode specifies how the data in the source location is copied into the destination location. If .load_mode is not specified, it defaults to .tile .
 
@@ -9936,7 +8689,7 @@ Qualifier .level::eviction_priority specifies the eviction priority to be applie
 
 cp.async.bulk.prefetch.tensor is treated as a weak memory operation in the _Memory Consistency Model_ .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.0.
 
@@ -9948,13 +8701,8 @@ Support for qualifier .level::eviction_priority introduced in PTX ISA version 9.
 
 Support for qualifiers .override::global_address and .override_attribute introduced in PTX ISA version 9.4.
 
-**Chapter 9. Instruction Set**
 
-**372**
-
-**PTX ISA, Release 9.4**
-
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_90 or higher.
 
@@ -9994,7 +8742,7 @@ Qualifiers .override::global_address and .override_attribute are supported on fo
 
 - sm_107f or higher in the same family
 
-#### **Examples**
+## **Examples**
 
 .reg .b16 ctaMask, im2colwHalo, im2colOff; .reg .u16 i2cOffW, i2cOffH, i2cOffD; .reg .b64 l2CachePolicy;
 
@@ -10008,21 +8756,16 @@ cp.async.bulk.prefetch.tensor.1d.L2.global.tile [tensorMap0, {tc0}];
 
 @p cp.async.bulk.prefetch.tensor.5d.L2.global.im2col [tensorMap2, {tc0, tc1, tc2, tc3, tc4}], {i2cOffW, i2cOffH,
 
-_�→_ i2cOffD};
+ i2cOffD};
 
 - @p cp.async.bulk.prefetch.tensor.3d.L2.global.im2col.L2::cache_hint [tensorMap3, {tc0, tc1, tc2}], {i2cOffW}, policy;
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**373**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-cp.async.bulk.prefetch.tensor.2d.L2.global.tile::gather4 [tensorMap5, {col_idx, row �→_ idx0, row_idx1, row_idx2, row_idx3}];
+cp.async.bulk.prefetch.tensor.2d.L2.global.tile::gather4 [tensorMap5, {col_idx, row  idx0, row_idx1, row_idx2, row_idx3}];
 
 cp.async.bulk.prefetch.tensor.4d.L2.global.im2col::w::128 [tensorMap4, {t0, t1, t2, t3}], {im2colwHalo, im2colOff};
 
@@ -10030,23 +8773,23 @@ cp.async.bulk.prefetch.tensor.3d.L2.global.tile::gather4.L2::evict_last [tensorM
 
 cp.async.bulk.prefetch.tensor.2d.L2.global.tile.override::global_address [tensorMap6, gAddrToOverride1, {t0, t1}];
 
-cp.async.bulk.prefetch.tensor.3d.L2.global.override::global_address.override::global �→_ dim_stride.L2::cache_hint
+cp.async.bulk.prefetch.tensor.3d.L2.global.override::global_address.override::global  dim_stride.L2::cache_hint
 
-[tensorMap7, gAddrToOverride2, {newTensorSize_0, newTensorSize �→_ 1, newTensorSize_2}, {newTensorLowerStrd_0, newTensorLowerStrd_1}, tensorUpperStrd, _�→_ {0, 0, 0}], policy;
+[tensorMap7, gAddrToOverride2, {newTensorSize_0, newTensorSize  1, newTensorSize_2}, {newTensorLowerStrd_0, newTensorLowerStrd_1}, tensorUpperStrd,  {0, 0, 0}], policy;
 
 - **9.7.10.28.6 Data Movement and Conversion Instructions: Bulk and Tensor copy completion instructions**
 
 **9.7.10.28.6.1 Data Movement and Conversion Instructions: cp.async.bulk.commit_group**
 
-#### **cp.async.bulk.commit_group**
+## **cp.async.bulk.commit_group**
 
 Commits all prior initiated but uncommitted cp.async.bulk instructions into a _cp.async.bulk-group_ .
 
-#### **Syntax**
+## **Syntax**
 
 cp.async.bulk.commit_group;
 
-#### **Description**
+## **Description**
 
 cp.async.bulk.commit_group instruction creates a new per-thread _bulk async-group_ and batches all prior cp{.reduce}.async.bulk{.prefetch}{.tensor} / applypriority.async. bulk{.tensor} instructions satisfying the following conditions into the new _bulk async-group_ :
 
@@ -10058,37 +8801,32 @@ If there are no uncommitted cp{.reduce}.async.bulk{.prefetch}{.tensor} / applypr
 
 An executing thread can wait for the completion of all cp{.reduce}.async.bulk{.prefetch}{. tensor} / applypriority.async.bulk{.tensor} operations in a _bulk async-group_ using cp. async.bulk.wait_group .
 
-**Chapter 9. Instruction Set**
-
-**374**
-
-**PTX ISA, Release 9.4**
 
 There is no memory ordering guarantee provided between any two cp{.reduce}.async.bulk{. prefetch}{.tensor} / applypriority.async.bulk{.tensor} operations within the same _bulk async-group_ .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_90 or higher.
 
-#### **Examples**
+## **Examples**
 
 cp.async.bulk.commit_group;
 
 **9.7.10.28.6.2 Data Movement and Conversion Instructions: cp.async.bulk.wait_group**
 
-#### **cp.async.bulk.wait_group**
+## **cp.async.bulk.wait_group**
 
 Wait for completion of _bulk async-groups_ .
 
-#### **Syntax**
+## **Syntax**
 
 cp.async.bulk.wait_group{.read} N;
 
-#### **Description**
+## **Description**
 
 cp.async.bulk.wait_group instruction will cause the executing thread to wait until only N or fewer of the most recent _bulk async-groups_ are pending and all the prior _bulk async-groups_ committed by the executing threads are complete. For example, when N is 0, the executing thread waits on all the prior _bulk async-groups_ to complete. Operand N is an integer constant.
 
@@ -10108,35 +8846,30 @@ The optional .read modifier indicates that the waiting has to be done until all 
 
 2. the reading from their source locations.
 
-**9.7. Instructions**
 
-**375**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_90 or higher.
 
-#### **Examples**
+## **Examples**
 
 cp.async.bulk.wait_group.read 0; cp.async.bulk.wait_group 2;
 
 **9.7.10.29 Data Movement and Conversion Instructions: tensormap.replace**
 
-#### **tensormap.replace**
+## **tensormap.replace**
 
 Modifies the field of a tensor-map object.
 
-#### **Syntax**
+## **Syntax**
 
-tensormap.replace.mode.field1{.ss}.b1024.type [addr], new_val; tensormap.replace.mode.field2{.ss}.b1024.type [addr], ord, new_val; tensormap.replace.mode.field3{.ss}.b1024.type [addr], new_val; .mode = { .tile } .field1 = { .global_address, .rank } .field2 = { .box_dim, .global_dim, .global_stride, .element_stride } .field3 = { .elemtype, .interleave_layout, .swizzle_mode, .swizzle_atomicity, .fill �→_ mode } .ss = { .global, .shared::cta } .type = { .b32, .b64 }
+tensormap.replace.mode.field1{.ss}.b1024.type [addr], new_val; tensormap.replace.mode.field2{.ss}.b1024.type [addr], ord, new_val; tensormap.replace.mode.field3{.ss}.b1024.type [addr], new_val; .mode = { .tile } .field1 = { .global_address, .rank } .field2 = { .box_dim, .global_dim, .global_stride, .element_stride } .field3 = { .elemtype, .interleave_layout, .swizzle_mode, .swizzle_atomicity, .fill  mode } .ss = { .global, .shared::cta } .type = { .b32, .b64 }
 
-#### **Description**
+## **Description**
 
 The tensormap.replace instruction replaces the field, specified by .field qualifier, of the tensormap object at the location specified by the address operand addr with a new value. The new value is specified by the argument new_val .
 
@@ -10150,11 +8883,6 @@ The immediate integer operand ord specifies the ordinal of the field across the 
 
 For field .rank , the operand new_val must be ones less than the desired tensor rank as this field uses zero-based numbering.
 
-**Chapter 9. Instruction Set**
-
-**376**
-
-**PTX ISA, Release 9.4**
 
 When .field3 is specified, the operand new_val must be an immediate and the Table 36 shows the mapping of the operand new_val across various fields.
 
@@ -10188,13 +8916,8 @@ If no state space is specified then _Generic Addressing_ is used. If the address
 
 tensormap.replace is treated as a weak memory operation, on the entire 1024-bit opaque _tensormap_ object, in the _Memory Consistency Model_ .
 
-**9.7. Instructions**
 
-**377**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.3.
 
@@ -10204,7 +8927,7 @@ Qualifier .elemtype with values from 13 to 15 , both inclusive, is supported in 
 
 Qualifier .swizzle_mode with value 4 is supported from PTX ISA version 8.8 onwards.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on following architectures:
 
@@ -10260,11 +8983,6 @@ Qualifier .swizzle_atomicity is supported on following architectures:
 
    - sm_120f or higher in the same family
 
-**Chapter 9. Instruction Set**
-
-**378**
-
-**PTX ISA, Release 9.4**
 
 ▶ sm_110f or higher in the same family
 
@@ -10274,23 +8992,23 @@ Qualifier .swizzle_atomicity is supported on following architectures:
 
 - sm_107a
 
-#### **Examples**
+## **Examples**
 
 tensormap.replace.tile.global_address.shared::cta.b1024.b64 [sMem], new_val;
 
-#### **9.7.10.30 Data Movement and Conversion Instructions: spcompress**
+## **9.7.10.30 Data Movement and Conversion Instructions: spcompress**
 
-#### **spcompress**
+## **spcompress**
 
 Compress dense vector to form structured sparse vector
 
-#### **Syntax**
+## **Syntax**
 
 spcompress.elemsize.idxsize.spfactor.num mdata, cdata, data, spdesc;
 
 .elemsize = { .b8, .b16 } .idxsize = { .b2, .b4 } .spfactor = { .sp::2:4 } .num = { .x1, .x2, .x4, .x8, .x16, .x32, .x64 }
 
-#### **Description**
+## **Description**
 
 The spcompress instruction copies elements from a dense vector data to form the structured sparse compressed vector cdata . The resulting metadata is written to the vector operand mdata .
 
@@ -10300,11 +9018,6 @@ The qualifier .elemsize specifies the size in bits for each element from the inp
 
 The .num qualifier depicts the repeat factor for the operation. The operands data , cdata , mdata are brace-enclosed vector expression consisting of one or more 32-bit registers. Any register overlap or otherwise register reuse among vector operands data , cdata , mdata results in undefined behavior. For the data and cdata operands, vector size depends on .num qualifier. For the mdata operand, the vector size depends on the .num , .idxsize , .elemsize qualifier values. For instance, when .num qualifier is specified as .x1 , the operand data must comprise of 2 .b32 registers while the resulting cdata , mdata are vector operands with singleton .b32 register each. Similarly, when .num is set to .x64 , the input operand data is a vector of 128 .b32 registers while the resulting cdata comprises
 
-**9.7. Instructions**
-
-**379**
-
-**PTX ISA, Release 9.4**
 
 of 64 .b32 registers. The expected vector size for each of the operand can be computed based on the Table 37. Note that the total vector size of all operands should not exceed 253. i.e. vecSize(data) + vecSize(cdata) + vecSize(mdata) <= 253 .
 
@@ -10314,7 +9027,7 @@ Table 37: Expected vector size for various operands
 |---|---|
 |data|2 * num|
 |cdata|num|
-|mdata|ceil(num * idxsize ∕elemsize)|
+|mdata|ceil(num * idxsize /elemsize)|
 
 
 
@@ -10332,7 +9045,7 @@ Table 38: Instruction descriptor format
 
 Figure 43 shows pictorial representation of a simple spcompress instruction.
 
-#### **Notes**
+## **Notes**
 
 - The operation treats -0.0 < +0.0 .
 
@@ -10342,11 +9055,6 @@ Figure 43 shows pictorial representation of a simple spcompress instruction.
 
 - NaN values in the input will always have their indices produced in the output. For example, an input with 2 NaN values in a group of 4 elements will produce the indices of two of those NaN in the output. An input with three or more NaN values in a group will produce two NaN in the output
 
-**Chapter 9. Instruction Set**
-
-**380**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -10364,29 +9072,24 @@ Supported on following architectures:
 
 - sm_107a
 
-#### **Example**
+## **Example**
 
-.reg .b32 mdata_<2>, cdata_<4>, data_<8>, spdesc; mov.b32 spdesc, 0x5; ∕∕MAXABS op, .s8 datatype spcompress.b8.b2.sp::2:4.x4 {mdata_0}, {cdata_0, cdata_1, cdata_2, cdata_3}, {data_0, data_1, data_2, data_3, data_4, data_5, data_6, data_7}, spdesc;
+.reg .b32 mdata_<2>, cdata_<4>, data_<8>, spdesc; mov.b32 spdesc, 0x5; //MAXABS op, .s8 datatype spcompress.b8.b2.sp::2:4.x4 {mdata_0}, {cdata_0, cdata_1, cdata_2, cdata_3}, {data_0, data_1, data_2, data_3, data_4, data_5, data_6, data_7}, spdesc;
 
-**9.7. Instructions**
-
-**381**
-
-**PTX ISA, Release 9.4**
 
 **9.7.10.31 Data Movement and Conversion Instructions: spdecompress**
 
-#### **spdecompress**
+## **spdecompress**
 
 Decompress structured sparse vector to form dense vector
 
-#### **Syntax**
+## **Syntax**
 
 spdecompress.elemsize.idxsize.spfactor.num data, mdata, cdata;
 
 .elemsize = { .b8, .b16 } .idxsize = { .b2, .b4 } .spfactor = { .sp::1:2, .sp::1:4, .sp::1:8, .sp::1:16, .sp::2:4, .sp::2:8, .sp::2:16, .sp::4:8, .sp::4:16 } .num = { .x1, .x2, .x4, .x8, .x16, .x32, .x64 }
 
-#### **Description**
+## **Description**
 
 The spdecompress instruction copies elements from structured sparse compressed vector cdata to form the dense vector data . The metadata information corresponding to the structured sparse compressed vector cdata is given by the vector operand mdata .
 
@@ -10400,19 +9103,14 @@ Table 39: Expected vector size for various operands
 
 |**Operand**|**Vector Size**|
 |---|---|
-|mdata|ceil(num_src * idxsize * num ∕32)|
-|cdata|ceil(num_src * elemsize * num ∕32)|
-|data|ceil(num_target * elemsize * num ∕32)|
+|mdata|ceil(num_src * idxsize * num /32)|
+|cdata|ceil(num_src * elemsize * num /32)|
+|data|ceil(num_target * elemsize * num /32)|
 
 
 
 The following conditions must be satisfied for a valid spdecompress instruction:
 
-**Chapter 9. Instruction Set**
-
-**382**
-
-**PTX ISA, Release 9.4**
 
 - The input span corresponding to single iteration of .num qualifier must fit within a single .b32 register. i.e. num_src * .elemsize <= 32 .
 
@@ -10430,43 +9128,38 @@ Figure 44 shows pictorial representation of a simple spdecompress instruction.
 
 Figure 44: Illustration for spdecompress instruction.
 
-#### **Semantics**
+## **Semantics**
 
 for N in .num: for S in num_source: data[mdata[N][S]] = cdata[N][S];
 
-#### **Notes**
+## **Notes**
 
 If any of the metadata indices from mdata operand happen to be larger than the num_target value derived out of the decompression factor then the behavior is implementation-specific.
 
-**9.7. Instructions**
 
-**383**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 9.4
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on following architectures:
 
 ▶ sm_107a
 
-#### **Example**
+## **Example**
 
 .reg .b32 mdata_<4>, cdata_<32>, data_<32>;
 
-spdecompress.b8.b2.sp::2:4.x32 {data_0, data_1, data_2, data_3, data_4, data_5, data �→_ 6, data_7, data_8, data_9, data_10, data_11, data_12, data_13, data_14, _�→_ data_15, data_17, data_18, data_19, data_20, data_21, data_22, data_23, _�→_ data_24, data_25, data_26, data_27, data_28, data_29, data_30, data_31}, {mdata_0, mdata_1, mdata_2, mdata_3}, {cdata_0, cdata_1, cdata_2, cdata_3, cdata_4, cdata_5, _�→_ cdata_6, cdata_7, cdata_8, cdata_9, cdata_10, cdata_11, cdata_12, cdata �→_ 13, cdata_14, cdata_15};
+spdecompress.b8.b2.sp::2:4.x32 {data_0, data_1, data_2, data_3, data_4, data_5, data  6, data_7, data_8, data_9, data_10, data_11, data_12, data_13, data_14,  data_15, data_17, data_18, data_19, data_20, data_21, data_22, data_23,  data_24, data_25, data_26, data_27, data_28, data_29, data_30, data_31}, {mdata_0, mdata_1, mdata_2, mdata_3}, {cdata_0, cdata_1, cdata_2, cdata_3, cdata_4, cdata_5,  cdata_6, cdata_7, cdata_8, cdata_9, cdata_10, cdata_11, cdata_12, cdata  13, cdata_14, cdata_15};
 
-### 9.7.11. Fabric Instructions
+# 9.7.11. Fabric Instructions
 
 _NVLink_ failures encountered by pointer-address-based memory operations are fatal to the application. The CUDA Compute Fabric Transport (CUDA CFT) programming model introduces fabric operations that report failures directly to the application, enabling them to be resilient over _NVLink_ failures. How to handle these failures is entirely up to the application and may include aborting or cleanly tearing the process down, or attempting to recover from transient failures by retrying the operation.
 
 Refer to the Logical Endpoint section of the CUDA Driver API for the host-side programming model.
 
-#### **9.7.11.1 CFT Handles**
+## **9.7.11.1 CFT Handles**
 
 A CUDA Fabric Transport Handle is composed of two objects:
 
@@ -10474,13 +9167,8 @@ A CUDA Fabric Transport Handle is composed of two objects:
 
 - off , a resource offset: a 64-bit unsigned integer reference to a resource within the logical endpoint.
 
-**Chapter 9. Instruction Set**
 
-**384**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.11.2 CFT Handles Overview**
+## **9.7.11.2 CFT Handles Overview**
 
 All fabric operations:
 
@@ -10490,11 +9178,11 @@ All fabric operations:
 
 - Perform some CFT Handle resource accesses via the fabric-proxy. Most fabric operations perform multiple accesses: CFT Handle resource accesses via fabric-proxy, and multiple pointerbased accesses via often multiple different proxies.
 
-#### **9.7.11.2.1 Fabric Proxy**
+## **9.7.11.2.1 Fabric Proxy**
 
 Fabric operation accesses to CFT Handle resources are performed through the fabric-proxy. Crossproxy fences between fabric-proxy and generic-proxy are available.
 
-#### **9.7.11.3 Life of a Fabric Operation**
+## **9.7.11.3 Life of a Fabric Operation**
 
 The lifecycle of a handle starts and ends in the host,when the host-side of the CUDA application detects whether the system supports fabric operations, creates logical endpoints, binds resources to the logical endpoints, and shares them with other GPUs in the _NVLink_ domain. To enable remote source accesses the logical endpoint readiness should be queried. The lifecycle of a fabric operation starts and ends in the device. This section only covers the PTX device-side programming model of fabric operations; refer to the Logical Endpoint section of the CUDA Driver API for the end-to-end programming model of fabric operations spanning host-code and device-code.
 
@@ -10510,7 +9198,7 @@ The lifecycle of fabric operations includes:
 
 - Threads inspect the predicate report for errors, and handle them. The status report may contain additional information about the errors.
 
-#### **9.7.11.3.1 Issue a Fabric Operation**
+## **9.7.11.3.1 Issue a Fabric Operation**
 
 A thread initiates fabric operations by executing any of the following fabric instructions:
 
@@ -10526,27 +9214,22 @@ A thread initiates fabric operations by executing any of the following fabric in
 
 - fabric.try_put.async.tensor : asynchronous write of tensor data to CFT Handle
 
-**9.7. Instructions**
-
-**385**
-
-**PTX ISA, Release 9.4**
 
 - fabric.try_red.async.tensor : asynchronous reduction of tensor data to CFT Handle
 
 - fabric.try_atom : asynchronous atomic operation to CFT Handle
 
-#### **9.7.11.3.2 Submit and then arrive at mbarrier**
+## **9.7.11.3.2 Submit and then arrive at mbarrier**
 
 For any thread to observe completion of fabric operations via an mbarrier object, the issuing thread is required to submit those operations before the barrier phase tracking these operations advances. Otherwise, the behavior is undefined.
 
 A single arrive expect_tx operation can be issued for multiple and different types of fabric operations tracked by the same barrier.
 
-#### **9.7.11.3.3 Wait for completion**
+## **9.7.11.3.3 Wait for completion**
 
 Submitted fabric operations are guaranteed to eventually complete, and threads may block on the mbarrier to observe their completion and their report status.
 
-#### **9.7.11.3.4 Inspect status and handle errors**
+## **9.7.11.3.4 Inspect status and handle errors**
 
 A single operation like fabric.try_put may issue many requests, and each of the requests may fail for a different reason. The failures are _reported on_ the _mbarrier_ objects.
 
@@ -10554,19 +9237,14 @@ Multiple different fabric operations may also be tracked by the same _mbarrier_ 
 
 The mbarrier.try_wait.phase_type::primary operation that notifies the program of completion sets the report predicate if there were any errors; the opaque report value may contain more information. See _fabric reporting mechanism_ for details. The application can then decide how to handle the errors based on their severity nature.
 
-#### **9.7.11.4 Completion mechanisms of fabric operations**
+## **9.7.11.4 Completion mechanisms of fabric operations**
 
 The completion of fabric operations can be tracked by mbarrier objects of type _layout::v1_ . For details refer to _mbarrier based completion mechanism_ . Observing completion of a fabric operation provides ordering for all memory accesses and CFT Handle resource accesses performed by the operation, irrespective of whether any errors were reported or not.
 
 In addition to tracking the completion of the fabric operation, a subset of operation effects, such as waiting on reads from shared memory, waiting on changes in a counter value, etc., can also be tracked independently from the entire completion of the operation.
 
-**Chapter 9. Instruction Set**
 
-**386**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.11.4.1 Fabric Reporting Mechanism**
+## **9.7.11.4.1 Fabric Reporting Mechanism**
 
 Fabric operations tracked by mbarrier use the report::fabric reporting mechanism with the following semantics:
 
@@ -10576,13 +9254,13 @@ Fabric operations tracked by mbarrier use the report::fabric reporting mechanism
 
 The behavior of a program that combines fabric operations specifying report::fabric with other operations specifying different reporting mechanism is undefined.
 
-#### **9.7.11.4.2 Fabric-read completion mechanism**
+## **9.7.11.4.2 Fabric-read completion mechanism**
 
 All fabric operations that read data from shared memory support tracking the completion of the read operation. This enables applications to reuse the shared memory read by these operations without waiting for the entire operation to complete. This is a partial completion mechanism, that is, it does not track completion of an entire asynchronous operation.
 
 Note that since fabric.try_get does not read from shared memory - it writes to it - this completion mechanism does not provide any ordering for try_get operations.
 
-#### **9.7.11.4.3 Counted completion mechanism**
+## **9.7.11.4.3 Counted completion mechanism**
 
 Fabric operations support tracking the completion of the destination data accesses performed by try_put and try_red using a global memory counter. It enables programs to wait on data modifications by observing the counter updates. Multiple fabric operations may share the same counter concurrently. Since concurrent operations are not ordered with respect to each other, programs must wait on the counter reaching a final value.
 
@@ -10592,27 +9270,22 @@ If counter and data overlap, the behavior is undefined. If the logical endpoint 
 
 This is a partial completion mechanism that programs can use to wait on destination data accesses. For .multimem fabric operations with counted completion, counters only track accesses at their destination device.
 
-**9.7. Instructions**
 
-**387**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.11.5 Fabric operations**
+## **9.7.11.5 Fabric operations**
 
 **9.7.11.5.1 Fabric Instructions: fabric.try_get**
 
-#### **fabric.try_get**
+## **fabric.try_get**
 
 Asynchronous copy from fabric handle.
 
-#### **Syntax**
+## **Syntax**
 
-fabric.try_get.async.dst.completion_mechanism{.level::cache_hint}.sem.scope.b128 _�→_ [dst], [srcLeId, srcDataOff], size, [bar] {, cache_policy};
+fabric.try_get.async.dst.completion_mechanism{.level::cache_hint}.sem.scope.b128  [dst], [srcLeId, srcDataOff], size, [bar] {, cache_policy};
 
 .dst = { .shared::cta } .completion_mechanism = { .mbarrier::complete_tx::bytes.mbarrier::report::fabric } .sem = { .relaxed } .scope = { .sys } .level::cache_hint = { .L2::cache_hint }
 
-#### **Description**
+## **Description**
 
 Asynchronously copies size bytes from fabric handle [srcLeId, srcDataOff] to destination memory [dst] , where srcLeId is a 32-bit unsigned value denoting the logical endpoint identifier, and srcDataOff is a 64-bit unsigned value denoting the base offset of the resource to access within the logical endpoint associated with srcLeId .
 
@@ -10632,11 +9305,6 @@ The mbarrier object bar must be initialized with .layout::v1 (see _Layouts of th
 
 This instruction reads the data at the location specified by the handle operand through the fabricproxy, copies it to the destination .shared::cta memory through the async-proxy, and updates the mbarrier object in .shared::cta through the generic-proxy.
 
-**Chapter 9. Instruction Set**
-
-**388**
-
-**PTX ISA, Release 9.4**
 
 When the optional argument cache_policy is specified, the qualifier .level::cache_hint is required. The 64-bit operand cache_policy specifies the cache eviction policy that may be used during the memory access. cache_policy is a hint to the cache subsystem and may not always be respected. It is treated as a performance hint only and does not change the memory consistency behavior of the program.
 
@@ -10644,49 +9312,44 @@ The completion of this operation may be observed by waiting at the barrier via _
 
 Accesses to a source handle are 128-bit-wide atomic with .relaxed.sys memory-order semantics as described in the _Memory Consistency Model_ .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 9.3.
 
 Support for .level::cache_hint qualifier introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_100 or higher.
 
-#### **Examples**
+## **Examples**
 
-fabric.try_get.async.shared::cta.mbarrier::complete_tx::bytes. _�→_ mbarrier::report::fabric.relaxed.sys.b128 [dstSmem], [srcLeId, srcLeOff], 0x100, _�→_ [mbar];
+fabric.try_get.async.shared::cta.mbarrier::complete_tx::bytes.  mbarrier::report::fabric.relaxed.sys.b128 [dstSmem], [srcLeId, srcLeOff], 0x100,  [mbar];
 
-fabric.try_get.async.shared::cta.relaxed.sys.L2::cache_hint.mbarrier::complete �→_ tx::bytes.mbarrier::report::fabric.b128 [dstSmem], [srcLeId, srcLeOff], sizeBytes, _�→_ [mbar], cachePolicy;
+fabric.try_get.async.shared::cta.relaxed.sys.L2::cache_hint.mbarrier::complete  tx::bytes.mbarrier::report::fabric.b128 [dstSmem], [srcLeId, srcLeOff], sizeBytes,  [mbar], cachePolicy;
 
-#### **9.7.11.5.2 Fabric Instructions: fabric.try_put**
+## **9.7.11.5.2 Fabric Instructions: fabric.try_put**
 
-#### **fabric.try_put**
+## **fabric.try_put**
 
 Asynchronous copy to fabric handle.
 
-#### **Syntax**
+## **Syntax**
 
-fabric.try_put.async{.multimem}.src.completion_mechanism0{.level::cache_hint}.sem. _�→_ scope.b128 [dstLeId, dstDataOff], [src], size, [bar] {, cache_policy};
+fabric.try_put.async{.multimem}.src.completion_mechanism0{.level::cache_hint}.sem.  scope.b128 [dstLeId, dstDataOff], [src], size, [bar] {, cache_policy};
 
-fabric.try_put.async{.multimem}.src.completion_mechanism0{.level::cache_hint}.cp_mask. _�→_ sem.scope.b128 [dstLeId, dstDataOff], [src], size, [bar], bytemask {, cache_policy};
+fabric.try_put.async{.multimem}.src.completion_mechanism0{.level::cache_hint}.cp_mask.  sem.scope.b128 [dstLeId, dstDataOff], [src], size, [bar], bytemask {, cache_policy};
 
-fabric.try_put.async{.multimem}.src.completion_mechanism1{.level::cache_hint}.sem. _�→_ scope.b128 [dstLeId, dstDataOff, dstCounterOff], [src], size, [bar] {, cache_policy} _�→_ ;
+fabric.try_put.async{.multimem}.src.completion_mechanism1{.level::cache_hint}.sem.  scope.b128 [dstLeId, dstDataOff, dstCounterOff], [src], size, [bar] {, cache_policy}  ;
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**389**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-.src = { .shared::cta } .completion_mechanism0 = { .mbarrier::complete_tx::16B.mbarrier::report::fabric } .completion_mechanism1 = { .mbarrier::complete_tx::16B.mbarrier::report::fabric. _�→_ counted::bytes } .sem = { .relaxed } .scope = { .sys } .level::cache_hint = { .L2::cache_hint }
+.src = { .shared::cta } .completion_mechanism0 = { .mbarrier::complete_tx::16B.mbarrier::report::fabric } .completion_mechanism1 = { .mbarrier::complete_tx::16B.mbarrier::report::fabric.  counted::bytes } .sem = { .relaxed } .scope = { .sys } .level::cache_hint = { .L2::cache_hint }
 
-#### **Description**
+## **Description**
 
 Asynchronously copies size bytes from [src] to destination fabric handle [dstLeId, dstDataOff] , where dstLeId is a 32-bit unsigned value denoting the logical endpoint identifier, and dstDataOff is a 64-bit unsigned value denoting the base offset of the resource to access within the logical endpoint associated with dstLeId .
 
@@ -10716,11 +9379,6 @@ If .cp_mask is specified, the bytemask operand is required and must contain a 16
 
 This instruction accesses the data and the counter at the locations specified by the handle operands through the fabric-proxy, reads from the source .shared::cta through the async-proxy, and updates
 
-**Chapter 9. Instruction Set**
-
-**390**
-
-**PTX ISA, Release 9.4**
 
 the mbarrier object in .shared::cta through the generic-proxy.
 
@@ -10730,53 +9388,48 @@ The completion of this operation may be observed by waiting at the barrier via _
 
 This operation has .relaxed.sys memory-order semantics as described in the _Memory Consistency Model_ .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 9.3.
 
 Support for .level::cache_hint qualifier introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_100 or higher.
 
-#### **Examples**
+## **Examples**
 
-fabric.try_put.async.shared::cta.mbarrier::complete_tx::16B.mbarrier::report::fabric. _�→_ relaxed.sys.b128 [dstLeId, dstLeOffData], [srcSmem], 0x100, [mbar];
+fabric.try_put.async.shared::cta.mbarrier::complete_tx::16B.mbarrier::report::fabric.  relaxed.sys.b128 [dstLeId, dstLeOffData], [srcSmem], 0x100, [mbar];
 
-fabric.try_put.async.counted::bytes.shared::cta.L2::cache_hint.mbarrier::complete �→_ tx::16B.mbarrier::report::fabric.relaxed.sys.b128 [dstLeId, dstLeOffData, _�→_ dstLeOffCntr], [srcSmem], size, [mbar], cachePolicy;
+fabric.try_put.async.counted::bytes.shared::cta.L2::cache_hint.mbarrier::complete  tx::16B.mbarrier::report::fabric.relaxed.sys.b128 [dstLeId, dstLeOffData,  dstLeOffCntr], [srcSmem], size, [mbar], cachePolicy;
 
-#### **9.7.11.5.3 Fabric Instructions: fabric.try_red**
+## **9.7.11.5.3 Fabric Instructions: fabric.try_red**
 
-#### **fabric.try_red**
+## **fabric.try_red**
 
 Asynchronous copy to fabric handle with reduction.
 
-#### **Syntax**
+## **Syntax**
 
-fabric.try_red.async{.multimem}.src.completion_mechanism0{.level::cache_hint}.sem. _�→_ scope.redOpBit.typeBit [dstLeId, dstDataOff], [src], size, [bar] {, cache_policy};
+fabric.try_red.async{.multimem}.src.completion_mechanism0{.level::cache_hint}.sem.  scope.redOpBit.typeBit [dstLeId, dstDataOff], [src], size, [bar] {, cache_policy};
 
-fabric.try_red.async{.multimem}.src.completion_mechanism0{.level::cache_hint}.sem. _�→_ scope.redOpMinMax.typeMinMax [dstLeId, dstDataOff], [src], size, [bar] {, cache �→_ policy};
+fabric.try_red.async{.multimem}.src.completion_mechanism0{.level::cache_hint}.sem.  scope.redOpMinMax.typeMinMax [dstLeId, dstDataOff], [src], size, [bar] {, cache  policy};
 
-fabric.try_red.async{.multimem}.src.completion_mechanism0{.level::cache_hint}.sem. _�→_ scope.redOpArith.typeArith [dstLeId, dstDataOff], [src], size, [bar] {, cache_ (continues on next page) _�→_ policy};
+fabric.try_red.async{.multimem}.src.completion_mechanism0{.level::cache_hint}.sem.  scope.redOpArith.typeArith [dstLeId, dstDataOff], [src], size, [bar] {, cache_  policy};
 
-**9.7. Instructions**
 
-**391**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
+fabric.try_red.async{.multimem}.src.completion_mechanism1{.level::cache_hint}.sem.  scope.redOpBit.typeBit [dstLeId, dstDataOff, dstCounterOff], [src], size, [bar] {,  cache_policy};
 
-fabric.try_red.async{.multimem}.src.completion_mechanism1{.level::cache_hint}.sem. _�→_ scope.redOpBit.typeBit [dstLeId, dstDataOff, dstCounterOff], [src], size, [bar] {, _�→_ cache_policy};
+fabric.try_red.async{.multimem}.src.completion_mechanism1{.level::cache_hint}.sem.  scope.redOpMinMax.typeMinMax [dstLeId, dstDataOff, dstCounterOff], [src], size,  [bar] {, cache_policy};
 
-fabric.try_red.async{.multimem}.src.completion_mechanism1{.level::cache_hint}.sem. _�→_ scope.redOpMinMax.typeMinMax [dstLeId, dstDataOff, dstCounterOff], [src], size, _�→_ [bar] {, cache_policy};
+fabric.try_red.async{.multimem}.src.completion_mechanism1{.level::cache_hint}.sem.  scope.redOpAdd.typeAdd [dstLeId, dstDataOff, dstCounterOff], [src], size, [bar] {,  cache_policy};
 
-fabric.try_red.async{.multimem}.src.completion_mechanism1{.level::cache_hint}.sem. _�→_ scope.redOpAdd.typeAdd [dstLeId, dstDataOff, dstCounterOff], [src], size, [bar] {, _�→_ cache_policy};
+.src = { .shared::cta } .completion_mechanism0 = { .mbarrier::complete_tx::16B.mbarrier::report::fabric } .completion_mechanism1 = { .mbarrier::complete_tx::16B.mbarrier::report::fabric.  counted::bytes } .sem = { .relaxed } .scope = { .sys } .level::cache_hint = { .L2::cache_hint } .redOpBit = { .and, .xor, .or } .typeBit = { .b32, .b64 } .redOpMinMax = { .min, .max } .typeMinMax = { .u32, .s32, .u64, .s64, .f16, .bf16 } .redOpArith = { .add } .typeArith = { .u32, .u64, .f16, .bf16, .f32, .f64 } .redOpAdd = { .add } .typeAdd = { .u32, .u64, .f16, .bf16, .f32, .f64 }
 
-.src = { .shared::cta } .completion_mechanism0 = { .mbarrier::complete_tx::16B.mbarrier::report::fabric } .completion_mechanism1 = { .mbarrier::complete_tx::16B.mbarrier::report::fabric. _�→_ counted::bytes } .sem = { .relaxed } .scope = { .sys } .level::cache_hint = { .L2::cache_hint } .redOpBit = { .and, .xor, .or } .typeBit = { .b32, .b64 } .redOpMinMax = { .min, .max } .typeMinMax = { .u32, .s32, .u64, .s64, .f16, .bf16 } .redOpArith = { .add } .typeArith = { .u32, .u64, .f16, .bf16, .f32, .f64 } .redOpAdd = { .add } .typeAdd = { .u32, .u64, .f16, .bf16, .f32, .f64 }
-
-#### **Description**
+## **Description**
 
 Asynchronously copies size bytes from [src] to destination fabric handle [dstLeId, dstDataOff] with element-wise reduction, where dstLeId is a 32-bit unsigned value denoting the logical endpoint identifier, and dstDataOff is a 64-bit unsigned value denoting the base offset of the resource to access within the logical endpoint associated with dstLeId .
 
@@ -10792,11 +9445,6 @@ If .src is .shared::cta , then the source of the copy [src] and the barrier [bar
 
 The mbarrier object bar must be initialized with .layout::v1 (see _Layouts of the mbarrier object_ ). Qualifier .mbarrier::complete_tx::16B specifies that the complete-tx operation is performed on
 
-**Chapter 9. Instruction Set**
-
-**392**
-
-**PTX ISA, Release 9.4**
 
 bar with completion count equal to the number of bytes copied divided by 16; that is, the count is incremented by 1 for every 16 bytes copied. Note that fabric.try_get uses a different completion mechanism in which the complete-tx operation uses a completion count equal to the number of bytes copied. For any thread to observe completion of fabric operations via an mbarrier object, the issuing thread is required to submit those operations before the barrier phase tracking these operations advances.
 
@@ -10820,51 +9468,41 @@ The completion of this operation may be observed by waiting at the barrier via _
 
 This operation has .relaxed.sys memory-order semantics as described in the _Memory Consistency Model_ .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 9.3.
 
 Support for .level::cache_hint qualifier introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_100 or higher.
 
-**9.7. Instructions**
 
-**393**
+## **Examples**
 
-**PTX ISA, Release 9.4**
+fabric.try_red.async.shared::cta.mbarrier::complete_tx::16B.mbarrier::report::fabric.  relaxed.sys.add.u32 [dstLeId, dstLeOffData], [srcSmem], size, [mbar];
 
-#### **Examples**
-
-fabric.try_red.async.shared::cta.mbarrier::complete_tx::16B.mbarrier::report::fabric. _�→_ relaxed.sys.add.u32 [dstLeId, dstLeOffData], [srcSmem], size, [mbar];
-
-fabric.try_red.async.counted::bytes.shared::cta.L2::cache_hint.mbarrier::complete �→_ tx::16B.mbarrier::report::fabric.add.u32 [dstLeId, dstLeOffData, dstLeOffCntr], _�→_ [srcSmem], size, [mbar], cache_policy;
+fabric.try_red.async.counted::bytes.shared::cta.L2::cache_hint.mbarrier::complete  tx::16B.mbarrier::report::fabric.add.u32 [dstLeId, dstLeOffData, dstLeOffCntr],  [srcSmem], size, [mbar], cache_policy;
 
 **9.7.11.5.4 Fabric Instructions: fabric.try_pullred**
 
-#### **fabric.try_pullred**
+## **fabric.try_pullred**
 
 Asynchronous copy from fabric handle with pull-reduction.
 
-#### **Syntax**
+## **Syntax**
 
-fabric.try_pullred.async.multimem.dst.completion_mechanism.sem.scope.redOpBit.typeBit. _�→_ sync [dst], [srcLeId, srcDataOff], size, [bar], imm-membermask;
+fabric.try_pullred.async.multimem.dst.completion_mechanism.sem.scope.redOpBit.typeBit.  sync [dst], [srcLeId, srcDataOff], size, [bar], imm-membermask;
 
-fabric.try_pullred.async.multimem.dst.completion_mechanism.sem.scope.redOpMinMax. _�→_ typeMinMax.sync [dst], [srcLeId, srcDataOff], size, [bar], imm-membermask; fabric.try_pullred.async.multimem.dst.completion_mechanism.sem.scope.redOpAdd.typeAdd. _�→_ sync [dst], [srcLeId, srcDataOff], size, [bar], imm-membermask;
+fabric.try_pullred.async.multimem.dst.completion_mechanism.sem.scope.redOpMinMax.  typeMinMax.sync [dst], [srcLeId, srcDataOff], size, [bar], imm-membermask; fabric.try_pullred.async.multimem.dst.completion_mechanism.sem.scope.redOpAdd.typeAdd.  sync [dst], [srcLeId, srcDataOff], size, [bar], imm-membermask;
 
-fabric.try_pullred.async.multimem.dst.completion_mechanism.sem.scope.redOpAddAcc16. _�→_ typeAddAcc16.sync [dst], [srcLeId, srcDataOff], size, [bar], imm-membermask;
+fabric.try_pullred.async.multimem.dst.completion_mechanism.sem.scope.redOpAddAcc16.  typeAddAcc16.sync [dst], [srcLeId, srcDataOff], size, [bar], imm-membermask;
 
-fabric.try_pullred.async.multimem.dst.completion_mechanism.sem.scope.redOpAddAcc32. _�→_ typeAddAcc32.sync [dst], [srcLeId, srcDataOff], size, [bar], imm-membermask; .dst = { .shared::cta } .completion_mechanism = { .mbarrier::complete_tx::bytes.mbarrier::report::fabric } .sem = { .relaxed } .scope = { .sys } .redOpBit = { .and, .xor, .or } .typeBit = { .b32, .b64 } .redOpMinMax = { .min, .max } .typeMinMax = { .u32, .s32, .u64, .s64, .bf16, .f16, .e4m3, .e5m2 } .redOpAdd = { .add } .typeAdd = { .u32, .u64, .f16, .bf16, .f32 } .redOpAddAcc16 = { .add.acc::f16 } .typeAddAcc16 = { .e4m3, .e5m2 } .redOpAddAcc32 = { .add.acc::f32 } .typeAddAcc32 = { .f16, .bf16 }
+fabric.try_pullred.async.multimem.dst.completion_mechanism.sem.scope.redOpAddAcc32.  typeAddAcc32.sync [dst], [srcLeId, srcDataOff], size, [bar], imm-membermask; .dst = { .shared::cta } .completion_mechanism = { .mbarrier::complete_tx::bytes.mbarrier::report::fabric } .sem = { .relaxed } .scope = { .sys } .redOpBit = { .and, .xor, .or } .typeBit = { .b32, .b64 } .redOpMinMax = { .min, .max } .typeMinMax = { .u32, .s32, .u64, .s64, .bf16, .f16, .e4m3, .e5m2 } .redOpAdd = { .add } .typeAdd = { .u32, .u64, .f16, .bf16, .f32 } .redOpAddAcc16 = { .add.acc::f16 } .typeAddAcc16 = { .e4m3, .e5m2 } .redOpAddAcc32 = { .add.acc::f32 } .typeAddAcc32 = { .f16, .bf16 }
 
-**Chapter 9. Instruction Set**
 
-**394**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+## **Description**
 
 Initiates asynchronous loads from multiple resources pointed to by multicast fabric handle [srcLeId, srcDataOff] , of size bytes, and performs element-wise reduction on data across each of the loads. The result is stored in [dst, dst + size - 1] . srcLeId is a 32-bit unsigned value denoting the logical endpoint identifier, and srcDataOff is a 64-bit unsigned value denoting the base offset of the resources to access within the multicast logical endpoint associated with srcLeId .
 
@@ -10894,17 +9532,12 @@ The .sync qualifier indicates that this instruction causes the issuing thread to
 
 - any thread in the warp has exited.
 
-**9.7. Instructions**
 
-**395**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 9.3.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_100 or higher.
 
@@ -10928,27 +9561,22 @@ Reduction operations .min and .max on types .e4m3 and .e5m2 are supported on fol
 
 - sm_110f or higher in the same family
 
-#### **Examples**
+## **Examples**
 
-fabric.try_pullred.async.multimem.mbarrier::complete_tx::bytes. _�→_ mbarrier::report::fabric.shared::cta.f32.add.sync.relaxed.sys [dst], [leId, offset], _�→_ size, [mbar], 0xFFFFFFFF;
+fabric.try_pullred.async.multimem.mbarrier::complete_tx::bytes.  mbarrier::report::fabric.shared::cta.f32.add.sync.relaxed.sys [dst], [leId, offset],  size, [mbar], 0xFFFFFFFF;
 
 - **9.7.11.5.5 Fabric Instructions: fabric.submit**
 
-#### **fabric.submit**
+## **fabric.submit**
 
 Submits prior fabric operations issued by the current thread.
 
-#### **Syntax**
+## **Syntax**
 
 fabric.submit{.submitop}; .submitop = { .op_restrict::fetching }
 
-**Chapter 9. Instruction Set**
 
-**396**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+## **Description**
 
 Submits prior fabric operations issued by the current thread. For any thread to observe completion of fabric operations via an mbarrier object, the issuing thread is required to submit those operations before the barrier phase tracking these operations advances. Otherwise, the behavior is undefined. See _Life of a Fabric Operation_ .
 
@@ -10956,61 +9584,56 @@ If .op_restrict::fetching is specified, then only prior fabric.try_get and fabri
 
 This operation has no effect on fabric operations that have already been submitted.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 9.3.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_100 or higher.
 
-#### **Examples**
+## **Examples**
 
 fabric.submit.op_restrict::fetching; fabric.submit;
 
 **9.7.11.5.6 Fabric Instructions: fabric.wait**
 
-#### **fabric.wait**
+## **fabric.wait**
 
 Wait on local shared-memory reads of submitted fabric operations.
 
-#### **Syntax**
+## **Syntax**
 
 fabric.wait.sync_restrict::reads;
 
-#### **Description**
+## **Description**
 
 Fabric-read completion mechanism instruction fabric.wait waits on the local shared memory ( . shared::cta ) reads of submitted fabric operations. This enables overwriting the shared memory read by these operations before they complete.
 
-**9.7. Instructions**
 
-**397**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 9.3.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_100 or higher.
 
-#### **Examples**
+## **Examples**
 
 fabric.wait.sync_restrict::reads;
 
 **9.7.11.5.7 Fabric Instructions: fabric.try_get.async.tensor**
 
-#### **fabric.try_get.async.tensor**
+## **fabric.try_get.async.tensor**
 
 Asynchronous copy of tensor data from fabric handle.
 
-#### **Syntax**
+## **Syntax**
 
 fabric.try_get.async.tensor.dim.dst{.load_mode}.completion_mechanism {.level::cache_hint}.override::global_address{.override_attribute} .sem.sco.b128 [dstMem], [tensorMap, tensorMapLeId, tensorMapOff, attributeOverrideInfo, tensorCoords], [mbar] {, cache_policy}; .dim = { .1d, .2d, .3d, .4d, .5d }; .dst = { .shared::cta }; .load_mode = { .tiled }; .completion_mechanism = { .mbarrier::complete_tx::bytes.mbarrier::report::fabric }; .sem.sco = { .relaxed.sys }; .level::cache_hint = { .l2::cache_hint }; .override_attribute = { .override::global_dim, .override::global_dim_stride };
 
-#### **Description**
+## **Description**
 
 Asynchronously copies data from the tensor at fabric handle [tensorMapLeId, tensorMapOff] to destination memory [dstMem] , where tensorMapLeId is a 32-bit unsigned value denoting the logical endpoint identifier, and tensorMapOff is a 64-bit unsigned value denoting the base offset of the resource to access within the logical endpoint associated with tensorMapLeId .
 
@@ -11020,11 +9643,6 @@ The range [dstMem, dstMem + size - 1] must be in bounds of the destination memor
 
 If .dst is .shared::cta , then:
 
-**Chapter 9. Instruction Set**
-
-**398**
-
-**PTX ISA, Release 9.4**
 
 - The destination of the copy [dstMem] and the barrier [mbar] must refer to the local CTA’s shared memory; otherwise, the behavior is undefined.
 
@@ -11048,43 +9666,33 @@ The completion of this operation may be observed by waiting at the barrier via _
 
 Accesses to a source handle are 128-bit-wide atomic with .relaxed.sys memory-order semantics as described in the _Memory Consistency Model_ . Accesses to the destination shared memory are with weak memory-order semantics.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 9.4.
 
-**9.7. Instructions**
 
-**399**
-
-**PTX ISA, Release 9.4**
-
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_107f or higher in the same family.
 
-#### **Examples**
+## **Examples**
 
-fabric.try_get.async.tensor.1d.shared::cta.tiled.mbarrier::complete_tx::bytes. _�→_ mbarrier::report::fabric.override::global_address.relaxed.sys.b128 [dstSmem], _�→_ [tensorDesc, overrideLeId, overrideLeOff, {u}], [mbar];
+fabric.try_get.async.tensor.1d.shared::cta.tiled.mbarrier::complete_tx::bytes.  mbarrier::report::fabric.override::global_address.relaxed.sys.b128 [dstSmem],  [tensorDesc, overrideLeId, overrideLeOff, {u}], [mbar];
 
-fabric.try_get.async.tensor.1d.shared::cta.tiled.mbarrier::complete_tx::bytes. _�→_ mbarrier::report::fabric.override::global_address.relaxed.sys.l2::cache_hint.b128 _�→_ [dstSmem], [tensorDesc, overrideLeId, overrideLeOff, {u}], [mbar], mdesc;
+fabric.try_get.async.tensor.1d.shared::cta.tiled.mbarrier::complete_tx::bytes.  mbarrier::report::fabric.override::global_address.relaxed.sys.l2::cache_hint.b128  [dstSmem], [tensorDesc, overrideLeId, overrideLeOff, {u}], [mbar], mdesc;
 
 **9.7.11.5.8 Fabric Instructions: fabric.try_put.async.tensor**
 
-#### **fabric.try_put.async.tensor**
+## **fabric.try_put.async.tensor**
 
 Asynchronous copy of tensor data to fabric handle.
 
-#### **Syntax**
+## **Syntax**
 
-∕∕Form 0 fabric.try_put.async.tensor{.multimem}.dim.src{.load_mode}.completion_mechanism0 {.level::cache_hint}.override::global_address{.override_attribute} .sem.sco.b128 [tensorMap, tensorMapLeId, tensorMapOff, attributeOverrideInfo, tensorCoords], [src], sizeBytes, [mbar] {, cache_policy}; ∕∕Form 1 (counted::bytes) fabric.try_put.async.tensor{.multimem}.dim.src{.load_mode}.completion_mechanism1 {.level::cache_hint}.override::global_address{.override_attribute} .sem.sco.b128 [tensorMap, tensorMapLeId, tensorMapOff, counterOff, attributeOverrideInfo, tensorCoords], [src], sizeBytes, [mbar] {, cache_policy}; .dim = { .1d, .2d, .3d, .4d, .5d }; .src = { .shared::cta }; .load_mode = { .tiled }; .completion_mechanism0 = { .mbarrier::complete_tx::16B.mbarrier::report::fabric }; .completion_mechanism1 = { .mbarrier::complete_tx::16B.mbarrier::report::fabric. _�→_ counted::bytes }; .sem.sco = { .relaxed.sys }; .level::cache_hint = { .l2::cache_hint }; .override_attribute = { .override::global_dim, .override::global_dim_stride };
+//Form 0 fabric.try_put.async.tensor{.multimem}.dim.src{.load_mode}.completion_mechanism0 {.level::cache_hint}.override::global_address{.override_attribute} .sem.sco.b128 [tensorMap, tensorMapLeId, tensorMapOff, attributeOverrideInfo, tensorCoords], [src], sizeBytes, [mbar] {, cache_policy}; //Form 1 (counted::bytes) fabric.try_put.async.tensor{.multimem}.dim.src{.load_mode}.completion_mechanism1 {.level::cache_hint}.override::global_address{.override_attribute} .sem.sco.b128 [tensorMap, tensorMapLeId, tensorMapOff, counterOff, attributeOverrideInfo, tensorCoords], [src], sizeBytes, [mbar] {, cache_policy}; .dim = { .1d, .2d, .3d, .4d, .5d }; .src = { .shared::cta }; .load_mode = { .tiled }; .completion_mechanism0 = { .mbarrier::complete_tx::16B.mbarrier::report::fabric }; .completion_mechanism1 = { .mbarrier::complete_tx::16B.mbarrier::report::fabric.  counted::bytes }; .sem.sco = { .relaxed.sys }; .level::cache_hint = { .l2::cache_hint }; .override_attribute = { .override::global_dim, .override::global_dim_stride };
 
-**Chapter 9. Instruction Set**
 
-**400**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+## **Description**
 
 Asynchronously copies data from source memory [src] to the tensor at fabric handle [tensorMapLeId, tensorMapOff] , where tensorMapLeId is a 32-bit unsigned value denoting the logical endpoint identifier, and tensorMapOff is a 64-bit unsigned value denoting the base offset of the resource to access within the logical endpoint associated with tensorMapLeId .
 
@@ -11116,11 +9724,6 @@ The qualifier .load_mode specifies how the data in the source location is copied
 
 This instruction accesses the data and the counter at the location specified by the handle operands through the fabric-proxy, reads the tensorMap through the tensormap-proxy, reads from the source .
 
-**9.7. Instructions**
-
-**401**
-
-**PTX ISA, Release 9.4**
 
 shared::cta through the async-proxy, and updates the mbarrier object in .shared::cta through the generic-proxy.
 
@@ -11132,39 +9735,34 @@ The completion of this operation may be observed by waiting at the barrier via _
 
 This operation has .relaxed.sys memory-order semantics as described in the _Memory Consistency Model_ . Accesses to the source shared memory are with weak memory-order semantics.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_107f or higher in the same family.
 
-#### **Examples**
+## **Examples**
 
-fabric.try_put.async.tensor.2d.shared::cta.tile.mbarrier::complete_tx::16B. _�→_ mbarrier::report::fabric.override::global_address.override::global_dim_stride. _�→_ relaxed.sys.b128 [tensorDesc, overrideLeId, overrideLeOff, {overrideSize16_0, _�→_ overrideSize16_1}, {overrideLowerStrd_0}, overrideUpperStrd, {u, v}], [srcSmem], _�→_ numBytes, [mbar];
+fabric.try_put.async.tensor.2d.shared::cta.tile.mbarrier::complete_tx::16B.  mbarrier::report::fabric.override::global_address.override::global_dim_stride.  relaxed.sys.b128 [tensorDesc, overrideLeId, overrideLeOff, {overrideSize16_0,  overrideSize16_1}, {overrideLowerStrd_0}, overrideUpperStrd, {u, v}], [srcSmem],  numBytes, [mbar];
 
-fabric.try_put.async.tensor.multimem.5d.shared::cta.tile.mbarrier::complete_tx::16B. _�→_ mbarrier::report::fabric.override::global_address.override::global_dim_stride. _�→_ relaxed.sys.L2::cache_hint.b128 [tensorDesc, overrideLeId, overrideLeOff, {overrideSize_0, overrideSize_1, _�→_ overrideSize_2, overrideSize_3, overrideSize_4}, {overrideLowerStrd_0, _�→_ overrideLowerStrd_1, overrideLowerStrd_2, overrideLowerStrd_3}, overrideUpperStrd, _�→_ {u, v, w, x, y}], [srcSmem], numBytes, [mbar], mdesc;
+fabric.try_put.async.tensor.multimem.5d.shared::cta.tile.mbarrier::complete_tx::16B.  mbarrier::report::fabric.override::global_address.override::global_dim_stride.  relaxed.sys.L2::cache_hint.b128 [tensorDesc, overrideLeId, overrideLeOff, {overrideSize_0, overrideSize_1,  overrideSize_2, overrideSize_3, overrideSize_4}, {overrideLowerStrd_0,  overrideLowerStrd_1, overrideLowerStrd_2, overrideLowerStrd_3}, overrideUpperStrd,  {u, v, w, x, y}], [srcSmem], numBytes, [mbar], mdesc;
 
-**Chapter 9. Instruction Set**
-
-**402**
-
-**PTX ISA, Release 9.4**
 
 **9.7.11.5.9 Fabric Instructions: fabric.try_red.async.tensor**
 
-#### **fabric.try_red.async.tensor**
+## **fabric.try_red.async.tensor**
 
 Asynchronous reduction of tensor data to fabric handle.
 
-#### **Syntax**
+## **Syntax**
 
-∕∕Form 0 fabric.try_red.async.tensor{.multimem}.dim.src{.load_mode}.completion_mechanism0 {.level::cache_hint}.override::global_address{.override_attribute} .sem.sco.redOp.type [tensorMap, tensorMapLeId, tensorMapOff, attributeOverrideInfo, tensorCoords], [src], sizeBytes, [mbar] {, cache_policy};
+//Form 0 fabric.try_red.async.tensor{.multimem}.dim.src{.load_mode}.completion_mechanism0 {.level::cache_hint}.override::global_address{.override_attribute} .sem.sco.redOp.type [tensorMap, tensorMapLeId, tensorMapOff, attributeOverrideInfo, tensorCoords], [src], sizeBytes, [mbar] {, cache_policy};
 
-∕∕Form 1 (counted::bytes) fabric.try_red.async.tensor{.multimem}.dim.src{.load_mode}.completion_mechanism1 {.level::cache_hint}.override::global_address{.override_attribute} .sem.sco.redOp.type [tensorMap, tensorMapLeId, tensorMapOff, counterOff, attributeOverrideInfo, tensorCoords], [src], sizeBytes, [mbar] {, cache_policy}; .dim = { .1d, .2d, .3d, .4d, .5d }; .src = { .shared::cta }; .load_mode = { .tiled }; .completion_mechanism0 = { .mbarrier::complete_tx::16B.mbarrier::report::fabric }; .completion_mechanism1 = { .mbarrier::complete_tx::16B.mbarrier::report::fabric. _�→_ counted::bytes }; .sem.sco = { .relaxed.sys }; .level::cache_hint = { .l2::cache_hint }; .override_attribute = { .override::global_dim, .override::global_dim_stride }; .redOp = { .and, .xor, .or, .add, .min, .max };
+//Form 1 (counted::bytes) fabric.try_red.async.tensor{.multimem}.dim.src{.load_mode}.completion_mechanism1 {.level::cache_hint}.override::global_address{.override_attribute} .sem.sco.redOp.type [tensorMap, tensorMapLeId, tensorMapOff, counterOff, attributeOverrideInfo, tensorCoords], [src], sizeBytes, [mbar] {, cache_policy}; .dim = { .1d, .2d, .3d, .4d, .5d }; .src = { .shared::cta }; .load_mode = { .tiled }; .completion_mechanism0 = { .mbarrier::complete_tx::16B.mbarrier::report::fabric }; .completion_mechanism1 = { .mbarrier::complete_tx::16B.mbarrier::report::fabric.  counted::bytes }; .sem.sco = { .relaxed.sys }; .level::cache_hint = { .l2::cache_hint }; .override_attribute = { .override::global_dim, .override::global_dim_stride }; .redOp = { .and, .xor, .or, .add, .min, .max };
 
-#### **Description**
+## **Description**
 
 Asynchronously copies sizeBytes bytes from source memory [src] to the tensor at fabric handle [tensorMapLeId, tensorMapOff] with element-wise reduction, where tensorMapLeId is a 32bit unsigned value denoting the logical endpoint identifier, and tensorMapOff is a 64-bit unsigned value denoting the base offset of the resource to access within the logical endpoint associated with tensorMapLeId .
 
@@ -11174,11 +9772,6 @@ Each data element in the destination array is reduced at the destination with th
 
 If the optional .multimem qualifier is specified, then tensorMapLeId must be associated with a multicast logical endpoint such that the device that issued the operation is a member of the multicast
 
-**9.7. Instructions**
-
-**403**
-
-**PTX ISA, Release 9.4**
 
 endpoint. Also, in the case of .multimem , the reduction operation is performed on all member devices of the multicast endpoint. In the absence of the .multimem qualifier, tensorMapLeId must be associated with a unicast logical endpoint.
 
@@ -11218,11 +9811,6 @@ This instruction accesses the data and the counter at the location specified by 
 
 The qualifiers .override::global_address and .override_attribute support value override functionality for various tensor properties present in the tensorMap object. For more details refer to the _Overriding tensor property value_ .
 
-**Chapter 9. Instruction Set**
-
-**404**
-
-**PTX ISA, Release 9.4**
 
 When the optional argument cache_policy is specified, the qualifier .level::cache_hint is required. The 64-bit operand cache_policy specifies the cache eviction policy that may be used during the memory access. cache_policy is a hint to the cache subsystem and may not always be respected. It is treated as a performance hint only, and does not change the memory consistency behavior of the program.
 
@@ -11230,41 +9818,36 @@ The completion of this operation may be observed by waiting at the barrier via _
 
 This operation has .relaxed.sys memory-order semantics as described in the _Memory Consistency Model_ . Accesses to the source shared memory are with weak memory-order semantics.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_107f or higher in the same family.
 
-#### **Examples**
+## **Examples**
 
-fabric.try_red.async.tensor.2d.shared::cta.tile.mbarrier::complete_tx::16B. _�→_ mbarrier::report::fabric.override::global_address.override::global_dim_stride. _�→_ relaxed.sys.max
+fabric.try_red.async.tensor.2d.shared::cta.tile.mbarrier::complete_tx::16B.  mbarrier::report::fabric.override::global_address.override::global_dim_stride.  relaxed.sys.max
 
-[tensorDesc, overrideLeId, overrideLeOff, {overrideSize_0, overrideSize_1}, _�→_ {overrideLowerStrd_0}, overrideUpperStrd, {u, v}], [srcSmem], numBytes, [mbar];
+[tensorDesc, overrideLeId, overrideLeOff, {overrideSize_0, overrideSize_1},  {overrideLowerStrd_0}, overrideUpperStrd, {u, v}], [srcSmem], numBytes, [mbar];
 
-fabric.try_red.async.tensor.3d.shared::cta.tile.mbarrier::complete_tx::16B. _�→_ mbarrier::report::fabric.override::global_address.override::global_dim_stride. _�→_ relaxed.sys.L2::cache_hint.or
+fabric.try_red.async.tensor.3d.shared::cta.tile.mbarrier::complete_tx::16B.  mbarrier::report::fabric.override::global_address.override::global_dim_stride.  relaxed.sys.L2::cache_hint.or
 
-[tensorDesc, overrideLeId, overrideLeOff, {overrideSize_0, overrideSize_1, _�→_ overrideSize_2}, {overrideLowerStrd_0, overrideLowerStrd_1}, overrideUpperStrd, {u, _�→_ v, w}], [srcSmem], numBytes, [mbar], mdesc;
+[tensorDesc, overrideLeId, overrideLeOff, {overrideSize_0, overrideSize_1,  overrideSize_2}, {overrideLowerStrd_0, overrideLowerStrd_1}, overrideUpperStrd, {u,  v, w}], [srcSmem], numBytes, [mbar], mdesc;
 
 **9.7.11.5.10 Fabric Instructions: fabric.try_atom**
 
-#### **fabric.try_atom**
+## **fabric.try_atom**
 
 Asynchronous atomic operation to fabric handle.
 
-**9.7. Instructions**
 
-**405**
+## **Syntax**
 
-**PTX ISA, Release 9.4**
+//Bitwise operations fabric.try_atom.async.src.completion_mechanism{.level::cache_hint}.sem.sco.redOpBit.  typeBit [dstLeId, dstDataOff], [smem_dst], [smem_src], [mbar] {, cache_policy}; //Exchange /compare-and-swap fabric.try_atom.async.src.completion_mechanism{.level::cache_hint}.sem.sco.  redOpExchCas.typeExchCas [dstLeId, dstDataOff], [smem_dst], [smem_src], [mbar] {, cache_policy}; //Min /max operations fabric.try_atom.async.src.completion_mechanism{.level::cache_hint}.sem.sco.  redOpMinMax.typeMinMax [dstLeId, dstDataOff], [smem_dst], [smem_src], [mbar] {, cache_policy}; //Add operation fabric.try_atom.async.src.completion_mechanism{.level::cache_hint}.sem.sco.redOpAdd.  typeAdd [dstLeId, dstDataOff], [smem_dst], [smem_src], [mbar] {, cache_policy}; .src = { .shared::cta }; .completion_mechanism = { .mbarrier::complete_tx::16B.mbarrier::report::fabric }; .level::cache_hint = { .L2::cache_hint }; .sem.sco = { .relaxed.sys }; .redOpBit = { .and, .xor, .or }; .typeBit = { .b32, .b64 }; .redOpExchCas = { .exch, .cas }; .typeExchCas = { .b32, .b64, .b128 }; .redOpMinMax = { .min, .max }; .typeMinMax = { .u32, .u64, .f16x2, .bf16x2 }; .redOpAdd = { .add }; .typeAdd = { .u32, .u64, .f16x2, .bf16x2, .f32, .f64 };
 
-#### **Syntax**
-
-∕∕Bitwise operations fabric.try_atom.async.src.completion_mechanism{.level::cache_hint}.sem.sco.redOpBit. _�→_ typeBit [dstLeId, dstDataOff], [smem_dst], [smem_src], [mbar] {, cache_policy}; ∕∕Exchange ∕compare-and-swap fabric.try_atom.async.src.completion_mechanism{.level::cache_hint}.sem.sco. _�→_ redOpExchCas.typeExchCas [dstLeId, dstDataOff], [smem_dst], [smem_src], [mbar] {, cache_policy}; ∕∕Min ∕max operations fabric.try_atom.async.src.completion_mechanism{.level::cache_hint}.sem.sco. _�→_ redOpMinMax.typeMinMax [dstLeId, dstDataOff], [smem_dst], [smem_src], [mbar] {, cache_policy}; ∕∕Add operation fabric.try_atom.async.src.completion_mechanism{.level::cache_hint}.sem.sco.redOpAdd. _�→_ typeAdd [dstLeId, dstDataOff], [smem_dst], [smem_src], [mbar] {, cache_policy}; .src = { .shared::cta }; .completion_mechanism = { .mbarrier::complete_tx::16B.mbarrier::report::fabric }; .level::cache_hint = { .L2::cache_hint }; .sem.sco = { .relaxed.sys }; .redOpBit = { .and, .xor, .or }; .typeBit = { .b32, .b64 }; .redOpExchCas = { .exch, .cas }; .typeExchCas = { .b32, .b64, .b128 }; .redOpMinMax = { .min, .max }; .typeMinMax = { .u32, .u64, .f16x2, .bf16x2 }; .redOpAdd = { .add }; .typeAdd = { .u32, .u64, .f16x2, .bf16x2, .f32, .f64 };
-
-#### **Description**
+## **Description**
 
 Atomically loads the original value at location [dstLeId, dstDataOff] into destination shared memory location [smem_dst] , performs a reduction operation with the data at shared memory location [smem_src] and the value in location [dstLeId, dstDataOff] , and stores the result of the specified operation at location [dstLeId, dstDataOff] , overwriting the original value.
 
@@ -11272,11 +9855,6 @@ For the .cas (compare-and-swap) operation, the lower 16 bytes at the location [s
 
 The operation is performed on 16 bytes. The source range [smem_src, smem_src + 15] must be in bounds of the source memory space. For the .cas operation, the source range [smem_src, smem_src + 31] must be in bounds of the source memory space. The pointers smem_src and smem_dst must be 16B aligned.
 
-**Chapter 9. Instruction Set**
-
-**406**
-
-**PTX ISA, Release 9.4**
 
 For types .f16x2 , .bf16x2 , .b32 , .f32 , and .u32 , dstDataOff must be 4B aligned. For types .b64 , .f64 , and .u64 , dstDataOff must be 8B aligned. For type .b128 , dstDataOff must be 16B aligned.
 
@@ -11296,33 +9874,28 @@ The completion of this operation may be observed by waiting at the barrier via _
 
 This operation has .relaxed.sys memory-order semantics as described in the _Memory Consistency Model_ . Accesses to the source and destination shared memory are with weak memory-order semantics.
 
-#### **Semantics**
+## **Semantics**
 
-atomic { [smem_dst] = [dstLeId, dstDataOff]; ∕∕copy as the prev value if (operation == cas) { ∕∕smem_src must be 32B aligned b = lower16Bytes([smem_src]); ∕∕smem_src value to be compared c = upper16Bytes([smem_src]); ∕∕swap value [dstLeId, dstDataOff] = cas([dstLeId, dstDataOff], b, c); } else { [dstLeId, dstDataOff] = operation([dstLeId, dstDataOff], [smem_src]); } } exch(r, s) = s; cas(r, s, t) = (r == s) ? t : r;
+atomic { [smem_dst] = [dstLeId, dstDataOff]; //copy as the prev value if (operation == cas) { //smem_src must be 32B aligned b = lower16Bytes([smem_src]); //smem_src value to be compared c = upper16Bytes([smem_src]); //swap value [dstLeId, dstDataOff] = cas([dstLeId, dstDataOff], b, c); } else { [dstLeId, dstDataOff] = operation([dstLeId, dstDataOff], [smem_src]); } } exch(r, s) = s; cas(r, s, t) = (r == s) ? t : r;
 
-**9.7. Instructions**
 
-**407**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_100 or higher.
 
-#### **Examples**
+## **Examples**
 
-fabric.try_atom.async.shared::cta.mbarrier::complete_tx::16B.mbarrier::report::fabric. _�→_ relaxed.sys.and.b32 [dstLeId, dstLeOffData], [dstSmem], [srcSmem], [mbar];
+fabric.try_atom.async.shared::cta.mbarrier::complete_tx::16B.mbarrier::report::fabric.  relaxed.sys.and.b32 [dstLeId, dstLeOffData], [dstSmem], [srcSmem], [mbar];
 
-fabric.try_atom.async.shared::cta.mbarrier::complete_tx::16B.mbarrier::report::fabric. _�→_ relaxed.sys.add.bf16x2 [dstLeId, dstLeOffData], [dstSmem], [srcSmem], [mbar];
+fabric.try_atom.async.shared::cta.mbarrier::complete_tx::16B.mbarrier::report::fabric.  relaxed.sys.add.bf16x2 [dstLeId, dstLeOffData], [dstSmem], [srcSmem], [mbar];
 
-fabric.try_atom.async.shared::cta.L2::cache_hint.mbarrier::complete_tx::16B. _�→_ mbarrier::report::fabric.relaxed.sys.xor.b64 [dstLeId, dstLeOffData], [dstSmem], _�→_ [srcSmem], [mbar], mdesc;
+fabric.try_atom.async.shared::cta.L2::cache_hint.mbarrier::complete_tx::16B.  mbarrier::report::fabric.relaxed.sys.xor.b64 [dstLeId, dstLeOffData], [dstSmem],  [srcSmem], [mbar], mdesc;
 
-### 9.7.12. Texture Instructions
+# 9.7.12. Texture Instructions
 
 This section describes PTX instructions for accessing textures and samplers. PTX supports the following operations on texture and sampler descriptors:
 
@@ -11332,7 +9905,7 @@ This section describes PTX instructions for accessing textures and samplers. PTX
 
 - Ability to query fields within texture and sampler descriptors.
 
-#### **9.7.12.1 Texturing Modes**
+## **9.7.12.1 Texturing Modes**
 
 For working with textures and samplers, PTX has two modes of operation. In the _unified mode,_ texture and sampler information is accessed through a single .texref handle. In the _independent mode_ , texture and sampler information each have their own handle, allowing them to be defined separately and combined at the site of usage in the program.
 
@@ -11340,11 +9913,6 @@ The advantage of unified mode is that it allows 256 samplers per kernel (128 for
 
 Table 40 summarizes the number of textures, samplers and surfaces available in different texturing modes.
 
-**Chapter 9. Instruction Set**
-
-**408**
-
-**PTX ISA, Release 9.4**
 
 Table 40: Texture, sampler and surface limits
 
@@ -11363,9 +9931,9 @@ The texturing mode is selected using .target options texmode_unified and texmode
 
 **Example** : calculate an element’s power contribution as element’s power/total number of elements.
 
-.target texmode_independent .global .samplerref tsamp1 = { addr_mode_0 = clamp_to_border, filter_mode = nearest }; ... .entry compute_power ( .param .texref tex1 ) { txq.width.b32 r6, [tex1]; ∕∕get tex1's width txq.height.b32 r5, [tex1]; ∕∕get tex1's height tex.2d.v4.f32.f32 {r1,r2,r3,r4}, [tex1, tsamp1, {f1,f2}]; mul.u32 r5, r5, r6; add.f32 r1, r1, r2; add.f32 r3, r3, r4; add.f32 r1, r1, r3; cvt.f32.u32 r5, r5; div.f32 r1, r1, r5; }
+.target texmode_independent .global .samplerref tsamp1 = { addr_mode_0 = clamp_to_border, filter_mode = nearest }; ... .entry compute_power ( .param .texref tex1 ) { txq.width.b32 r6, [tex1]; //get tex1's width txq.height.b32 r5, [tex1]; //get tex1's height tex.2d.v4.f32.f32 {r1,r2,r3,r4}, [tex1, tsamp1, {f1,f2}]; mul.u32 r5, r5, r6; add.f32 r1, r1, r2; add.f32 r3, r3, r4; add.f32 r1, r1, r3; cvt.f32.u32 r5, r5; div.f32 r1, r1, r5; }
 
-#### **9.7.12.2 Mipmaps**
+## **9.7.12.2 Mipmaps**
 
 A _mipmap_ is a sequence of textures, each of which is a progressively lower resolution representation of the same image. The height and width of each image, or level of detail (LOD), in the mipmap is a power of two smaller than the previous level. Mipmaps are used in graphics applications to improve rendering speed and reduce aliasing artifacts. For example, a high-resolution mipmap image is used for objects that are close to the user; lower-resolution images are used as the object appears farther away. Mipmap filtering modes are provided when switching between two levels of detail (LODs) in order to avoid abrupt changes in visual fidelity.
 
@@ -11373,23 +9941,18 @@ A _mipmap_ is a sequence of textures, each of which is a progressively lower res
 
 The total number of LODs in a complete mipmap pyramid is calculated through the following equation:
 
-**9.7. Instructions**
-
-**409**
-
-**PTX ISA, Release 9.4**
 
 numLODs = 1 + floor(log2(max(w, h, d)))
 
 The finest LOD is called the base level and is the 0th level. The next (coarser) level is the 1st level, and so on. The coarsest level is the level of size (1 x 1 x 1). Each successively smaller mipmap level has half the {width, height, depth} of the previous level, but if this half value is a fractional value, it’s rounded down to the next largest integer. Essentially, the size of a mipmap level can be specified as:
 
-max(1, floor(w_b ∕2^i)) x max(1, floor(h_b ∕2^i)) x max(1, floor(d_b ∕2^i))
+max(1, floor(w_b /2^i)) x max(1, floor(h_b /2^i)) x max(1, floor(d_b /2^i))
 
 where _i_ is the ith level beyond the 0th level (the base level). And _w_b_ , _h_b_ and _d_b_ are the width, height and depth of the base level respectively.
 
-#### **PTX support for mipmaps**
+## **PTX support for mipmaps**
 
-The PTX tex instruction supports three modes for specifying the LOD: _base_ , _level_ , and _grad_ ient. In base mode, the instruction always picks level 0. In level mode, an additional argument is provided to specify the LOD to fetch from. In gradmode, two floating-point vector arguments provide _partials_ (e.g., {ds∕dx, dt∕dx} and {ds∕dy, dt∕dy} for a 2d texture), which the tex instruction uses to compute the LOD.
+The PTX tex instruction supports three modes for specifying the LOD: _base_ , _level_ , and _grad_ ient. In base mode, the instruction always picks level 0. In level mode, an additional argument is provided to specify the LOD to fetch from. In gradmode, two floating-point vector arguments provide _partials_ (e.g., {ds/dx, dt/dx} and {ds/dy, dt/dy} for a 2d texture), which the tex instruction uses to compute the LOD.
 
 These instructions provide access to texture memory.
 
@@ -11401,27 +9964,22 @@ These instructions provide access to texture memory.
 
 - **9.7.12.3 Texture Instructions: tex**
 
-#### **tex**
+## **tex**
 
 Perform a texture memory lookup.
 
-#### **Syntax**
+## **Syntax**
 
-tex.geom.v4.dtype.ctype d, [a, c] {, e} {, f}; tex.geom.v4.dtype.ctype d[|p], [a, b, c] {, e} {, f}; ∕∕explicit sampler tex.geom.v2.f16x2.ctype d[|p], [a, c] {, e} {, f}; tex.geom.v2.f16x2.ctype d[|p], [a, b, c] {, e} {, f}; ∕∕explicit sampler ∕∕mipmaps tex.base.geom.v4.dtype.ctype d[|p], [a, {b,} c] {, e} {, f}; tex.level.geom.v4.dtype.ctype d[|p], [a, {b,} c], lod {, e} {, f}; tex.grad.geom.v4.dtype.ctype d[|p], [a, {b,} c], dPdx, dPdy {, e} {, f}; tex.base.geom.v2.f16x2.ctype d[|p], [a, {b,} c] {, e} {, f}; tex.level.geom.v2.f16x2.ctype d[|p], [a, {b,} c], lod {, e} {, f}; tex.grad.geom.v2.f16x2.ctype d[|p], [a, {b,} c], dPdx, dPdy {, e} {, f};
+tex.geom.v4.dtype.ctype d, [a, c] {, e} {, f}; tex.geom.v4.dtype.ctype d[|p], [a, b, c] {, e} {, f}; //explicit sampler tex.geom.v2.f16x2.ctype d[|p], [a, c] {, e} {, f}; tex.geom.v2.f16x2.ctype d[|p], [a, b, c] {, e} {, f}; //explicit sampler //mipmaps tex.base.geom.v4.dtype.ctype d[|p], [a, {b,} c] {, e} {, f}; tex.level.geom.v4.dtype.ctype d[|p], [a, {b,} c], lod {, e} {, f}; tex.grad.geom.v4.dtype.ctype d[|p], [a, {b,} c], dPdx, dPdy {, e} {, f}; tex.base.geom.v2.f16x2.ctype d[|p], [a, {b,} c] {, e} {, f}; tex.level.geom.v2.f16x2.ctype d[|p], [a, {b,} c], lod {, e} {, f}; tex.grad.geom.v2.f16x2.ctype d[|p], [a, {b,} c], dPdx, dPdy {, e} {, f};
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**410**
 
-**PTX ISA, Release 9.4**
+ .geom = { .1d, .2d, .3d, .a1d, .a2d, .cube, .acube, .2dms, .a2dms }; .dtype = { .u32, .s32, .f16, .f32 }; .ctype = { .s32, .f32 }; //.cube, .acube require .f32 //.2dms, .a2dms require .s32
 
-(continued from previous page) .geom = { .1d, .2d, .3d, .a1d, .a2d, .cube, .acube, .2dms, .a2dms }; .dtype = { .u32, .s32, .f16, .f32 }; .ctype = { .s32, .f32 }; ∕∕.cube, .acube require .f32 ∕∕.2dms, .a2dms require .s32
+## **Description**
 
-#### **Description**
-
-#### tex.{1d,2d,3d}
+## tex.{1d,2d,3d}
 
 Texture lookup using a texture coordinate vector. The instruction loads data from the texture named by operand a at coordinates given by operand c into destination d . Operand c is a scalar or singleton tuple for 1d textures; is a two-element vector for 2d textures; and is a four-element vector for 3d textures, where the fourth element is ignored. An optional texture sampler b may be specified. If no sampler is specified, the sampler behavior is a property of the named texture. The optional destination predicate p is set to True if data from texture at specified coordinates is resident in memory, False otherwise. When optional destination predicate p is set to False , data loaded will be all zeros. Memory residency of Texture Data at specified coordinates is dependent on execution environment setup using Driver API calls, prior to kernel launch. Refer to Driver API documentation for more details including any system/implementation specific behavior.
 
@@ -11441,11 +9999,6 @@ Texture array selection, followed by texture lookup. The instruction first selec
 
 - For 1d texture arrays, operand c has type .v2.b32 . The first element is interpreted as an unsigned integer index ( .u32 ) into the texture array, and the second element is interpreted as a 1d texture coordinate of type .ctype .
 
-**9.7. Instructions**
-
-**411**
-
-**PTX ISA, Release 9.4**
 
 - For 2d texture arrays, operand c has type .v4.b32 . The first element is interpreted as an unsigned integer index ( .u32 ) into the texture array, and the next two elements are interpreted as 2d texture coordinates of type .ctype . The fourth element is ignored.
 
@@ -11459,7 +10012,7 @@ The instruction returns a two-element vector for destination type .f16x2 . For a
 
 The optional destination predicate p is set to True if data from texture at specified coordinates is resident in memory, False otherwise. When optional destination predicate p is set to False , data loaded will be all zeros. Memory residency of Texture Data at specified coordinates is dependent on execution environment setup using Driver API calls, prior to kernel launch. Refer to Driver API documentation for more details including any system/implementation specific behavior.
 
-#### tex.cube
+## tex.cube
 
 _Cubemap_ texture lookup. The instruction loads data from the cubemap texture named by operand a at coordinates given by operand c into destination d . Cubemap textures are special two-dimensional layered textures consisting of six layers that represent the faces of a cube. All layers in a cubemap are of the same size and are square (i.e., width equals height).
 
@@ -11473,15 +10026,10 @@ an optional operand f may be specified for cubemap depth textures. operand f is 
 
 The optional destination predicate p is set to True if data from texture at specified coordinates is resident in memory, False otherwise. When optional destination predicate p is set to False , data loaded will be all zeros. Memory residency of Texture Data at specified coordinates is dependent on execution environment setup using Driver API calls, prior to kernel launch. Refer to Driver API documentation for more details including any system/implementation specific behavior.
 
-#### tex.acube
+## tex.acube
 
 Cubemap array selection, followed by cubemap lookup. The instruction first selects a cubemap texture from the cubemap array named by operand a using the index given by the first element of the array coordinate vector c . The instruction then loads data from the selected cubemap texture at coordinates given by the remaining elements of operand c into destination d .
 
-**Chapter 9. Instruction Set**
-
-**412**
-
-**PTX ISA, Release 9.4**
 
 _Cubemap array_ textures consist of an array of cubemaps, i.e., the total number of layers is a multiple of six. When accessing a cubemap array texture, the coordinate vector c has type .v4.b32 . The first element is interpreted as an unsigned integer index ( .u32 ) into the cubemap array, and the remaining three elements are interpreted as floating-point cubemap coordinates ( s , t , r ), used to lookup in the selected cubemap as described above.
 
@@ -11493,7 +10041,7 @@ An optional operand f may be specified for cubemap depth texture arrays. Operand
 
 The optional destination predicate p is set to True if data from texture at specified coordinates is resident in memory, False otherwise. When optional destination predicate p is set to False , data loaded will be all zeros. Memory residency of Texture Data at specified coordinates is dependent on execution environment setup using Driver API calls, prior to kernel launch. Refer to Driver API documentation for more details including any system/implementation specific behavior.
 
-#### tex.2dms
+## tex.2dms
 
 Multi-sample texture lookup using a texture coordinate vector. Multi-sample textures consist of multiple samples per data element. The instruction loads data from the texture named by operand a from sample number given by first element of the operand c , at coordinates given by remaining elements of operand c into destination d . When accessing a multi-sample texture, texture coordinate vector c has type .v4.b32 . The first element in operand c is interpreted as unsigned integer sample number ( . u32 ), and the next two elements are interpreted as signed integer ( .s32 ) 2d texture coordinates. The fourth element is ignored. An optional texture sampler b may be specified. If no sampler is specified, the sampler behavior is a property of the named texture.
 
@@ -11503,33 +10051,28 @@ Depth compare operand f is not supported for multi-sample textures.
 
 The optional destination predicate p is set to True if data from texture at specified coordinates is resident in memory, False otherwise. When optional destination predicate p is set to False , data loaded will be all zeros. Memory residency of Texture Data at specified coordinates is dependent on execution environment setup using Driver API calls, prior to kernel launch. Refer to Driver API documentation for more details including any system/implementation specific behavior.
 
-#### tex.a2dms
+## tex.a2dms
 
 Multi-sample texture array selection, followed by multi-sample texture lookup. The instruction first selects a multi-sample texture from the multi-sample texture array named by operand a using the index given by the first element of the array coordinate vector c . The instruction then loads data from the selected multi-sample texture from sample number given by second element of the operand c , at coordinates given by remaining elements of operand c into destination d . When accessing a multisample texture array, texture coordinate vector c has type .v4.b32 . The first element in operand c is interpreted as unsigned integer sampler number, the second element is interpreted as unsigned integer index ( .u32 ) into the multi-sample texture array and the next two elements are interpreted as signed integer ( .s32 ) 2d texture coordinates. An optional texture sampler b may be specified. If no sampler is specified, the sampler behavior is a property of the named texture.
 
 An optional operand e may be specified. Operand e is a vector of type .v2.s32 values that specifies coordinate offset. Offset is applied to coordinates before doing texture lookup. Offset value is in the range of -8 to +7.
 
-**9.7. Instructions**
-
-**413**
-
-**PTX ISA, Release 9.4**
 
 Depth compare operand f is not supported for multi-sample texture arrays.
 
 The optional destination predicate p is set to True if data from texture at specified coordinates is resident in memory, False otherwise. When optional destination predicate p is set to False , data loaded will be all zeros. Memory residency of Texture Data at specified coordinates is dependent on execution environment setup using Driver API calls, prior to kernel launch. Refer to Driver API documentation for more details including any system/implementation specific behavior.
 
-#### **Mipmaps**
+## **Mipmaps**
 
-#### **.base (lod zero)**
+## **.base (lod zero)**
 
 Pick level 0 (base level). This is the default if no mipmap mode is specified. No additional arguments.
 
-#### **.level (lod explicit)**
+## **.level (lod explicit)**
 
 Requires an additional 32-bit scalar argument, lod , which contains the LOD to fetch from. The type of lod follows .ctype (either .s32 or .f32 ). Geometries .2dms and .a2dms are not supported in this mode.
 
-#### **.grad (lod gradient)**
+## **.grad (lod gradient)**
 
 Requires two .f32 vectors, dPdx and dPdy , that specify the partials. The vectors are singletons for 1d and a1d textures; are two-element vectors for 2d and a2d textures; and are four-element vectors for 3d, cube and acube textures, where the fourth element is ignored for 3d and cube geometries. Geometries .2dms and .a2dms are not supported in this mode.
 
@@ -11541,21 +10084,16 @@ The optional destination predicate p is set to True if data from texture at spec
 
 Depth compare operand is not supported for 3d textures.
 
-#### **Indirect texture access**
+## **Indirect texture access**
 
 Beginning with PTX ISA version 3.1, indirect texture access is supported in unified mode for target architecture sm_20 or higher. In indirect access, operand a is a .u64 register holding the address of a .texref variable.
 
-**Chapter 9. Instruction Set**
 
-**414**
-
-**PTX ISA, Release 9.4**
-
-#### **Notes**
+## **Notes**
 
 For compatibility with prior versions of PTX, the square brackets are not required and .v4 coordinate vectors are allowed for any geometry, with the extra elements being ignored.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Unified mode texturing introduced in PTX ISA version 1.0. Extension using opaque .texref and . samplerref types and independent mode texturing introduced in PTX ISA version 1.5.
 
@@ -11577,7 +10115,7 @@ Depth compare operand introduced in PTX ISA version 4.3.
 
 Support for optional destination predicate introduced in PTX ISA version 7.1.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on all target architectures.
 
@@ -11591,71 +10129,61 @@ Depth compare operand requires sm_30 or higher.
 
 Support for optional destination predicate requires sm_60 or higher.
 
-**9.7. Instructions**
 
-**415**
+## **Examples**
 
-**PTX ISA, Release 9.4**
+//Example of unified mode texturing //- f4 is required to pad four-element tuple and is ignored tex.3d.v4.s32.s32 {r1,r2,r3,r4}, [tex_a,{f1,f2,f3,f4}];
 
-#### **Examples**
+//Example of independent mode texturing tex.1d.v4.s32.f32 {r1,r2,r3,r4}, [tex_a,smpl_x,{f1}];
 
-∕∕Example of unified mode texturing ∕∕- f4 is required to pad four-element tuple and is ignored tex.3d.v4.s32.s32 {r1,r2,r3,r4}, [tex_a,{f1,f2,f3,f4}];
+//Example of 1D texture array, independent texturing mode tex.a1d.v4.s32.s32 {r1,r2,r3,r4}, [tex_a,smpl_x,{idx,s1}];
 
-∕∕Example of independent mode texturing tex.1d.v4.s32.f32 {r1,r2,r3,r4}, [tex_a,smpl_x,{f1}];
+//Example of 2D texture array, unified texturing mode //- f3 is required to pad four-element tuple and is ignored tex.a2d.v4.s32.f32 {r1,r2,r3,r4}, [tex_a,{idx,f1,f2,f3}];
 
-∕∕Example of 1D texture array, independent texturing mode tex.a1d.v4.s32.s32 {r1,r2,r3,r4}, [tex_a,smpl_x,{idx,s1}];
+//Example of cubemap array, unified textureing mode tex.acube.v4.f32.f32 {r0,r1,r2,r3}, [tex_cuarray,{idx,f1,f2,f3}];
 
-∕∕Example of 2D texture array, unified texturing mode ∕∕- f3 is required to pad four-element tuple and is ignored tex.a2d.v4.s32.f32 {r1,r2,r3,r4}, [tex_a,{idx,f1,f2,f3}];
+//Example of multi-sample texture, unified texturing mode tex.2dms.v4.s32.s32 {r0,r1,r2,r3}, [tex_ms,{sample,r6,r7,r8}];
 
-∕∕Example of cubemap array, unified textureing mode tex.acube.v4.f32.f32 {r0,r1,r2,r3}, [tex_cuarray,{idx,f1,f2,f3}];
+//Example of multi-sample texture, independent texturing mode tex.2dms.v4.s32.s32 {r0,r1,r2,r3}, [tex_ms, smpl_x,{sample,r6,r7,r8}];
 
-∕∕Example of multi-sample texture, unified texturing mode tex.2dms.v4.s32.s32 {r0,r1,r2,r3}, [tex_ms,{sample,r6,r7,r8}];
+//Example of multi-sample texture array, unified texturing mode tex.a2dms.v4.s32.s32 {r0,r1,r2,r3}, [tex_ams,{idx,sample,r6,r7}];
 
-∕∕Example of multi-sample texture, independent texturing mode tex.2dms.v4.s32.s32 {r0,r1,r2,r3}, [tex_ms, smpl_x,{sample,r6,r7,r8}];
+//Example of texture returning .f16 data tex.1d.v4.f16.f32 {h1,h2,h3,h4}, [tex_a,smpl_x,{f1}];
 
-∕∕Example of multi-sample texture array, unified texturing mode tex.a2dms.v4.s32.s32 {r0,r1,r2,r3}, [tex_ams,{idx,sample,r6,r7}];
+//Example of texture returning .f16x2 data tex.1d.v2.f16x2.f32 {h1,h2}, [tex_a,smpl_x,{f1}];
 
-∕∕Example of texture returning .f16 data tex.1d.v4.f16.f32 {h1,h2,h3,h4}, [tex_a,smpl_x,{f1}];
+//Example of 3d texture array access with tex.grad,unified texturing mode tex.grad.3d.v4.f32.f32 {%f4,%f5,%f6,%f7},[tex_3d,{%f0,%f0,%f0,%f0}], {fl0,fl1,fl2,fl3},{fl0,fl1,fl2,fl3};
 
-∕∕Example of texture returning .f16x2 data tex.1d.v2.f16x2.f32 {h1,h2}, [tex_a,smpl_x,{f1}];
+//Example of cube texture array access with tex.grad,unified texturing mode tex.grad.cube.v4.f32.f32{%f4,%f5,%f6,%f7},[tex_cube,{%f0,%f0,%f0,%f0}], {fl0,fl1,fl2,fl3},{fl0,fl1,fl2,fl3};
 
-∕∕Example of 3d texture array access with tex.grad,unified texturing mode tex.grad.3d.v4.f32.f32 {%f4,%f5,%f6,%f7},[tex_3d,{%f0,%f0,%f0,%f0}], {fl0,fl1,fl2,fl3},{fl0,fl1,fl2,fl3};
+//Example of 1d texture lookup with offset, unified texturing mode tex.1d.v4.s32.f32 {r1,r2,r3,r4}, [tex_a, {f1}], {r5};
 
-∕∕Example of cube texture array access with tex.grad,unified texturing mode tex.grad.cube.v4.f32.f32{%f4,%f5,%f6,%f7},[tex_cube,{%f0,%f0,%f0,%f0}], {fl0,fl1,fl2,fl3},{fl0,fl1,fl2,fl3};
+//Example of 2d texture array lookup with offset, unified texturing mode tex.a2d.v4.s32.f32 {r1,r2,r3,r4}, [tex_a,{idx,f1,f2}], {f5,f6};
 
-∕∕Example of 1d texture lookup with offset, unified texturing mode tex.1d.v4.s32.f32 {r1,r2,r3,r4}, [tex_a, {f1}], {r5};
+//Example of 2d mipmap texture lookup with offset, unified texturing mode tex.level.2d.v4.s32.f32 {r1,r2,r3,r4}, [tex_a,{f1,f2}], flvl, {r7, r8};
 
-∕∕Example of 2d texture array lookup with offset, unified texturing mode tex.a2d.v4.s32.f32 {r1,r2,r3,r4}, [tex_a,{idx,f1,f2}], {f5,f6};
+//Example of 2d depth texture lookup with compare, unified texturing mode tex.1d.v4.f32.f32 {f1,f2,f3,f4}, [tex_a, {f1}], f0;
 
-∕∕Example of 2d mipmap texture lookup with offset, unified texturing mode tex.level.2d.v4.s32.f32 {r1,r2,r3,r4}, [tex_a,{f1,f2}], flvl, {r7, r8};
+//Example of depth 2d texture array lookup with offset, compare tex.a2d.v4.s32.f32 {f0,f1,f2,f3}, [tex_a,{idx,f4,f5}], {r5,r6}, f6;
 
-∕∕Example of 2d depth texture lookup with compare, unified texturing mode tex.1d.v4.f32.f32 {f1,f2,f3,f4}, [tex_a, {f1}], f0;
 
-∕∕Example of depth 2d texture array lookup with offset, compare tex.a2d.v4.s32.f32 {f0,f1,f2,f3}, [tex_a,{idx,f4,f5}], {r5,r6}, f6;
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**416**
 
-**PTX ISA, Release 9.4**
-
-(continued from previous page)
-
-∕∕Example of destination predicate use tex.3d.v4.s32.s32 {r1,r2,r3,r4}|p, [tex_a,{f1,f2,f3,f4}];
+//Example of destination predicate use tex.3d.v4.s32.s32 {r1,r2,r3,r4}|p, [tex_a,{f1,f2,f3,f4}];
 
 **9.7.12.4 Texture Instructions: tld4**
 
-#### **tld4**
+## **tld4**
 
 Perform a texture fetch of the 4-texel bilerp footprint.
 
-#### **Syntax**
+## **Syntax**
 
-tld4.comp.2d.v4.dtype.f32 d[|p], [a, c] {, e} {, f}; tld4.comp.geom.v4.dtype.f32 d[|p], [a, b, c] {, e} {, f}; ∕∕explicit sampler .comp = { .r, .g, .b, .a }; .geom = { .2d, .a2d, .cube, .acube }; .dtype = { .u32, .s32, .f32 };
+tld4.comp.2d.v4.dtype.f32 d[|p], [a, c] {, e} {, f}; tld4.comp.geom.v4.dtype.f32 d[|p], [a, b, c] {, e} {, f}; //explicit sampler .comp = { .r, .g, .b, .a }; .geom = { .2d, .a2d, .cube, .acube }; .dtype = { .u32, .s32, .f32 };
 
-#### **Description**
+## **Description**
 
 Texture fetch of the 4-texel bilerp footprint using a texture coordinate vector. The instruction loads the bilerp footprint from the texture named by operand a at coordinates given by operand c into vector destination d . The texture component fetched for each texel sample is specified by .comp . The four texel samples are placed into destination vector d in counter-clockwise order starting at lower left.
 
@@ -11667,25 +10195,20 @@ An optional operand f may be specified for _depth textures_ . Depth textures are
 
 A texture base address is assumed to be aligned to a 16 byte boundary, and the address given by the coordinate vector must be naturally aligned to a multiple of the access size. If an address is not properly aligned, the resulting behavior is undefined; i.e., the access may proceed by silently masking off low-order address bits to achieve proper rounding, or the instruction may fault.
 
-#### tld4.2d
+## tld4.2d
 
 For 2D textures, operand c specifies coordinates as a two-element, 32-bit floating-point vector.
 
 An optional operand e may be specified. Operand e is a vector of type .v2.s32 that specifies coordinate offset. Offset is applied to coordinates before doing texture fetch. Offset value is in the range of -8 to +7.
 
-**9.7. Instructions**
 
-**417**
-
-**PTX ISA, Release 9.4**
-
-#### tld4.a2d
+## tld4.a2d
 
 Texture array selection, followed by tld4 texture fetch of 2d texture. For 2d texture arrays operand c is a four element, 32-bit vector. The first element in operand c is interpreted as an unsigned integer index ( .u32 ) into the texture array, and the next two elements are interpreted as 32-bit floating point coordinates of 2d texture. The fourth element is ignored.
 
 An optional operand e may be specified. Operand e is a vector of type .v2.s32 that specifies coordinate offset. Offset is applied to coordinates before doing texture fetch. Offset value is in the range of -8 to +7.
 
-#### tld4.cube
+## tld4.cube
 
 For cubemap textures, operand c specifies four-element vector which comprises three floating-point coordinates (s, t, r) and a fourth padding argument which is ignored.
 
@@ -11701,11 +10224,11 @@ Cubemap array selection, followed by tld4 texture fetch of cubemap texture. The 
 
 Offset vector operand e is not supported for cubemap texture arrays.
 
-#### **Indirect texture access**
+## **Indirect texture access**
 
 Beginning with PTX ISA version 3.1, indirect texture access is supported in unified mode for target architecture sm_20 or higher. In indirect access, operand a is a .u64 register holding the address of a .texref variable.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 2.2.
 
@@ -11719,37 +10242,27 @@ Depth compare operand introduced in PTX ISA version 4.3.
 
 Support for optional destination predicate introduced in PTX ISA version 7.1.
 
-**Chapter 9. Instruction Set**
 
-**418**
-
-**PTX ISA, Release 9.4**
-
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 tld4 requires sm_20 or higher. Indirect texture access requires sm_20 or higher. tld4.{a2d,cube,acube} requires sm_30 or higher. Offset vector operand requires sm_30 or higher. Depth compare operand requires sm_30 or higher. Support for optional destination predicate requires sm_60 or higher.
 
-#### **Examples**
+## **Examples**
 
-∕∕Example of unified mode texturing tld4.r.2d.v4.s32.f32 {r1,r2,r3,r4}, [tex_a,{f1,f2}]; ∕∕Example of independent mode texturing tld4.r.2d.v4.u32.f32 {u1,u2,u3,u4}, [tex_a,smpl_x,{f1,f2}]; ∕∕Example of unified mode texturing using offset tld4.r.2d.v4.s32.f32 {r1,r2,r3,r4}, [tex_a,{f1,f2}], {r5, r6}; ∕∕Example of unified mode texturing using compare tld4.r.2d.v4.f32.f32 {f1,f2,f3,f4}, [tex_a,{f5,f6}], f7; ∕∕Example of optional destination predicate tld4.r.2d.v4.f32.f32 {f1,f2,f3,f4}|p, [tex_a,{f5,f6}], f7;
+//Example of unified mode texturing tld4.r.2d.v4.s32.f32 {r1,r2,r3,r4}, [tex_a,{f1,f2}]; //Example of independent mode texturing tld4.r.2d.v4.u32.f32 {u1,u2,u3,u4}, [tex_a,smpl_x,{f1,f2}]; //Example of unified mode texturing using offset tld4.r.2d.v4.s32.f32 {r1,r2,r3,r4}, [tex_a,{f1,f2}], {r5, r6}; //Example of unified mode texturing using compare tld4.r.2d.v4.f32.f32 {f1,f2,f3,f4}, [tex_a,{f5,f6}], f7; //Example of optional destination predicate tld4.r.2d.v4.f32.f32 {f1,f2,f3,f4}|p, [tex_a,{f5,f6}], f7;
 
-#### **9.7.12.5 Texture Instructions: txq**
+## **9.7.12.5 Texture Instructions: txq**
 
-#### **txq**
+## **txq**
 
 Query texture and sampler attributes.
 
-#### **Syntax**
+## **Syntax**
 
-txq.tquery.b32 d, [a]; ∕∕texture attributes txq.level.tlquery.b32 d, [a], lod; ∕∕texture attributes txq.squery.b32 d, [a]; ∕∕sampler attributes .tquery = { .width, .height, .depth, .channel_data_type, .channel_order, .normalized_coords, .array_size, .num_mipmap_levels, .num_samples}; .tlquery = { .width, .height, .depth }; .squery = { .force_unnormalized_coords, .filter_mode, .addr_mode_0, addr_mode_1, addr_mode_2 };
+txq.tquery.b32 d, [a]; //texture attributes txq.level.tlquery.b32 d, [a], lod; //texture attributes txq.squery.b32 d, [a]; //sampler attributes .tquery = { .width, .height, .depth, .channel_data_type, .channel_order, .normalized_coords, .array_size, .num_mipmap_levels, .num_samples}; .tlquery = { .width, .height, .depth }; .squery = { .force_unnormalized_coords, .filter_mode, .addr_mode_0, addr_mode_1, addr_mode_2 };
 
-**9.7. Instructions**
 
-**419**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+## **Description**
 
 Query an attribute of a texture or sampler. Operand a is either a .texref or .samplerref variable, or a .u64 register.
 
@@ -11770,21 +10283,16 @@ Query an attribute of a texture or sampler. Operand a is either a .texref or .sa
 
 Texture attributes are queried by supplying a .texref argument to txq . In unified mode, sampler attributes are also accessed via a .texref argument, and in independent mode sampler attributes are accessed via a separate .samplerref argument.
 
-#### txq.level
+## txq.level
 
 txq.level requires an additional 32bit integer argument, lod , which specifies LOD and queries requested attribute for the specified LOD.
 
-**Chapter 9. Instruction Set**
 
-**420**
-
-**PTX ISA, Release 9.4**
-
-#### **Indirect texture access**
+## **Indirect texture access**
 
 Beginning with PTX ISA version 3.1, indirect texture access is supported in unified mode for target architecture sm_20 or higher. In indirect access, operand a is a .u64 register holding the address of a .texref variable.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.5.
 
@@ -11798,7 +10306,7 @@ Indirect texture access introduced in PTX ISA version 3.1.
 
 txq.level introduced in PTX ISA version 4.3.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on all target architectures.
 
@@ -11810,43 +10318,38 @@ Querying the number of samples requires sm_30 or higher.
 
 txq.level requires sm_30 or higher.
 
-#### **Examples**
+## **Examples**
 
-txq.width.b32 %r1, [tex_A]; txq.filter_mode.b32 %r1, [tex_A]; ∕∕unified mode txq.addr_mode_0.b32 %r1, [smpl_B]; ∕∕independent mode txq.level.width.b32 %r1, [tex_A], %r_lod;
+txq.width.b32 %r1, [tex_A]; txq.filter_mode.b32 %r1, [tex_A]; //unified mode txq.addr_mode_0.b32 %r1, [smpl_B]; //independent mode txq.level.width.b32 %r1, [tex_A], %r_lod;
 
 **9.7.12.6 Texture Instructions: istypep**
 
-#### **istypep**
+## **istypep**
 
 Query whether a register points to an opaque variable of a specified type.
 
-**9.7. Instructions**
 
-**421**
+## **Syntax**
 
-**PTX ISA, Release 9.4**
+istypep.type p, a; //result is .pred .type = { .texref, .samplerref, .surfref };
 
-#### **Syntax**
-
-istypep.type p, a; ∕∕result is .pred .type = { .texref, .samplerref, .surfref };
-
-#### **Description**
+## **Description**
 
 Write predicate register p with 1 if register a points to an opaque variable of the specified type, and with 0 otherwise. Destination p has type .pred ; the source address operand must be of type .u64 .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 4.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 istypep requires sm_30 or higher.
 
-#### **Examples**
+## **Examples**
 
 istypep.texref istex, tptr; istypep.samplerref issampler, sptr; istypep.surfref issurface, surfptr;
 
-### 9.7.13. Surface Instructions
+# 9.7.13. Surface Instructions
 
 This section describes PTX instructions for accessing surfaces. PTX supports the following operations on surface descriptors:
 
@@ -11866,31 +10369,26 @@ These instructions provide access to surface memory.
 
 - suq
 
-**Chapter 9. Instruction Set**
-
-**422**
-
-**PTX ISA, Release 9.4**
 
 **9.7.13.1 Surface Instructions: suld**
 
-#### **suld**
+## **suld**
 
 Load from surface memory.
 
-#### **Syntax**
+## **Syntax**
 
-suld.b.geom{.cop}.vec.dtype.clamp d, [a, b]; ∕∕unformatted .geom = { .1d, .2d, .3d, .a1d, .a2d }; .cop = { .ca, .cg, .cs, .cv }; ∕∕cache operation .vec = { none, .v2, .v4 }; .dtype = { .b8 , .b16, .b32, .b64 }; .clamp = { .trap, .clamp, .zero };
+suld.b.geom{.cop}.vec.dtype.clamp d, [a, b]; //unformatted .geom = { .1d, .2d, .3d, .a1d, .a2d }; .cop = { .ca, .cg, .cs, .cv }; //cache operation .vec = { none, .v2, .v4 }; .dtype = { .b8 , .b16, .b32, .b64 }; .clamp = { .trap, .clamp, .zero };
 
-#### **Description**
+## **Description**
 
-#### suld.b.{1d,2d,3d}
+## suld.b.{1d,2d,3d}
 
 Load from surface memory using a surface coordinate vector. The instruction loads data from the surface named by operand a at coordinates given by operand b into destination d . Operand a is a .surfref variable or .u64 register. Operand b is a scalar or singleton tuple for 1d surfaces; is a twoelement vector for 2d surfaces; and is a four-element vector for 3d surfaces, where the fourth element is ignored. Coordinate elements are of type .s32 .
 
 suld.b performs an unformatted load of binary data. The lowest dimension coordinate represents a byte offset into the surface and is not scaled, and the size of the data transfer matches the size of destination operand d .
 
-#### suld.b.{a1d,a2d}
+## suld.b.{a1d,a2d}
 
 Surface layer selection, followed by a load from the selected surface. The instruction first selects a surface layer from the surface array named by operand a using the index given by the first element of the array coordinate vector b . The instruction then loads data from the selected surface at coordinates given by the remaining elements of operand b into destination d . Operand a is a .surfref variable or .u64 register. Operand b is a bit-size type vector or tuple containing an index into the array of surfaces followed by coordinates within the selected surface, as follows:
 
@@ -11902,29 +10400,24 @@ A surface base address is assumed to be aligned to a 16 byte boundary, and the a
 
 The .clamp field specifies how to handle out-of-bounds addresses:
 
-#### **.trap**
+## **.trap**
 
 causes an execution trap on out-of-bounds addresses
 
-**9.7. Instructions**
 
-**423**
-
-**PTX ISA, Release 9.4**
-
-#### **.clamp**
+## **.clamp**
 
 loads data at the nearest surface location (sized appropriately)
 
-#### **.zero**
+## **.zero**
 
 loads zero for out-of-bounds addresses
 
-#### **Indirect surface access**
+## **Indirect surface access**
 
 Beginning with PTX ISA version 3.1, indirect surface access is supported for target architecture sm_20 or higher. In indirect access, operand a is a .u64 register holding the address of a .surfref variable.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 suld.b.trap introduced in PTX ISA version 1.5.
 
@@ -11934,7 +10427,7 @@ suld.b.3d and suld.b.{a1d,a2d} introduced in PTX ISA version 3.0.
 
 Indirect surface access introduced in PTX ISA version 3.1.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 suld.b supported on all target architectures.
 
@@ -11946,29 +10439,24 @@ Indirect surface access requires sm_20 or higher.
 
 Cache operations require sm_20 or higher.
 
-#### **Examples**
+## **Examples**
 
-suld.b.1d.v4.b32.trap {s1,s2,s3,s4}, [surf_B, {x}]; suld.b.3d.v2.b64.trap {r1,r2}, [surf_A, {x,y,z,w}]; suld.b.a1d.v2.b32 {r0,r1}, [surf_C, {idx,x}]; suld.b.a2d.b32 r0, [surf_D, {idx,x,y,z}]; ∕∕z ignored
+suld.b.1d.v4.b32.trap {s1,s2,s3,s4}, [surf_B, {x}]; suld.b.3d.v2.b64.trap {r1,r2}, [surf_A, {x,y,z,w}]; suld.b.a1d.v2.b32 {r0,r1}, [surf_C, {idx,x}]; suld.b.a2d.b32 r0, [surf_D, {idx,x,y,z}]; //z ignored
 
-#### **9.7.13.2 Surface Instructions: sust**
+## **9.7.13.2 Surface Instructions: sust**
 
-#### **sust**
+## **sust**
 
 Store to surface memory.
 
-**Chapter 9. Instruction Set**
 
-**424**
+## **Syntax**
 
-**PTX ISA, Release 9.4**
+sust.b.{1d,2d,3d}{.cop}.vec.ctype.clamp [a, b], c; //unformatted sust.p.{1d,2d,3d}.vec.b32.clamp [a, b], c; //formatted sust.b.{a1d,a2d}{.cop}.vec.ctype.clamp [a, b], c; //unformatted .cop = { .wb, .cg, .cs, .wt }; //cache operation .vec = { none, .v2, .v4 }; .ctype = { .b8 , .b16, .b32, .b64 }; .clamp = { .trap, .clamp, .zero };
 
-#### **Syntax**
+## **Description**
 
-sust.b.{1d,2d,3d}{.cop}.vec.ctype.clamp [a, b], c; ∕∕unformatted sust.p.{1d,2d,3d}.vec.b32.clamp [a, b], c; ∕∕formatted sust.b.{a1d,a2d}{.cop}.vec.ctype.clamp [a, b], c; ∕∕unformatted .cop = { .wb, .cg, .cs, .wt }; ∕∕cache operation .vec = { none, .v2, .v4 }; .ctype = { .b8 , .b16, .b32, .b64 }; .clamp = { .trap, .clamp, .zero };
-
-#### **Description**
-
-#### sust.{1d,2d,3d}
+## sust.{1d,2d,3d}
 
 Store to surface memory using a surface coordinate vector. The instruction stores data from operand c to the surface named by operand a at coordinates given by operand b . Operand a is a .surfref variable or .u64 register. Operand b is a scalar or singleton tuple for 1d surfaces; is a two-element vector for 2d surfaces; and is a four-element vector for 3d surfaces, where the fourth element is ignored. Coordinate elements are of type .s32 .
 
@@ -11978,7 +10466,7 @@ sust.p performs a formatted store of a vector of 32-bit data values to a surface
 
 The source data interpretation is based on the surface sample format as follows: If the surface format contains UNORM , SNORM , or FLOAT data, then .f32 is assumed; if the surface format contains UINT data, then .u32 is assumed; if the surface format contains SINT data, then .s32 is assumed. The source data is then converted from this type to the surface sample format.
 
-#### sust.b.{a1d,a2d}
+## sust.b.{a1d,a2d}
 
 Surface layer selection, followed by an unformatted store to the selected surface. The instruction first selects a surface layer from the surface array named by operand a using the index given by the first element of the array coordinate vector b . The instruction then stores the data in operand c to the selected surface at coordinates given by the remaining elements of operand b . Operand a is a .surfref variable or .u64 register. Operand b is a bit-size type vector or tuple containing an index into the array of surfaces followed by coordinates within the selected surface, as follows:
 
@@ -11988,33 +10476,28 @@ Surface layer selection, followed by an unformatted store to the selected surfac
 
 A surface base address is assumed to be aligned to a 16 byte boundary, and the address given by the coordinate vector must be naturally aligned to a multiple of the access size. If an address is not
 
-**9.7. Instructions**
-
-**425**
-
-**PTX ISA, Release 9.4**
 
 properly aligned, the resulting behavior is undefined; i.e., the access may proceed by silently masking off low-order address bits to achieve proper rounding, or the instruction may fault.
 
 The .clamp field specifies how to handle out-of-bounds addresses:
 
-#### **.trap**
+## **.trap**
 
 causes an execution trap on out-of-bounds addresses
 
-#### **.clamp**
+## **.clamp**
 
 stores data at the nearest surface location (sized appropriately)
 
-#### **.zero**
+## **.zero**
 
 drops stores to out-of-bounds addresses
 
-#### **Indirect surface access**
+## **Indirect surface access**
 
 Beginning with PTX ISA version 3.1, indirect surface access is supported for target architecture sm_20 or higher. In indirect access, operand a is a .u64 register holding the address of a .surfref variable.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 sust.b.trap introduced in PTX ISA version 1.5. sust.p , additional clamp modifiers, and cache operations introduced in PTX ISA version 2.0.
 
@@ -12022,7 +10505,7 @@ sust.b.3d and sust.b.{a1d,a2d} introduced in PTX ISA version 3.0.
 
 Indirect surface access introduced in PTX ISA version 3.1.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 sust.b supported on all target architectures.
 
@@ -12036,27 +10519,22 @@ Indirect surface access requires sm_20 or higher.
 
 Cache operations require sm_20 or higher.
 
-#### **Examples**
+## **Examples**
 
-sust.p.1d.v4.b32.trap [surf_B, {x}], {f1,f2,f3,f4}; sust.b.3d.v2.b64.trap [surf_A, {x,y,z,w}], {r1,r2}; sust.b.a1d.v2.b64 [surf_C, {idx,x}], {r1,r2}; sust.b.a2d.b32 [surf_D, {idx,x,y,z}], r0; ∕∕z ignored
+sust.p.1d.v4.b32.trap [surf_B, {x}], {f1,f2,f3,f4}; sust.b.3d.v2.b64.trap [surf_A, {x,y,z,w}], {r1,r2}; sust.b.a1d.v2.b64 [surf_C, {idx,x}], {r1,r2}; sust.b.a2d.b32 [surf_D, {idx,x,y,z}], r0; //z ignored
 
-**Chapter 9. Instruction Set**
-
-**426**
-
-**PTX ISA, Release 9.4**
 
 **9.7.13.3 Surface Instructions: sured**
 
-#### **sured**
+## **sured**
 
 Reduce surface memory.
 
-#### **Syntax**
+## **Syntax**
 
-sured.b.op.geom.ctype.clamp [a,b],c; ∕∕byte addressing sured.p.op.geom.ctype.clamp [a,b],c; ∕∕sample addressing .op = { .add, .min, .max, .and, .or }; .geom = { .1d, .2d, .3d }; .ctype = { .u32, .u64, .s32, .b32, .s64 }; ∕∕for sured.b .ctype = { .b32, .b64 }; ∕∕for sured.p .clamp = { .trap, .clamp, .zero };
+sured.b.op.geom.ctype.clamp [a,b],c; //byte addressing sured.p.op.geom.ctype.clamp [a,b],c; //sample addressing .op = { .add, .min, .max, .and, .or }; .geom = { .1d, .2d, .3d }; .ctype = { .u32, .u64, .s32, .b32, .s64 }; //for sured.b .ctype = { .b32, .b64 }; //for sured.p .clamp = { .trap, .clamp, .zero };
 
-#### **Description**
+## **Description**
 
 Reduction to surface memory using a surface coordinate vector. The instruction performs a reduction operation with data from operand c to the surface named by operand a at coordinates given by operand b . Operand a is a .surfref variable or .u64 register. Operand b is a scalar or singleton tuple for 1d surfaces; is a two-element vector for 2d surfaces; and is a four-element vector for 3d surfaces, where the fourth element is ignored. Coordinate elements are of type .s32 .
 
@@ -12068,29 +10546,24 @@ A surface base address is assumed to be aligned to a 16 byte boundary, and the a
 
 The .clamp field specifies how to handle out-of-bounds addresses:
 
-#### **.trap**
+## **.trap**
 
 causes an execution trap on out-of-bounds addresses
 
-#### **.clamp**
+## **.clamp**
 
 stores data at the nearest surface location (sized appropriately)
 
-#### **.zero**
+## **.zero**
 
 drops stores to out-of-bounds addresses
 
-**9.7. Instructions**
 
-**427**
-
-**PTX ISA, Release 9.4**
-
-#### **Indirect surface access**
+## **Indirect surface access**
 
 Beginning with PTX ISA version 3.1, indirect surface access is supported for target architecture sm_20 or higher. In indirect access, operand a is a .u64 register holding the address of a .surfref variable.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 2.0.
 
@@ -12098,7 +10571,7 @@ Indirect surface access introduced in PTX ISA version 3.1.
 
 .u64 / .s64 / .b64 types with .min / .max operations introduced in PTX ISA version 8.1.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 sured requires sm_20 or higher.
 
@@ -12106,27 +10579,22 @@ Indirect surface access requires sm_20 or higher.
 
 .u64 / .s64 / .b64 types with .min / .max operations requires sm_50 or higher.
 
-#### **Examples**
+## **Examples**
 
 sured.b.add.2d.u32.trap [surf_A, {x,y}], r1; sured.p.min.1d.u32.trap [surf_B, {x}], r1; sured.b.max.1d.u64.trap [surf_C, {x}], r1; sured.p.min.1d.b64.trap [surf_D, {x}], r1;
 
-#### **9.7.13.4 Surface Instructions: suq**
+## **9.7.13.4 Surface Instructions: suq**
 
-#### **suq**
+## **suq**
 
 Query a surface attribute.
 
-#### **Syntax**
+## **Syntax**
 
 suq.query.b32 d, [a]; .query = { .width, .height, .depth, .channel_data_type, .channel_order, .array_size, .memory_layout };
 
-**Chapter 9. Instruction Set**
 
-**428**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+## **Description**
 
 Query an attribute of a surface. Operand a is a .surfref variable or a .u64 register.
 
@@ -12140,33 +10608,28 @@ Query an attribute of a surface. Operand a is a .surfref variable or a .u64 regi
 
 
 
-#### **Indirect surface access**
+## **Indirect surface access**
 
 Beginning with PTX ISA version 3.1, indirect surface access is supported for target architecture sm_20 or higher. In indirect access, operand a is a .u64 register holding the address of a .surfref variable.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.5.
 
 Channel data type and channel order queries added in PTX ISA version 2.1. Indirect surface access introduced in PTX ISA version 3.1. The .array_size query was added in PTX ISA version 4.1. The .memory_layout query was added in PTX ISA version 4.2.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on all target architectures.
 
 Indirect surface access requires sm_20 or higher.
 
-**9.7. Instructions**
 
-**429**
-
-**PTX ISA, Release 9.4**
-
-#### **Examples**
+## **Examples**
 
 suq.width.b32 %r1, [surf_A];
 
-### 9.7.14. Control Flow Instructions
+# 9.7.14. Control Flow Instructions
 
 The following PTX instructions and syntax are for controlling execution in a PTX program:
 
@@ -12184,123 +10647,108 @@ The following PTX instructions and syntax are for controlling execution in a PTX
 
 **9.7.14.1 Control Flow Instructions: {}**
 
-#### **{}**
+## **{}**
 
 Instruction grouping.
 
-#### **Syntax**
+## **Syntax**
 
 { instructionList }
 
-#### **Description**
+## **Description**
 
 The curly braces create a group of instructions, used primarily for defining a function body. The curly braces also provide a mechanism for determining the scope of a variable: any variable declared within a scope is not available outside the scope.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.0.
 
-**Chapter 9. Instruction Set**
 
-**430**
-
-**PTX ISA, Release 9.4**
-
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on all target architectures.
 
-#### **Examples**
+## **Examples**
 
 { add.s32 a,b,c; mov.s32 d,a; }
 
 **9.7.14.2 Control Flow Instructions: @**
 
-#### **@**
+## **@**
 
 Predicated execution.
 
-#### **Syntax**
+## **Syntax**
 
 @{!}p instruction;
 
-#### **Description**
+## **Description**
 
 Execute an instruction or instruction block for threads that have the guard predicate True . Threads with a False guard predicate do nothing.
 
-#### **Semantics**
+## **Semantics**
 
 If {!}p then instruction
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on all target architectures.
 
-#### **Examples**
+## **Examples**
 
-setp.eq.f32 p,y,0; ∕∕is y zero? @!p div.f32 ratio,x,y ∕∕avoid division by zero @q bra L23; ∕∕conditional branch
+setp.eq.f32 p,y,0; //is y zero? @!p div.f32 ratio,x,y //avoid division by zero @q bra L23; //conditional branch
 
-**9.7. Instructions**
 
-**431**
+## **9.7.14.3 Control Flow Instructions: bra**
 
-**PTX ISA, Release 9.4**
-
-#### **9.7.14.3 Control Flow Instructions: bra**
-
-#### **bra**
+## **bra**
 
 Branch to a target and continue execution there.
 
-#### **Syntax**
+## **Syntax**
 
-@p bra{.uni} tgt; ∕∕tgt is a label bra{.uni} tgt; ∕∕unconditional branch
+@p bra{.uni} tgt; //tgt is a label bra{.uni} tgt; //unconditional branch
 
-#### **Description**
+## **Description**
 
 Continue execution at the target. Conditional branches are specified by using a guard predicate. The branch target must be a label.
 
 bra.uni is guaranteed to be non-divergent, i.e. all active threads in a warp that are currently executing this instruction have identical values for the guard predicate and branch target.
 
-#### **Semantics**
+## **Semantics**
 
 if (p) { pc = tgt; }
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.0.
 
 Unimplemented indirect branch introduced in PTX ISA version 2.1 has been removed from the spec.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on all target architectures.
 
-#### **Examples**
+## **Examples**
 
-bra.uni L_exit; ∕∕uniform unconditional jump @q bra L23; ∕∕conditional branch
+bra.uni L_exit; //uniform unconditional jump @q bra L23; //conditional branch
 
-**Chapter 9. Instruction Set**
 
-**432**
+## **9.7.14.4 Control Flow Instructions: brx.idx**
 
-**PTX ISA, Release 9.4**
-
-#### **9.7.14.4 Control Flow Instructions: brx.idx**
-
-#### **brx.idx**
+## **brx.idx**
 
 Branch to a label indexed from a list of potential branch targets.
 
-#### **Syntax**
+## **Syntax**
 
 @p brx.idx{.uni} index, tlist; brx.idx{.uni} index, tlist;
 
-#### **Description**
+## **Description**
 
 Index into a list of possible destination labels, and continue execution from the chosen label. Conditional branches are specified by using a guard predicate.
 
@@ -12310,45 +10758,35 @@ The index operand is a .u32 register. The tlist operand must be the label of a .
 
 The .branchtargets directive must be defined in the local function scope before it is used. It must refer to labels within the current function.
 
-#### **Semantics**
+## **Semantics**
 
 if (p) { if (index < length(tlist)) { pc = tlist[index]; } else { pc = undefined; } }
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 6.0.
 
-**9.7. Instructions**
 
-**433**
-
-**PTX ISA, Release 9.4**
-
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_30 or higher.
 
-#### **Examples**
+## **Examples**
 
 .function foo () { .reg .u32 %r0; ... L1: ... L2: ... L3: ... ts: .branchtargets L1, L2, L3; @p brx.idx %r0, ts; ... }
 
 **9.7.14.5 Control Flow Instructions: call**
 
-#### **call**
+## **call**
 
 Call a function, recording the return location.
 
-#### **Syntax**
+## **Syntax**
 
-∕∕direct call to named function, func is a symbol call{.uni} (ret-param), func, (param-list); call{.uni} func, (param-list); call{.uni} func; ∕∕indirect call via pointer, with full list of call targets call{.uni} (ret-param), fptr, (param-list), flist; call{.uni} fptr, (param-list), flist; call{.uni} fptr, flist; ∕∕indirect call via pointer, with no knowledge of call targets call{.uni} (ret-param), fptr, (param-list), fproto; call{.uni} fptr, (param-list), fproto; call{.uni} fptr, fproto;
+//direct call to named function, func is a symbol call{.uni} (ret-param), func, (param-list); call{.uni} func, (param-list); call{.uni} func; //indirect call via pointer, with full list of call targets call{.uni} (ret-param), fptr, (param-list), flist; call{.uni} fptr, (param-list), flist; call{.uni} fptr, flist; //indirect call via pointer, with no knowledge of call targets call{.uni} (ret-param), fptr, (param-list), fproto; call{.uni} fptr, (param-list), fproto; call{.uni} fptr, fproto;
 
-**Chapter 9. Instruction Set**
 
-**434**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+## **Description**
 
 The call instruction stores the address of the next instruction, so execution can resume at that point after executing a ret instruction. A call is assumed to be divergent unless the .uni suffix is present. The .uni suffix indicates that the call is guaranteed to be non-divergent, i.e. all active threads in a warp that are currently executing this instruction have identical values for the guard predicate and call target.
 
@@ -12362,41 +10800,31 @@ The fproto operand is the name of a label associated with a .callprototype direc
 
 Call tables may be declared at module scope or local scope, in either the constant or global state space. The .calltargets and .callprototype directives must be declared within a function body. All functions must be declared prior to being referenced in a call table initializer or .calltargets directive.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Direct call introduced in PTX ISA version 1.0. Indirect call introduced in PTX ISA version 2.1.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Direct call supported on all target architectures. Indirect call requires sm_20 or higher.
 
-**9.7. Instructions**
 
-**435**
+## **Examples**
 
-**PTX ISA, Release 9.4**
-
-#### **Examples**
-
-∕∕examples of direct call call init; ∕∕call function 'init' call.uni g, (a); ∕∕call function 'g' with parameter 'a' @p call (d), h, (a, b); ∕∕return value into register d ∕∕call-via-pointer using jump table .func (.reg .u32 rv) foo (.reg .u32 a, .reg .u32 b) ... .func (.reg .u32 rv) bar (.reg .u32 a, .reg .u32 b) ... .func (.reg .u32 rv) baz (.reg .u32 a, .reg .u32 b) ... .global .u32 jmptbl[5] = { foo, bar, baz }; ... @p ld.global.u32 %r0, [jmptbl+4]; @p ld.global.u32 %r0, [jmptbl+8]; call (retval), %r0, (x, y), jmptbl; ∕∕call-via-pointer using .calltargets directive .func (.reg .u32 rv) foo (.reg .u32 a, .reg .u32 b) ... .func (.reg .u32 rv) bar (.reg .u32 a, .reg .u32 b) ... .func (.reg .u32 rv) baz (.reg .u32 a, .reg .u32 b) ... ... @p mov.u32 %r0, foo; @q mov.u32 %r0, baz; Ftgt: .calltargets foo, bar, baz; call (retval), %r0, (x, y), Ftgt; ∕∕call-via-pointer using .callprototype directive .func dispatch (.reg .u32 fptr, .reg .u32 idx) { ... Fproto: .callprototype _ (.param .u32 _, .param .u32 _); call %fptr, (x, y), Fproto; ...
+//examples of direct call call init; //call function 'init' call.uni g, (a); //call function 'g' with parameter 'a' @p call (d), h, (a, b); //return value into register d //call-via-pointer using jump table .func (.reg .u32 rv) foo (.reg .u32 a, .reg .u32 b) ... .func (.reg .u32 rv) bar (.reg .u32 a, .reg .u32 b) ... .func (.reg .u32 rv) baz (.reg .u32 a, .reg .u32 b) ... .global .u32 jmptbl[5] = { foo, bar, baz }; ... @p ld.global.u32 %r0, [jmptbl+4]; @p ld.global.u32 %r0, [jmptbl+8]; call (retval), %r0, (x, y), jmptbl; //call-via-pointer using .calltargets directive .func (.reg .u32 rv) foo (.reg .u32 a, .reg .u32 b) ... .func (.reg .u32 rv) bar (.reg .u32 a, .reg .u32 b) ... .func (.reg .u32 rv) baz (.reg .u32 a, .reg .u32 b) ... ... @p mov.u32 %r0, foo; @q mov.u32 %r0, baz; Ftgt: .calltargets foo, bar, baz; call (retval), %r0, (x, y), Ftgt; //call-via-pointer using .callprototype directive .func dispatch (.reg .u32 fptr, .reg .u32 idx) { ... Fproto: .callprototype _ (.param .u32 _, .param .u32 _); call %fptr, (x, y), Fproto; ...
 
 **9.7.14.6 Control Flow Instructions: ret**
 
-#### **ret**
+## **ret**
 
 Return from function to instruction after call.
 
-#### **Syntax**
+## **Syntax**
 
 ret{.uni};
 
-**Chapter 9. Instruction Set**
 
-**436**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+## **Description**
 
 Return execution to caller’s environment. A divergent return suspends threads until all threads are ready to return to the caller. This allows multiple divergent ret instructions.
 
@@ -12406,53 +10834,48 @@ Any values returned from a function should be moved into the return parameter va
 
 A return instruction executed in a top-level entry routine will terminate thread execution.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on all target architectures.
 
-#### **Examples**
+## **Examples**
 
 ret; @p ret;
 
 **9.7.14.7 Control Flow Instructions: exit**
 
-#### **exit**
+## **exit**
 
 Terminate a thread.
 
-#### **Syntax**
+## **Syntax**
 
 exit;
 
-#### **Description**
+## **Description**
 
 Ends execution of a thread.
 
 Barriers exclusively waiting on arrivals from exited threads are always released.
 
-**9.7. Instructions**
 
-**437**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on all target architectures.
 
-#### **Examples**
+## **Examples**
 
 exit; @p exit;
 
-### 9.7.15. Parallel Synchronization and Communication Instructions
+# 9.7.15. Parallel Synchronization and Communication Instructions
 
 These instructions are:
 
@@ -12498,11 +10921,6 @@ These instructions are:
 
 - mbarrier.pending_count
 
-**Chapter 9. Instruction Set**
-
-**438**
-
-**PTX ISA, Release 9.4**
 
 - mbarrier.check_layout
 
@@ -12520,11 +10938,11 @@ These instructions are:
 
 Barrier synchronization.
 
-#### **Syntax**
+## **Syntax**
 
 barrier{.cta}.sync{.aligned} a{, b}; barrier{.cta}.arrive{.aligned} a, b; barrier{.cta}.red.popc{.aligned}.u32 d, a{, b}, {!}c; barrier{.cta}.red.op{.aligned}.pred p, a{, b}, {!}c; bar{.cta}.sync a{, b}; bar{.cta}.arrive a, b; bar{.cta}.red.popc.u32 d, a{, b}, {!}c; bar{.cta}.red.op.pred p, a{, b}, {!}c; .op = { .and, .or };
 
-#### **Description**
+## **Description**
 
 Performs barrier synchronization and communication within a CTA. Each CTA instance has sixteen barriers numbered 0..15 .
 
@@ -12536,11 +10954,6 @@ Depending on operand b , either specified number of threads (in multiple of warp
 
 barrier{.cta} instruction causes executing thread to wait for all non-exited threads from its warp and marks warps’ arrival at barrier. In addition to signaling its arrival at the barrier, the barrier{. cta}.red and barrier{.cta}.sync instructions causes executing thread to wait for non-exited threads of all other warps participating in the barrier to arrive. barrier{.cta}.arrive does not cause executing thread to wait for threads of other participating warps.
 
-**9.7. Instructions**
-
-**439**
-
-**PTX ISA, Release 9.4**
 
 When a barrier completes, the waiting threads are restarted without delay, and the barrier is reinitialized so that it can be immediately reused.
 
@@ -12566,13 +10979,8 @@ bar{.cta}.sync is equivalent to barrier{.cta}.sync.aligned . bar{.cta}.arrive is
 
 2. All threads in warp (except for those have exited) must execute barrier{.cta} instruction in convergence.
 
-**Chapter 9. Instruction Set**
 
-**440**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 bar.sync without a thread count introduced in PTX ISA version 1.0.
 
@@ -12580,29 +10988,29 @@ Register operands, thread count, and bar.{arrive,red} introduced in PTX ISA vers
 
 .cta qualifier introduced in PTX ISA version 7.8.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Register operands, thread count, and bar{.cta}.{arrive,red} require sm_20 or higher. Only bar{.cta}.sync with an immediate barrier number is supported for sm_1x targets. barrier{.cta} instruction requires sm_30 or higher.
 
-#### **Examples**
+## **Examples**
 
-∕∕Use bar.sync to arrive at a pre-computed barrier number and ∕∕wait for all threads in CTA to also arrive: st.shared [r0],r1; ∕∕write my result to shared memory bar.cta.sync 1; ∕∕arrive, wait for others to arrive ld.shared r2,[r3]; ∕∕use shared results from other threads
+//Use bar.sync to arrive at a pre-computed barrier number and //wait for all threads in CTA to also arrive: st.shared [r0],r1; //write my result to shared memory bar.cta.sync 1; //arrive, wait for others to arrive ld.shared r2,[r3]; //use shared results from other threads
 
-∕∕Use bar.sync to arrive at a pre-computed barrier number and
+//Use bar.sync to arrive at a pre-computed barrier number and
 
-∕∕wait for fixed number of cooperating threads to arrive: #define CNT1 (8*12) ∕∕Number of cooperating threads
+//wait for fixed number of cooperating threads to arrive: #define CNT1 (8*12) //Number of cooperating threads
 
-st.shared [r0],r1; ∕∕write my result to shared memory bar.cta.sync 1, CNT1; ∕∕arrive, wait for others to arrive ld.shared r2,[r3]; ∕∕use shared results from other threads
+st.shared [r0],r1; //write my result to shared memory bar.cta.sync 1, CNT1; //arrive, wait for others to arrive ld.shared r2,[r3]; //use shared results from other threads
 
-- ∕∕Use bar.red.and to compare results across the entire CTA: setp.eq.u32 p,r1,r2; ∕∕p is True if r1==r2 bar.cta.red.and.pred r3,1,p; ∕∕r3=AND(p) forall threads in CTA
+- //Use bar.red.and to compare results across the entire CTA: setp.eq.u32 p,r1,r2; //p is True if r1==r2 bar.cta.red.and.pred r3,1,p; //r3=AND(p) forall threads in CTA
 
-∕∕Use bar.red.popc to compute the size of a group of threads
+//Use bar.red.popc to compute the size of a group of threads
 
-- ∕∕that have a specific condition True: setp.eq.u32 p,r1,r2; ∕∕p is True if r1==r2 bar.cta.red.popc.u32 r3,1,p; ∕∕r3=SUM(p) forall threads in CTA
+- //that have a specific condition True: setp.eq.u32 p,r1,r2; //p is True if r1==r2 bar.cta.red.popc.u32 r3,1,p; //r3=SUM(p) forall threads in CTA
 
-∕∕Examples of barrier.cta.sync st.shared [r0],r1; barrier.cta.sync 0; ld.shared r1, [r0];
+//Examples of barrier.cta.sync st.shared [r0],r1; barrier.cta.sync 0; ld.shared r1, [r0];
 
-- ∕* Producer∕consumer model. The producer deposits a value in * shared memory, signals that it is complete but does not wait
+- /* Producer/consumer model. The producer deposits a value in * shared memory, signals that it is complete but does not wait
 
 - using bar.arrive, and begins fetching more data from memory.
 
@@ -12616,29 +11024,24 @@ st.shared [r0],r1; ∕∕write my result to shared memory bar.cta.sync 1, CNT1; 
 
 - it, and then signals that it is done (without waiting).
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**441**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-*∕ ∕∕Producer code places produced value in shared memory. st.shared [r0],r1; bar.arrive 0,64; ld.global r1,[r2]; bar.sync 1,64; ... ∕∕Consumer code, reads value from shared memory bar.sync 0,64; ld.shared r1,[r0]; bar.arrive 1,64; ...
+*/ //Producer code places produced value in shared memory. st.shared [r0],r1; bar.arrive 0,64; ld.global r1,[r2]; bar.sync 1,64; ... //Consumer code, reads value from shared memory bar.sync 0,64; ld.shared r1,[r0]; bar.arrive 1,64; ...
 
 **9.7.15.2 Parallel Synchronization and Communication Instructions: bar.warp.sync**
 
-#### **bar.warp.sync**
+## **bar.warp.sync**
 
 Barrier synchronization for threads in a warp.
 
-#### **Syntax**
+## **Syntax**
 
 bar.warp.sync membermask;
 
-#### **Description**
+## **Description**
 
 bar.warp.sync will cause executing thread to wait until all threads corresponding to membermask have executed a bar.warp.sync with the same membermask value before resuming execution.
 
@@ -12650,35 +11053,30 @@ bar.warp.sync also guarantee memory ordering among threads participating in barr
 
 **Note:** For .target sm_6x or below, all threads in membermask must execute the same bar.warp.sync instruction in convergence, and only threads belonging to some membermask can be active when the bar.warp.sync instruction is executed. Otherwise, the behavior is undefined.
 
-**Chapter 9. Instruction Set**
 
-**442**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 6.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_30 or higher.
 
-#### **Examples**
+## **Examples**
 
-st.shared.u32 [r0],r1; ∕∕write my result to shared memory bar.warp.sync 0xffffffff; ∕∕arrive, wait for others to arrive ld.shared.u32 r2,[r3]; ∕∕read results written by other threads
+st.shared.u32 [r0],r1; //write my result to shared memory bar.warp.sync 0xffffffff; //arrive, wait for others to arrive ld.shared.u32 r2,[r3]; //read results written by other threads
 
 **9.7.15.3 Parallel Synchronization and Communication Instructions: barrier.cluster**
 
-#### **barrier.cluster**
+## **barrier.cluster**
 
 Barrier synchronization within a cluster.
 
-#### **Syntax**
+## **Syntax**
 
 barrier.cluster.arrive{.sem}{.aligned}; barrier.cluster.wait{.acquire}{.aligned}; .sem = {.release, .relaxed}
 
-#### **Description**
+## **Description**
 
 Performs barrier synchronization and communication within a cluster.
 
@@ -12694,11 +11092,6 @@ When all non-exited threads in the cluster have executed barrier.cluster.arrive 
 
 The barrier.cluster.wait instruction guarantees that when it completes the execution, memory accesses (except asynchronous operations) requested, in program order, prior to the preceding
 
-**9.7. Instructions**
-
-**443**
-
-**PTX ISA, Release 9.4**
 
 barrier.cluster.arrive by all threads in the cluster are complete and visible to the executing thread.
 
@@ -12710,25 +11103,20 @@ The optional .sem and .acquire qualifiers on instructions barrier.cluster.arrive
 
 The optional .aligned qualifier indicates that all threads in the warp must execute the same barrier.cluster instruction. In conditionally executed code, an aligned barrier.cluster instruction should only be used if it is known that all threads in the warp evaluate the condition identically, otherwise behavior is undefined.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 7.8.
 
 Support for .acquire , .relaxed , .release qualifiers introduced in PTX ISA version 8.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_90 or higher.
 
-#### **Examples**
+## **Examples**
 
-∕∕use of arrive followed by wait ld.shared::cluster.u32 r0, [addr]; barrier.cluster.arrive.aligned; ... barrier.cluster.wait.aligned; st.shared::cluster.u32 [addr], r1; ∕∕use memory fence prior to arrive for relaxed barrier @cta0 ld.shared::cluster.u32 r0, [addr]; fence.cluster.acq_rel; barrier.cluster.arrive.relaxed.aligned; ... barrier.cluster.wait.aligned; @cta1 st.shared::cluster.u32 [addr], r1;
+//use of arrive followed by wait ld.shared::cluster.u32 r0, [addr]; barrier.cluster.arrive.aligned; ... barrier.cluster.wait.aligned; st.shared::cluster.u32 [addr], r1; //use memory fence prior to arrive for relaxed barrier @cta0 ld.shared::cluster.u32 r0, [addr]; fence.cluster.acq_rel; barrier.cluster.arrive.relaxed.aligned; ... barrier.cluster.wait.aligned; @cta1 st.shared::cluster.u32 [addr], r1;
 
-**Chapter 9. Instruction Set**
-
-**444**
-
-**PTX ISA, Release 9.4**
 
 **9.7.15.4 Parallel Synchronization and Communication Instructions: membar / fence**
 
@@ -12736,19 +11124,14 @@ Requires sm_90 or higher.
 
 Enforce an ordering of memory operations.
 
-#### **Syntax**
+## **Syntax**
 
-∕∕Thread fence: fence{.sem}.scope; ∕∕Thread fence: fence.acquire.sync_restrict::shared::cluster.cluster; fence.release.sync_restrict::shared::cta.cluster; ∕∕Operation fence: fence.op_restrict.release.cluster; ∕∕Proxy fence (bi-directional): fence.proxy.proxykind; fence.proxy.proxykind{.sem}.scope; ∕∕Proxy fence (uni-directional): fence.proxy.to_proxykind::from_proxykind.release.scope; fence.proxy.to_proxykind::from_proxykind.acquire.scope [addr], size; fence.proxy.async::generic.acquire.sync_restrict::shared::cluster.cluster; fence.proxy.async::generic.release.sync_restrict::shared::cta.cluster; fence.proxy.async::generic.release.sync_restrict::shared::cluster::read.cluster; fence.proxy.to_proxykind::from_proxykind_fabric.alias.sem_fabric.sys;
+//Thread fence: fence{.sem}.scope; //Thread fence: fence.acquire.sync_restrict::shared::cluster.cluster; fence.release.sync_restrict::shared::cta.cluster; //Operation fence: fence.op_restrict.release.cluster; //Proxy fence (bi-directional): fence.proxy.proxykind; fence.proxy.proxykind{.sem}.scope; //Proxy fence (uni-directional): fence.proxy.to_proxykind::from_proxykind.release.scope; fence.proxy.to_proxykind::from_proxykind.acquire.scope [addr], size; fence.proxy.async::generic.acquire.sync_restrict::shared::cluster.cluster; fence.proxy.async::generic.release.sync_restrict::shared::cta.cluster; fence.proxy.async::generic.release.sync_restrict::shared::cluster::read.cluster; fence.proxy.to_proxykind::from_proxykind_fabric.alias.sem_fabric.sys;
 
-∕∕Old style membar: membar.level; membar.proxy.proxykind; .sem = { .sc, .acq_rel, .acquire, .release }; .scope = { .cta, .cluster, .gpu, .sys }; .level = { .cta, .gl, .sys }; .proxykind = { .alias, .async, .async.global, .async.shared::{cta, cluster} }; .sem_alias = { .acquire, .release }; .scope_alias = { .sys }; .op_restrict = { .mbarrier_init }; .to_proxykind::from_proxykind = {.tensormap::generic}; .to_proxykind::from_proxykind_fabric = {.generic::fabric, .fabric::generic, . _�→_ fabric::fabric }; .sem_fabric = { .acquire, .release };
+//Old style membar: membar.level; membar.proxy.proxykind; .sem = { .sc, .acq_rel, .acquire, .release }; .scope = { .cta, .cluster, .gpu, .sys }; .level = { .cta, .gl, .sys }; .proxykind = { .alias, .async, .async.global, .async.shared::{cta, cluster} }; .sem_alias = { .acquire, .release }; .scope_alias = { .sys }; .op_restrict = { .mbarrier_init }; .to_proxykind::from_proxykind = {.tensormap::generic}; .to_proxykind::from_proxykind_fabric = {.generic::fabric, .fabric::generic, .  fabric::fabric }; .sem_fabric = { .acquire, .release };
 
-**9.7. Instructions**
 
-**445**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+## **Description**
 
 The membar instruction guarantees that prior memory accesses requested by this thread ( ld , st , atom and red instructions) are performed at the specified level , before later memory operations requested by this thread following the membar instruction. The level qualifier specifies the set of threads that may observe the ordering effect of this operation.
 
@@ -12770,11 +11153,6 @@ The address operand addr and the operand size together specify the memory range 
 
 On sm_70 and higher membar is a synonym for fence.sc<sup>1</sup> , and the membar levels cta , gl and sys are synonymous with the fence scopes cta , gpu and sys respectively.
 
-**Chapter 9. Instruction Set**
-
-**446**
-
-**PTX ISA, Release 9.4**
 
 membar.proxy and fence.proxy instructions establish an ordering between memory accesses that may happen through different _proxies_ .
 
@@ -12794,7 +11172,7 @@ On sm_70 and higher, membar.proxy is a synonym for fence.proxy .
 
 > 1 The semantics of fence.sc introduced with sm_70 is a superset of the semantics of membar and the two are compatible; when executing on sm_70 or later architectures, membar acquires the full semantics of fence.sc .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 membar.{cta,gl} introduced in PTX ISA version 1.4.
 
@@ -12822,13 +11200,8 @@ fence.proxy.async is introduced in PTX ISA version 8.0.
 
 .acquire and .release qualifiers with .alias qualifier introduced in PTX ISA version 9.4.
 
-**9.7. Instructions**
 
-**447**
-
-**PTX ISA, Release 9.4**
-
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 membar.{cta,gl} supported on all target architectures. membar.sys requires sm_20 or higher. fence requires sm_70 or higher. membar.proxy requires sm_60 or higher. fence.proxy requires sm_70 or higher. .cluster scope qualifier requires sm_90 or higher. .op_restrict qualifier requires sm_90 or higher.
 
@@ -12844,47 +11217,37 @@ fence.proxy.async requires sm_90 or higher.
 
 .acquire and .release qualifiers with .alias qualifier require sm_90 or higher.
 
-#### **Examples**
+## **Examples**
 
-membar.gl; membar.cta; membar.sys; fence.sc.cta; fence.sc.cluster; fence.proxy.alias; membar.proxy.alias; fence.mbarrier_init.release.cluster; fence.proxy.async; fence.proxy.async.shared::cta; fence.proxy.async.shared::cluster; fence.proxy.async.global; tensormap.replace.tile.global_address.global.b1024.b64 [gbl], new_addr; fence.proxy.tensormap::generic.release.gpu; cvta.global.u64 tmap, gbl; fence.proxy.tensormap::generic.acquire.gpu [tmap], 128; cp.async.bulk.tensor.1d.shared::cluster.global.tile [addr0], [tmap, {tc0}], [mbar0]; ∕∕Acquire remote barrier state via async proxy. barrier.cluster.wait.acquire; fence.proxy.async::generic.acquire.sync_restrict::shared::cluster.cluster; ∕∕Release local barrier state via generic proxy. mbarrier.init [bar]; fence.mbarrier_init.release.cluster; barrier.cluster.arrive.relaxed;
+membar.gl; membar.cta; membar.sys; fence.sc.cta; fence.sc.cluster; fence.proxy.alias; membar.proxy.alias; fence.mbarrier_init.release.cluster; fence.proxy.async; fence.proxy.async.shared::cta; fence.proxy.async.shared::cluster; fence.proxy.async.global; tensormap.replace.tile.global_address.global.b1024.b64 [gbl], new_addr; fence.proxy.tensormap::generic.release.gpu; cvta.global.u64 tmap, gbl; fence.proxy.tensormap::generic.acquire.gpu [tmap], 128; cp.async.bulk.tensor.1d.shared::cluster.global.tile [addr0], [tmap, {tc0}], [mbar0]; //Acquire remote barrier state via async proxy. barrier.cluster.wait.acquire; fence.proxy.async::generic.acquire.sync_restrict::shared::cluster.cluster; //Release local barrier state via generic proxy. mbarrier.init [bar]; fence.mbarrier_init.release.cluster; barrier.cluster.arrive.relaxed;
 
-∕∕Acquire local shared memory via generic proxy.
+//Acquire local shared memory via generic proxy.
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**448**
 
-**PTX ISA, Release 9.4**
+ mbarrier.try_wait.relaxed.cluster.shared::cta.b64 complete, [addr], parity; fence.acquire.sync_restrict::shared::cluster.cluster;
 
-(continued from previous page) mbarrier.try_wait.relaxed.cluster.shared::cta.b64 complete, [addr], parity; fence.acquire.sync_restrict::shared::cluster.cluster;
-
-∕∕Release local shared memory via generic proxy. fence.release.sync_restrict::shared::cta.cluster; mbarrier.arrive.relaxed.cluster.shared::cluster.b64 state, [bar]; fence.proxy.generic::fabric.alias.release.sys; fence.proxy.fabric::generic.alias.acquire.sys; ∕∕Release in producer via alias proxy. st.weak.u32 [addr], value; fence.proxy.alias.release.sys; st.relaxed.sys [bar], 1; ∕∕Acquire in consumer via alias proxy. ∕∕when (ld.relaxed.sys [bar] == count): fence.proxy.alias.acquire.sys; ∕∕Release local shared memory via generic proxy (reads only). fence.proxy.async::generic.release.sync_restrict::shared::cluster::read.cluster;
+//Release local shared memory via generic proxy. fence.release.sync_restrict::shared::cta.cluster; mbarrier.arrive.relaxed.cluster.shared::cluster.b64 state, [bar]; fence.proxy.generic::fabric.alias.release.sys; fence.proxy.fabric::generic.alias.acquire.sys; //Release in producer via alias proxy. st.weak.u32 [addr], value; fence.proxy.alias.release.sys; st.relaxed.sys [bar], 1; //Acquire in consumer via alias proxy. //when (ld.relaxed.sys [bar] == count): fence.proxy.alias.acquire.sys; //Release local shared memory via generic proxy (reads only). fence.proxy.async::generic.release.sync_restrict::shared::cluster::read.cluster;
 
 **9.7.15.5 Parallel Synchronization and Communication Instructions: atom**
 
-#### **atom**
+## **atom**
 
 Atomic reduction operations for thread-to-thread communication.
 
-#### **Syntax**
+## **Syntax**
 
 Atomic operation with scalar type:
 
-atom{.sem}{.scope}{.space}.op{.level::cache_hint}.type d, [a], b{, cache_policy}; atom{.sem}{.scope}{.space}.cas.type1 d, [a], b, c; atom{.sem}{.scope}{.space}.exch{.level::cache_hint}.type2 d, [a], b {, cache_policy}; atom{.sem}{.scope}{.space}.add.noftz{.level::cache_hint}.type3 d, [a], b{, cache �→_ policy}; .space = { .global, .shared{::cta, ::cluster} }; .sem = { .relaxed, .acquire, .release, .acq_rel }; .scope = { .cta, .cluster, .gpu, .sys }; .op = { .and, .or, .xor, .add, .inc, .dec, .min, .max }; .level::cache_hint = { .L2::cache_hint }; .type = { .b32, .b64, .u32, .u64, .s32, .s64, .f32, .f64 }; .type1 = { .b16, .b32, .b64, .b128 }; .type2 = { .b32, .b64, .b128 }; .type3 = { .f16, .f16x2, .bf16, .bf16x2, .f32 };
+atom{.sem}{.scope}{.space}.op{.level::cache_hint}.type d, [a], b{, cache_policy}; atom{.sem}{.scope}{.space}.cas.type1 d, [a], b, c; atom{.sem}{.scope}{.space}.exch{.level::cache_hint}.type2 d, [a], b {, cache_policy}; atom{.sem}{.scope}{.space}.add.noftz{.level::cache_hint}.type3 d, [a], b{, cache  policy}; .space = { .global, .shared{::cta, ::cluster} }; .sem = { .relaxed, .acquire, .release, .acq_rel }; .scope = { .cta, .cluster, .gpu, .sys }; .op = { .and, .or, .xor, .add, .inc, .dec, .min, .max }; .level::cache_hint = { .L2::cache_hint }; .type = { .b32, .b64, .u32, .u64, .s32, .s64, .f32, .f64 }; .type1 = { .b16, .b32, .b64, .b128 }; .type2 = { .b32, .b64, .b128 }; .type3 = { .f16, .f16x2, .bf16, .bf16x2, .f32 };
 
-**9.7. Instructions**
-
-**449**
-
-**PTX ISA, Release 9.4**
 
 Atomic operation with vector type:
 
-atom{.sem}{.scope}{.global}.add{.noftz}{.level::cache_hint}.vec_32_bit.f32 _�→_ d, [a], b{, cache_policy}; atom{.sem}{.scope}{.global}.op.noftz{.level::cache_hint}.vec_16_bit.half_word_type d, _�→_ [a], b{, cache_policy}; atom{.sem}{.scope}{.global}.op.noftz{.level::cache_hint}.vec_32_bit.packed_type d, _�→_ [a], b{, cache_policy}; .sem = { .relaxed, .acquire, .release, .acq_rel }; .scope = { .cta, .cluster, .gpu, .sys }; .op = { .add, .min, .max }; .half_word_type = { .f16, .bf16 }; .packed_type = { .f16x2, .bf16x2 }; .vec_16_bit = { .v2, .v4, .v8 } .vec_32_bit = { .v2, .v4 }; .level::cache_hint = { .L2::cache_hint }
+atom{.sem}{.scope}{.global}.add{.noftz}{.level::cache_hint}.vec_32_bit.f32  d, [a], b{, cache_policy}; atom{.sem}{.scope}{.global}.op.noftz{.level::cache_hint}.vec_16_bit.half_word_type d,  [a], b{, cache_policy}; atom{.sem}{.scope}{.global}.op.noftz{.level::cache_hint}.vec_32_bit.packed_type d,  [a], b{, cache_policy}; .sem = { .relaxed, .acquire, .release, .acq_rel }; .scope = { .cta, .cluster, .gpu, .sys }; .op = { .add, .min, .max }; .half_word_type = { .f16, .bf16 }; .packed_type = { .f16x2, .bf16x2 }; .vec_16_bit = { .v2, .v4, .v8 } .vec_32_bit = { .v2, .v4 }; .level::cache_hint = { .L2::cache_hint }
 
-#### **Description**
+## **Description**
 
 Atomically loads the original value at location a into destination register d , performs a reduction operation with operand b and the value in location a , and stores the result of the specified operation at location a , overwriting the original value. For the .cas (compare-and-swap) operation, operand b is the compare value and operand c is the swap value. The operation compares the value at location a with operand b ; if they are equal, it stores operand c at location a , otherwise it leaves the value at location a unchanged. Operand a specifies a location in the specified state space. If no state space is given, perform the memory accesses using _Generic Addressing_ . atom with scalar type may be used only with .global and .shared spaces and with generic addressing, where the address points to .global or .shared space. atom with vector type may be used only with .global space and with generic addressing where the address points to .global space.
 
@@ -12898,11 +11261,6 @@ The optional .scope qualifier specifies the set of threads that can directly obs
 
 Table 41 shows the valid combinations of types and atomic operations for scalar atom instructions.
 
-**Chapter 9. Instruction Set**
-
-**450**
-
-**PTX ISA, Release 9.4**
 
 Table 41: Atom Scalar Type Operations
 
@@ -12940,17 +11298,12 @@ Two atomic operations ( atom or red ) are performed atomically with respect to e
 
 atom instruction on packed type or vector type, accesses adjacent scalar elements in memory. In such cases, the atomicity is guaranteed separately for each of the individual scalar elements; the entire atom is not guaranteed to be atomic as a single access.
 
-**9.7. Instructions**
-
-**451**
-
-**PTX ISA, Release 9.4**
 
 For sm_6x and earlier architectures, atom operations on .shared state space do not guarantee atomicity with respect to normal store instructions to the same address. It is the programmer’s responsibility to guarantee correctness of programs that use shared memory atomic instructions, e.g., by inserting barriers between normal stores and atomic operations to a common address, or by using atom.exch to store to locations accessed by other atomic operations.
 
 Supported addressing modes for operand a and alignment requirements are described in _Addresses as Operands_
 
-#### **Operation Descriptions:**
+## **Operation Descriptions:**
 
 - **Integer operations** : .add , .inc , .dec , .min , .max
 
@@ -12978,21 +11331,16 @@ The qualifier .level::cache_hint is only supported for .global state space and f
 
 cache_policy is a hint to the cache subsystem and may not always be respected. It is treated as a performance hint only, and does not change the memory consistency behavior of the program.
 
-**Chapter 9. Instruction Set**
 
-**452**
-
-**PTX ISA, Release 9.4**
-
-#### **Semantics**
+## **Semantics**
 
 atomic { d = *a; *a = (operation == cas) ? operation(*a, b, c) : operation(*a, b); } where inc(r, s) = (r >= s) ? 0 : r+1; dec(r, s) = (r==0 || r > s) ? s : r-1; exch(r, s) = s; cas(r,s,t) = (r == s) ? t : r;
 
-#### **Notes**
+## **Notes**
 
 Simple reductions may be specified by using the _bit bucket_ destination operand _ .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 32-bit atom.global introduced in PTX ISA version 1.1.
 
@@ -13026,59 +11374,44 @@ Support for .sys scope with .b128 type introduced in PTX ISA version 8.4.
 
 Qualifier .noftz with .f32 type introduced in PTX ISA version 9.4.
 
-**9.7. Instructions**
 
-**453**
-
-**PTX ISA, Release 9.4**
-
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 atom.global requires sm_11 or higher. atom.shared requires sm_12 or higher. 64-bit atom.global.{add,cas,exch} require sm_12 or higher. 64-bit atom.shared.{add,cas,exch} require sm_20 or higher. 64-bit atom.{and,or,xor,min,max} require sm_32 or higher. atom.add.f32 requires sm_20 or higher. atom.add.f64 requires sm_60 or higher. .scope qualifier requires sm_60 or higher. .sem qualifier requires sm_70 or higher. Use of generic addressing requires sm_20 or higher. atom.add.noftz.f16x2 requires sm_60 or higher. atom.add.noftz.f16 and atom.cas.b16 requires sm_70 or higher. Support for .level::cache_hint qualifier requires sm_80 or higher. atom.add.noftz.bf16 and atom.add.noftz.bf16x2 require sm_90 or higher. Support for .cluster scope qualifier requires sm_90 or higher. Sub-qualifier ::cta requires sm_30 or higher. Sub-qualifier ::cluster requires sm_90 or higher. Support for vector types requires sm_90 or higher. Support for .b128 type requires sm_90 or higher. Support for .noftz with .f32 type requires sm_90 or higher.
 
-#### **Examples**
+## **Examples**
 
-atom.global.add.s32 d,[a],1; atom.shared::cta.max.u32 d,[x+4],0; @p atom.global.cas.b32 d,[p],my_val,my_new_val; atom.global.sys.add.u32 d, [a], 1; atom.global.acquire.sys.inc.u32 ans, [gbl], %r0; atom.add.noftz.f16x2 d, [a], b; atom.add.noftz.f16 hd, [ha], hb; atom.global.cas.b16 hd, [ha], hb, hc; atom.add.noftz.bf16 hd, [a], hb; atom.add.noftz.bf16x2 bd, [b], bb; atom.add.shared::cluster.noftz.f16 hd, [ha], hb; atom.shared.b128.cas d, a, b, c; ∕∕128-bit atom atom.global.b128.exch d, a, b; ∕∕128-bit atom atom.global.cluster.relaxed.add.u32 d, [a], 1; createpolicy.fractional.L2::evict_last.b64 cache_policy, 0.25; atom.global.add.L2::cache_hint.s32 d, [a], 1, cache_policy;
+atom.global.add.s32 d,[a],1; atom.shared::cta.max.u32 d,[x+4],0; @p atom.global.cas.b32 d,[p],my_val,my_new_val; atom.global.sys.add.u32 d, [a], 1; atom.global.acquire.sys.inc.u32 ans, [gbl], %r0; atom.add.noftz.f16x2 d, [a], b; atom.add.noftz.f16 hd, [ha], hb; atom.global.cas.b16 hd, [ha], hb, hc; atom.add.noftz.bf16 hd, [a], hb; atom.add.noftz.bf16x2 bd, [b], bb; atom.add.shared::cluster.noftz.f16 hd, [ha], hb; atom.shared.b128.cas d, a, b, c; //128-bit atom atom.global.b128.exch d, a, b; //128-bit atom atom.global.cluster.relaxed.add.u32 d, [a], 1; createpolicy.fractional.L2::evict_last.b64 cache_policy, 0.25; atom.global.add.L2::cache_hint.s32 d, [a], 1, cache_policy;
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**454**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-atom.global.v8.f16.max.noftz {%hd0, %hd1, %hd2, %hd3, %hd4, %hd5, %hd6, %hd7}, [gbl], {%h0, %h1, %h2, %h3, %h4, %h5, %h6, %h7} _�→_ ; atom.global.v8.bf16.add.noftz {%hd0, %hd1, %hd2, %hd3, %hd4, %hd5, %hd6, %hd7}, _�→_ [gbl], {%h0, %h1, %h2, %h3, %h4, %h5, %h6, %h7} _�→_ ; atom.global.v2.f16.add.noftz {%hd0, %hd1}, [gbl], {%h0, %h1}; atom.global.v2.bf16.add.noftz {%hd0, %hd1}, [gbl], {%h0, %h1}; atom.global.v4.b16x2.min.noftz {%hd0, %hd1, %hd2, %hd3}, [gbl], {%h0, %h1, %h2, %h3}; atom.global.v4.f32.add {%f0, %f1, %f2, %f3}, [gbl], {%f0, %f1, %f2, %f3}; atom.global.v2.f16x2.min.noftz {%bd0, %bd1}, [g], {%b0, %b1}; atom.global.v2.bf16x2.max.noftz {%bd0, %bd1}, [g], {%b0, %b1}; atom.global.v2.f32.add {%f0, %f1}, [g], {%f0, %f1}; atom.global.add.noftz.f32 %f0, [g], %f0;
+atom.global.v8.f16.max.noftz {%hd0, %hd1, %hd2, %hd3, %hd4, %hd5, %hd6, %hd7}, [gbl], {%h0, %h1, %h2, %h3, %h4, %h5, %h6, %h7}  ; atom.global.v8.bf16.add.noftz {%hd0, %hd1, %hd2, %hd3, %hd4, %hd5, %hd6, %hd7},  [gbl], {%h0, %h1, %h2, %h3, %h4, %h5, %h6, %h7}  ; atom.global.v2.f16.add.noftz {%hd0, %hd1}, [gbl], {%h0, %h1}; atom.global.v2.bf16.add.noftz {%hd0, %hd1}, [gbl], {%h0, %h1}; atom.global.v4.b16x2.min.noftz {%hd0, %hd1, %hd2, %hd3}, [gbl], {%h0, %h1, %h2, %h3}; atom.global.v4.f32.add {%f0, %f1, %f2, %f3}, [gbl], {%f0, %f1, %f2, %f3}; atom.global.v2.f16x2.min.noftz {%bd0, %bd1}, [g], {%b0, %b1}; atom.global.v2.bf16x2.max.noftz {%bd0, %bd1}, [g], {%b0, %b1}; atom.global.v2.f32.add {%f0, %f1}, [g], {%f0, %f1}; atom.global.add.noftz.f32 %f0, [g], %f0;
 
-#### **9.7.15.6 Parallel Synchronization and Communication Instructions: red**
+## **9.7.15.6 Parallel Synchronization and Communication Instructions: red**
 
-#### **red**
+## **red**
 
 Reduction operations on global and shared memory.
 
-#### **Syntax**
+## **Syntax**
 
 Reduction operation with scalar type:
 
-red{.sem}{.scope}{.space}.op{.level::cache_hint}.type [a], b{, cache_policy}; red{.sem}{.scope}{.space}.add.noftz{.level::cache_hint}.type1 [a], b{, cache_policy} _�→_ ; .space = { .global, .shared{::cta, ::cluster} }; .sem = { .relaxed, .release }; .scope = { .cta, .cluster, .gpu, .sys }; .op = { .and, .or, .xor, .add, .inc, .dec, .min, .max }; .level::cache_hint = { .L2::cache_hint }; .type = { .b32, .b64, .u32, .u64, .s32, .s64, .f32, .f64 }; .type1 = { .f16, .f16x2, .bf16, .bf16x2, .f32 };
+red{.sem}{.scope}{.space}.op{.level::cache_hint}.type [a], b{, cache_policy}; red{.sem}{.scope}{.space}.add.noftz{.level::cache_hint}.type1 [a], b{, cache_policy}  ; .space = { .global, .shared{::cta, ::cluster} }; .sem = { .relaxed, .release }; .scope = { .cta, .cluster, .gpu, .sys }; .op = { .and, .or, .xor, .add, .inc, .dec, .min, .max }; .level::cache_hint = { .L2::cache_hint }; .type = { .b32, .b64, .u32, .u64, .s32, .s64, .f32, .f64 }; .type1 = { .f16, .f16x2, .bf16, .bf16x2, .f32 };
 
-#### Reduction operation with vector type:
+## Reduction operation with vector type:
 
-red{.sem}{.scope}{.global}.add{.noftz}{.level::cache_hint}.vec_32_bit.f32 [a], b{, _�→_ cache_policy}; red{.sem}{.scope}{.global}.op.noftz{.level::cache_hint}. vec_16_bit.half_word_type _�→_ [a], b{, cache_policy}; red{.sem}{.scope}{.global}.op.noftz{.level::cache_hint}.vec_32_bit.packed_type [a], b _�→_ {, cache_policy};
+red{.sem}{.scope}{.global}.add{.noftz}{.level::cache_hint}.vec_32_bit.f32 [a], b{,  cache_policy}; red{.sem}{.scope}{.global}.op.noftz{.level::cache_hint}. vec_16_bit.half_word_type  [a], b{, cache_policy}; red{.sem}{.scope}{.global}.op.noftz{.level::cache_hint}.vec_32_bit.packed_type [a], b  {, cache_policy};
 
 .sem = { .relaxed, .release }; .scope = { .cta, .cluster, .gpu, .sys };
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**455**
 
-**PTX ISA, Release 9.4**
-
-|.op =|{ .add, .min, .max };|(continued from previous page)|
+|.op =|{ .add, .min, .max };||
 |---|---|---|
 |.half_word_type =|{ .f16, .bf16 };||
 |.packed_type =|{ .f16x2,.bf16x2 };||
@@ -13088,7 +11421,7 @@ red{.sem}{.scope}{.global}.add{.noftz}{.level::cache_hint}.vec_32_bit.f32 [a], b
 
 
 
-#### **Description**
+## **Description**
 
 Performs a reduction operation with operand b and the value in location a , and stores the result of the specified operation at location a , overwriting the original value. Operand a specifies a location in the specified state space. If no state space is given, perform the memory accesses using _Generic Addressing_ . red with scalar type may be used only with .global and .shared spaces and with generic addressing, where the address points to .global or .shared space. red with vector type may be used only with .global space and with generic addressing where the address points to .global space.
 
@@ -13123,11 +11456,6 @@ Table 42: Red Scalar Type Operations
 
 For red with vector type, the supported combinations of vector qualifier, types and reduction operations supported on these combinations are depicted in following table:
 
-**Chapter 9. Instruction Set**
-
-**456**
-
-**PTX ISA, Release 9.4**
 
 |**Vector quali-**<br>**i**|**Types**||||
 |---|---|---|---|---|
@@ -13146,7 +11474,7 @@ For sm_6x and earlier architectures, red operations on .shared state space do no
 
 Supported addressing modes for operand a and alignment requirements are described in _Addresses as Operands_
 
-#### **Operation Descriptions:**
+## **Operation Descriptions:**
 
 - **Integer operations** : .add , .inc , .dec , .min , .max
 
@@ -13168,21 +11496,16 @@ Supported addressing modes for operand a and alignment requirements are describe
 
 When the optional argument cache_policy is specified, the qualifier .level::cache_hint is required. The 64-bit operand cache_policy specifies the cache eviction policy that may be used during the memory access.
 
-**9.7. Instructions**
-
-**457**
-
-**PTX ISA, Release 9.4**
 
 The qualifier .level::cache_hint is only supported for .global state space and for generic addressing where the address points to the .global state space.
 
 cache_policy is a hint to the cache subsystem and may not always be respected. It is treated as a performance hint only, and does not change the memory consistency behavior of the program.
 
-#### **Semantics**
+## **Semantics**
 
 *a = operation(*a, b); where inc(r, s) = (r >= s) ? 0 : r+1; dec(r, s) = (r==0 || r > s) ? s : r-1;
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.2. red.add.f32 and red.shared.add.u64 introduced in PTX ISA 2.0. 64-bit red.{and,or,xor,min,max} introduced in PTX ISA 3.1. red.add.f64 introduced in PTX ISA 5.0. .scope qualifier introduced in PTX ISA 5.0. .sem qualifier introduced in PTX ISA version 6.0. red.add.noftz.f16x2 introduced in PTX ISA 6.2. red.add.noftz.f16 introduced in PTX ISA 6.3.
 
@@ -13192,57 +11515,42 @@ Support for .level::cache_hint qualifier introduced in PTX ISA version 7.4. red.
 
 Qualifier .noftz with .f32 type introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 red.global requires sm_11 or higher red.shared requires sm_12 or higher. red.global.add.u64 requires sm_12 or higher. red.shared.add.u64 requires sm_20 or higher. 64-bit red.{and,or,xor,min,max} require sm_32 or higher. red.add.f32 requires sm_20 or higher.
 
-**Chapter 9. Instruction Set**
-
-**458**
-
-**PTX ISA, Release 9.4**
 
 red.add.f64 requires sm_60 or higher. .scope qualifier requires sm_60 or higher. .sem qualifier requires sm_70 or higher. Use of generic addressing requires sm_20 or higher. red.add.noftz.f16x2 requires sm_60 or higher. red.add.noftz.f16 requires sm_70 or higher. Support for .level::cache_hint qualifier requires sm_80 or higher. red.add.noftz.bf16 and red.add.noftz.bf16x2 require sm_90 or higher. Support for .cluster scope qualifier requires sm_90 or higher. Sub-qualifier ::cta requires sm_30 or higher. Sub-qualifier ::cluster requires sm_90 or higher. Support for vector types requires sm_90 or higher. Support for .noftz with .f32 type requires sm_90 or higher.
 
-#### **Examples**
+## **Examples**
 
 red.global.add.s32 [a],1; red.shared::cluster.max.u32 [x+4],0; @p red.global.and.b32 [p],my_val; red.global.sys.add.u32 [a], 1; red.global.acquire.sys.add.u32 [gbl], 1; red.add.noftz.f16x2 [a], b; red.add.noftz.bf16 [a], hb; red.add.noftz.bf16x2 [b], bb; red.global.cluster.relaxed.add.u32 [a], 1; red.shared::cta.min.u32 [x+4],0; createpolicy.fractional.L2::evict_last.b64 cache_policy, 0.25; red.global.and.L2::cache_hint.b32 [a], 1, cache_policy; red.global.v8.f16.add.noftz [gbl], {%h0, %h1, %h2, %h3, %h4, %h5, %h6, %h7}; red.global.v8.bf16.min.noftz [gbl], {%h0, %h1, %h2, %h3, %h4, %h5, %h6, %h7}; red.global.v2.f16.add.noftz [gbl], {%h0, %h1}; red.global.v2.bf16.add.noftz [gbl], {%h0, %h1}; red.global.v4.f16x2.max.noftz [gbl], {%h0, %h1, %h2, %h3}; red.global.v4.f32.add [gbl], {%f0, %f1, %f2, %f3}; red.global.v2.f16x2.max.noftz {%bd0, %bd1}, [g], {%b0, %b1}; red.global.v2.bf16x2.add.noftz {%bd0, %bd1}, [g], {%b0, %b1}; red.global.v2.f32.add {%f0, %f1}, [g], {%f0, %f1}; red.add.noftz.f32 [addr], %f0;
 
-**9.7. Instructions**
-
-**459**
-
-**PTX ISA, Release 9.4**
 
 **9.7.15.7 Parallel Synchronization and Communication Instructions: red.async**
 
-#### **red.async**
+## **red.async**
 
 Asynchronous reduction operation.
 
-#### **Syntax**
+## **Syntax**
 
-∕∕Increment and Decrement reductions red.async.sem.scope{.ss}.completion_mechanism.op.type [a], b, [mbar];
+//Increment and Decrement reductions red.async.sem.scope{.ss}.completion_mechanism.op.type [a], b, [mbar];
 
 .sem = { .relaxed }; .scope = { .cluster }; .ss = { .shared::cluster }; .op = { .inc, .dec }; .type = { .u32 }; .completion_mechanism = { .mbarrier::complete_tx::bytes };
 
-∕∕MIN and MAX reductions red.async.sem.scope{.ss}.completion_mechanism.op.type [a], b, [mbar]; .sem = { .relaxed }; .scope = { .cluster }; .ss = { .shared::cluster }; .op = { .min, .max }; .type = { .u32, .s32 }; .completion_mechanism = { .mbarrier::complete_tx::bytes }; ∕∕Bitwise AND, OR and XOR reductions red.async.sem.scope{.ss}.completion_mechanism.op.type [a], b, [mbar]; .sem = { .relaxed }; .scope = { .cluster }; .ss = { .shared::cluster }; .op = { .and, .or, .xor }; .type = { .b32 }; .completion_mechanism = { .mbarrier::complete_tx::bytes };
+//MIN and MAX reductions red.async.sem.scope{.ss}.completion_mechanism.op.type [a], b, [mbar]; .sem = { .relaxed }; .scope = { .cluster }; .ss = { .shared::cluster }; .op = { .min, .max }; .type = { .u32, .s32 }; .completion_mechanism = { .mbarrier::complete_tx::bytes }; //Bitwise AND, OR and XOR reductions red.async.sem.scope{.ss}.completion_mechanism.op.type [a], b, [mbar]; .sem = { .relaxed }; .scope = { .cluster }; .ss = { .shared::cluster }; .op = { .and, .or, .xor }; .type = { .b32 }; .completion_mechanism = { .mbarrier::complete_tx::bytes };
 
-∕∕ADD reductions red.async.sem.scope{.ss}.completion_mechanism.add.type [a], b, [mbar]; .sem = { .relaxed }; .scope = { .cluster }; .ss = { .shared::cluster }; .type = { .u32, .s32, .u64 }; .completion_mechanism = { .mbarrier::complete_tx::bytes }; red.async{.mmio}.sem.scope{.ss}.add.type [a], b; .sem = { .release }; .scope = { .gpu, .sys }; .ss = { .global }; .type = { .u32, .s32, .u64, .s64 };
+//ADD reductions red.async.sem.scope{.ss}.completion_mechanism.add.type [a], b, [mbar]; .sem = { .relaxed }; .scope = { .cluster }; .ss = { .shared::cluster }; .type = { .u32, .s32, .u64 }; .completion_mechanism = { .mbarrier::complete_tx::bytes }; red.async{.mmio}.sem.scope{.ss}.add.type [a], b; .sem = { .release }; .scope = { .gpu, .sys }; .ss = { .global }; .type = { .u32, .s32, .u64, .s64 };
 
-**Chapter 9. Instruction Set**
 
-**460**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+## **Description**
 
 red.async is a non-blocking instruction which initiates an asynchronous reduction operation specified by .op , with the operand b and the value at the destination memory location specified by operand a .
 
 red.async is performed in the generic proxy.
 
-#### **Operands**
+## **Operands**
 
 - a is a destination address, and must be either a register, or of the form register + immOff , as described in _Addresses as Operands_ .
 
@@ -13250,7 +11558,7 @@ red.async is performed in the generic proxy.
 
 - mbar is an mbarrier object address.
 
-#### **Qualifiers**
+## **Qualifiers**
 
 - .mmio indicates whether this is an _mmio Operation_ .
 
@@ -13272,7 +11580,7 @@ red.async is performed in the generic proxy.
 
 - .type specifies the type of the source operand b .
 
-#### **Conditions**
+## **Conditions**
 
 When .sem is .relaxed :
 
@@ -13284,11 +11592,6 @@ When .sem is .relaxed :
 
    - They belong to the same CTA.
 
-**9.7. Instructions**
-
-**461**
-
-**PTX ISA, Release 9.4**
 
 - The CTA to which they belong is different from the CTA of the executing thread, but must be within the same cluster.
 
@@ -13316,55 +11619,50 @@ When .sem is .release :
 
 - .completion_mechanism must not be specified.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.1.
 
 Support for .mmio qualifier, .release semantics, .global state space, and .gpu and .sys scopes introduced in PTX ISA version 8.7.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_90 or higher.
 
 .mmio qualifier, .release semantics, .global state space, and .gpu and .sys scopes require sm_100 or higher.
 
-#### **Examples**
+## **Examples**
 
-red.async.relaxed.cluster.shared::cluster.mbarrier::complete_tx::bytes.min.u32 [addr], _�→_ b, [mbar_addr];
+red.async.relaxed.cluster.shared::cluster.mbarrier::complete_tx::bytes.min.u32 [addr],  b, [mbar_addr];
 
 red.async.release.sys.global.add.u32 [addr], b;
 
-**Chapter 9. Instruction Set**
-
-**462**
-
-**PTX ISA, Release 9.4**
 
 **9.7.15.8 Parallel Synchronization and Communication Instructions: multimem.red.async**
 
-#### **multimem.red.async**
+## **multimem.red.async**
 
 Perform asynchronous reduction with release ordering on the multimem address.
 
-#### **Syntax**
+## **Syntax**
 
 multimem.red.async.sem.scope{.ss}.op.type [a], b;
 
 .sem = { .release }; .scope = { .gpu, .sys }; .ss = { .global }; .op = { .add }; .type = { .u32, .s32, .u64 };
 
-#### **Description**
+## **Description**
 
 multimem.red.async is a non-blocking instruction which initiates an asynchronous reduction operation specified by .op , with operand b and the value at memory locations residing on each GPU’s memory referred to by the destination multimem address operand a .
 
 Address operand a must be a multimem address. Otherwise, the behavior is undefined.
 
-#### **Operands**
+## **Operands**
 
 - a is a destination address, and must be either a register, or of the form register + immOff , as described in _Addresses as Operands_ .
 
 - b is a source value, of the type indicated by qualifier .type .
 
-#### **Qualifiers**
+## **Qualifiers**
 
 - The mandatory .sem modifier specifies the memory ordering semantics as described in the _Memory Consistency Model_ .
 
@@ -13374,23 +11672,18 @@ Address operand a must be a multimem address. Otherwise, the behavior is undefin
 
 - .type specifies the type of the source operand b .
 
-**9.7. Instructions**
 
-**463**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 9.3.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires architecture sm_100 or higher.
 
-#### **Examples**
+## **Examples**
 
-∕∕Asynchronous add reduction, GPU scope, explicit .global, 32-bit unsigned. multimem.red.async.release.gpu.global.add.u32 [mm_addr], src_u32; ∕∕System scope, generic addressing. multimem.red.async.release.sys.add.s32 [mm_addr], src_s32; ∕∕64-bit unsigned add reduction. multimem.red.async.release.gpu.global.add.u64 [mm_addr], src_u64;
+//Asynchronous add reduction, GPU scope, explicit .global, 32-bit unsigned. multimem.red.async.release.gpu.global.add.u32 [mm_addr], src_u32; //System scope, generic addressing. multimem.red.async.release.sys.add.s32 [mm_addr], src_s32; //64-bit unsigned add reduction. multimem.red.async.release.gpu.global.add.u64 [mm_addr], src_u64;
 
 **9.7.15.9 Parallel Synchronization and Communication Instructions: vote (deprecated)**
 
@@ -13398,41 +11691,36 @@ Requires architecture sm_100 or higher.
 
 Vote across thread group.
 
-#### **Syntax**
+## **Syntax**
 
-vote.mode.pred d, {!}a; vote.ballot.b32 d, {!}a; ∕∕'ballot' form, returns bitmask .mode = { .all, .any, .uni };
+vote.mode.pred d, {!}a; vote.ballot.b32 d, {!}a; //'ballot' form, returns bitmask .mode = { .all, .any, .uni };
 
-#### **Deprecation Note**
+## **Deprecation Note**
 
 The vote instruction without a .sync qualifier is deprecated in PTX ISA version 6.0.
 
 - Support for this instruction with .target lower than sm_70 may be removed in a future PTX ISA version.
 
-**Chapter 9. Instruction Set**
 
-**464**
-
-**PTX ISA, Release 9.4**
-
-#### **Removal Note**
+## **Removal Note**
 
 Support for vote instruction without a .sync qualifier is removed in PTX ISA version 6.4 for .target sm_70 or higher.
 
-#### **Description**
+## **Description**
 
 Performs a reduction of the source predicate across all active threads in a warp. The destination predicate value is the same across all threads in the warp.
 
 The reduction modes are:
 
-#### **.all**
+## **.all**
 
 True if source predicate is True for all active threads in warp. Negate the source predicate to compute .none .
 
-#### **.any**
+## **.any**
 
 True if source predicate is True for some active thread in warp. Negate the source predicate to compute .not_all .
 
-#### **.uni**
+## **.uni**
 
 True if source predicate has the same value in all active threads in warp. Negating the source predicate also computes .uni .
 
@@ -13440,7 +11728,7 @@ In the _ballot_ form, vote.ballot.b32 simply copies the predicate from each thre
 
 An inactive thread in warp will contribute a 0 for its entry when participating in vote.ballot.b32 .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.2.
 
@@ -13448,7 +11736,7 @@ Deprecated in PTX ISA version 6.0 in favor of vote.sync .
 
 Not supported in PTX ISA version 6.4 for .target sm_70 or higher.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 vote requires sm_12 or higher.
 
@@ -13456,31 +11744,26 @@ vote.ballot.b32 requires sm_20 or higher.
 
 vote is not supported on sm_70 or higher starting PTX ISA version 6.4.
 
-**9.7. Instructions**
 
-**465**
-
-**PTX ISA, Release 9.4**
-
-#### **Release Notes**
+## **Release Notes**
 
 Note that vote applies to threads in a single warp, not across an entire CTA.
 
-#### **Examples**
+## **Examples**
 
-vote.all.pred p,q; vote.uni.pred p,q; vote.ballot.b32 r1,p; ∕∕get 'ballot' across warp
+vote.all.pred p,q; vote.uni.pred p,q; vote.ballot.b32 r1,p; //get 'ballot' across warp
 
 **9.7.15.10 Parallel Synchronization and Communication Instructions: vote.sync**
 
-#### **vote.sync**
+## **vote.sync**
 
 Vote across thread group.
 
-#### **Syntax**
+## **Syntax**
 
-vote.sync.mode.pred d, {!}a, membermask; vote.sync.ballot.b32 d, {!}a, membermask; ∕∕'ballot' form, returns bitmask .mode = { .all, .any, .uni };
+vote.sync.mode.pred d, {!}a, membermask; vote.sync.ballot.b32 d, {!}a, membermask; //'ballot' form, returns bitmask .mode = { .all, .any, .uni };
 
-#### **Description**
+## **Description**
 
 vote.sync will cause executing thread to wait until all non-exited threads corresponding to membermask have executed vote.sync with the same qualifiers and same membermask value before resuming execution.
 
@@ -13490,23 +11773,18 @@ In the _mode_ form, vote.sync performs a reduction of the source predicate acros
 
 The reduction modes are:
 
-#### **.all**
+## **.all**
 
 True if source predicate is True for all non-exited threads in membermask . Negate the source predicate to compute .none .
 
-#### **.any**
+## **.any**
 
 True if source predicate is True for some thread in membermask . Negate the source predicate to compute .not_all .
 
-#### **.uni**
+## **.uni**
 
 True if source predicate has the same value in all non-exited threads in membermask . Negating the source predicate also computes .uni .
 
-**Chapter 9. Instruction Set**
-
-**466**
-
-**PTX ISA, Release 9.4**
 
 In the _ballot_ form, the destination operand d is a .b32 register. In this form, vote.sync.ballot.b32 simply copies the predicate from each thread in membermask into the corresponding bit position of destination register d , where the bit position corresponds to the thread’s lane id.
 
@@ -13516,35 +11794,30 @@ The behavior of vote.sync is undefined if the executing thread is not in the mem
 
 **Note:** For .target sm_6x or below, all threads in membermask must execute the same vote.sync instruction in convergence, and only threads belonging to some membermask can be active when the vote.sync instruction is executed. Otherwise, the behavior is undefined.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 6.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_30 or higher.
 
-#### **Examples**
+## **Examples**
 
-vote.sync.all.pred p,q,0xffffffff; vote.sync.ballot.b32 r1,p,0xffffffff; ∕∕get 'ballot' across warp
+vote.sync.all.pred p,q,0xffffffff; vote.sync.ballot.b32 r1,p,0xffffffff; //get 'ballot' across warp
 
 **9.7.15.11 Parallel Synchronization and Communication Instructions: match.sync**
 
-#### **match.sync**
+## **match.sync**
 
 Broadcast and compare a value across threads in warp.
 
-#### **Syntax**
+## **Syntax**
 
 match.any.sync.type d, a, membermask; match.all.sync.type d[|p], a, membermask; .type = { .b32, .b64 };
 
-**9.7. Instructions**
 
-**467**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+## **Description**
 
 match.sync will cause executing thread to wait until all non-exited threads from membermask have executed match.sync with the same qualifiers and same membermask value before resuming execution.
 
@@ -13558,29 +11831,29 @@ Destination d is a 32-bit mask where bit position in mask corresponds to thread�
 
 The matching operation modes are:
 
-#### **.all**
+## **.all**
 
 d is set to mask corresponding to non-exited threads in membermask if all non-exited threads in membermask have same value of operand a ; otherwise d is set to 0. Optionally predicate p is set to true if all non-exited threads in membermask have same value of operand a ; otherwise p is set to false. The sink symbol ‘_’ may be used in place of any one of the destination operands.
 
-#### **.any**
+## **.any**
 
 d is set to mask of non-exited threads in membermask that have same value of operand a .
 
 The behavior of match.sync is undefined if the executing thread is not in the membermask .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 6.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_70 or higher.
 
-#### **Release Notes**
+## **Release Notes**
 
 Note that match.sync applies to threads in a single warp, not across an entire CTA.
 
-#### **Examples**
+## **Examples**
 
 |match.any.sync.b32|d, a, 0xffffffff;|
 |---|---|
@@ -13588,23 +11861,18 @@ Note that match.sync applies to threads in a single warp, not across an entire C
 
 
 
-**Chapter 9. Instruction Set**
-
-**468**
-
-**PTX ISA, Release 9.4**
 
 **9.7.15.12 Parallel Synchronization and Communication Instructions: activemask**
 
-#### **activemask**
+## **activemask**
 
 Queries the active threads within a warp.
 
-#### **Syntax**
+## **Syntax**
 
 activemask.b32 d;
 
-#### **Description**
+## **Description**
 
 activemask queries predicated-on active threads from the executing warp and sets the destination d with 32-bit integer mask where bit position in the mask corresponds to the thread’s laneid .
 
@@ -13612,35 +11880,30 @@ Destination d is a 32-bit destination register.
 
 An active thread will contribute 1 for its entry in the result and exited or inactive or predicated-off thread will contribute 0 for its entry in the result.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 6.2.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_30 or higher.
 
-#### **Examples**
+## **Examples**
 
 activemask.b32 %r1;
 
 **9.7.15.13 Parallel Synchronization and Communication Instructions: redux.sync**
 
-#### **redux.sync**
+## **redux.sync**
 
 Perform reduction operation on the data from each predicated active thread in the thread group.
 
-**9.7. Instructions**
 
-**469**
-
-**PTX ISA, Release 9.4**
-
-#### **Syntax**
+## **Syntax**
 
 redux.sync.op.type dst, src, membermask; .op = {.add, .min, .max} .type = {.u32, .s32} redux.sync.op.b32 dst, src, membermask; .op = {.and, .or, .xor} redux.sync.op{.abs.}{.NaN}.f32 dst, src, membermask; .op = { .min, .max }
 
-#### **Description**
+## **Description**
 
 redux.sync will cause the executing thread to wait until all non-exited threads corresponding to membermask have executed redux.sync with the same qualifiers and same membermask value before resuming execution.
 
@@ -13662,7 +11925,7 @@ In the absence of .NaN qualifier, only non-NaN values are considered for the red
 
 The behavior of redux.sync is undefined if the executing thread is not in the membermask .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 7.0.
 
@@ -13670,13 +11933,8 @@ Support for .f32 type is introduced in PTX ISA version 8.6.
 
 Support for .abs and .NaN qualifiers is introduced in PTX ISA version 8.6.
 
-**Chapter 9. Instruction Set**
 
-**470**
-
-**PTX ISA, Release 9.4**
-
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_80 or higher.
 
@@ -13684,25 +11942,25 @@ Requires sm_80 or higher.
 
 Qualifiers .abs and .NaN require sm_100a and are supported on sm_100f or higher in the same family from PTX ISA version 8.8.
 
-#### **Release Notes**
+## **Release Notes**
 
 Note that redux.sync applies to threads in a single warp, not across an entire CTA.
 
-#### **Examples**
+## **Examples**
 
 .reg .b32 dst, src, init, mask; redux.sync.add.s32 dst, src, 0xff; redux.sync.xor.b32 dst, src, mask; redux.sync.min.abs.NaN.f32 dst, src, mask;
 
 **9.7.15.14 Parallel Synchronization and Communication Instructions: griddepcontrol**
 
-#### **griddepcontrol**
+## **griddepcontrol**
 
 Control execution of dependent grids.
 
-#### **Syntax**
+## **Syntax**
 
 griddepcontrol.action; .action = { .launch_dependents, .wait }
 
-#### **Description**
+## **Description**
 
 The griddepcontrol instruction allows the dependent grids and prerequisite grids as defined by the runtime, to control execution in the following way:
 
@@ -13710,37 +11968,32 @@ The griddepcontrol instruction allows the dependent grids and prerequisite grids
 
 .wait modifier causes the executing thread to wait until all prerequisite grids in flight have completed and all the memory operations from the prerequisite grids are performed and made visible to the current grid.
 
-**9.7. Instructions**
-
-**471**
-
-**PTX ISA, Release 9.4**
 
 **Note:** If the prerequisite grid is using griddepcontrol.launch_dependents , then the dependent grid must use griddepcontrol.wait to ensure correct functional execution.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 7.8.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_90 or higher.
 
-#### **Examples**
+## **Examples**
 
 griddepcontrol.launch_dependents; griddepcontrol.wait;
 
 **9.7.15.15 Parallel Synchronization and Communication Instructions: elect.sync**
 
-#### **elect.sync**
+## **elect.sync**
 
 Elect a leader thread from a set of threads.
 
-#### **Syntax**
+## **Syntax**
 
 elect.sync d|p, membermask;
 
-#### **Description**
+## **Description**
 
 elect.sync elects one predicated active leader thread from among a set of threads specified by membermask . laneid of the elected thread is returned in the 32-bit destination operand d . The sink symbol ‘_’ can be used for destination operand d . The predicate destination p is set to True for the leader thread, and False for all other threads.
 
@@ -13750,21 +12003,16 @@ Election of a leader thread happens deterministically, i.e. the same leader thre
 
 The mandatory .sync qualifier indicates that elect causes the executing thread to wait until all threads in the membermask execute the elect instruction before resuming execution.
 
-**Chapter 9. Instruction Set**
 
-**472**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_90 or higher.
 
-#### **Examples**
+## **Examples**
 
 elect.sync %r0|%p0, 0xffffffff;
 
@@ -13810,13 +12058,8 @@ Unlike bar{.cta} / barrier{.cta} instructions which can access a limited number 
 
 _mbarrier_ operations enable threads to perform useful work after the arrival at the _mbarrier_ and before waiting for the _mbarrier_ to complete.
 
-**9.7. Instructions**
 
-**473**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.15.16.1 Size and alignment of mbarrier object**
+## **9.7.15.16.1 Size and alignment of mbarrier object**
 
 An mbarrier object is an opaque object with the following type and alignment requirements :
 
@@ -13826,7 +12069,7 @@ An mbarrier object is an opaque object with the following type and alignment req
 
 
 
-#### **9.7.15.16.2 Layouts of the mbarrier object**
+## **9.7.15.16.2 Layouts of the mbarrier object**
 
 An opaque _mbarrier object_ supports two different layouts:
 
@@ -13836,7 +12079,7 @@ An opaque _mbarrier object_ supports two different layouts:
 
 The exact layout of the _mbarrier object_ can be specified at the time of creation. The asynchronous operations that can be tracked by an _mbarrier object_ depend on the layout. Refer to _Contents of the mbarrier object_ for more details.
 
-#### **9.7.15.16.3 Contents of the mbarrier object**
+## **9.7.15.16.3 Contents of the mbarrier object**
 
 An opaque _mbarrier object_ irrespective of the layout keeps track of the following information :
 
@@ -13869,13 +12112,8 @@ Table 43: Mbarrier counts for different layouts
 
 
 
-**Chapter 9. Instruction Set**
 
-**474**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.15.16.4 Lifecycle of the mbarrier object**
+## **9.7.15.16.4 Lifecycle of the mbarrier object**
 
 The _mbarrier object_ must be initialized prior to use.
 
@@ -13885,9 +12123,9 @@ An _mbarrier object_ may be used to perform a sequence of such synchronizations.
 
 An _mbarrier object_ must be invalidated to repurpose its memory for any purpose, including repurposing it for another mbarrier object.
 
-#### **9.7.15.16.5 Phases of the mbarrier object**
+## **9.7.15.16.5 Phases of the mbarrier object**
 
-#### **9.7.15.16.5.1 Primary phase**
+## **9.7.15.16.5.1 Primary phase**
 
 The primary phase of an _mbarrier object_ is the number of times the _mbarrier object_ has been used to synchronize threads and _asynchronous_ operations. In each primary phase {0, 1, 2, …}, threads perform in program order :
 
@@ -13899,7 +12137,7 @@ An _mbarrier object_ is automatically reinitialized upon completion of the curre
 
 For each primary phase of the mbarrier object, at least one _test_wait_ or _try_wait_ operation must be performed which returns True for waitComplete before an _arrive-on_ operation in the subsequent primary phase.
 
-#### **9.7.15.16.5.2 Conditional phase**
+## **9.7.15.16.5.2 Conditional phase**
 
 The primary phase of an mbarrier object advances upon completion of arrivals, and transaction-count updates of asynchronous operations tracked by the mbarrier. The conditional phase advances if the primary phase advances, and no asynchronous operation tracked by the mbarrier prevents it via a _report-on_ operation.
 
@@ -13909,35 +12147,30 @@ Mbarrier objects with .layout::v1 support tracking asynchronous operations that 
 
 An mbarrier object is automatically reinitialized upon completion of the current primary phase for immediate use in the next phase. Refer _Phase Completion of the mbarrier object_ for more details on conditional phase completion.
 
-**9.7. Instructions**
 
-**475**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.15.16.6 Tracking asynchronous operations by the mbarrier object**
+## **9.7.15.16.6 Tracking asynchronous operations by the mbarrier object**
 
 Starting with the Hopper architecture ( sm_9x ), _mbarrier object_ supports a new count, called _tx-count_ , which is used for tracking the completion of asynchronous memory operations or transactions. _txcount_ tracks the number of asynchronous transactions, in units specified by the asynchronous memory operation, that are outstanding and yet to be complete.
 
 The _tx-count_ of an _mbarrier object_ must be set to the total amount of asynchronous memory operations, in units as specified by the asynchronous operations, to be tracked by the current phase. Upon completion of each of the asynchronous operations, the _complete-tx_ operation will be performed on the _mbarrier object_ and thus progress the mbarrier towards the completion of the current phase.
 
-#### **9.7.15.16.6.1 expect-tx operation**
+## **9.7.15.16.6.1 expect-tx operation**
 
 The _expect-tx_ operation, with an expectCount argument, increases the _tx-count_ of an _mbarrier object_ by the value specified by expectCount . This sets the current phase of the _mbarrier object_ to expect and track the completion of additional asynchronous transactions.
 
-#### **9.7.15.16.6.2 complete-tx operation**
+## **9.7.15.16.6.2 complete-tx operation**
 
 The _complete-tx_ operation, with an completeCount argument, on an _mbarrier object_ consists of the following:
 
-#### **mbarrier signaling**
+## **mbarrier signaling**
 
 Signals the completion of asynchronous transactions that were tracked by the current phase. As a result of this, _tx-count_ is decremented by completeCount .
 
-#### **mbarrier potentially completing the current phase**
+## **mbarrier potentially completing the current phase**
 
 If the current phase has been completed then the mbarrier transitions to the next phase. Refer to _Phase Completion of the mbarrier object_ for details on phase completion requirements and phase transition process.
 
-#### **9.7.15.16.7 Tracking successful completion of an operation using the mbarrier object**
+## **9.7.15.16.7 Tracking successful completion of an operation using the mbarrier object**
 
 An mbarrier object with layout .layout::v1 can track asynchronous operations that prevent the conditional phase from advancing and provide additional information via the payload report on completion.
 
@@ -13945,17 +12178,12 @@ The mbarrier.test_wait and mbarrier.try_wait instructions with .phase_type::prim
 
 The mbarrier.test_wait and mbarrier.try_wait instructions with . phase_type::conditional allow observing the conditional phase advance which means the payload report was zero.
 
-**Chapter 9. Instruction Set**
 
-**476**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.15.16.8 Phase Completion of the mbarrier object**
+## **9.7.15.16.8 Phase Completion of the mbarrier object**
 
 The requirements for completion of the current phase are described below. Upon completion of the current phase, the phase transitions to the subsequent phase as described below.
 
-#### **Current primary phase completion requirements**
+## **Current primary phase completion requirements**
 
 An _mbarrier object_ irrespective of the layout completes the current primary phase when all of the following conditions are met:
 
@@ -13963,7 +12191,7 @@ An _mbarrier object_ irrespective of the layout completes the current primary ph
 
 - The _tx-count_ has reached zero.
 
-#### **Current conditional phase completion requirements**
+## **Current conditional phase completion requirements**
 
 An _mbarrier object_ completes the current conditional phase when all of the following conditions are met:
 
@@ -13973,7 +12201,7 @@ An _mbarrier object_ completes the current conditional phase when all of the fol
 
 - If the layout of the mbarrier is .layout::v1 , then the payload report associated with the primary phase was zero.
 
-#### **Phase transition**
+## **Phase transition**
 
 When an _mbarrier_ object with .layout::v0 completes the current phase, the following actions are performed atomically:
 
@@ -13991,7 +12219,7 @@ When an _mbarrier_ object with .layout::v1 completes the current phase, the foll
 
 - The pending arrival count is reinitialized to the expected arrival count.
 
-#### **9.7.15.16.9 Arrive-on operation on mbarrier object**
+## **9.7.15.16.9 Arrive-on operation on mbarrier object**
 
 An _arrive-on_ operation, with an optional _count_ argument, on an _mbarrier object_ consists of the following 2 steps :
 
@@ -14003,13 +12231,8 @@ Signals the arrival of the executing thread OR completion of the asynchronous in
 
 If the current phase has been completed then the mbarrier transitions to the next phase. Refer to _Phase Completion of the mbarrier object_ for details on phase completion requirements and phase transition process.
 
-**9.7. Instructions**
 
-**477**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.15.16.10 Report-on operation on mbarrier object**
+## **9.7.15.16.10 Report-on operation on mbarrier object**
 
 The _report-on_ operation on an _mbarrier object_ signals miscellaneous information regarding asynchronous operation. For example, such a miscellaneous information can be about errors, warnings encountered; otherwise, it can as well be any extra information conveyed by asynchronous operation.
 
@@ -14019,7 +12242,7 @@ The miscellaneous information reported by asynchronous operation via _report-on 
 
 - Fabric operations such as fabric.try_get , fabric.try_put , fabric.try_red , fabric. try_pullred , fabric.try_get.async.tensor , fabric.try_put.async.tensor , fabric. try_red.async.tensor . Refer to _Fabric Reporting Mechanism_ for more details.
 
-#### **9.7.15.16.11 mbarrier support with shared memory**
+## **9.7.15.16.11 mbarrier support with shared memory**
 
 The following table summarizes the support of various mbarrier operations on _mbarrier objects_ located at different shared memory locations:
 
@@ -14034,23 +12257,18 @@ The following table summarizes the support of various mbarrier operations on _mb
 
 **9.7.15.16.12 Parallel Synchronization and Communication Instructions: mbarrier.init**
 
-#### **mbarrier.init**
+## **mbarrier.init**
 
 Initialize the _mbarrier object_ .
 
-#### **Syntax**
+## **Syntax**
 
 mbarrier.init{.layout}{.shared{::cta}}.b64 [addr], count;
 
 .layout = { .layout::v0, .layout::v1 }
 
-**Chapter 9. Instruction Set**
 
-**478**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+## **Description**
 
 mbarrier.init initializes the _mbarrier object_ at the location specified by the address operand addr with the unsigned 32-bit integer count . The .layout qualifier specifies the layout that is used to initialize the mbarrier object. If not specified explicitly, a .layout::v0 mbarrier is initialized. Refer _Layouts of the mbarrier object_ for more details.
 
@@ -14076,7 +12294,7 @@ Supported addressing modes for operand addr is as described in _Addresses as Ope
 
 The behavior of performing an mbarrier.init operation on a memory location containing a valid _mbarrier object_ is undefined; invalidate the _mbarrier object_ using mbarrier.inval first, before repurposing the memory location for any other purpose, including another _mbarrier object_ .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 7.0.
 
@@ -14084,39 +12302,34 @@ Support for sub-qualifier ::cta on .shared introduced in PTX ISA version 7.8.
 
 Support for .layout qualifier introduced in PTX ISA version 9.3.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_80 or higher.
 
 Qualifier .layout requires sm_90 or higher.
 
-#### **Examples**
+## **Examples**
 
 .shared .b64 shMem, shMem2, shMem3; .reg .b64 addr; .reg .b32 %r1; cvta.shared.u64 addr, shMem2; mbarrier.init.b64 [addr], %r1; bar.cta.sync 0;
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**479**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-∕∕... other mbarrier operations on addr mbarrier.init.shared::cta.b64 [shMem], 12; mbarrier.init.layout::v1.shared::cta.b64 [shMem3], 4; bar.sync 0; ∕∕... other mbarrier operations on shMem ∕∕... other mbarrier operations on shMem3
+//... other mbarrier operations on addr mbarrier.init.shared::cta.b64 [shMem], 12; mbarrier.init.layout::v1.shared::cta.b64 [shMem3], 4; bar.sync 0; //... other mbarrier operations on shMem //... other mbarrier operations on shMem3
 
 **9.7.15.16.13 Parallel Synchronization and Communication Instructions: mbarrier.inval**
 
-#### **mbarrier.inval**
+## **mbarrier.inval**
 
 Invalidates the _mbarrier object_ .
 
-#### **Syntax**
+## **Syntax**
 
 mbarrier.inval{.shared{::cta}}.b64 [addr];
 
-#### **Description**
+## **Description**
 
 mbarrier.inval invalidates the _mbarrier object_ at the location specified by the address operand addr . The invalidation is supported for all layouts described in _Layouts of the mbarrier object_ .
 
@@ -14128,39 +12341,29 @@ If no state space is specified then _Generic Addressing_ is used. If the address
 
 Supported addressing modes for operand addr is as described in _Addresses as Operands_ . Alignment for operand addr is as described in the _Size and alignment of mbarrier object_ .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 7.0.
 
 Support for sub-qualifier ::cta on .shared introduced in PTX ISA version 7.8.
 
-**Chapter 9. Instruction Set**
 
-**480**
-
-**PTX ISA, Release 9.4**
-
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_80 or higher.
 
-#### **Examples**
+## **Examples**
 
-.shared .b64 shmem; .reg .b64 addr; .reg .b32 %r1; .reg .pred t0; ∕∕Example 1 : bar.sync 0; @t0 mbarrier.init.b64 [addr], %r1; ∕∕... other mbarrier operations on addr bar.sync 0; @t0 mbarrier.inval.b64 [addr]; ∕∕Example 2 : bar.cta.sync 0; mbarrier.init.shared.b64 [shmem], 12; ∕∕... other mbarrier operations on shmem bar.cta.sync 0; @t0 mbarrier.inval.shared.b64 [shmem]; ∕∕shmem can be reused here for unrelated use : bar.cta.sync 0; st.shared.b64 [shmem], ...; ∕∕shmem can be re-initialized as mbarrier object : bar.cta.sync 0; @t0 mbarrier.init.shared.b64 [shmem], 24; ∕∕... other mbarrier operations on shmem bar.cta.sync 0; @t0 mbarrier.inval.shared::cta.b64 [shmem];
+.shared .b64 shmem; .reg .b64 addr; .reg .b32 %r1; .reg .pred t0; //Example 1 : bar.sync 0; @t0 mbarrier.init.b64 [addr], %r1; //... other mbarrier operations on addr bar.sync 0; @t0 mbarrier.inval.b64 [addr]; //Example 2 : bar.cta.sync 0; mbarrier.init.shared.b64 [shmem], 12; //... other mbarrier operations on shmem bar.cta.sync 0; @t0 mbarrier.inval.shared.b64 [shmem]; //shmem can be reused here for unrelated use : bar.cta.sync 0; st.shared.b64 [shmem], ...; //shmem can be re-initialized as mbarrier object : bar.cta.sync 0; @t0 mbarrier.init.shared.b64 [shmem], 24; //... other mbarrier operations on shmem bar.cta.sync 0; @t0 mbarrier.inval.shared::cta.b64 [shmem];
 
 **9.7.15.16.14 Parallel Synchronization and Communication Instructions: mbarrier.expect_tx**
 
-#### **mbarrier.expect_tx**
+## **mbarrier.expect_tx**
 
 Performs _expect-tx_ operation on the _mbarrier object_ .
 
-**9.7. Instructions**
 
-**481**
-
-**PTX ISA, Release 9.4**
-
-#### **Syntax**
+## **Syntax**
 
 mbarrier.expect_tx{.sem.scope}{.space}.b64 [addr], txCount;
 
@@ -14168,7 +12371,7 @@ mbarrier.expect_tx{.sem.scope}{.space}.b64 [addr], txCount;
 
 .sem = { .relaxed } .scope = { .cta, .cluster } .space = { .shared::cluster } .multicast = { .multicast::cluster::32b }
 
-#### **Description**
+## **Description**
 
 A thread executing mbarrier.expect_tx performs an _expect-tx_ operation on the _mbarrier object_ at the location specified by the address operand addr . The 32-bit unsigned integer operand txCount specifies the expectCount argument to the _expect-tx_ operation.
 
@@ -14184,19 +12387,14 @@ Qualifiers .sem and .scope must be specified together.
 
 The optional qualifier .multicast::cluster::32b allows performing the _expect-tx_ operation on an mbarrier object from shared memory of multiple CTAs in the cluster. The operand txCount specifies the expectCount argument for the _expect-tx_ operation. Operand ctaMask specifies the intended target CTAs in the cluster such that each bit position in the 32-bit ctaMask operand corresponds to the %cluster_ctarank of a target CTA. For example, a ctaMask with value 0x1 performs the operation on the CTA with rank 0, whereas a ctaMask with value 0x3 performs the operation on CTAs with ranks 0 and 1. The _expect-tx_ operation is multicast to the same CTA-relative offset as addr in the shared memory of the target CTA.
 
-**Chapter 9. Instruction Set**
 
-**482**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.0.
 
 Support for .multicast::cluster::32b qualifier introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_90 or higher.
 
@@ -14204,17 +12402,17 @@ Qualifier .multicast::cluster::32b is supported on the following family-specific
 
 ▶ sm_107f or higher in the same family
 
-#### **Examples**
+## **Examples**
 
-mbarrier.expect_tx.b64 [addr], 32; mbarrier.expect_tx.relaxed.cta.shared.b64 [mbarObj1], 512; mbarrier.expect_tx.relaxed.cta.shared.b64 [mbarObj2], 512; mbarrier.expect_tx.relaxed.cta.shared::cluster.multicast::cluster::32b.b64 _�→_ [mbarObj3], 512, 0x3;
+mbarrier.expect_tx.b64 [addr], 32; mbarrier.expect_tx.relaxed.cta.shared.b64 [mbarObj1], 512; mbarrier.expect_tx.relaxed.cta.shared.b64 [mbarObj2], 512; mbarrier.expect_tx.relaxed.cta.shared::cluster.multicast::cluster::32b.b64  [mbarObj3], 512, 0x3;
 
 **9.7.15.16.15 Parallel Synchronization and Communication Instructions: mbarrier.complete_tx**
 
-#### **mbarrier.complete_tx**
+## **mbarrier.complete_tx**
 
 Performs _complete-tx_ operation on the _mbarrier object_ .
 
-#### **Syntax**
+## **Syntax**
 
 mbarrier.complete_tx{.sem.scope}{.space}.b64 [addr], txCount; .sem = { .relaxed } .scope = { .cta, .cluster } .space = { .shared{::cta} }
 
@@ -14222,13 +12420,8 @@ mbarrier.complete_tx{.sem.scope}{.space}{.multicast}.b64 [addr], txCount {, ctaM
 
 .sem = { .relaxed } .scope = { .cta, .cluster } .space = { .shared::cluster } .multicast = { .multicast::cluster::32b }
 
-**9.7. Instructions**
 
-**483**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+## **Description**
 
 A thread executing mbarrier.complete_tx performs a _complete-tx_ operation on the _mbarrier object_ at the location specified by the address operand addr . The 32-bit unsigned integer operand txCount specifies the completeCount argument to the _complete-tx_ operation.
 
@@ -14246,13 +12439,13 @@ Qualifiers .sem and .scope must be specified together.
 
 The optional qualifier .multicast::cluster::32b allows performing the _complete-tx_ operation on the mbarrier object from shared memory of multiple CTAs in the cluster. The operand txCount specifies the completeCount argument for the _complete-tx_ operation. Operand ctaMask specifies the intended target CTAs in the cluster; each bit position in the 32-bit ctaMask operand corresponds to the %cluster_ctarank of the target CTA. For example, ctaMask with value 0x1 performs the operation on CTA with rank 0, whereas ctaMask with value 0x3 performs the operation on CTAs with rank 0 and 1. The _complete-tx_ operation is multicast to the same CTA-relative offset as addr in the shared memory of each target CTA.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.0.
 
 Support for .multicast::cluster::32b qualifier introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_90 or higher.
 
@@ -14260,27 +12453,22 @@ Qualifier .multicast::cluster::32b is supported on the following family-specific
 
 ▶ sm_107f or higher in the same family
 
-**Chapter 9. Instruction Set**
 
-**484**
+## **Examples**
 
-**PTX ISA, Release 9.4**
-
-#### **Examples**
-
-mbarrier.complete_tx.b64 [addr], 32; mbarrier.complete_tx.shared.b64 [mbarObj1], 512; mbarrier.complete_tx.relaxed.cta.b64 [addr2], 32; mbarrier.complete_tx.relaxed.cta.shared::cluster.multicast::cluster::32b.b64 [addr3], _�→_ 512, mask;
+mbarrier.complete_tx.b64 [addr], 32; mbarrier.complete_tx.shared.b64 [mbarObj1], 512; mbarrier.complete_tx.relaxed.cta.b64 [addr2], 32; mbarrier.complete_tx.relaxed.cta.shared::cluster.multicast::cluster::32b.b64 [addr3],  512, mask;
 
 **9.7.15.16.16 Parallel Synchronization and Communication Instructions: mbarrier.arrive**
 
-#### **mbarrier.arrive**
+## **mbarrier.arrive**
 
 Performs _arrive-on operation_ on the _mbarrier object_ .
 
-#### **Syntax**
+## **Syntax**
 
-mbarrier.arrive{.sem.scope}{.shared{::cta}}.b64 state, [addr] _�→_ {, count}; mbarrier.arrive{.sem.scope}{.shared::cluster}{.multicast}.b64 _, [addr] {, _�→_ count} {, ctaMask}; mbarrier.arrive.expect_tx{.sem.scope}{.shared{::cta}}.b64 state, [addr], _�→_ txCount; mbarrier.arrive.expect_tx{.sem.scope}{.shared::cluster}{.multicast}.b64 _, [addr], _�→_ txCount {, ctaMask}; mbarrier.arrive.noComplete{.release.cta}{.shared{::cta}}.b64 state, [addr], _�→_ count; .sem = { .release, .relaxed } .scope = { .cta, .cluster } .multicast = { .multicast::cluster::32b }
+mbarrier.arrive{.sem.scope}{.shared{::cta}}.b64 state, [addr]  {, count}; mbarrier.arrive{.sem.scope}{.shared::cluster}{.multicast}.b64 _, [addr] {,  count} {, ctaMask}; mbarrier.arrive.expect_tx{.sem.scope}{.shared{::cta}}.b64 state, [addr],  txCount; mbarrier.arrive.expect_tx{.sem.scope}{.shared::cluster}{.multicast}.b64 _, [addr],  txCount {, ctaMask}; mbarrier.arrive.noComplete{.release.cta}{.shared{::cta}}.b64 state, [addr],  count; .sem = { .release, .relaxed } .scope = { .cta, .cluster } .multicast = { .multicast::cluster::32b }
 
-#### **Description**
+## **Description**
 
 A thread executing mbarrier.arrive performs an _arrive-on_ operation on the _mbarrier object_ at the location specified by the address operand addr . The 32-bit unsigned integer operand count specifies the _count_ argument to the _arrive-on_ operation.
 
@@ -14296,11 +12484,6 @@ The value of the operand count must be in the range as specified in _Contents of
 
 Note: for sm_8x , when the argument count is specified, the modifier .noComplete is required.
 
-**9.7. Instructions**
-
-**485**
-
-**PTX ISA, Release 9.4**
 
 mbarrier.arrive operation on an _mbarrier object_ located in .shared::cta returns an opaque 64bit register capturing the phase of the _mbarrier object_ prior to the _arrive-on operation_ in the destination operand state. Contents of the state operand are implementation specific. Optionally, sink symbol '_' can be used for the state argument.
 
@@ -14316,7 +12499,7 @@ Qualifiers .sem and .scope must be specified together.
 
 The optional qualifier .multicast::cluster::32b allows performing _arrive-on_ and optionally _expect-tx_ operation on an mbarrier object from shared memory of multiple CTAs in the cluster. Operand ctaMask specifies the intended target CTAs in the cluster; each bit position in the 32-bit ctaMask operand corresponds to the %cluster_ctarank of the target CTA. For example, ctaMask with the value 0x1 applies the operation on CTA with rank 0, while a value of 0x3 applies it to CTAs with ranks 0 and 1. The _arrive-on_ and optionally _expect-tx_ operation are multicast to the same CTA-relative offset as addr in the shared memory of each target CTA.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 7.0.
 
@@ -14326,7 +12509,7 @@ Support for sub-qualifier ::cta on .shared introduced in PTX ISA version 7.8.
 
 Support for count argument without the modifier .noComplete introduced in PTX ISA version 7.8. Support for sub-qualifier ::cluster introduced in PTX ISA version 8.0. Support for qualifier .expect_tx is introduced in PTX ISA version 8.0. Support for .scope and .sem qualifiers introduced in PTX ISA version 8.0 Support for .relaxed qualifier introduced in PTX ISA version 8.6. Support for .multicast::cluster::32b introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_80 or higher.
 
@@ -14334,11 +12517,6 @@ Support for count argument without the modifier .noComplete requires sm_90 or hi
 
 Support for .cluster scope requires sm_90 or higher.
 
-**Chapter 9. Instruction Set**
-
-**486**
-
-**PTX ISA, Release 9.4**
 
 Support for .relaxed qualifier requires sm_90 or higher.
 
@@ -14346,27 +12524,22 @@ Qualifier .multicast::cluster::32b is supported on the following family-specific
 
 ▶ sm_107f or higher in the same family
 
-#### **Examples**
+## **Examples**
 
-.reg .b32 cnt, remoteAddr32, remoteCTAId, addr32; .reg .b64 %r<5>, addr, remoteAddr64; .shared .b64 shMem, shMem2; cvta.shared.u64 addr, shMem2; mov.b32 addr32, shMem2; mapa.shared::cluster.u32 remoteAddr32, addr32, remoteCTAId; mapa.u64 remoteAddr64, addr, remoteCTAId; cvta.shared.u64 addr, shMem2; mbarrier.arrive.shared.b64 %r0, [shMem]; mbarrier.arrive.shared::cta.b64 %r0, [shMem2]; mbarrier.arrive.release.cta.shared::cluster.b64 _, [remoteAddr32]; mbarrier.arrive.release.cluster.b64 _, [remoteAddr64], cnt; mbarrier.arrive.expect_tx.release.cluster.b64 _, [remoteAddr64], tx_count; mbarrier.arrive.noComplete.b64 %r1, [addr], 2; mbarrier.arrive.relaxed.cta.b64 %r2, [addr], 4; mbarrier.arrive.b64 %r2, [addr], cnt; mbarrier.arrive.release.cta.shared::cluster.multicast::cluster::32b.b64 _, _�→_ [remoteAddr32], 0xa;
+.reg .b32 cnt, remoteAddr32, remoteCTAId, addr32; .reg .b64 %r<5>, addr, remoteAddr64; .shared .b64 shMem, shMem2; cvta.shared.u64 addr, shMem2; mov.b32 addr32, shMem2; mapa.shared::cluster.u32 remoteAddr32, addr32, remoteCTAId; mapa.u64 remoteAddr64, addr, remoteCTAId; cvta.shared.u64 addr, shMem2; mbarrier.arrive.shared.b64 %r0, [shMem]; mbarrier.arrive.shared::cta.b64 %r0, [shMem2]; mbarrier.arrive.release.cta.shared::cluster.b64 _, [remoteAddr32]; mbarrier.arrive.release.cluster.b64 _, [remoteAddr64], cnt; mbarrier.arrive.expect_tx.release.cluster.b64 _, [remoteAddr64], tx_count; mbarrier.arrive.noComplete.b64 %r1, [addr], 2; mbarrier.arrive.relaxed.cta.b64 %r2, [addr], 4; mbarrier.arrive.b64 %r2, [addr], cnt; mbarrier.arrive.release.cta.shared::cluster.multicast::cluster::32b.b64 _,  [remoteAddr32], 0xa;
 
 **9.7.15.16.17 Parallel Synchronization and Communication Instructions: mbarrier.arrive_drop**
 
-#### **mbarrier.arrive_drop**
+## **mbarrier.arrive_drop**
 
 Decrements the expected count of the _mbarrier object_ and performs _arrive-on operation_ .
 
-#### **Syntax**
+## **Syntax**
 
-mbarrier.arrive_drop{.sem.scope}{.shared{::cta}}.b64 state, _�→_ [addr] {, count}; mbarrier.arrive_drop{.sem.scope}{.shared::cluster}{.multicast}.b64 _, _�→_ [addr] {, count} {, ctaMask}; mbarrier.arrive_drop.expect_tx{.sem.scope}{.shared{::cta}}.b64 state, _�→_ [addr], tx_count; mbarrier.arrive_drop.expect_tx{.sem.scope}{.shared::cluster}{.multicast}.b64 _, _�→_ [addr], tx_count {, ctaMask}; mbarrier.arrive_drop.noComplete{.release.cta}{.shared{::cta}}.b64 state, _�→_ [addr], count; .sem = { .release, .relaxed } .scope = { .cta, .cluster } .multicast = { .multicast::cluster::32b }
+mbarrier.arrive_drop{.sem.scope}{.shared{::cta}}.b64 state,  [addr] {, count}; mbarrier.arrive_drop{.sem.scope}{.shared::cluster}{.multicast}.b64 _,  [addr] {, count} {, ctaMask}; mbarrier.arrive_drop.expect_tx{.sem.scope}{.shared{::cta}}.b64 state,  [addr], tx_count; mbarrier.arrive_drop.expect_tx{.sem.scope}{.shared::cluster}{.multicast}.b64 _,  [addr], tx_count {, ctaMask}; mbarrier.arrive_drop.noComplete{.release.cta}{.shared{::cta}}.b64 state,  [addr], count; .sem = { .release, .relaxed } .scope = { .cta, .cluster } .multicast = { .multicast::cluster::32b }
 
-**9.7. Instructions**
 
-**487**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+## **Description**
 
 A thread executing mbarrier.arrive_drop on the _mbarrier object_ at the location specified by the address operand addr performs the following steps:
 
@@ -14404,17 +12577,12 @@ mbarrier.arrive_drop operation on an _mbarrier_ object located in .shared::clust
 
 The optional qualifier .multicast::cluster::32b allows performing mbarrier.arrive_drop and optionally _expect-tx_ operation on an mbarrier object from shared memory of multiple CTAs in the cluster. The operand ctaMask specifies the intended target CTAs in the cluster such that each bit in the
 
-**Chapter 9. Instruction Set**
-
-**488**
-
-**PTX ISA, Release 9.4**
 
 32-bit ctaMask corresponds to the %cluster_ctarank of the target CTA. For example, a ctaMask with value 0x1 performs the operation on CTA with rank 0, whereas ctaMask with value 0x3 performs the operation on CTAs with ranks 0 and 1. The mbarrier.arrive_drop and optionally _expect-tx_ operation is multicast to the same CTA-relative offset as addr in the shared memory of the target CTA.
 
 Qualifiers .sem and .scope must be specified together.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 7.0.
 
@@ -14426,7 +12594,7 @@ Support for .relaxed qualifier introduced in PTX ISA version 8.6.
 
 Support for .multicast::cluster::32b qualifier introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_80 or higher.
 
@@ -14440,35 +12608,30 @@ Qualifier .multicast::cluster::32b is supported on the following family-specific
 
 ▶ sm_107f or higher in the same family
 
-#### **Examples**
+## **Examples**
 
-.reg .b32 cnt; .reg .b64 %r1; .shared .b64 shMem; ∕∕Example 1 @p mbarrier.arrive_drop.shared.b64 _, [shMem]; @p exit; @p2 mbarrier.arrive_drop.noComplete.shared.b64 _, [shMem], %a; @p2 exit; .. @!p mbarrier.arrive.shared.b64 %r1, [shMem]; @!p mbarrier.test_wait.shared.b64 q, [shMem], %r1;
+.reg .b32 cnt; .reg .b64 %r1; .shared .b64 shMem; //Example 1 @p mbarrier.arrive_drop.shared.b64 _, [shMem]; @p exit; @p2 mbarrier.arrive_drop.noComplete.shared.b64 _, [shMem], %a; @p2 exit; .. @!p mbarrier.arrive.shared.b64 %r1, [shMem]; @!p mbarrier.test_wait.shared.b64 q, [shMem], %r1;
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**489**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-∕∕Example 2 mbarrier.arrive_drop.shared::cluster.multicast::cluster::32b.b64 _, [addr], mask; mbarrier.arrive_drop.shared::cta.release.cluster.b64 _, [addr], cnt;
+//Example 2 mbarrier.arrive_drop.shared::cluster.multicast::cluster::32b.b64 _, [addr], mask; mbarrier.arrive_drop.shared::cta.release.cluster.b64 _, [addr], cnt;
 
-∕∕Example 3 mbarrier.arrive_drop.expect_tx.shared::cta.relaxed.cluster.b64 state, [addr], tx �→_ count;
+//Example 3 mbarrier.arrive_drop.expect_tx.shared::cta.relaxed.cluster.b64 state, [addr], tx  count;
 
 - **9.7.15.16.18 Parallel Synchronization and Communication Instructions: cp.async.mbarrier. arrive**
 
-#### **cp.async.mbarrier.arrive**
+## **cp.async.mbarrier.arrive**
 
 Makes the _mbarrier object_ track all prior _cp.async_ operations initiated by the executing thread.
 
-#### **Syntax**
+## **Syntax**
 
 cp.async.mbarrier.arrive{.noinc}{.shared{::cta}}.b64 [addr];
 
-#### **Description**
+## **Description**
 
 Causes an _arrive-on operation_ to be triggered by the system on the _mbarrier object_ upon the completion of all prior _cp.async_ operations initiated by the executing thread. The _mbarrier object_ is at the location specified by the operand addr . The _arrive-on operation_ is asynchronous to execution of cp. async.mbarrier.arrive .
 
@@ -14480,41 +12643,31 @@ If no state space is specified then _Generic Addressing_ is used. If the address
 
 Supported addressing modes for operand addr is as described in _Addresses as Operands_ . Alignment for operand addr is as described in the _Size and alignment of mbarrier object_ .
 
-**Chapter 9. Instruction Set**
 
-**490**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 7.0.
 
 Support for sub-qualifier ::cta on .shared introduced in PTX ISA version 7.8.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_80 or higher.
 
-#### **Examples**
+## **Examples**
 
-∕∕Example 1: no .noinc mbarrier.init.shared.b64 [shMem], threadCount; .... cp.async.ca.shared.global [shard1], [gbl1], 4; cp.async.cg.shared.global [shard2], [gbl2], 16; .... ∕∕Absence of .noinc accounts for arrive-on from completion of prior cp.async _�→_ operations. ∕∕So mbarrier.init must only account for arrive-on from mbarrier.arrive. cp.async.mbarrier.arrive.shared.b64 [shMem]; .... mbarrier.arrive.shared.b64 state, [shMem];
+//Example 1: no .noinc mbarrier.init.shared.b64 [shMem], threadCount; .... cp.async.ca.shared.global [shard1], [gbl1], 4; cp.async.cg.shared.global [shard2], [gbl2], 16; .... //Absence of .noinc accounts for arrive-on from completion of prior cp.async  operations. //So mbarrier.init must only account for arrive-on from mbarrier.arrive. cp.async.mbarrier.arrive.shared.b64 [shMem]; .... mbarrier.arrive.shared.b64 state, [shMem];
 
 waitLoop: mbarrier.test_wait.shared.b64 p, [shMem], state; @!p bra waitLoop;
 
-∕∕Example 2: with .noinc ∕∕Tracks arrive-on from mbarrier.arrive and cp.async.mbarrier.arrive. ∕∕All threads participating in the mbarrier perform cp.async mov.b32 copyOperationCnt, threadCount; ∕∕3 arrive-on operations will be triggered per-thread mul.lo.u32 copyArrivalCnt, copyOperationCnt, 3; add.u32 totalCount, threadCount, copyArrivalCnt; mbarrier.init.shared.b64 [shMem], totalCount; .... cp.async.ca.shared.global [shard1], [gbl1], 4; cp.async.cg.shared.global [shard2], [gbl2], 16; ... ∕∕Presence of .noinc requires mbarrier initialization to have accounted for arrive- _�→_ on from cp.async cp.async.mbarrier.arrive.noinc.shared.b64 [shMem]; ∕∕1st instance .... cp.async.ca.shared.global [shard3], [gbl3], 4; cp.async.ca.shared.global [shard4], [gbl4], 16; cp.async.mbarrier.arrive.noinc.shared::cta.b64 [shMem]; ∕∕2nd instance
+//Example 2: with .noinc //Tracks arrive-on from mbarrier.arrive and cp.async.mbarrier.arrive. //All threads participating in the mbarrier perform cp.async mov.b32 copyOperationCnt, threadCount; //3 arrive-on operations will be triggered per-thread mul.lo.u32 copyArrivalCnt, copyOperationCnt, 3; add.u32 totalCount, threadCount, copyArrivalCnt; mbarrier.init.shared.b64 [shMem], totalCount; .... cp.async.ca.shared.global [shard1], [gbl1], 4; cp.async.cg.shared.global [shard2], [gbl2], 16; ... //Presence of .noinc requires mbarrier initialization to have accounted for arrive-  on from cp.async cp.async.mbarrier.arrive.noinc.shared.b64 [shMem]; //1st instance .... cp.async.ca.shared.global [shard3], [gbl3], 4; cp.async.ca.shared.global [shard4], [gbl4], 16; cp.async.mbarrier.arrive.noinc.shared::cta.b64 [shMem]; //2nd instance
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**491**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-.... cp.async.ca.shared.global [shard5], [gbl5], 4; cp.async.cg.shared.global [shard6], [gbl6], 16; cp.async.mbarrier.arrive.noinc.shared.b64 [shMem]; ∕∕3rd and last instance .... mbarrier.arrive.shared.b64 state, [shMem]; waitLoop: mbarrier.test_wait.shared.b64 p, [shMem], state; @!p bra waitLoop;
+.... cp.async.ca.shared.global [shard5], [gbl5], 4; cp.async.cg.shared.global [shard6], [gbl6], 16; cp.async.mbarrier.arrive.noinc.shared.b64 [shMem]; //3rd and last instance .... mbarrier.arrive.shared.b64 state, [shMem]; waitLoop: mbarrier.test_wait.shared.b64 p, [shMem], state; @!p bra waitLoop;
 
 **9.7.15.16.19 Parallel Synchronization and Communication Instructions: mbarrier.test_wait / mbarrier.try_wait**
 
@@ -14522,33 +12675,28 @@ waitLoop: mbarrier.test_wait.shared.b64 p, [shMem], state; @!p bra waitLoop;
 
 Checks whether the _mbarrier object_ has completed the phase.
 
-#### **Syntax**
+## **Syntax**
 
-∕∕without parity mbarrier.test_wait{.phase_type::primary}{.sem.scope}{.ss}.b64 waitComplete, _�→_ [addr], state; mbarrier.test_wait.phase_type::primary{.sem}{.scope}{.ss}.b64 _�→_ waitComplete|reportPredicate {, reportValue}, _�→_ [addr], state; ∕∕with parity mbarrier.test_wait.parity{.phase_type}{.sem.scope}{.ss}.b64 waitComplete, _�→_ [addr], phaseParity; mbarrier.test_wait.parity.phase_type::primary{.sem}{.scope}{.ss}.b64 _�→_ waitComplete|reportPredicate {, reportValue}, _�→→_ [addr], phaseParity;
+//without parity mbarrier.test_wait{.phase_type::primary}{.sem.scope}{.ss}.b64 waitComplete,  [addr], state; mbarrier.test_wait.phase_type::primary{.sem}{.scope}{.ss}.b64  waitComplete|reportPredicate {, reportValue},  [addr], state; //with parity mbarrier.test_wait.parity{.phase_type}{.sem.scope}{.ss}.b64 waitComplete,  [addr], phaseParity; mbarrier.test_wait.parity.phase_type::primary{.sem}{.scope}{.ss}.b64  waitComplete|reportPredicate {, reportValue}, →_ [addr], phaseParity;
 
-{, reportValue}, _�→→_ [addr], phaseParity; ∕∕without parity mbarrier.try_wait{.phase_type::primary}{.sem.scope}{.ss}.b64 waitComplete, _�→_ [addr], state {, timeHint};
+{, reportValue}, →_ [addr], phaseParity; //without parity mbarrier.try_wait{.phase_type::primary}{.sem.scope}{.ss}.b64 waitComplete,  [addr], state {, timeHint};
 
-mbarrier.try_wait.phase_type::primary{.sem}{.scope}{.ss}.b64 _�→_ waitComplete|reportPredicate {, reportValue}, [addr], state {, _�→_ timeHint}; ∕∕with parity mbarrier.try_wait.parity{.phase_type}{.sem.scope}{.ss}.b64 waitComplete, _�→_ [addr], phaseParity {, timeHint};
+mbarrier.try_wait.phase_type::primary{.sem}{.scope}{.ss}.b64  waitComplete|reportPredicate {, reportValue}, [addr], state {,  timeHint}; //with parity mbarrier.try_wait.parity{.phase_type}{.sem.scope}{.ss}.b64 waitComplete,  [addr], phaseParity {, timeHint};
 
-mbarrier.try_wait.parity.phase_type::primary{.sem}{.scope}{.ss}.b64 _�→_ waitComplete|reportPredicate {, reportValue},
+mbarrier.try_wait.parity.phase_type::primary{.sem}{.scope}{.ss}.b64  waitComplete|reportPredicate {, reportValue},
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**492**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
 [addr],
 
-_�→_ phaseParity {, timeHint};
+ phaseParity {, timeHint};
 
 .ss = { .shared{::cta} } .sem = { .acquire, .relaxed } .scope = { .cta, .cluster } .phase_type = { .phase_type::primary, .phase_type::conditional }
 
-#### **Description**
+## **Description**
 
 The _test_wait_ and _try_wait_ operations test for the completion of the current or the immediately preceding phase of an _mbarrier object_ at the location specified by the operand addr .
 
@@ -14580,11 +12728,6 @@ The qualifier .phase_type::* specifies the exact phase to test for completion of
 
 - .phase_type::conditional requires .parity qualifier and checks for completion of the conditional phase, which may complete independently from the primary phase. For .layout::v0 , the primary and conditional phase complete in unison.
 
-**9.7. Instructions**
-
-**493**
-
-**PTX ISA, Release 9.4**
 
 Operand reportValue must be of type .b8 .
 
@@ -14612,7 +12755,7 @@ The following ordering of memory operations hold for the executing thread when m
 
 5. There is no ordering and visibility guarantee for memory accesses requested by the thread after mbarrier.arrive having release semantics and prior to mbarrier.test_wait , in program order.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 mbarrier.test_wait introduced in PTX ISA version 7.0. Modifier .parity is introduced in PTX ISA version 7.1. mbarrier.try_wait introduced in PTX ISA version 7.8.
 
@@ -14620,111 +12763,86 @@ Support for sub-qualifier ::cta on .shared introduced in PTX ISA version 7.8.
 
 Support for .scope and .sem qualifiers introduced in PTX ISA version 8.0 Support for .relaxed qualifier introduced in PTX ISA version 8.6. Support for .phase_type::* qualifier introduced in PTX ISA version 9.3.
 
-**Chapter 9. Instruction Set**
-
-**494**
-
-**PTX ISA, Release 9.4**
 
 Support for reportPredicate and reportValue operands introduced in PTX ISA version 9.3.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 mbarrier.test_wait requires sm_80 or higher. mbarrier.try_wait requires sm_90 or higher. Support for .cluster scope requires sm_90 or higher. Support for .relaxed qualifier requires sm_90 or higher.
 
 Operands reportPredicate and reportValue and qualifier .phase_type::* requires sm_90 or higher.
 
-#### **Examples**
+## **Examples**
 
-∕∕Example 1a, thread synchronization with test_wait: .reg .b64 %r1; .shared .b64 shMem; mbarrier.init.shared.b64 [shMem], N; ∕∕N threads participating in the mbarrier. ... mbarrier.arrive.shared.b64 %r1, [shMem]; ∕∕N threads executing mbarrier.arrive ∕∕computation not requiring mbarrier synchronization... waitLoop: mbarrier.test_wait.phase_type::primary.shared.b64 complete, [shMem], %r1; @!complete nanosleep.u32 20; @!complete bra waitLoop; ∕∕Example 1b, thread synchronization with try_wait : .reg .b64 %r1; .shared .b64 shMem; mbarrier.init.layout::v0.shared.b64 [shMem], N; ∕∕N threads participating in the _�→_ mbarrier. ... mbarrier.arrive.shared.b64 %r1, [shMem]; ∕∕N threads executing mbarrier.arrive ∕∕computation not requiring mbarrier synchronization... waitLoop: mbarrier.try_wait.phase_type::primary.relaxed.cluster.shared.b64 complete, [shMem], _�→_ %r1; @!complete bra waitLoop; ∕∕Example 2, thread synchronization using phase parity : .reg .b32 i, parArg; .reg .b64 %r1; .shared .b64 shMem;
+//Example 1a, thread synchronization with test_wait: .reg .b64 %r1; .shared .b64 shMem; mbarrier.init.shared.b64 [shMem], N; //N threads participating in the mbarrier. ... mbarrier.arrive.shared.b64 %r1, [shMem]; //N threads executing mbarrier.arrive //computation not requiring mbarrier synchronization... waitLoop: mbarrier.test_wait.phase_type::primary.shared.b64 complete, [shMem], %r1; @!complete nanosleep.u32 20; @!complete bra waitLoop; //Example 1b, thread synchronization with try_wait : .reg .b64 %r1; .shared .b64 shMem; mbarrier.init.layout::v0.shared.b64 [shMem], N; //N threads participating in the  mbarrier. ... mbarrier.arrive.shared.b64 %r1, [shMem]; //N threads executing mbarrier.arrive //computation not requiring mbarrier synchronization... waitLoop: mbarrier.try_wait.phase_type::primary.relaxed.cluster.shared.b64 complete, [shMem],  %r1; @!complete bra waitLoop; //Example 2, thread synchronization using phase parity : .reg .b32 i, parArg; .reg .b64 %r1; .shared .b64 shMem;
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**495**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-mov.b32 i, 0; mbarrier.init.shared.b64 [shMem], N; ∕∕N threads participating in the mbarrier. ... loopStart : ∕∕One phase per loop iteration ... mbarrier.arrive.shared.b64 %r1, [shMem]; ∕∕N threads ... and.b32 parArg, i, 1; waitLoop: mbarrier.test_wait.parity.shared.b64 complete, [shMem], parArg; @!complete nanosleep.u32 20; @!complete bra waitLoop; ... add.u32 i, i, 1; setp.lt.u32 p, i, IterMax; @p bra loopStart;
+mov.b32 i, 0; mbarrier.init.shared.b64 [shMem], N; //N threads participating in the mbarrier. ... loopStart : //One phase per loop iteration ... mbarrier.arrive.shared.b64 %r1, [shMem]; //N threads ... and.b32 parArg, i, 1; waitLoop: mbarrier.test_wait.parity.shared.b64 complete, [shMem], parArg; @!complete nanosleep.u32 20; @!complete bra waitLoop; ... add.u32 i, i, 1; setp.lt.u32 p, i, IterMax; @p bra loopStart;
 
-∕∕Example 3, Asynchronous copy completion waiting : .reg .b64 state; .shared .b64 shMem2; .shared .b64 shard1, shard2; .global .b64 gbl1, gbl2; mbarrier.init.shared.b64 [shMem2], threadCount; ... cp.async.ca.shared.global [shard1], [gbl1], 4; cp.async.cg.shared.global [shard2], [gbl2], 16; ∕∕Absence of .noinc accounts for arrive-on from prior cp.async operation cp.async.mbarrier.arrive.shared.b64 [shMem2]; ... mbarrier.arrive.shared.b64 state, [shMem2]; waitLoop: mbarrier.test_wait.shared::cta.b64 p, [shMem2], state; @!p bra waitLoop; ∕∕Example 4, Synchronizing the CTA0 threads with cluster threads .reg .b64 %r1, addr, remAddr; .shared .b64 shMem; cvta.shared.u64 addr, shMem; mapa.u64 remAddr, addr, 0; ∕∕CTA0's shMem instance ∕∕One thread from CTA0 executing the below initialization operation @p0 mbarrier.init.shared::cta.b64 [shMem], N; ∕∕N = no of cluster threads barrier.cluster.arrive; barrier.cluster.wait; ∕∕Entire cluster executing the below arrive operation mbarrier.arrive.release.cluster.b64 _, [remAddr];
+//Example 3, Asynchronous copy completion waiting : .reg .b64 state; .shared .b64 shMem2; .shared .b64 shard1, shard2; .global .b64 gbl1, gbl2; mbarrier.init.shared.b64 [shMem2], threadCount; ... cp.async.ca.shared.global [shard1], [gbl1], 4; cp.async.cg.shared.global [shard2], [gbl2], 16; //Absence of .noinc accounts for arrive-on from prior cp.async operation cp.async.mbarrier.arrive.shared.b64 [shMem2]; ... mbarrier.arrive.shared.b64 state, [shMem2]; waitLoop: mbarrier.test_wait.shared::cta.b64 p, [shMem2], state; @!p bra waitLoop; //Example 4, Synchronizing the CTA0 threads with cluster threads .reg .b64 %r1, addr, remAddr; .shared .b64 shMem; cvta.shared.u64 addr, shMem; mapa.u64 remAddr, addr, 0; //CTA0's shMem instance //One thread from CTA0 executing the below initialization operation @p0 mbarrier.init.shared::cta.b64 [shMem], N; //N = no of cluster threads barrier.cluster.arrive; barrier.cluster.wait; //Entire cluster executing the below arrive operation mbarrier.arrive.release.cluster.b64 _, [remAddr];
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**496**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-∕∕computation not requiring mbarrier synchronization ... ∕∕Only CTA0 threads executing the below wait operation waitLoop: mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 complete, [shMem], 0; @!complete bra waitLoop; ∕∕Example 5 Tracking success-status of asynchronous operation using mbarrier.test �→_ wait: .reg .b64 %r1; .shared .b64 shMem; mbarrier.init.layout::v1.shared::cta.b64 [shMem], N; ∕∕N threads participating in _�→_ the mbarrier ... ∕∕computation that issues asynchronous operation specifying report mechanism on _�→_ mbarrier located at shMem ... waitLoop: mbarrier.test_wait.phase_type::primary.shared::cta.b64 complete|reportPred, _�→_ reportValue, [shMem], %r1; @!complete nanosleep.u32 20; @!complete bra waitLoop; @reportPred bra noSuccess; ∕∕asynchronous operation completed successfully ... exit; noSuccess: ∕∕Handle unsuccessful asynchronous operation ∕∕Inspect reportVal for more details
+//computation not requiring mbarrier synchronization ... //Only CTA0 threads executing the below wait operation waitLoop: mbarrier.try_wait.parity.acquire.cluster.shared::cta.b64 complete, [shMem], 0; @!complete bra waitLoop; //Example 5 Tracking success-status of asynchronous operation using mbarrier.test  wait: .reg .b64 %r1; .shared .b64 shMem; mbarrier.init.layout::v1.shared::cta.b64 [shMem], N; //N threads participating in  the mbarrier ... //computation that issues asynchronous operation specifying report mechanism on  mbarrier located at shMem ... waitLoop: mbarrier.test_wait.phase_type::primary.shared::cta.b64 complete|reportPred,  reportValue, [shMem], %r1; @!complete nanosleep.u32 20; @!complete bra waitLoop; @reportPred bra noSuccess; //asynchronous operation completed successfully ... exit; noSuccess: //Handle unsuccessful asynchronous operation //Inspect reportVal for more details
 
-∕∕Example 6 Tracking successful completion of asynchronous operation by waiting on _�→_ conditional phase: .reg .b64 %r1; .reg .b32 parity, timeHint; .shared .b64 shMem; mbarrier.init.layout::v1.shared::cta.b64 [shMem], N; ∕∕N threads participating in _�→_ the mbarrier ... ∕∕computation that issues asynchronous operation specifying report mechanism on _�→_ mbarrier located at shMem ... waitLoop: mbarrier.try_wait.parity.phase_type::conditional.relaxed.cluster.shared::cta.b64 _�→_ complete, [shMem], parity, timeHint; @!complete bra waitLoop; ∕∕asynchronous operation completed successfully
+//Example 6 Tracking successful completion of asynchronous operation by waiting on  conditional phase: .reg .b64 %r1; .reg .b32 parity, timeHint; .shared .b64 shMem; mbarrier.init.layout::v1.shared::cta.b64 [shMem], N; //N threads participating in  the mbarrier ... //computation that issues asynchronous operation specifying report mechanism on  mbarrier located at shMem ... waitLoop: mbarrier.try_wait.parity.phase_type::conditional.relaxed.cluster.shared::cta.b64  complete, [shMem], parity, timeHint; @!complete bra waitLoop; //asynchronous operation completed successfully
 
-**9.7. Instructions**
-
-**497**
-
-**PTX ISA, Release 9.4**
 
 **9.7.15.16.20 Parallel Synchronization and Communication Instructions: mbarrier. pending_count**
 
-#### **mbarrier.pending_count**
+## **mbarrier.pending_count**
 
 Query the pending arrival count from the opaque mbarrier state.
 
-#### **Syntax**
+## **Syntax**
 
 mbarrier.pending_count{.layout}.b64 count, state;
 
 .layout = { .layout::v0 }
 
-#### **Description**
+## **Description**
 
 The pending count can be queried from the opaque mbarrier state using mbarrier.pending_count . The state operand is a 64-bit register that must be the result of a prior mbarrier.arrive. noComplete or mbarrier.arrive_drop.noComplete instruction. Otherwise, the behavior is undefined.
 
 The destination register count is a 32-bit unsigned integer representing the pending count of the _mbarrier object_ prior to the _arrive-on operation_ from which the state register was obtained. The optional qualifier .layout::v0 denotes the layout of the corresponding mbarrier object as described in the section _Layouts of the mbarrier object_ .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 7.0.
 
 Support for .layout qualifier introduced in PTX ISA version 9.3.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_80 or higher.
 
 Qualifier .layout requires sm_90 or higher.
 
-#### **Examples**
+## **Examples**
 
 .reg .b32 %r1; .reg .b64 state; .shared .b64 shMem;
 
 mbarrier.arrive.noComplete.b64 state, [shMem], 1; mbarrier.pending_count.layout::v0.b64 %r1, state;
 
-**Chapter 9. Instruction Set**
-
-**498**
-
-**PTX ISA, Release 9.4**
 
 **9.7.15.16.21 Parallel Synchronization and Communication Instructions: mbarrier.check_layout**
 
-#### **mbarrier.check_layout**
+## **mbarrier.check_layout**
 
 Check the layout of the _mbarrier object_ .
 
-#### **Syntax**
+## **Syntax**
 
 mbarrier.check_layout.layout{.ss}.b64 p, [addr]; .layout = { .layout::v0, .layout::v1 } .ss = { .shared::cta }
 
-#### **Description**
+## **Description**
 
 The layout of the opaque _mbarrier object_ can be queried using mbarrier.check_layout .
 
@@ -14732,37 +12850,32 @@ The address operand addr specifies the memory location of the mbarrier object wh
 
 If no state space is specified then _Generic Addressing_ is used. If the address specified by addr does not fall within the address window of .shared::cta state space then the behavior is undefined.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 9.3.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_90 or higher.
 
-#### **Examples**
+## **Examples**
 
-.reg .pred p; .shared .b64 shMem; mbarrier.check_layout.layout::v1.shared::cta.b64 p, [shMem]; @!p bra exit ∕∕... mbarrier operations on shMem exit: ret;
+.reg .pred p; .shared .b64 shMem; mbarrier.check_layout.layout::v1.shared::cta.b64 p, [shMem]; @!p bra exit //... mbarrier operations on shMem exit: ret;
 
-**9.7. Instructions**
-
-**499**
-
-**PTX ISA, Release 9.4**
 
 **9.7.15.17 Parallel Synchronization and Communication Instructions: tensormap.cp_fenceproxy**
 
-#### **tensormap.cp_fenceproxy**
+## **tensormap.cp_fenceproxy**
 
 A fused copy and fence operation.
 
-#### **Syntax**
+## **Syntax**
 
-tensormap.cp_fenceproxy.cp_qualifiers.fence_qualifiers.sync.aligned [dst], [src], _�→_ size;
+tensormap.cp_fenceproxy.cp_qualifiers.fence_qualifiers.sync.aligned [dst], [src],  size;
 
 .cp_qualifiers = { .global.shared::cta } .fence_qualifiers = { .to_proxy::from_proxy.release.scope } .to_proxy::from_proxy = { .tensormap::generic } .scope = { .cta, .cluster, .gpu , .sys }
 
-#### **Description**
+## **Description**
 
 The tensormap.cp_fenceproxy instructions perform the following operations in order :
 
@@ -14780,49 +12893,39 @@ The mandatory .sync qualifier indicates that tensormap.cp_fenceproxy causes the 
 
 The mandatory .aligned qualifier indicates that all threads in the warp must execute the same tensormap.cp_fenceproxy instruction. In conditionally executed code, an aligned tensormap. cp_fenceproxy instruction should only be used if it is known that all threads in the warp evaluate the condition identically, otherwise behavior is undefined.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.3.
 
-**Chapter 9. Instruction Set**
 
-**500**
-
-**PTX ISA, Release 9.4**
-
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_90 or higher.
 
-#### **Examples**
+## **Examples**
 
-∕∕Example: manipulate a tensor-map object and then consume it in cp.async.bulk.tensor .reg .b64 new_addr; .global .align 128 .b8 gbl[128]; .shared .align 128 .b8 sMem[128]; cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [sMem], [gMem], 128, _�→_ [mbar]; ... try_wait_loop: mbarrier.try_wait.shared.b64 p, [mbar], state; @!p bra try_wait loop;
+//Example: manipulate a tensor-map object and then consume it in cp.async.bulk.tensor .reg .b64 new_addr; .global .align 128 .b8 gbl[128]; .shared .align 128 .b8 sMem[128]; cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [sMem], [gMem], 128,  [mbar]; ... try_wait_loop: mbarrier.try_wait.shared.b64 p, [mbar], state; @!p bra try_wait loop;
 
 tensormap.replace.tile.global_address.shared.b1024.b64 [sMem], new_addr; tensormap.cp_fenceproxy.global.shared::cta.tensormap::generic.release.gpu.sync.aligned [gbl], [sMem], 128; fence.proxy.tensormap::generic.acquire.gpu [gbl], 128; cp.async.bulk.tensor.1d.shared::cluster.global.tile [addr0], [gbl, {tc0}], [mbar0];
 
 **9.7.15.18 Parallel Synchronization and Communication Instructions: clusterlaunchcontrol. try_cancel**
 
-#### **clusterlaunchcontrol.try_cancel**
+## **clusterlaunchcontrol.try_cancel**
 
 Requests cancellation of cluster which is not launched yet.
 
-#### **Syntax**
+## **Syntax**
 
-clusterlaunchcontrol.try_cancel.async{.space}.completion_mechanism{. _�→_ multicast::cluster::all}.b128 [addr], [mbar];
+clusterlaunchcontrol.try_cancel.async{.space}.completion_mechanism{.  multicast::cluster::all}.b128 [addr], [mbar];
 
 .completion_mechanism = { .mbarrier::complete_tx::bytes }; .space = { .shared::cta };
 
-#### **Description**
+## **Description**
 
 The clusterlaunchcontrol.try_cancel instruction requests atomically cancelling the launch of a cluster that has not started running yet. It asynchronously writes an opaque response to shared memory indicating whether the operation succeeded or failed. The completion of the asynchronous operation is tracked using the mbarrier completion mechanism at .cluster scope. This instruction accesses its mbarrier operand using generic-proxy.
 
 On success, the opaque response contains the ctaid of the first CTA of the canceled cluster; no other successful response from other clusterlaunchcontrol.try_cancel operations from the same grid will contain that id.
 
-**9.7. Instructions**
-
-**501**
-
-**PTX ISA, Release 9.4**
 
 The mandatory .async qualifier indicates that the instruction will initiate the cancellation operation asynchronously and control will return to the executing thread before the requested operation is complete.
 
@@ -14842,11 +12945,11 @@ The response of clusterlaunchcontrol.try_cancel instruction will be 16-byte opaq
 
 If the executing CTA has already observed the completion of a clusterlaunchcontrol.try_cancel instruction as failed, then the behavior of issuing a subsequent clusterlaunchcontrol. try_cancel instruction is undefined.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.6.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_100 or higher.
 
@@ -14866,79 +12969,64 @@ Qualifier .multicast::cluster::all is supported on following architectures:
 
    - sm_120f or higher in the same family
 
-**Chapter 9. Instruction Set**
 
-**502**
+## ▶ sm_110f or higher in the same family
 
-**PTX ISA, Release 9.4**
+## **Examples**
 
-#### ▶ sm_110f or higher in the same family
+//Assumption: 1D cluster (cluster_ctaid.y/.z == 1) with 1 thread per CTA. //Current Cluster to be processed: initially the launched cluster: mov.b32 xctaid, %ctaid.x;
 
-#### **Examples**
+//Establish full synchronization across all CTAs of the cluster for the first  iteration. //Weaker synchronization may suffice depending on initialization sequence. barrier.cluster.arrive; barrier.cluster.wait;
 
-∕∕Assumption: 1D cluster (cluster_ctaid.y∕.z == 1) with 1 thread per CTA. ∕∕Current Cluster to be processed: initially the launched cluster: mov.b32 xctaid, %ctaid.x;
+//Iteration loop over all cluster CTAs processCluster: mov.u32 %r0, %tid.x; setp.u32.eq p0, %r0, 0x0; //Elect a leader thread (thread idx 0) for each CTA to arrive and expect_tx at //each CTA local shared memory barrier: mov.u32 %r0, %tid.x; setp.u32.eq p0, %r0, 0x0; //All other threads skip to processing the work of the current cluster: @!p0 bra processCurrentCluster;
 
-∕∕Establish full synchronization across all CTAs of the cluster for the first _�→_ iteration. ∕∕Weaker synchronization may suffice depending on initialization sequence. barrier.cluster.arrive; barrier.cluster.wait;
+//All CTAs in the cluster arrive at their local SMEM barrier and set 16B handle tx  count: mbarrier.arrive.expect_tx.cluster.relaxed.shared::cta.b64 state, [mbar], 16;
 
-∕∕Iteration loop over all cluster CTAs processCluster: mov.u32 %r0, %tid.x; setp.u32.eq p0, %r0, 0x0; ∕∕Elect a leader thread (thread idx 0) for each CTA to arrive and expect_tx at ∕∕each CTA local shared memory barrier: mov.u32 %r0, %tid.x; setp.u32.eq p0, %r0, 0x0; ∕∕All other threads skip to processing the work of the current cluster: @!p0 bra processCurrentCluster;
-
-∕∕All CTAs in the cluster arrive at their local SMEM barrier and set 16B handle tx _�→_ count: mbarrier.arrive.expect_tx.cluster.relaxed.shared::cta.b64 state, [mbar], 16;
-
-∕∕First CTA in Cluster attempts to cancel a not-yet-started cluster: mov.u32 %r0, %cluster_ctaid.x; setp.u32.eq p0, %r0, 0x0; @p0 clusterlaunchcontrol.try_cancel.async.mbarrier::complete_tx::bytes. _�→_ multicast::cluster::all.b128 [addr], [mbar];
+//First CTA in Cluster attempts to cancel a not-yet-started cluster: mov.u32 %r0, %cluster_ctaid.x; setp.u32.eq p0, %r0, 0x0; @p0 clusterlaunchcontrol.try_cancel.async.mbarrier::complete_tx::bytes.  multicast::cluster::all.b128 [addr], [mbar];
 
 processCurrentCluster:
 
-∕∕...process current cluster ("xctaid") while cancellation request for next _�→_ cluster runs asynchronously...
+//...process current cluster ("xctaid") while cancellation request for next  cluster runs asynchronously...
 
-∕∕After processing current cluster, wait on cancellation request response for next _�→_ cluster via specified mbarrier: waitLoop:
+//After processing current cluster, wait on cancellation request response for next  cluster via specified mbarrier: waitLoop:
 
-∕∕.acquire prevents weak handle read ("ld.shared handle, [addr]") from _�→_ overtaking this mbarrier.try_wait: mbarrier.try_wait.cluster.acquire.shared::cta.b64 complete, [mbar], state; @!complete bra waitLoop; ∕∕Cancellation request has completed.
+//.acquire prevents weak handle read ("ld.shared handle, [addr]") from  overtaking this mbarrier.try_wait: mbarrier.try_wait.cluster.acquire.shared::cta.b64 complete, [mbar], state; @!complete bra waitLoop; //Cancellation request has completed.
 
-∕∕Generic-proxy weak read of cancellation request into 16-byte wide register: ld.shared.b128 handle, [addr];
+//Generic-proxy weak read of cancellation request into 16-byte wide register: ld.shared.b128 handle, [addr];
 
-∕∕Check whether cancellation succeeded: clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 p, handle; ∕∕If cancellation request failed, we couldn't cancel any other cluster, so all _�→_ current cluster CTAs exit.
+//Check whether cancellation succeeded: clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 p, handle; //If cancellation request failed, we couldn't cancel any other cluster, so all  current cluster CTAs exit.
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**503**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-@!p ret; ∕∕Otherwise, cancellation request succeeded. ∕∕Extract "ctaid" of first cancelled-cluster CTA which we'll process in next _�→_ "processCluster" loop iteration: @p clusterlaunchcontrol.query_cancel.get_first_ctaid.v4.b32.b128 {xctaid, _, _, _}, _�→_ handle;
+@!p ret; //Otherwise, cancellation request succeeded. //Extract "ctaid" of first cancelled-cluster CTA which we'll process in next  "processCluster" loop iteration: @p clusterlaunchcontrol.query_cancel.get_first_ctaid.v4.b32.b128 {xctaid, _, _, _},  handle;
 
-∕∕Release current iteration generic-proxy weak read of handle ("ld.shared handle, _�→_ [addr]") ∕∕before next iteration async-proxy write to handle ("clusterlaunchcontrol.try �→_ cancel [addr]") fence.proxy.async::generic.release.sync_restrict::shared::cta.cluster;
+//Release current iteration generic-proxy weak read of handle ("ld.shared handle,  [addr]") //before next iteration async-proxy write to handle ("clusterlaunchcontrol.try  cancel [addr]") fence.proxy.async::generic.release.sync_restrict::shared::cta.cluster;
 
-∕∕Arrive and wait at the next iteration cluster barrier with relaxed semantics. barrier.cluster.arrive.relaxed; barrier.cluster.wait;
+//Arrive and wait at the next iteration cluster barrier with relaxed semantics. barrier.cluster.arrive.relaxed; barrier.cluster.wait;
 
-∕∕Acquire prior iteration generic-proxy weak read of handle ("ld.shared handle, _�→_ [addr]") ∕∕before current iteration async-proxy write to handle ("clusterlaunchcontrol.try �→_ cancel [addr]") fence.proxy.async::generic.acquire.sync_restrict::shared::cluster.cluster; bra processCluster;
+//Acquire prior iteration generic-proxy weak read of handle ("ld.shared handle,  [addr]") //before current iteration async-proxy write to handle ("clusterlaunchcontrol.try  cancel [addr]") fence.proxy.async::generic.acquire.sync_restrict::shared::cluster.cluster; bra processCluster;
 
 - **9.7.15.19 Parallel Synchronization and Communication Instructions: clusterlaunchcontrol. query_cancel**
 
-#### **clusterlaunchcontrol.query_cancel**
+## **clusterlaunchcontrol.query_cancel**
 
 Queries response of clusterlaunchcontrol.try_cancel operation.
 
-#### **Syntax**
+## **Syntax**
 
 clusterlaunchcontrol.query_cancel.is_canceled.pred.b128 pred, try_cancel_response;
 
-clusterlaunchcontrol.query_cancel.get_first_ctaid.v4.b32.b128 {xdim, ydim, zdim, _}, _�→_ try_cancel_response;
+clusterlaunchcontrol.query_cancel.get_first_ctaid.v4.b32.b128 {xdim, ydim, zdim, _},  try_cancel_response;
 
-clusterlaunchcontrol.query_cancel.get_first_ctaid{::dimension}.b32.b128 reg, try �→_ cancel_response;
+clusterlaunchcontrol.query_cancel.get_first_ctaid{::dimension}.b32.b128 reg, try  cancel_response;
 
 ::dimension = { ::x, ::y, ::z };
 
-**Chapter 9. Instruction Set**
 
-**504**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+## **Description**
 
 Instruction clusterlaunchcontrol.query_cancel can be used to decode opaque response written by instruction clusterlaunchcontrol.try_cancel .
 
@@ -14950,19 +13038,19 @@ If the request succeeded, the instruction clusterlaunchcontrol.query_cancel. get
 
 If the request fails the behavior of clusterlaunchcontrol.query_cancel.get_first_ctaid is undefined.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.6.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_100 or higher.
 
-#### **Examples**
+## **Examples**
 
 clusterlaunchcontrol.query_cancel.is_canceled pred.b128 p, handle;
 
-@p clusterlaunchcontrol.query_cancel.get_first_ctaid.v4.b32.b128 {xdim, ydim, zdim, _�→_ ignr} handle;
+@p clusterlaunchcontrol.query_cancel.get_first_ctaid.v4.b32.b128 {xdim, ydim, zdim,  ignr} handle;
 
 clusterlaunchcontrol.query_cancel.get_first_ctaid::x.b32.b128 reg0, handle;
 
@@ -14970,17 +13058,12 @@ clusterlaunchcontrol.query_cancel.get_first_ctaid::y.b32.b128 reg1, handle;
 
 clusterlaunchcontrol.query_cancel.get_first_ctaid::z.b32.b128 reg2, handle;
 
-### 9.7.16. Warp Level Matrix Multiply-Accumulate Instructions
+# 9.7.16. Warp Level Matrix Multiply-Accumulate Instructions
 
 The matrix multiply and accumulate operation has the following form:
 
 D = A * B + C
 
-**9.7. Instructions**
-
-**505**
-
-**PTX ISA, Release 9.4**
 
 where D and C are called accumulators and may refer to the same matrix.
 
@@ -15002,7 +13085,7 @@ The wmma.load and wmma.store instructions implicitly handle the organization of 
 
    - Similar to wmma , mma also requires computation to be performed collectively by all threads in the warp however distribution of matrix elements across different threads in warp needs to be done explicitly before invoking the mma operation. The mma instruction supports both dense as well as sparse matrix A. The sparse variant can be used when A is a structured sparse matrix as described in _Sparse matrix storage_ .
 
-#### **9.7.16.1 Matrix Shape**
+## **9.7.16.1 Matrix Shape**
 
 The matrix multiply and accumulate operations support a limited set of shapes for the operand matrices A, B and C. The shapes of all three matrix operands are collectively described by the tuple MxNxK , where A is an MxK matrix, B is a KxN matrix, while C and D are MxN matrices.
 
@@ -15019,15 +13102,10 @@ The following matrix shapes are supported for the specified types:
 
 
 
-continues on next page
 
-**Chapter 9. Instruction Set**
 
-**506**
 
-**PTX ISA, Release 9.4**
 
-Table 44 – continued from previous page
 
 |**In-**<br>**struc-**<br>**tion**|**Scale**|**Sparsity**|**Multiplicand Data-type**|**Shape**|**PTX ISA version**|
 |---|---|---|---|---|---|
@@ -15055,15 +13133,10 @@ Table 44 – continued from previous page
 
 
 
-continues on next page
 
-**9.7. Instructions**
 
-**507**
 
-**PTX ISA, Release 9.4**
 
-Table 44 – continued from previous page
 
 |**In-**<br>**struc-**<br>**tion**|**Scale**|**Sparsity**|**Multiplicand Data-type**|**Shape**|**PTX ISA version**|
 |---|---|---|---|---|---|
@@ -15079,15 +13152,10 @@ Table 44 – continued from previous page
 
 
 
-continues on next page
 
-**Chapter 9. Instruction Set**
 
-**508**
 
-**PTX ISA, Release 9.4**
 
-Table 44 – continued from previous page
 
 |**In-**<br>**struc-**<br>**tion**|**Scale**|**Sparsity**|**Multiplicand Data-type**|**Shape**|**PTX ISA version**|
 |---|---|---|---|---|---|
@@ -15096,7 +13164,7 @@ Table 44 – continued from previous page
 
 
 
-#### **9.7.16.2 Matrix Data-types**
+# **9.7.16.2 Matrix Data-types**
 
 The matrix multiply and accumulate operation is supported separately on integer, floating-point, subbyte integer and single bit data-types. All operands must contain the same basic type kind, i.e., integer or floating-point.
 
@@ -15117,11 +13185,6 @@ For floating-point matrix multiply and accumulate operation, different matrix op
 
 
 
-**9.7. Instructions**
-
-**509**
-
-**PTX ISA, Release 9.4**
 
 - **9.7.16.3 Block Scaling for mma.sync**
 
@@ -15147,11 +13210,6 @@ Figure 45: mma with block scaling of .scale_vec::2X
 
 The shapes for scale_A and scale_B matrices depend upon the qualifier .scale_vec_size as shown in Table 45.
 
-**Chapter 9. Instruction Set**
-
-**510**
-
-**PTX ISA, Release 9.4**
 
 Table 45: Shapes for scale matrices depending upon . scale_vec_size qualifier
 
@@ -15191,11 +13249,6 @@ The arguments byte-id-a , byte-id-b selects which bytes from the scale-a-data , 
 
 - When .scale_vec_size is .scale_vec::2X
 
-**9.7. Instructions**
-
-**511**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -15205,11 +13258,6 @@ Figure 46: Selection of set of values for _SF_A_ based on thread-id-a
 
 Figure 47: Selection of set of values for _SF_B_ based on thread-id-b
 
-**Chapter 9. Instruction Set**
-
-**512**
-
-**PTX ISA, Release 9.4**
 
    - One byte-pair (two bytes) within scale-a-data and scale-b-data determined by byte-id-a and byte-id-b contributes the _SF_A_ and _SF_B_ values. The value of 0 selects lower two bytes whereas value of 2 selects upper two bytes from the corresponding metadata value.
 
@@ -15236,23 +13284,18 @@ Table 47: Valid values for various selector components
 
 
 
-**9.7. Instructions**
 
-**513**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.16.4 Matrix multiply-accumulate operation using wmma instructions**
+# **9.7.16.4 Matrix multiply-accumulate operation using wmma instructions**
 
 This section describes warp level wmma.load, wmma.mma and wmma.store instructions and the organization of various matrices involved in these instruction.
 
-#### **9.7.16.4.1 Matrix Fragments for WMMA**
+# **9.7.16.4.1 Matrix Fragments for WMMA**
 
 Each thread in the warp holds a fragment of the matrix. The distribution of fragments loaded by the threads in a warp is unspecified and is target architecture dependent, and hence the identity of the fragment within the matrix is also unspecified and is target architecture dependent. The fragment returned by a wmma operation can be used as an operand for another wmma operation if the shape, layout and element type of the underlying matrix matches. Since fragment layout is architecture dependent, using the fragment returned by a wmma operation in one function as an operand for a wmma operation in a different function may not work as expected if the two functions are linked together but were compiled for different link-compatible SM architectures. Note passing wmma fragment to a function having .weak linkage is unsafe since at link time references to such function may get resolved to a function in different compilation module.
 
 Each fragment is a vector expression whose contents are determined as follows. The identity of individual matrix elements in the fragment is unspecified.
 
-#### **Integer fragments**
+# **Integer fragments**
 
 Multiplicands (A or B):
 
@@ -15277,13 +13320,8 @@ Accumulators (C or D):
 
 
 
-**Chapter 9. Instruction Set**
 
-**514**
-
-**PTX ISA, Release 9.4**
-
-#### **Floating point fragments**
+# **Floating point fragments**
 
 |**Data-type**|**Matrix**|**Fragment**|
 |---|---|---|
@@ -15335,13 +13373,8 @@ Accumulators (C or D):
 
 
 
-**9.7. Instructions**
 
-**515**
-
-**PTX ISA, Release 9.4**
-
-#### **Double precision floating point fragments**
+# **Double precision floating point fragments**
 
 Multiplicands (A or B):
 
@@ -15359,7 +13392,7 @@ Accumulators (C or D):
 
 
 
-#### **Sub-byte integer and single-bit fragments**
+# **Sub-byte integer and single-bit fragments**
 
 Multiplicands (A or B):
 
@@ -15379,7 +13412,7 @@ Accumulators (C or D):
 
 
 
-#### **Manipulating fragment contents**
+# **Manipulating fragment contents**
 
 The contents of a matrix fragment can be manipulated by reading and writing to individual registers in the fragment, provided the following conditions are satisfied:
 
@@ -15391,19 +13424,14 @@ For example, if each register corresponding to a given matrix is multiplied by a
 
 Note that type conversion between .f16 and .f32 accumulator fragments is not supported in either direction. The result is undefined even if the order of elements in the fragment remains unchanged.
 
-**Chapter 9. Instruction Set**
 
-**516**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.16.4.2 Matrix Storage for WMMA**
+# **9.7.16.4.2 Matrix Storage for WMMA**
 
 Each matrix can be stored in memory with a _row-major_ or _column-major_ layout. In a _row-major_ format, consecutive elements of each row are stored in contiguous memory locations, and the row is called the _leading dimension_ of the matrix. In a _column-major_ format, consecutive elements of each column are stored in contiguous memory locations and the column is called the _leading dimension_ of the matrix.
 
 Consecutive instances of the _leading dimension_ (rows or columns) need not be stored contiguously in memory. The wmma.load and wmma.store operations accept an optional argument stride that specifies the offset from the beginning of each row (or column) to the next, in terms of matrix elements (and not bytes). For example, the matrix being accessed by a wmma operation may be a submatrix from a larger matrix stored in memory. This allows the programmer to compose a multiply-and-accumulate operation on matrices that are larger than the shapes supported by the wmma operation.
 
-#### **Address Alignment**
+# **Address Alignment**
 
 The starting address of each instance of the leading dimension (row or column) must be aligned with the size of the corresponding fragment in bytes. Note that the starting address is determined by the base pointer and the optional stride .
 
@@ -15421,7 +13449,7 @@ wmma.load.a.sync.aligned.row.m16n16k16.f16 {x0,...,x7}, [p], s;
 
    2. 2*s is a multiple of 32.
 
-#### **Default value for stride**
+# **Default value for stride**
 
 The default value of the stride is the size of the _leading dimension_ of the matrix. For example, for an MxK matrix, the stride is K for a _row-major_ layout and M for a _column-major_ layout. In particular, the default strides for the supported matrix shapes are as follows:
 
@@ -15437,19 +13465,14 @@ The default value of the stride is the size of the _leading dimension_ of the ma
 
 
 
-**9.7. Instructions**
-
-**517**
-
-**PTX ISA, Release 9.4**
 
 **9.7.16.4.3 Warp-level Matrix Load Instruction: wmma.load**
 
-#### **wmma.load**
+# **wmma.load**
 
 Collectively load a matrix from memory for WMMA
 
-#### **Syntax**
+# **Syntax**
 
 Floating point format .f16 loads:
 
@@ -15469,11 +13492,6 @@ Double precision Floating point .f64 loads:
 
 wmma.load.a.sync.aligned.layout.shape{.ss}.atype r, [p] {, stride} wmma.load.b.sync.aligned.layout.shape{.ss}.btype r, [p] {, stride} wmma.load.c.sync.aligned.layout.shape{.ss}.ctype r, [p] {, stride} .layout = {.row, .col}; .shape = {.m8n8k4 }; .ss = {.global, .shared{::cta}}; .atype = {.f64 }; .btype = {.f64 }; .ctype = {.f64 };
 
-**Chapter 9. Instruction Set**
-
-**518**
-
-**PTX ISA, Release 9.4**
 
 Sub-byte loads:
 
@@ -15483,7 +13501,7 @@ Single-bit loads:
 
 wmma.load.a.sync.aligned.row.shape{.ss}.atype r, [p] {, stride} wmma.load.b.sync.aligned.col.shape{.ss}.btype r, [p] {, stride} wmma.load.c.sync.aligned.layout.shape{.ss}.ctype r, [p] {, stride} .layout = {.row, .col}; .shape = {.m8n8k128}; .ss = {.global, .shared{::cta}}; .atype = {.b1}; .btype = {.b1}; .ctype = {.s32};
 
-#### **Description**
+# **Description**
 
 Collectively load a matrix across all threads in a warp from the location indicated by address operand p in the specified state space into destination register r .
 
@@ -15503,11 +13521,6 @@ The required alignment for address p and stride is described in the _Matrix Stor
 
 The mandatory .sync qualifier indicates that wmma.load causes the executing thread to wait until all threads in the warp execute the same wmma.load instruction before resuming execution.
 
-**9.7. Instructions**
-
-**519**
-
-**PTX ISA, Release 9.4**
 
 The mandatory .aligned qualifier indicates that all threads in the warp must execute the same wmma. load instruction. In conditionally executed code, a wmma.load instruction should only be used if it is known that all threads in the warp evaluate the condition identically, otherwise behavior is undefined.
 
@@ -15515,7 +13528,7 @@ The behavior of wmma.load is undefined if all threads do not use the same qualif
 
 wmma.load is treated as a _weak_ memory operation in the _Memory Consistency Model_ .
 
-#### **PTX ISA Notes**
+# **PTX ISA Notes**
 
 Introduced in PTX ISA version 6.0.
 
@@ -15531,7 +13544,7 @@ Modifier .aligned is required from PTX ISA version 6.3 onwards, and considered i
 
 Support for ::cta sub-qualifier introduced in PTX ISA version 7.8.
 
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 Floating point wmma requires sm_70 or higher.
 
@@ -15541,45 +13554,35 @@ Sub-byte and single-bit wmma requires sm_75 or higher.
 
 Double precision and alternate floating point precision wmma requires sm_80 or higher.
 
-#### **Examples**
+# **Examples**
 
-∕∕Load elements from f16 row-major matrix B .reg .b32 x<8>; wmma.load.b.sync.aligned.m16n16k16.row.f16 {x0,x1,x2,x3,x4,x5,x,x7}, [ptr]; ∕∕Now use {x0, ..., x7} for the actual wmma.mma ∕∕Load elements from f32 column-major matrix C and scale the values: .reg .b32 x<8>; wmma.load.c.sync.aligned.m16n16k16.col.f32 {x0,x1,x2,x3,x4,x5,x6,x7}, [ptr]; mul.f32 x0, x0, 0.1; ∕∕repeat for all registers x<8>; ... mul.f32 x7, x7, 0.1; ∕∕Now use {x0, ..., x7} for the actual wmma.mma ∕∕Load elements from integer matrix A:
+//Load elements from f16 row-major matrix B .reg .b32 x<8>; wmma.load.b.sync.aligned.m16n16k16.row.f16 {x0,x1,x2,x3,x4,x5,x,x7}, [ptr]; //Now use {x0, ..., x7} for the actual wmma.mma //Load elements from f32 column-major matrix C and scale the values: .reg .b32 x<8>; wmma.load.c.sync.aligned.m16n16k16.col.f32 {x0,x1,x2,x3,x4,x5,x6,x7}, [ptr]; mul.f32 x0, x0, 0.1; //repeat for all registers x<8>; ... mul.f32 x7, x7, 0.1; //Now use {x0, ..., x7} for the actual wmma.mma //Load elements from integer matrix A:
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**520**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-.reg .b32 x<4> ∕∕destination registers x<4> contain four packed .u8 values each wmma.load.a.sync.aligned.m32n8k16.row.u8 {x0,x1,x2,x3}, [ptr]; ∕∕Load elements from sub-byte integer matrix A: .reg .b32 x0; ∕∕destination register x0 contains eight packed .s4 values wmma.load.a.sync.aligned.m8n8k32.row.s4 {x0}, [ptr]; ∕∕Load elements from .bf16 matrix A: .reg .b32 x<4>; wmma.load.a.sync.aligned.m16n16k16.row.bf16 {x0,x1,x2,x3}, [ptr]; ∕∕Load elements from .tf32 matrix A: .reg .b32 x<4>; wmma.load.a.sync.aligned.m16n16k8.row.tf32 {x0,x1,x2,x3}, [ptr]; ∕∕Load elements from .f64 matrix A: .reg .b32 x<4>; wmma.load.a.sync.aligned.m8n8k4.row.f64 {x0}, [ptr];
+.reg .b32 x<4> //destination registers x<4> contain four packed .u8 values each wmma.load.a.sync.aligned.m32n8k16.row.u8 {x0,x1,x2,x3}, [ptr]; //Load elements from sub-byte integer matrix A: .reg .b32 x0; //destination register x0 contains eight packed .s4 values wmma.load.a.sync.aligned.m8n8k32.row.s4 {x0}, [ptr]; //Load elements from .bf16 matrix A: .reg .b32 x<4>; wmma.load.a.sync.aligned.m16n16k16.row.bf16 {x0,x1,x2,x3}, [ptr]; //Load elements from .tf32 matrix A: .reg .b32 x<4>; wmma.load.a.sync.aligned.m16n16k8.row.tf32 {x0,x1,x2,x3}, [ptr]; //Load elements from .f64 matrix A: .reg .b32 x<4>; wmma.load.a.sync.aligned.m8n8k4.row.f64 {x0}, [ptr];
 
 **9.7.16.4.4 Warp-level Matrix Store Instruction: wmma.store**
 
-#### **wmma.store**
+# **wmma.store**
 
 Collectively store a matrix into memory for WMMA
 
-#### **Syntax**
+# **Syntax**
 
 wmma.store.d.sync.aligned.layout.shape{.ss}.type [p], r {, stride}; .layout = {.row, .col}; .shape = {.m16n16k16, .m8n32k16, .m32n8k16}; .ss = {.global, .shared{::cta}}; .type = {.f16, .f32, .s32}; wmma.store.d.sync.aligned.layout.shape{.ss}.type [p], r {, stride} .layout = {.row, .col}; .shape = {.m8n8k32, .m8n8k128}; .ss = {.global, .shared{::cta}}; .type = {.s32}; wmma.store.d.sync.aligned.layout.shape{.ss}.type [p], r {, stride} .layout = {.row, .col}; .shape = {.m16n16k8}; .ss = {.global, .shared{::cta}}; .type = {.f32}; wmma.store.d.sync.aligned.layout.shape{.ss}.type [p], r {, stride}
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**521**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
 .layout = {.row, .col}; .shape = {.m8n8k4 }; .ss = {.global, .shared{::cta}}; .type = {.f64};
 
-#### **Description**
+# **Description**
 
 Collectively store a matrix across all threads in a warp at the location indicated by address operand p in the specified state space from source register r .
 
@@ -15603,7 +13606,7 @@ The behavior of wmma.store is undefined if all threads do not use the same quali
 
 wmma.store is treated as a _weak_ memory operation in the _Memory Consistency Model_ .
 
-#### **PTX ISA Notes**
+# **PTX ISA Notes**
 
 Introduced in PTX ISA version 6.0.
 
@@ -15613,17 +13616,12 @@ Introduced in PTX ISA version 6.0.
 
 Double precision wmma introduced in PTX ISA version 7.0.
 
-**Chapter 9. Instruction Set**
-
-**522**
-
-**PTX ISA, Release 9.4**
 
 Modifier .aligned is required from PTX ISA version 6.3 onwards, and considered implicit in PTX ISA versions less than 6.3.
 
 Support for ::cta sub-qualifier introduced in PTX ISA version 7.8.
 
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 Floating point wmma requires sm_70 or higher.
 
@@ -15633,27 +13631,22 @@ Sub-byte and single-bit wmma requires sm_75 or higher.
 
 Double precision wmma and shape .m16n16k8 requires sm_80 or higher.
 
-#### **Examples**
+# **Examples**
 
-∕∕Storing f32 elements computed by a wmma.mma .reg .b32 x<8>; wmma.mma.sync.m16n16k16.row.col.f32.f32 {d0, d1, d2, d3, d4, d5, d6, d7}, ...; wmma.store.d.sync.m16n16k16.row.f32 [ptr], {d0, d1, d2, d3, d4, d5, d6, d7}; ∕∕Store s32 accumulator for m16n16k16 shape: .reg .b32 d<8>; wmma.store.d.sync.aligned.m16n16k16.row.s32 [ptr], {d0, d1, d2, d3, d4, d5, d6, d7}; ∕∕Store s32 accumulator for m8n8k128 shape: .reg .b32 d<2> wmma.store.d.sync.aligned.m8n8k128.row.s32 [ptr], {d0, d1}; ∕∕Store f64 accumulator for m8n8k4 shape: .reg .f64 d<2>; wmma.store.d.sync.aligned.m8n8k4.row.f64 [ptr], {d0, d1};
+//Storing f32 elements computed by a wmma.mma .reg .b32 x<8>; wmma.mma.sync.m16n16k16.row.col.f32.f32 {d0, d1, d2, d3, d4, d5, d6, d7}, ...; wmma.store.d.sync.m16n16k16.row.f32 [ptr], {d0, d1, d2, d3, d4, d5, d6, d7}; //Store s32 accumulator for m16n16k16 shape: .reg .b32 d<8>; wmma.store.d.sync.aligned.m16n16k16.row.s32 [ptr], {d0, d1, d2, d3, d4, d5, d6, d7}; //Store s32 accumulator for m8n8k128 shape: .reg .b32 d<2> wmma.store.d.sync.aligned.m8n8k128.row.s32 [ptr], {d0, d1}; //Store f64 accumulator for m8n8k4 shape: .reg .f64 d<2>; wmma.store.d.sync.aligned.m8n8k4.row.f64 [ptr], {d0, d1};
 
 **9.7.16.4.5 Warp-level Matrix Multiply-and-Accumulate Instruction: wmma.mma**
 
-#### **wmma.mma**
+# **wmma.mma**
 
 Perform a single matrix multiply-and-accumulate operation across a warp
 
-**9.7. Instructions**
 
-**523**
+# **Syntax**
 
-**PTX ISA, Release 9.4**
+//Floating point (.f16 multiplicands) wmma.mma wmma.mma.sync.aligned.alayout.blayout.shape.dtype.ctype d, a, b, c;
 
-#### **Syntax**
-
-∕∕Floating point (.f16 multiplicands) wmma.mma wmma.mma.sync.aligned.alayout.blayout.shape.dtype.ctype d, a, b, c;
-
-∕∕Integer (.u8∕.s8 multiplicands) wmma.mma wmma.mma.sync.aligned.alayout.blayout.shape.s32.atype.btype.s32{.satfinite} d, a, b, _�→_ c;
+//Integer (.u8/.s8 multiplicands) wmma.mma wmma.mma.sync.aligned.alayout.blayout.shape.s32.atype.btype.s32{.satfinite} d, a, b,  c;
 
 .alayout = {.row, .col}; .blayout = {.row, .col}; .shape = {.m16n16k16, .m8n32k16, .m32n8k16}; .dtype = {.f16, .f32}; .atype = {.s8, .u8}; .btype = {.s8, .u8}; .ctype = {.f16, .f32};
 
@@ -15677,13 +13670,8 @@ Single-bit ( .b1 multiplicands) wmma.mma :
 
 wmma.mma.op.popc.sync.aligned.row.col.shape.s32.atype.btype.s32 d, a, b, c; .shape = {.m8n8k128}; .atype = {.b1}; .btype = {.b1}; .op = {.xor, .and}
 
-**Chapter 9. Instruction Set**
 
-**524**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+# **Description**
 
 Perform a warp-level matrix multiply-and-accumulate computation D = A * B + C using matrices A, B and C loaded in registers a , b and c respectively, and store the result matrix in register d . The register arguments a , b , c and d hold unspecified fragments of the corresponding matrices as described in _Matrix Fragments for WMMA_
 
@@ -15703,19 +13691,19 @@ The .shape qualifier must match the .shape qualifier used on the wmma.load instr
 
 The destination operand d is a brace-enclosed vector expression that matches the .shape of the fragment computed by the wmma.mma instruction.
 
-#### **Saturation at the output:**
+# **Saturation at the output:**
 
 The optional qualifier .satfinite indicates that the final values in the destination register are saturated as follows:
 
 - The output is clamped to the minimum or maximum 32-bit signed integer value. Otherwise, if the accumulation would overflow, the value wraps.
 
-#### **Precision and rounding for .f16 floating point operations:**
+# **Precision and rounding for .f16 floating point operations:**
 
 Element-wise multiplication of matrix A and B is performed with at least single precision. When .ctype or .dtype is .f32 , accumulation of the intermediate values is performed with at least single precision. When both .ctype and .dtype are specified as .f16 , the accumulation is performed with at least half precision.
 
 The accumulation order, rounding and handling of subnormal inputs is unspecified.
 
-#### **Precision and rounding for .bf16 , .tf32 floating point operations:**
+# **Precision and rounding for .bf16 , .tf32 floating point operations:**
 
 Element-wise multiplication of matrix A and B is performed with specified precision. Accumulation of the intermediate values is performed with at least single precision.
 
@@ -15729,11 +13717,6 @@ Rounding modifiers on double precision wmma.mma (default is .rn ):
 
 - **.rm** mantissa LSB rounds towards negative infinity
 
-**9.7. Instructions**
-
-**525**
-
-**PTX ISA, Release 9.4**
 
 **.rp** mantissa LSB rounds towards positive infinity
 
@@ -15743,7 +13726,7 @@ The mandatory .aligned qualifier indicates that all threads in the warp must exe
 
 The behavior of wmma.mma is undefined if all threads in the same warp do not use the same qualifiers, or if any thread in the warp has exited.
 
-#### **PTX ISA Notes**
+# **PTX ISA Notes**
 
 Introduced in PTX ISA version 6.0.
 
@@ -15759,7 +13742,7 @@ Modifier .aligned is required from PTX ISA version 6.3 onwards, and considered i
 
 Support for .satfinite on floating point wmma.mma is deprecated in PTX ISA version 6.4 and is removed from PTX ISA version 6.5.
 
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 Floating point wmma requires sm_70 or higher.
 
@@ -15771,21 +13754,16 @@ Double precision, alternate floating point precision wmma require sm_80 or highe
 
 .and operation in single-bit wmma requires sm_80 or higher.
 
-#### **Examples**
+# **Examples**
 
 .global .align 32 .f16 A[256], B[256]; .global .align 32 .f32 C[256], D[256]; .reg .b32 a<8> b<8> c<8> d<8>; wmma.load.a.sync.aligned.m16n16k16.global.row.f16 {a0, a1, a2, a3, a4, a5, a6, a7}, [A]; wmma.load.b.sync.aligned.m16n16k16.global.col.f16 {b0, b1, b2, b3, b4, b5, b6, b7}, [B]; wmma.load.c.sync.aligned.m16n16k16.global.row.f32 {c0, c1, c2, c3, c4, c5, c6, c7}, [C]; wmma.mma.sync.aligned.m16n16k16.row.col.f32.f32
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**526**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-{d0, d1, d2, d3, d4, d5, d6, d7}, {a0, a1, a2, a3, a4, a5, a6, a7}, {b0, b1, b2, b3, b4, b5, b6, b7}, {c0, c1, c2, c3, c4, c5, c6, c7}; wmma.store.d.sync.aligned.m16n16k16.global.col.f32 [D], {d0, d1, d2, d3, d4, d5, d6, d7}; ∕∕Compute an integer WMMA: .reg .b32 a, b<4>; .reg .b32 c<8>, d<8>; wmma.mma.sync.aligned.m8n32k16.row.col.s32.s8.s8.s32 {d0, d1, d2, d3, d4, d5, d6, d7}, {a}, {b0, b1, b2, b3}, {c0, c1, c2, c3, c4, c5, c6, c7}; ∕∕Compute sub-byte WMMA: .reg .b32 a, b, c<2> d<2> wmma.mma.sync.aligned.m8n8k32.row.col.s32.s4.s4.s32 {d0, d1}, {a}, {b}, {c0, c1}; ∕∕Compute single-bit type WMMA: .reg .b32 a, b, c<2> d<2> wmma.mma.xor.popc.sync.aligned.m8n8k128.row.col.s32.b1.b1.s32 {d0, d1}, {a}, {b}, {c0, c1}; ∕∕Compute double precision wmma .reg .f64 a, b, c<2>, d<2>; wmma.mma.sync.aligned.m8n8k4.row.col.f64.f64.f64.f64 {d0, d1}, {a}, {b}, {c0, c1}; ∕∕Compute alternate floating point precision wmma .reg .b32 a<2>, b<2>, c<8>, d<8>; wmma.mma.sync.aligned.m16n16k8.row.col.f32.tf32.tf32.f32 {d0, d1, d2, d3, d4, d5, d6, d7}, {a0, a1, a2, a3}, {b0, b1, b2, b3}, {c0, c1, c2, c3, c4, c5, c6, c7};
+{d0, d1, d2, d3, d4, d5, d6, d7}, {a0, a1, a2, a3, a4, a5, a6, a7}, {b0, b1, b2, b3, b4, b5, b6, b7}, {c0, c1, c2, c3, c4, c5, c6, c7}; wmma.store.d.sync.aligned.m16n16k16.global.col.f32 [D], {d0, d1, d2, d3, d4, d5, d6, d7}; //Compute an integer WMMA: .reg .b32 a, b<4>; .reg .b32 c<8>, d<8>; wmma.mma.sync.aligned.m8n32k16.row.col.s32.s8.s8.s32 {d0, d1, d2, d3, d4, d5, d6, d7}, {a}, {b0, b1, b2, b3}, {c0, c1, c2, c3, c4, c5, c6, c7}; //Compute sub-byte WMMA: .reg .b32 a, b, c<2> d<2> wmma.mma.sync.aligned.m8n8k32.row.col.s32.s4.s4.s32 {d0, d1}, {a}, {b}, {c0, c1}; //Compute single-bit type WMMA: .reg .b32 a, b, c<2> d<2> wmma.mma.xor.popc.sync.aligned.m8n8k128.row.col.s32.b1.b1.s32 {d0, d1}, {a}, {b}, {c0, c1}; //Compute double precision wmma .reg .f64 a, b, c<2>, d<2>; wmma.mma.sync.aligned.m8n8k4.row.col.f64.f64.f64.f64 {d0, d1}, {a}, {b}, {c0, c1}; //Compute alternate floating point precision wmma .reg .b32 a<2>, b<2>, c<8>, d<8>; wmma.mma.sync.aligned.m16n16k8.row.col.f32.tf32.tf32.f32 {d0, d1, d2, d3, d4, d5, d6, d7}, {a0, a1, a2, a3}, {b0, b1, b2, b3}, {c0, c1, c2, c3, c4, c5, c6, c7};
 
 **9.7.16.5 Matrix multiply-accumulate operation using mma instruction**
 
@@ -15797,11 +13775,6 @@ A warp executing mma.m8n8k4 with .f16 floating point type will compute 4 MMA ope
 
 Elements of 4 matrices need to be distributed across the threads in a warp. The following table shows distribution of matrices for MMA operations.
 
-**9.7. Instructions**
-
-**527**
-
-**PTX ISA, Release 9.4**
 
 |**MMA Computation**|**Threads participating in MMA computation**|
 |---|---|
@@ -15838,15 +13811,10 @@ The row and column of a matrix fragment can be computed as:
 
 
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**528**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
 col = i **for** ai where i = {0,..,3}
 
@@ -15892,11 +13860,6 @@ The row and column of a matrix fragment can be computed as:
 
 The row and column of a matrix fragment can be computed as:
 
-**9.7. Instructions**
-
-**529**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -15906,11 +13869,6 @@ Figure 51: MMA .m8n8k4 fragment layout for row-major matrix B with .f16 type
 
 Figure 52: MMA .m8n8k4 fragment layout for column-major matrix B with .f16 type
 
-**Chapter 9. Instruction Set**
-
-**530**
-
-**PTX ISA, Release 9.4**
 
 |row =|i|**for** bi<br>where i = {0,..,3}|
 |---|---|---|
@@ -15949,11 +13907,6 @@ The row and column of a matrix fragment can be computed as:
 
 The row and column of a matrix fragment can be computed as:
 
-**9.7. Instructions**
-
-**531**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -15963,11 +13916,6 @@ Figure 54: MMA .m8n8k4 computation 1 and 2 fragment layout for matrix C/D with .
 
 Figure 55: MMA .m8n8k4 computation 3 and 4 fragment layout for matrix C/D with .ctype = .f32
 
-**Chapter 9. Instruction Set**
-
-**532**
-
-**PTX ISA, Release 9.4**
 
 |row =|X|**if** %laneid < 16||
 |---|---|---|---|
@@ -15999,11 +13947,6 @@ Figure 56: MMA .m8n8k4 fragment layout for matrix A with .f64 type
 
 The row and column of a matrix fragment can be computed as:
 
-**9.7. Instructions**
-
-**533**
-
-**PTX ISA, Release 9.4**
 
 row = %laneid >> 2 col = %laneid % 4
 
@@ -16041,19 +13984,14 @@ The row and column of a matrix fragment can be computed as:
 
 groupID = %laneid >> 2 threadID_in_group = %laneid % 4
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**534**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 58: MMA .m8n8k4 fragment layout for accumulator matrix C/D with .f64 type
 
-(continued from previous page)
+
 
 |row =|groupID|||
 |---|---|---|---|
@@ -16061,7 +13999,7 @@ Figure 58: MMA .m8n8k4 fragment layout for accumulator matrix C/D with .f64 type
 
 
 
-#### **9.7.16.5.3 Matrix Fragments for mma.m8n8k16**
+# **9.7.16.5.3 Matrix Fragments for mma.m8n8k16**
 
 A warp executing mma.m8n8k16 will compute an MMA operation of shape .m8n8k16 .
 
@@ -16082,26 +14020,21 @@ The row and column of a matrix fragment can be computed as:
 
 groupID = %laneid >> 2 threadID_in_group = %laneid % 4
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**535**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 59: MMA .m8n8k16 fragment layout for matrix A with .u8 / .s8 type
 
-(continued from previous page)
+
 
 
 
 <!-- Start of picture text -->
 row = groupID<br>col = (threadID_in_group * 4) + i for ai where i = {0,..,3}<br><!-- End of picture text -->
 
-#### ▶ Multiplicand B:
+# ▶ Multiplicand B:
 
 |**.btype**|**Fragment**|**Elements**<br>**(low**<br>**to high)**|
 |---|---|---|
@@ -16117,21 +14050,11 @@ groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = (threadID_in_group 
 
 - Accumulators (C or D):
 
-**Chapter 9. Instruction Set**
-
-**536**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 60: MMA .m8n8k16 fragment layout for matrix B with .u8 / .s8 type
 
-**9.7. Instructions**
-
-**537**
-
-**PTX ISA, Release 9.4**
 
 |**.ctype /**<br>**.dtype**|**Fragment**|**Elements**<br>**to high)**|**(low**|
 |---|---|---|---|
@@ -16149,7 +14072,7 @@ The row and column of a matrix fragment can be computed as:
 
 groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = groupID col = (threadID_in_group * 2) + i **for** ci where i = {0, 1}
 
-#### **9.7.16.5.4 Matrix Fragments for mma.m8n8k32**
+# **9.7.16.5.4 Matrix Fragments for mma.m8n8k32**
 
 A warp executing mma.m8n8k32 will compute an MMA operation of shape .m8n8k32 .
 
@@ -16164,11 +14087,6 @@ Elements of the matrix are distributed across the threads in a warp so each thre
 
 
 
-**Chapter 9. Instruction Set**
-
-**538**
-
-**PTX ISA, Release 9.4**
 
 The layout of the fragments held by different threads is shown in Figure 62.
 
@@ -16197,21 +14115,11 @@ groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = (threadID_in_group 
 
 > ▶ Accumulators (C or D):
 
-**9.7. Instructions**
-
-**539**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 63: MMA .m8n8k32 fragment layout for matrix B with .u4 / .s4 type
 
-**Chapter 9. Instruction Set**
-
-**540**
-
-**PTX ISA, Release 9.4**
 
 |**.ctype /**<br>**.dtype**|**Fragment**|**Elements**<br>**to high)**|**(low**|
 |---|---|---|---|
@@ -16235,7 +14143,7 @@ The row and column of a matrix fragment can be computed as:
 
 
 
-#### **9.7.16.5.5 Matrix Fragments for mma.m8n8k128**
+# **9.7.16.5.5 Matrix Fragments for mma.m8n8k128**
 
 A warp executing mma.m8n8k128 will compute an MMA operation of shape .m8n8k128 .
 
@@ -16254,11 +14162,6 @@ The layout of the fragments held by different threads is shown in Figure 65.
 
 The row and column of a matrix fragment can be computed as:
 
-**9.7. Instructions**
-
-**541**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -16283,21 +14186,11 @@ groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = (threadID_in_group 
 
 - Accumulators (C or D):
 
-**Chapter 9. Instruction Set**
-
-**542**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 66: MMA .m8n8k128 fragment layout for matrix B with .b1 type.
 
-**9.7. Instructions**
-
-**543**
-
-**PTX ISA, Release 9.4**
 
 |**.ctype /**<br>**.dtype**|**Fragment**|**Elements**<br>**to high)**|**(low**|
 |---|---|---|---|
@@ -16318,7 +14211,7 @@ groupID = %laneid >> 2 threadID_in_group = %laneid % 4
 
 row = groupID col = (threadID_in_group * 2) + i **for** ci where i = {0, 1}
 
-#### **9.7.16.5.6 Matrix Fragments for mma.m16n8k4**
+# **9.7.16.5.6 Matrix Fragments for mma.m16n8k4**
 
 A warp executing mma.m16n8k4 will compute an MMA operation of shape .m16n8k4 .
 
@@ -16328,11 +14221,6 @@ Elements of the matrix are distributed across the threads in a warp so each thre
 
    - .tf32 :
 
-**Chapter 9. Instruction Set**
-
-**544**
-
-**PTX ISA, Release 9.4**
 
 |**.atype**|**Fragment**|**Elements (low**<br>**to high)**|
 |---|---|---|
@@ -16349,11 +14237,6 @@ Figure 68: MMA .m16n8k4 fragment layout for matrix A with .tf32 type.
 
 The row and column of a matrix fragment can be computed as:
 
-**9.7. Instructions**
-
-**545**
-
-**PTX ISA, Release 9.4**
 
 groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = groupID **for** a0 groupID + 8 **for** a1 col = threadID_in_group
 
@@ -16383,21 +14266,11 @@ groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = threadID_in_group c
 
 **.btype Fragment Elements (low to high)** .f64 A vector expression of a single .f64 register, containing b0 a single .f64 element from the matrix B.
 
-**Chapter 9. Instruction Set**
-
-**546**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 69: MMA .m16n8k4 fragment layout for matrix A with .f64 type.
 
-**9.7. Instructions**
-
-**547**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -16417,11 +14290,6 @@ groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = threadID_in_group c
 
    - .tf32 :
 
-**Chapter 9. Instruction Set**
-
-**548**
-
-**PTX ISA, Release 9.4**
 
 |**.ctype /**<br>**.dtype**|**Fragment**|**Elements**<br>**(low to high)**|
 |---|---|---|
@@ -16440,17 +14308,12 @@ The row and column of a matrix fragment can be computed as:
 |groupID<br>= %laneid >> 2<br>threadID_in_group = %laneid % 4|||
 |---|---|---|
 |row =<br>groupID<br>groupID + 8|**for** <br>**for**|c0 and c1<br> c2 and c3|
-|col =<br>(threadID_in_group * 2) + (i & 0x1)<br>_�→_3}|**for**|ci<br>where i = {0,..,|
+|col =<br>(threadID_in_group * 2) + (i & 0x1)<br>3}|**for**|ci<br>where i = {0,..,|
 
 
 
 ▶ .f64 :
 
-**9.7. Instructions**
-
-**549**
-
-**PTX ISA, Release 9.4**
 
 |**.ctype /**<br>**.dtype**|**Fragment**|**Elements**<br>**(low to high)**|
 |---|---|---|
@@ -16469,17 +14332,12 @@ The row and column of a matrix fragment can be computed as:
 |groupID<br>= %laneid >> 2<br>threadID_in_group = %laneid % 4|||
 |---|---|---|
 |row =<br>groupID<br>groupID + 8|**for** <br>**for**|c0 and c1<br> c2 and c3|
-|col =<br>(threadID_in_group * 2) + (i & 0x1)<br>_�→_3}|**for**|ci<br>where i = {0,..,|
+|col =<br>(threadID_in_group * 2) + (i & 0x1)<br>3}|**for**|ci<br>where i = {0,..,|
 
 
 
-**Chapter 9. Instruction Set**
 
-**550**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.16.5.7 Matrix Fragments for mma.m16n8k8**
+# **9.7.16.5.7 Matrix Fragments for mma.m16n8k8**
 
 A warp executing mma.m16n8k8 will compute an MMA operation of shape .m16n8k8 .
 
@@ -16504,13 +14362,8 @@ Figure 74: MMA .m16n8k8 fragment layout for matrix A with .f16 / .bf16 type.
 
 The row and column of a matrix fragment can be computed as:
 
-**9.7. Instructions**
 
-**551**
-
-**PTX ISA, Release 9.4**
-
-groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = groupID **for** a0 and a1 groupID + 8 **for** a2 and a3 col = threadID_in_group * 2 + (i & 0x1) **for** ai where i = {0,.., _�→_ 3}
+groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = groupID **for** a0 and a1 groupID + 8 **for** a2 and a3 col = threadID_in_group * 2 + (i & 0x1) **for** ai where i = {0,..,  3}
 
 ▶ .tf32 :
 
@@ -16524,11 +14377,6 @@ Figure 75: MMA .m16n8k8 fragment layout for matrix A with .tf32 type.
 
 The row and column of a matrix fragment can be computed as:
 
-**Chapter 9. Instruction Set**
-
-**552**
-
-**PTX ISA, Release 9.4**
 
 groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = groupID **for** a0 and a2 groupID + 8 **for** a1 and a3 col = threadID_in_group **for** a0 and a1 threadID_in_group + 4 **for** a2 and a3
 
@@ -16549,11 +14397,6 @@ Figure 76: MMA .m16n8k8 fragment layout for matrix A with .f64 type.
 
 The row and column of a matrix fragment can be computed as:
 
-**9.7. Instructions**
-
-**553**
-
-**PTX ISA, Release 9.4**
 
 groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = groupID **for** a0 and a2 groupID + 8 **for** a1 and a3 col = threadID_in_group **for** a0 and a1 threadID_in_group + 4 **for** a2 and a3
 
@@ -16571,11 +14414,6 @@ Figure 77: MMA .m16n8k8 fragment layout for matrix B with .f16 / .bf16 type.
 
 The row and column of a matrix fragment can be computed as:
 
-**Chapter 9. Instruction Set**
-
-**554**
-
-**PTX ISA, Release 9.4**
 
 groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = (threadID_in_group * 2) + i **for** bi where i = {0, 1} col = groupID
 
@@ -16598,11 +14436,6 @@ The row and column of a matrix fragment can be computed as:
 
 groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = threadID_in_group **for** b0 threadID_in_group + 4 **for** b1 col = groupID
 
-**9.7. Instructions**
-
-**555**
-
-**PTX ISA, Release 9.4**
 
 ▶ .f64 :
 
@@ -16627,11 +14460,6 @@ groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = threadID_in_group *
 
    - .f16 , .bf16 and .tf32 :
 
-**Chapter 9. Instruction Set**
-
-**556**
-
-**PTX ISA, Release 9.4**
 
 |**.ctype /**<br>**.dtype**|**Fragment**|**Elements**<br>**(low to high)**|
 |---|---|---|
@@ -16651,17 +14479,12 @@ The row and column of a matrix fragment can be computed as:
 |groupID<br>= %laneid >> 2<br>threadID_in_group = %laneid % 4|||
 |---|---|---|
 |row =<br>groupID<br>groupID + 8|**for** <br>**for**|c0 and c1<br> c2 and c3|
-|col =<br>(threadID_in_group * 2) + (i & 0x1)<br>_�→_3}|**for**|ci<br>where i = {0,..,|
+|col =<br>(threadID_in_group * 2) + (i & 0x1)<br>3}|**for**|ci<br>where i = {0,..,|
 
 
 
 ▶ .f64 :
 
-**9.7. Instructions**
-
-**557**
-
-**PTX ISA, Release 9.4**
 
 |**.ctype /**<br>**.dtype**|**Fragment**|**Elements**<br>**(low to high)**|
 |---|---|---|
@@ -16681,15 +14504,10 @@ The row and column of a matrix fragment can be computed as:
 |groupID<br>= %laneid >> 2<br>threadID_in_group = %laneid % 4|||
 |---|---|---|
 |row =<br>groupID<br>groupID + 8|**for** <br>**for**|c0 and c1<br> c2 and c3|
-|col =<br>(threadID_in_group * 2) + (i & 0x1)<br>_�→_3}|**for**|ci<br>where i = {0,..,|
+|col =<br>(threadID_in_group * 2) + (i & 0x1)<br>3}|**for**|ci<br>where i = {0,..,|
 
 
 
-**Chapter 9. Instruction Set**
-
-**558**
-
-**PTX ISA, Release 9.4**
 
 **9.7.16.5.8 Matrix Fragments for mma.m16n8k16 with floating point type**
 
@@ -16714,11 +14532,6 @@ The layout of the fragments held by different threads is shown in Figure 82.
 
 Figure 82: MMA .m16n8k16 fragment layout for matrix A with .f16 / .bf16 type.
 
-**9.7. Instructions**
-
-**559**
-
-**PTX ISA, Release 9.4**
 
 The row and column of a matrix fragment can be computed as:
 
@@ -16736,21 +14549,16 @@ Figure 83: MMA .m16n8k16 fragment layout for matrix A with .f64 type.
 
 The row and column of a matrix fragment can be computed as:
 
-groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = groupID **for** ai where i % 2 = 0 groupID + 8 Otherwise (continues on next page)
+groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = groupID **for** ai where i % 2 = 0 groupID + 8 Otherwise
 
-**Chapter 9. Instruction Set**
 
-**560**
 
-**PTX ISA, Release 9.4**
-
-(continued from previous page)
 
 col = (i * 2) + threadID_in_group **for** ai where i % 2 = 0 (i * 2) - 2 + (threadID_in_group Otherwise
 
-#### ▶ Multiplicand B:
+# ▶ Multiplicand B:
 
-#### ▶ .f16 and .bf16 :
+# ▶ .f16 and .bf16 :
 
 |**.btype**|**Fragment**|**Elements**<br>**(low to high)**|
 |---|---|---|
@@ -16767,15 +14575,10 @@ Figure 84: MMA .m16n8k16 fragment layout for matrix B with .f16 / .bf16 type.
 
 where the row and column of a matrix fragment can be computed as:
 
-groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = (threadID_in_group * 2) + (i & 0x1) **for** bi where i < _�→_ 2 (threadID_in_group * 2) + (i & 0x1) + 8 **for** bi where i >= _�→_ 2 (continues on next page)
+groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = (threadID_in_group * 2) + (i & 0x1) **for** bi where i <  2 (threadID_in_group * 2) + (i & 0x1) + 8 **for** bi where i >=  2
 
-**9.7. Instructions**
 
-**561**
 
-**PTX ISA, Release 9.4**
-
-(continued from previous page)
 
 col = groupID
 
@@ -16797,13 +14600,8 @@ The row and column of a matrix fragment can be computed as:
 
 groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = threadID_in_group + (i * 4) **for** bi where i < 4 col = groupID
 
-**Chapter 9. Instruction Set**
 
-**562**
-
-**PTX ISA, Release 9.4**
-
-#### ▶ Accumulators (C or D):
+# ▶ Accumulators (C or D):
 
 |**.ctype /**<br>**.dtype**|**Fragment**|**Elements**<br>**(low**<br>**to high)**|
 |---|---|---|
@@ -16830,11 +14628,6 @@ The row and column of a matrix fragment can be computed as:
 
 
 
-**9.7. Instructions**
-
-**563**
-
-**PTX ISA, Release 9.4**
 
 **9.7.16.5.9 Matrix Fragments for mma.m16n8k16 with integer type**
 
@@ -16864,17 +14657,12 @@ The row and column of a matrix fragment can be computed as:
 |threadID_in_group = %laneid % 4||
 |row =<br>groupID|**for** ai where i < 4|
 |groupID + 8|**for** ai where i >= 4|
-||(continues on next page)|
+|||
 
 
 
-**Chapter 9. Instruction Set**
 
-**564**
 
-**PTX ISA, Release 9.4**
-
-(continued from previous page)
 
 col = (threadID_in_group * 4) + (i & 0x3) **for** ai where i = {0,..,7}
 
@@ -16917,27 +14705,17 @@ The row and column of a matrix fragment can be computed as:
 
 
 
-**9.7. Instructions**
-
-**565**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 88: MMA .m16n8k16 fragment layout for matrix B with .u8 / .s8 type.
 
-**Chapter 9. Instruction Set**
-
-**566**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 89: MMA .m16n8k16 fragment layout for accumulator matrix C/D with .s32 type.
 
-#### **9.7.16.5.10 Matrix Fragments for mma.m16n8k32**
+# **9.7.16.5.10 Matrix Fragments for mma.m16n8k32**
 
 A warp executing mma.m16n8k32 will compute an MMA operation of shape .m16n8k32 .
 
@@ -16961,15 +14739,10 @@ The row and column of a matrix fragment can be computed as:
 |groupID<br>= %laneid >> 2<br>threadID_in_group = %laneid % 4||
 |---|---|
 |row =<br>groupID<br>groupID + 8|**for** ai where i < 8<br>**for** ai where i >= 8|
-|col =<br>(threadID_in_group * 8) + (i & 0x7)<br>_�→_15}|**for** ai where i = {0,..,|
+|col =<br>(threadID_in_group * 8) + (i & 0x7)<br>15}|**for** ai where i = {0,..,|
 
 
 
-**9.7. Instructions**
-
-**567**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -16988,21 +14761,16 @@ The layout of the fragments held by different threads is shown in Figure 91.
 
 The row and column of a matrix fragment can be computed as:
 
-groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = groupID **for** ai where 0 _�→_ <= i < 4 || 8 <= i < 12 groupID + 8 otherwise col = (threadID_in_group * 4) + (i & 0x3) **for** ai where i _�→_ < 8
+groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = groupID **for** ai where 0  <= i < 4 || 8 <= i < 12 groupID + 8 otherwise col = (threadID_in_group * 4) + (i & 0x3) **for** ai where i  < 8
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**568**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 91: MMA .m16n8k32 fragment layout for matrix A with .u8 / .s8 / .e4m3 / .e5m2 / .e3m2 / .e2m3 / .e2m1 type.
 
-(continued from previous page) (threadID_in_group * 4) + (i & 0x3) + 16 **for** ai where i > _�→_ = 8
+ (threadID_in_group * 4) + (i & 0x3) + 16 **for** ai where i >  = 8
 
 - Multiplicand B:
 
@@ -17024,21 +14792,11 @@ groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = (threadID_in_group 
 
 ▶ .s8 or .u8 or .e4m3 or .e5m2 or .e3m2 or .e2m3 or .e2m1 :
 
-**9.7. Instructions**
-
-**569**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 92: MMA .m16n8k32 fragment layout for matrix B with .u4 / .s4 type.
 
-**Chapter 9. Instruction Set**
-
-**570**
-
-**PTX ISA, Release 9.4**
 
 |**.btype**|**Fragment**|**Ele**<br>**(low**|**ments**<br>**to hi**|**gh)**|
 |---|---|---|---|---|
@@ -17051,7 +14809,7 @@ The layout of the fragments held by different threads is shown in Figure 93 and 
 
 The row and column of a matrix fragment can be computed as:
 
-groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = (threadID_in_group * 4) + (i & 0x3) **for** bi where _�→_ i < 4 (threadID_in_group * 4) + (i & 0x3) + 16 **for** bi where _�→_ i >= 4 col = groupID
+groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = (threadID_in_group * 4) + (i & 0x3) **for** bi where  i < 4 (threadID_in_group * 4) + (i & 0x3) + 16 **for** bi where  i >= 4 col = groupID
 
 - Accumulators (C or D):
 
@@ -17069,37 +14827,22 @@ The row and column of a matrix fragment can be computed as:
 
 groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = groupID **for** ci where i < 2 groupID + 8 **for** ci where i >= 2 col = (threadID_in_group * 2) + (i & 0x1) **for** ci where i = {0,..,3}
 
-**9.7. Instructions**
-
-**571**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 93: MMA .m16n8k32 fragment layout for rows 0–15 of matrix B with .u8 / .s8 / .e4m3 / .e5m2 / .e3m2 / .e2m3 / .e2m1 type.
 
-**Chapter 9. Instruction Set**
-
-**572**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 94: MMA .m16n8k32 fragment layout for rows 16–31 of matrix B with .u8 / .s8 / .e4m3 / .e5m2 / .e3m2 / .e2m3 / .e2m1 type.
 
-**9.7. Instructions**
-
-**573**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 95: MMA .m16n8k32 fragment layout for accumulator matrix C/D with .s32 / .f32 / .f16 type.
 
-#### **9.7.16.5.11 Matrix Fragments for mma.m16n8k64**
+# **9.7.16.5.11 Matrix Fragments for mma.m16n8k64**
 
 A warp executing mma.m16n8k64 will compute an MMA operation of shape .m16n8k64 .
 
@@ -17118,25 +14861,20 @@ The layout of the fragments held by different threads is shown in Figure 96.
 
 The row and column of a matrix fragment can be computed as:
 
-groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = groupID **for** ai where 0 <= i < 8 || _�→_ 16 <= i < 24 groupID + 8 otherwise
+groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = groupID **for** ai where 0 <= i < 8 ||  16 <= i < 24 groupID + 8 otherwise
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**574**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 96: MMA .m16n8k64 fragment layout for matrix A with .u4 / .s4 / .e2m1 type.
 
-(continued from previous page)
+
 
 col = (threadID_in_group * 8) + (i & 0x7) **for** ai where i < 16 (threadID_in_group * 8) + (i & 0x7) + 32 **for** ai where i >= 16
 
-#### ▶ Multiplicand B:
+# ▶ Multiplicand B:
 
 |**.btype**|**Fragment**|**Elements**<br>**to high)**|**(low**|
 |---|---|---|---|
@@ -17151,31 +14889,16 @@ The row and column of a matrix fragment can be computed as:
 
 groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = (threadID_in_group * 8) + (i & 0x7) **for** bi where i < 8 (threadID_in_group * 8) + (i & 0x7) + 32 **for** bi where i >= 8 col = groupID
 
-**9.7. Instructions**
-
-**575**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 97: MMA .m16n8k64 fragment layout for rows 0–31 of matrix B with .u4 / .s4 / .e2m1 type.
 
-**Chapter 9. Instruction Set**
-
-**576**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 98: MMA .m16n8k64 fragment layout for rows 32–63 of matrix B with .u4 / .s4 / .e2m1 type.
 
-**9.7. Instructions**
-
-**577**
-
-**PTX ISA, Release 9.4**
 
 - Accumulators (C or D):
 
@@ -17203,13 +14926,8 @@ The row and column of a matrix fragment can be computed as:
 
 
 
-**Chapter 9. Instruction Set**
 
-**578**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.16.5.12 Matrix Fragments for mma.m16n8k128**
+# **9.7.16.5.12 Matrix Fragments for mma.m16n8k128**
 
 A warp executing mma.m16n8k128 will compute an MMA operation of shape .m16n8k128 .
 
@@ -17244,11 +14962,6 @@ groupID = %laneid >> 2 threadID_in_group = %laneid % 4
 
 - Multiplicand B:
 
-**9.7. Instructions**
-
-**579**
-
-**PTX ISA, Release 9.4**
 
 |**.btype**|**Fragment**|**Elements**<br>**to high)**|**(low**|
 |---|---|---|---|
@@ -17278,7 +14991,7 @@ The row and column of a matrix fragment can be computed as:
 
 groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = groupID **for** ci where i < 2 groupID + 8 **for** ci where i >= 2 col = (threadID_in_group * 2) + (i & 0x1) **for** ci where i = {0, 1, 2, 3}
 
-#### **9.7.16.5.13 Matrix Fragments for mma.m16n8k256**
+# **9.7.16.5.13 Matrix Fragments for mma.m16n8k256**
 
 A warp executing mma.m16n8k256 will compute an MMA operation of shape .m16n8k256 .
 
@@ -17297,21 +15010,11 @@ The layout of the fragments held by different threads is shown in Figure 103.
 
 The row and column of a matrix fragment can be computed as:
 
-**Chapter 9. Instruction Set**
-
-**580**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 101: MMA .m16n8k128 fragment layout for matrix B with .b1 type.
 
-**9.7. Instructions**
-
-**581**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -17321,13 +15024,8 @@ Figure 102: MMA .m16n8k128 fragment layout for accumulator matrix C/D with .s32 
 
 Figure 103: MMA .m16n8k256 fragment layout for matrix A with .b1 type.
 
-**Chapter 9. Instruction Set**
 
-**582**
-
-**PTX ISA, Release 9.4**
-
-groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = groupID **for** ai where 0 <= i < _�→_ 32 || 64 <= i < 96 groupID + 8 otherwise col = (threadID_in_group * 32) + i **for** ai where i < 64 (threadID_in_group * 32) + (i & 0x1F) + 128 **for** ai where i >= 64
+groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = groupID **for** ai where 0 <= i <  32 || 64 <= i < 96 groupID + 8 otherwise col = (threadID_in_group * 32) + i **for** ai where i < 64 (threadID_in_group * 32) + (i & 0x1F) + 128 **for** ai where i >= 64
 
 - Multiplicand B:
 
@@ -17358,31 +15056,16 @@ The row and column of a matrix fragment can be computed as:
 
 groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = groupID **for** ci where i < 2 groupID + 8 **for** ci where i >= 2 col = (threadID_in_group * 2) + (i & 0x1) **for** ci where i = {0, 1, 2, 3}
 
-**9.7. Instructions**
-
-**583**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 104: MMA .m16n8k256 fragment layout for rows 0–127 of matrix B with .b1 type.
 
-**Chapter 9. Instruction Set**
-
-**584**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 105: MMA .m16n8k256 fragment layout for rows 128–255 of matrix B with .b1 type.
 
-**9.7. Instructions**
-
-**585**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -17390,11 +15073,11 @@ Figure 106: MMA .m16n8k256 fragment layout for accumulator matrix C/D with .s32 
 
 **9.7.16.5.14 Multiply-and-Accumulate Instruction: mma**
 
-#### **mma**
+# **mma**
 
 Perform matrix multiply-and-accumulate operation
 
-#### **Syntax**
+# **Syntax**
 
 Half precision floating point type:
 
@@ -17408,45 +15091,35 @@ mma.sync.aligned.m16n8k4.row.col.f32.tf32.tf32.f32 d, a, b, c; mma.sync.aligned.
 
 .atype = {.bf16, .tf32};
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**586**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
 .btype = {.bf16, .tf32}; .f8type = {.e4m3, .e5m2}; .f8f6f4type = {.e4m3, .e5m2, .e3m2, .e2m3, .e2m1}; .ctype = {.f16, .f32}; .dtype = {.f16, .f32}; .shape = {.m16n8k16, .m16n8k32}; .kind = {.kind::f8f6f4};
 
 Alternate floating point type with block scaling:
 
-mma.sync.aligned.m16n8k64.row.col.kind.block_scale{.scale_vec_size}.f32.e2m1.e2m1.f32. _�→_ stype d, a, b, c, scale-a-data, {byte-id-a, thread-id-a}, scale-b-data, {byte-id-b, _�→_ thread-id-b};
+mma.sync.aligned.m16n8k64.row.col.kind.block_scale{.scale_vec_size}.f32.e2m1.e2m1.f32.  stype d, a, b, c, scale-a-data, {byte-id-a, thread-id-a}, scale-b-data, {byte-id-b,  thread-id-b};
 
-.kind = {.kind::mxf4}; .scale_vec_size = {.scale_vec::2X}; .stype = {.ue8m0}; mma.sync.aligned.m16n8k64.row.col.kind.block_scale.scale_vec_size.f32.e2m1.e2m1.f32. _�→_ stype d, a, b, c, scale-a-data, {byte-id-a, thread-id-a}, scale-b-data, {byte-id-b, _�→_ thread-id-b}; .kind = {.kind::mxf4nvf4}; .scale_vec_size = {.scale_vec::2X, .scale_vec::4X}; .stype = {.ue8m0, .ue4m3}; mma.sync.aligned.m16n8k32.row.col.kind.block_scale{.scale_vec_size}.f32.f8f6f4type. _�→_ f8f6f4type.f32.stype d, a, b, c, scale-a-data, {byte-id-a, thread-id-a}, scale-b- _�→_ data, {byte-id-b, thread-id-b}; .kind = {.kind::mxf8f6f4}; .scale_vec_size = {.scale_vec::1X}; .f8f6f4type = {.e4m3, .e5m2, .e3m2, .e2m3, .e2m1}; .stype = {.ue8m0};
+.kind = {.kind::mxf4}; .scale_vec_size = {.scale_vec::2X}; .stype = {.ue8m0}; mma.sync.aligned.m16n8k64.row.col.kind.block_scale.scale_vec_size.f32.e2m1.e2m1.f32.  stype d, a, b, c, scale-a-data, {byte-id-a, thread-id-a}, scale-b-data, {byte-id-b,  thread-id-b}; .kind = {.kind::mxf4nvf4}; .scale_vec_size = {.scale_vec::2X, .scale_vec::4X}; .stype = {.ue8m0, .ue4m3}; mma.sync.aligned.m16n8k32.row.col.kind.block_scale{.scale_vec_size}.f32.f8f6f4type.  f8f6f4type.f32.stype d, a, b, c, scale-a-data, {byte-id-a, thread-id-a}, scale-b-  data, {byte-id-b, thread-id-b}; .kind = {.kind::mxf8f6f4}; .scale_vec_size = {.scale_vec::1X}; .f8f6f4type = {.e4m3, .e5m2, .e3m2, .e2m3, .e2m1}; .stype = {.ue8m0};
 
 Double precision floating point type:
 
 mma.sync.aligned.shape.row.col.f64.f64.f64.f64 d, a, b, c; .shape = {.m8n84, .m16n8k4, .m16n8k8, .m16n8k16};
 
-#### Integer type:
+# Integer type:
 
 mma.sync.aligned.shape.row.col{.satfinite}.s32.atype.btype.s32 d, a, b, c; .shape = {.m8n8k16, .m16n8k16, .m16n8k32} .atype = {.u8, .s8}; .btype = {.u8, .s8}; mma.sync.aligned.shape.row.col{.satfinite}.s32.atype.btype.s32 d, a, b, c; .shape = {.m8n8k32, .m16n8k32, .m16n8k64} .atype = {.u4, .s4}; .btype = {.u4, .s4};
 
 Single bit:
 
-**9.7. Instructions**
-
-**587**
-
-**PTX ISA, Release 9.4**
 
 mma.sync.aligned.shape.row.col.s32.b1.b1.s32.bitOp.popc d, a, b, c;
 
 .bitOp = {.xor, .and} .shape = {.m8n8k128, .m16n8k128, .m16n8k256}
 
-#### **Description**
+# **Description**
 
 Perform a MxNxK matrix multiply and accumulate operation, D = A*B+C , where the A matrix is MxK , the B matrix is KxN , and the C and D matrices are MxN .
 
@@ -17476,17 +15149,12 @@ The qualifiers .dtype , .atype , .btype and .ctype indicate the data-type of the
 
    - .dtype must be the same as .ctype .
 
-**Chapter 9. Instruction Set**
-
-**588**
-
-**PTX ISA, Release 9.4**
 
 The qualifiers .alayout and .blayout indicate the row-major or column-major layouts of matrices A and B respectively.
 
 When .kind is either of .kind::mxf8f6f4 or .kind::f8f6f4 , the individual 4-bit and the 6-bit floating point type elements must be packed in an 8-bit container. The matrix element of type .e2m1 resides in central 4 bits of the 8-bit container with padding in the upper 2 bits and lower 2 bits of the container. When the matrix element is of type .e3m2 or .e2m3 , the matrix element resides in the lower 6 bits of the 8-bit container with padding in the upper 2 bits of the container. In contrast, note that when using mma with .kind::mxf4 or .kind::mxf4nvf4 , no explicit padding is necessary even though matrix elements are of type .e2m1 .
 
-#### **Precision and rounding :**
+# **Precision and rounding :**
 
 - .f16 floating point operations:
 
@@ -17528,19 +15196,14 @@ The mandatory .sync qualifier indicates that mma instruction causes the executin
 
 The mandatory .aligned qualifier indicates that all threads in the warp must execute the same mma instruction. In conditionally executed code, a mma instruction should only be used if it is known that all threads in the warp evaluate the condition identically, otherwise behavior is undefined.
 
-**9.7. Instructions**
-
-**589**
-
-**PTX ISA, Release 9.4**
 
 The behavior of mma instruction is undefined if all threads in the same warp do not use the same qualifiers, or if any thread in the warp has exited.
 
-#### **Notes**
+# **Notes**
 
 Programs using double precision floating point mma instruction with shapes .m16n8k4 , .m16n8k8 , and .m16n8k16 require at least 64 registers for compilation.
 
-#### **PTX ISA Notes**
+# **PTX ISA Notes**
 
 Introduced in PTX ISA version 6.4.
 
@@ -17548,9 +15211,9 @@ Introduced in PTX ISA version 6.4.
 
 .f16 floating point type mma operation with .m16n8k8 shape introduced in PTX ISA version 6.5.
 
-.u8∕.s8 integer type mma operation with .m8n8k16 shape introduced in PTX ISA version 6.5.
+.u8/.s8 integer type mma operation with .m8n8k16 shape introduced in PTX ISA version 6.5.
 
-.u4∕.s4 integer type mma operation with .m8n8k32 shape introduced in PTX ISA version 6.5.
+.u4/.s4 integer type mma operation with .m8n8k32 shape introduced in PTX ISA version 6.5.
 
 - .f64 floating point type mma operation with .m8n8k4 shape introduced in PTX ISA version 7.0.
 
@@ -17560,9 +15223,9 @@ Introduced in PTX ISA version 6.4.
 
 .tf32 alternate floating point type mma operation with .m16n8k4 and .m16n8k8 shapes introduced in PTX ISA version 7.0.
 
-.u8∕.s8 integer type mma operation with .m16n8k16 and .m16n8k32 shapes introduced in PTX ISA version 7.0.
+.u8/.s8 integer type mma operation with .m16n8k16 and .m16n8k32 shapes introduced in PTX ISA version 7.0.
 
-.u4∕.s4 integer type mma operation with .m16n8k32 and .m16n8k64 shapes introduced in PTX ISA version 7.0.
+.u4/.s4 integer type mma operation with .m16n8k32 and .m16n8k64 shapes introduced in PTX ISA version 7.0.
 
 .b1 single-bit integer type mma operation with .m8n8k128 , .m16n8k128 and .m16n8k256 shapes introduced in PTX ISA version 7.0.
 
@@ -17578,13 +15241,8 @@ Support for .e3m2 , .e2m3 , .e2m1 alternate floating point type mma operation in
 
 Support for .kind , .block_scale , .scale_vec_size qualifier introduced in PTX ISA version 8.7. Support for .scale_vec::4X on .ue8m0 as .stype with .kind::mxf4nvf4 is introduced in PTX ISA version 9.1.
 
-**Chapter 9. Instruction Set**
 
-**590**
-
-**PTX ISA, Release 9.4**
-
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 Requires sm_70 or higher.
 
@@ -17594,9 +15252,9 @@ Requires sm_70 or higher.
 
 .f16 floating point type mma operation with .m16n8k8 shape requires sm_75 or higher.
 
-.u8∕.s8 integer type mma operation with .m8n8k16 shape requires sm_75 or higher.
+.u8/.s8 integer type mma operation with .m8n8k16 shape requires sm_75 or higher.
 
-.u4∕.s4 integer type mma operation with .m8n8k32 shape sm_75 or higher.
+.u4/.s4 integer type mma operation with .m8n8k32 shape sm_75 or higher.
 
 .b1 single-bit integer type mma operation with .m8n8k128 shape sm_75 or higher.
 
@@ -17608,9 +15266,9 @@ Requires sm_70 or higher.
 
 .tf32 alternate floating point type mma operation with .m16n8k4 and .m16n8k8 shapes requires sm_80 or higher.
 
-.u8∕.s8 integer type mma operation with .m16n8k16 and .m16n8k32 shapes requires sm_80 or higher.
+.u8/.s8 integer type mma operation with .m16n8k16 and .m16n8k32 shapes requires sm_80 or higher.
 
-.u4∕.s4 integer type mma operation with .m16n8k32 and .m16n8k64 shapes requires sm_80 or higher.
+.u4/.s4 integer type mma operation with .m16n8k32 and .m16n8k64 shapes requires sm_80 or higher.
 
 .b1 single-bit integer type mma operation with .m16n8k128 and .m16n8k256 shapes requires sm_80 or higher.
 
@@ -17624,115 +15282,80 @@ Requires sm_70 or higher.
 
 Support for .kind , .block_scale , .scale_vec_size qualifier requires sm_120a and are supported on sm_120f or higher in the same family from PTX ISA version 8.8.
 
-#### **Examples of half precision floating point type**
+# **Examples of half precision floating point type**
 
-∕∕f16 elements in C and D matrix .reg .f16x2 %Ra<2> %Rb<2> %Rc<4> %Rd<4> mma.sync.aligned.m8n8k4.row.col.f16.f16.f16.f16 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3};
+//f16 elements in C and D matrix .reg .f16x2 %Ra<2> %Rb<2> %Rc<4> %Rd<4> mma.sync.aligned.m8n8k4.row.col.f16.f16.f16.f16 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3};
 
-∕∕f16 elements in C and f32 elements in D .reg .f16x2 %Ra<2> %Rb<2> %Rc<4>
+//f16 elements in C and f32 elements in D .reg .f16x2 %Ra<2> %Rb<2> %Rc<4>
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**591**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-.reg .f32 %Rd<8> mma.sync.aligned.m8n8k4.row.col.f32.f16.f16.f16 {%Rd0, %Rd1, %Rd2, %Rd3, %Rd4, %Rd5, %Rd6, %Rd7}, {%Ra0, %Ra1}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3}; ∕∕f32 elements in C and D .reg .f16x2 %Ra<2>, %Rb<1>; .reg .f32 %Rc<4>, %Rd<4>; mma.sync.aligned.m16n8k8.row.col.f32.f16.f16.f32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1}, {%Rb0}, {%Rc0, %Rc1, %Rc2, %Rc3}; .reg .f16x2 %Ra<4>, %Rb<2>, %Rc<2>, %Rd<2>; mma.sync.aligned.m16n8k16.row.col.f16.f16.f16.f16 {%Rd0, %Rd1}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1}, {%Rc0, %Rc1}; .reg .f16 %Ra<4>, %Rb<2>; .reg .f32 %Rc<2>, %Rd<2>; mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3};
+.reg .f32 %Rd<8> mma.sync.aligned.m8n8k4.row.col.f32.f16.f16.f16 {%Rd0, %Rd1, %Rd2, %Rd3, %Rd4, %Rd5, %Rd6, %Rd7}, {%Ra0, %Ra1}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3}; //f32 elements in C and D .reg .f16x2 %Ra<2>, %Rb<1>; .reg .f32 %Rc<4>, %Rd<4>; mma.sync.aligned.m16n8k8.row.col.f32.f16.f16.f32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1}, {%Rb0}, {%Rc0, %Rc1, %Rc2, %Rc3}; .reg .f16x2 %Ra<4>, %Rb<2>, %Rc<2>, %Rd<2>; mma.sync.aligned.m16n8k16.row.col.f16.f16.f16.f16 {%Rd0, %Rd1}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1}, {%Rc0, %Rc1}; .reg .f16 %Ra<4>, %Rb<2>; .reg .f32 %Rc<2>, %Rd<2>; mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3};
 
 **Examples of alternate floating point type**
 
 .reg .b32 %Ra<2>, %Rb<1>; .reg .f32 %Rc<4>, %Rd<4>; mma.sync.aligned.m16n8k4.row.col.f32.tf32.tf32.f32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1}, {%Rb0}, {%Rc0, %Rc1, %Rc2, %Rc3}; .reg .f16x2 %Ra<2>, %Rb<1>; .reg .f32 %Rc<4>, %Rd<4>; mma.sync.aligned.m16n8k8.row.col.f32.bf16.bf16.f32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1}, {%Rb0}, {%Rc0, %Rc1, %Rc2, %Rc3}; .reg .b32 %Ra<2>, %Rb<1>; .reg .f32 %Rc<4>, %Rd<4>; mma.sync.aligned.m16n8k8.row.col.f32.tf32.tf32.f32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Rb2, %Rb3},
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**592**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
 {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3}; .reg .f16x2 %Ra<2>, %Rb<1>; .reg .f32 %Rc<4>, %Rd<4>; mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3}; .reg .b32 %Ra<4>, %Rb<4>; .reg .f32 %Rc<4>, %Rd<4>; mma.sync.aligned.m16n8k32.row.col.f32.e4m3.e5m2.f32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3}; .reg .b32 %Ra<4>, %Rb<4>; .reg .f32 %Rc<4>, %Rd<4>; mma.sync.aligned.m16n8k16.row.col.f32.e5m2.e4m3.f32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1}, {%Rb0}, {%Rc0, %Rc1, %Rc2, %Rc3}; .reg .b32 %Ra<4>, %Rb<4>; .reg .b32 %Rc<4>, %Rd<4>; mma.sync.aligned.m16n8k32.row.col.f16.e4m3.e5m2.f16 {%Rd0, %Rd1}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1}, {%Rc0, %Rc1}; .reg .b32 %Ra<4>, %Rb<4>; .reg .b32 %Rc<4>, %Rd<4>; mma.sync.aligned.m16n8k16.row.col.f16.e5m2.e5m2.f16 {%Rd0, %Rd1}, {%Ra0, %Ra1}, {%Rb0}, {%Rc0, %Rc1}; .reg .b32 %Ra<4>, %Rb<4>; .reg .f32 %Rc<4>, %Rd<4>; mma.sync.aligned.m16n8k32.row.col.kind::f8f6f4.f32.e3m2.e2m3.f32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3}; .reg .b32 %Ra<4>, %Rb<4>; .reg .b32 %Rc<4>, %Rd<4>; mma.sync.aligned.m16n8k32.row.col.kind::f8f6f4.f16.e2m3.e2m1.f16 {%Rd0, %Rd1}, {%Ra0, %Ra1, %Ra2, %Ra3},
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**593**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
 {%Rb0, %Rb1}, {%Rc0, %Rc1};
 
-#### **Examples of integer type**
+# **Examples of integer type**
 
-.reg .b32 %Ra, %Rb, %Rc<2>, %Rd<2>; ∕∕s8 elements in A and u8 elements in B mma.sync.aligned.m8n8k16.row.col.satfinite.s32.s8.u8.s32 {%Rd0, %Rd1}, {%Ra}, {%Rb}, {%Rc0, %Rc1}; ∕∕u4 elements in A and B matrix mma.sync.aligned.m8n8k32.row.col.satfinite.s32.u4.u4.s32 {%Rd0, %Rd1}, {%Ra}, {%Rb}, {%Rc0, %Rc1}; ∕∕s8 elements in A and u8 elements in B .reg .b32 %Ra<2>, %Rb, %Rc<4>, %Rd<4>; mma.sync.aligned.m16n8k16.row.col.satfinite.s32.s8.u8.s32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1}, {%Rb}, {%Rc0, %Rc1, %Rc2, %Rc3}; ∕∕u4 elements in A and s4 elements in B .reg .b32 %Ra<2>, %Rb, %Rc<4>, %Rd<4>; mma.sync.aligned.m16n8k32.row.col.satfinite.s32.u4.s4.s32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1}, {%Rb}, {%Rc0, %Rc1, %Rc2, %Rc3}; ∕∕s8 elements in A and s8 elements in B .reg .b32 %Ra<4>, %Rb<2>, %Rc<4>, %Rd<4>; mma.sync.aligned.m16n8k32.row.col.satfinite.s32.s8.s8.s32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3}; ∕∕u8 elements in A and u8 elements in B .reg .b32 %Ra<4>, %Rb<2>, %Rc<4>, %Rd<4>; mma.sync.aligned.m16n8k64.row.col.satfinite.s32.u4.u4.s32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1 }, {%Rc0, %Rc1, %Rc2, %Rc3};
+.reg .b32 %Ra, %Rb, %Rc<2>, %Rd<2>; //s8 elements in A and u8 elements in B mma.sync.aligned.m8n8k16.row.col.satfinite.s32.s8.u8.s32 {%Rd0, %Rd1}, {%Ra}, {%Rb}, {%Rc0, %Rc1}; //u4 elements in A and B matrix mma.sync.aligned.m8n8k32.row.col.satfinite.s32.u4.u4.s32 {%Rd0, %Rd1}, {%Ra}, {%Rb}, {%Rc0, %Rc1}; //s8 elements in A and u8 elements in B .reg .b32 %Ra<2>, %Rb, %Rc<4>, %Rd<4>; mma.sync.aligned.m16n8k16.row.col.satfinite.s32.s8.u8.s32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1}, {%Rb}, {%Rc0, %Rc1, %Rc2, %Rc3}; //u4 elements in A and s4 elements in B .reg .b32 %Ra<2>, %Rb, %Rc<4>, %Rd<4>; mma.sync.aligned.m16n8k32.row.col.satfinite.s32.u4.s4.s32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1}, {%Rb}, {%Rc0, %Rc1, %Rc2, %Rc3}; //s8 elements in A and s8 elements in B .reg .b32 %Ra<4>, %Rb<2>, %Rc<4>, %Rd<4>; mma.sync.aligned.m16n8k32.row.col.satfinite.s32.s8.s8.s32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3}; //u8 elements in A and u8 elements in B .reg .b32 %Ra<4>, %Rb<2>, %Rc<4>, %Rd<4>; mma.sync.aligned.m16n8k64.row.col.satfinite.s32.u4.u4.s32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1 }, {%Rc0, %Rc1, %Rc2, %Rc3};
 
-**Chapter 9. Instruction Set**
 
-**594**
+# **Examples of single bit type**
 
-**PTX ISA, Release 9.4**
-
-#### **Examples of single bit type**
-
-∕∕b1 elements in A and B .reg .b32 %Ra, %Rb, %Rc<2>, %Rd<2>; mma.sync.aligned.m8n8k128.row.col.s32.b1.b1.s32.and.popc {%Rd0, %Rd1}, {%Ra}, {%Rb}, {%Rc0, %Rc1}; ∕∕b1 elements in A and B .reg .b32 %Ra, %Rb, %Rc<2>, %Rd<2>; mma.sync.aligned.m8n8k128.row.col.s32.b1.b1.s32.xor.popc {%Rd0, %Rd1}, {%Ra}, {%Rb}, {%Rc0, %Rc1}; .reg .b32 %Ra<2>, %Rb, %Rc<4>, %Rd<4>; mma.sync.aligned.m16n8k128.row.col.s32.b1.b1.s32.xor.popc {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1}, {%Rb}, {%Rc0, %Rc1, %Rc2, %Rc3}; .reg .b32 %Ra<2>, %Rb, %Rc<4>, %Rd<4>; mma.sync.aligned.m16n8k128.row.col.s32.b1.b1.s32.and.popc {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1}, {%Rb}, {%Rc0, %Rc1, %Rc2, %Rc3}; .reg .b32 %Ra<4>, %Rb<2>, %Rc<4>, %Rd<4>; mma.sync.aligned.m16n8k256.row.col.s32.b1.b1.s32.xor.popc {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3}; .reg .b32 %Ra<4>, %Rb<2>, %Rc<4>, %Rd<4>; mma.sync.aligned.m16n8k256.row.col.s32.b1.b1.s32.and.popc {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3};
+//b1 elements in A and B .reg .b32 %Ra, %Rb, %Rc<2>, %Rd<2>; mma.sync.aligned.m8n8k128.row.col.s32.b1.b1.s32.and.popc {%Rd0, %Rd1}, {%Ra}, {%Rb}, {%Rc0, %Rc1}; //b1 elements in A and B .reg .b32 %Ra, %Rb, %Rc<2>, %Rd<2>; mma.sync.aligned.m8n8k128.row.col.s32.b1.b1.s32.xor.popc {%Rd0, %Rd1}, {%Ra}, {%Rb}, {%Rc0, %Rc1}; .reg .b32 %Ra<2>, %Rb, %Rc<4>, %Rd<4>; mma.sync.aligned.m16n8k128.row.col.s32.b1.b1.s32.xor.popc {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1}, {%Rb}, {%Rc0, %Rc1, %Rc2, %Rc3}; .reg .b32 %Ra<2>, %Rb, %Rc<4>, %Rd<4>; mma.sync.aligned.m16n8k128.row.col.s32.b1.b1.s32.and.popc {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1}, {%Rb}, {%Rc0, %Rc1, %Rc2, %Rc3}; .reg .b32 %Ra<4>, %Rb<2>, %Rc<4>, %Rd<4>; mma.sync.aligned.m16n8k256.row.col.s32.b1.b1.s32.xor.popc {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3}; .reg .b32 %Ra<4>, %Rb<2>, %Rc<4>, %Rd<4>; mma.sync.aligned.m16n8k256.row.col.s32.b1.b1.s32.and.popc {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3};
 
 **Examples of .f64 floating point type**
 
 .reg .f64 %Ra, %Rb, %Rc<2>, %Rd<2>; mma.sync.aligned.m8n8k4.row.col.f64.f64.f64.f64 {%Rd0, %Rd1}, {%Ra}, {%Rb}, {%Rc0, %Rc1};
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**595**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
 .reg .f64 %Ra<8>, %Rb<4>, %Rc<4>, %Rd<4>; mma.sync.aligned.m16n8k4.row.col.f64.f64.f64.f64.rn {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1}, {%Rb0}, {%Rc0, %Rc1, %Rc2, %Rc3}; mma.sync.aligned.m16n8k8.row.col.f64.f64.f64.f64.rn {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3}; mma.sync.aligned.m16n8k16.row.col.f64.f64.f64.f64.rn {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3, %Ra4, %Ra5, %Ra6, %Ra7}, {%Rb0, %Rb1, %Rb2, %Rb3}, {%Rc0, %Rc1, %Rc2, %Rc3};
 
 **Examples of mma with block scale**
 
-.reg .b32 %Ra<4>, %Rb<4>; .reg .f32 %Rc<4>, %Rd<4>; .reg .b32 scaleAData, scaleBData; mma.sync.aligned.m16n8k64.row.col.kind::mxf4.block_scale.f32.e2m1.e2m1.f32.ue8m0 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3}, scaleAData, {2, 1}, scaleBData, {2, 3}; .reg .b32 %Ra<4>, %Rb<4>; .reg .f32 %Rc<4>, %Rd<4>; .reg .b32 scaleAData, scaleBData; .reg .u16 bidA, bidB, tidA, tidB; mma.sync.aligned.m16n8k64.row.col.kind::mxf4nvf4.block_scale.scale_vec::4X.f32.e2m1. _�→_ e2m1.f32.ue4m3 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3}, scaleAData, {bidA, tidA}, scaleBData, {bidB, tidB}; .reg .b32 %Ra<4>, %Rb<4>; .reg .f32 %Rc<4>, %Rd<4>; .reg .b32 scaleAData, scaleBData; .reg .u16 bidA, bidB, tidA, tidB; mma.sync.aligned.m16n8k64.row.col.kind::mxf4nvf4.block_scale.scale_vec::4X.f32.e2m1. _�→_ e2m1.f32.ue8m0 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3}, scaleAData, {bidA, tidA}, scaleBData, {bidB, tidB};
+.reg .b32 %Ra<4>, %Rb<4>; .reg .f32 %Rc<4>, %Rd<4>; .reg .b32 scaleAData, scaleBData; mma.sync.aligned.m16n8k64.row.col.kind::mxf4.block_scale.f32.e2m1.e2m1.f32.ue8m0 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3}, scaleAData, {2, 1}, scaleBData, {2, 3}; .reg .b32 %Ra<4>, %Rb<4>; .reg .f32 %Rc<4>, %Rd<4>; .reg .b32 scaleAData, scaleBData; .reg .u16 bidA, bidB, tidA, tidB; mma.sync.aligned.m16n8k64.row.col.kind::mxf4nvf4.block_scale.scale_vec::4X.f32.e2m1.  e2m1.f32.ue4m3 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3}, scaleAData, {bidA, tidA}, scaleBData, {bidB, tidB}; .reg .b32 %Ra<4>, %Rb<4>; .reg .f32 %Rc<4>, %Rd<4>; .reg .b32 scaleAData, scaleBData; .reg .u16 bidA, bidB, tidA, tidB; mma.sync.aligned.m16n8k64.row.col.kind::mxf4nvf4.block_scale.scale_vec::4X.f32.e2m1.  e2m1.f32.ue8m0 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3}, scaleAData, {bidA, tidA}, scaleBData, {bidB, tidB};
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**596**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-.reg .b32 %Ra<4>, %Rb<4>; .reg .f32 %Rc<4>, %Rd<4>; .reg .b32 scaleAData, scaleBData; mma.sync.aligned.m16n8k32.row.col.kind::mxf8f6f4.block_scale.scale_vec::1X.f32.e3m2. _�→_ e2m1.f32.ue8m0 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3}, scaleAData, {0, 1}, scaleBData, {0, 1}; .reg .b32 %Ra<4>, %Rb<4>; .reg .f32 %Rc<4>, %Rd<4>; .reg .b32 scaleAData, scaleBData; mma.sync.aligned.m16n8k32.row.col.kind::mxf8f6f4.block_scale.scale_vec::1X.f32.e4m3. _�→_ e5m2.f32.ue8m0 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3}, scaleAData, {0, 1}, scaleBData, {0, 0};
+.reg .b32 %Ra<4>, %Rb<4>; .reg .f32 %Rc<4>, %Rd<4>; .reg .b32 scaleAData, scaleBData; mma.sync.aligned.m16n8k32.row.col.kind::mxf8f6f4.block_scale.scale_vec::1X.f32.e3m2.  e2m1.f32.ue8m0 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3}, scaleAData, {0, 1}, scaleBData, {0, 1}; .reg .b32 %Ra<4>, %Rb<4>; .reg .f32 %Rc<4>, %Rd<4>; .reg .b32 scaleAData, scaleBData; mma.sync.aligned.m16n8k32.row.col.kind::mxf8f6f4.block_scale.scale_vec::1X.f32.e4m3.  e5m2.f32.ue8m0 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3}, scaleAData, {0, 1}, scaleBData, {0, 0};
 
 **9.7.16.5.15 Warp-level matrix load instruction: ldmatrix**
 
-#### **ldmatrix**
+# **ldmatrix**
 
 Collectively load one or more matrices from shared memory for mma instruction
 
-#### **Syntax**
+# **Syntax**
 
 ldmatrix.sync.aligned.shape.num{.trans}{.ss}.type r, [p]; ldmatrix.sync.aligned.m8n16.num{.ss}.dst_fmt.src_fmt r, [p]; ldmatrix.sync.aligned.m16n16.num.trans{.ss}.dst_fmt.src_fmt r, [p]; ldmatrix.sync.aligned.m8n16.num{.ss}.dtype.ctype r, [p]; .shape = {.m8n8, .m16n16}; .num = {.x1, .x2, .x4}; .ss = {.shared{::cta}}; .type = {.b16, .b8}; .dst_fmt = { .b8x16 }; .src_fmt = { .b6x16_p32, .b4x16_p64 }; .dtype = { .s8 }; .ctype = { .s4 };
 
-**9.7. Instructions**
 
-**597**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+# **Description**
 
 Collectively load one or more matrices across all threads in a warp from the location indicated by the address operand p , from .shared state space into destination register r . If no state space is provided, generic addressing is used, such that the address in p points into .shared space. If the generic address doesn’t fall in .shared state space, then the behavior is undefined. The instruction optionally supports element size expansion during load.
 
@@ -17778,11 +15401,6 @@ The mandatory .aligned qualifier indicates that all threads in the warp must exe
 
 The behavior of ldmatrix is undefined if all threads do not use the same qualifiers, or if any thread in the warp has exited.
 
-**Chapter 9. Instruction Set**
-
-**598**
-
-**PTX ISA, Release 9.4**
 
 The destination operand r is a brace-enclosed vector expression consisting of 1, 2, or 4 32-bit registers as per the value of .num . Each component of the vector expression holds a fragment from the corresponding matrix.
 
@@ -17814,11 +15432,6 @@ For matrix shape 16x16, two destination registers r0 and r1 of type .b32 must be
 
 An entire row of the matrix can be loaded by a group of four consecutive and aligned threads. Each thread in a warp loads 4 consecutive columns across 2 rows as shown in the Figure 108.
 
-**9.7. Instructions**
-
-**599**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -17832,7 +15445,7 @@ Optional qualifier .trans indicates that the matrix is loaded in column-major fo
 
 The ldmatrix instruction is treated as a weak memory operation in the _Memory Consistency Model_ .
 
-#### **PTX ISA Notes**
+# **PTX ISA Notes**
 
 Introduced in PTX ISA version 6.5.
 
@@ -17846,17 +15459,12 @@ Support for .src_fmt , .dst_fmt qualifiers introduced in PTX ISA version 8.6.
 
 Support for .s8.s4 types introduced in PTX ISA version 9.4.
 
-**Chapter 9. Instruction Set**
-
-**600**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 109: ldmatrix fragment layout for one 8x16 matrix with 8-bit elements containing 4-bit/6-bit data
 
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 Requires sm_75 or higher.
 
@@ -17902,11 +15510,6 @@ Qualifiers .src_fmt , .dst_fmt are supported on following architectures:
 
 - sm_101a (Renamed to sm_110a from PTX ISA version 9.0)
 
-**9.7. Instructions**
-
-**601**
-
-**PTX ISA, Release 9.4**
 
 - sm_120a
 
@@ -17930,29 +15533,24 @@ Types .s8.s4 are supported on following architectures:
 
 - sm_120f or higher in the same family
 
-#### **Examples**
+# **Examples**
 
-∕∕Load a single 8x8 matrix using 64-bit addressing .reg .b64 addr; .reg .b32 d; ldmatrix.sync.aligned.m8n8.x1.shared::cta.b16 {d}, [addr]; ∕∕Load two 8x8 matrices in column-major format .reg .b64 addr; .reg .b32 d<2>; ldmatrix.sync.aligned.m8n8.x2.trans.shared.b16 {d0, d1}, [addr]; ∕∕Load four 8x8 matrices .reg .b64 addr; .reg .b32 d<4>; ldmatrix.sync.aligned.m8n8.x4.b16 {d0, d1, d2, d3}, [addr]; ∕∕Load one 16x16 matrices of 64-bit elements and transpose them .reg .b64 addr; .reg .b32 d<2>; ldmatrix.sync.aligned.m16n16.x1.trans.shared.b8 {d0, d1}, [addr]; ∕∕Load two 16x16 matrices of 64-bit elements and transpose them .reg .b64 addr; .reg .b32 d<4>; ldmatrix.sync.aligned.m16n16.x2.trans.shared::cta.b8 {d0, d1, d2, d3}, [addr]; ∕∕Load two 16x16 matrices of 6-bit elements and transpose them .reg .b64 addr; .reg .b32 d<4>; ldmatrix.sync.aligned.m16n16.x2.trans.shared::cta.b8x16.b6x16_p32 {d0, d1, d2, d3}, _�→_ [addr];
+//Load a single 8x8 matrix using 64-bit addressing .reg .b64 addr; .reg .b32 d; ldmatrix.sync.aligned.m8n8.x1.shared::cta.b16 {d}, [addr]; //Load two 8x8 matrices in column-major format .reg .b64 addr; .reg .b32 d<2>; ldmatrix.sync.aligned.m8n8.x2.trans.shared.b16 {d0, d1}, [addr]; //Load four 8x8 matrices .reg .b64 addr; .reg .b32 d<4>; ldmatrix.sync.aligned.m8n8.x4.b16 {d0, d1, d2, d3}, [addr]; //Load one 16x16 matrices of 64-bit elements and transpose them .reg .b64 addr; .reg .b32 d<2>; ldmatrix.sync.aligned.m16n16.x1.trans.shared.b8 {d0, d1}, [addr]; //Load two 16x16 matrices of 64-bit elements and transpose them .reg .b64 addr; .reg .b32 d<4>; ldmatrix.sync.aligned.m16n16.x2.trans.shared::cta.b8 {d0, d1, d2, d3}, [addr]; //Load two 16x16 matrices of 6-bit elements and transpose them .reg .b64 addr; .reg .b32 d<4>; ldmatrix.sync.aligned.m16n16.x2.trans.shared::cta.b8x16.b6x16_p32 {d0, d1, d2, d3},  [addr];
 
-∕∕Load one 8x16 matrix of 4-bit signed elements expanded to 8-bit signed .reg .b64 addr; .reg .b32 d; ldmatrix.sync.aligned.m8n16.x1.shared::cta.s8.s4 {d}, [addr];
+//Load one 8x16 matrix of 4-bit signed elements expanded to 8-bit signed .reg .b64 addr; .reg .b32 d; ldmatrix.sync.aligned.m8n16.x1.shared::cta.s8.s4 {d}, [addr];
 
-**Chapter 9. Instruction Set**
-
-**602**
-
-**PTX ISA, Release 9.4**
 
 **9.7.16.5.16 Warp-level matrix store instruction: stmatrix**
 
-#### **stmatrix**
+# **stmatrix**
 
 Collectively store one or more matrices to shared memory.
 
-#### **Syntax**
+# **Syntax**
 
 stmatrix.sync.aligned.shape.num{.trans}{.ss}.type [p], r; .shape = {.m8n8, .m16n8}; .num = {.x1, .x2, .x4}; .ss = {.shared{::cta}}; .type = {.b16, .b8};
 
-#### **Description**
+# **Description**
 
 Collectively store one or more matrices across all threads in a warp to the location indicated by the address operand p , in .shared state space. If no state space is provided, generic addressing is used, such that the address in p points into .shared space. If the generic address doesn’t fall in .shared state space, then the behavior is undefined.
 
@@ -17974,11 +15572,6 @@ Supported addressing modes for p are described in _Addresses as Operands_ .
 
 Consecutive instances of row need not be stored contiguously in memory. The eight addresses required for each matrix are provided by eight threads, depending upon the value of .num as shown in the following table. Each address corresponds to the start of a matrix row. Addresses addr0–addr7 correspond to the rows of the first matrix, addresses addr8–addr15 correspond to the rows of the second matrix, and so on.
 
-**9.7. Instructions**
-
-**603**
-
-**PTX ISA, Release 9.4**
 
 |**.num**|**Threads 0–7**|**Threads 8–15**|**Threads 16–23**|**Threads 24–31**|
 |---|---|---|---|---|
@@ -18006,7 +15599,7 @@ Optional qualifier .trans indicates that the matrix is stored in column-major fo
 
 The stmatrix instruction is treated as a weak memory operation in the _Memory Consistency Model_ .
 
-#### **PTX ISA Notes**
+# **PTX ISA Notes**
 
 Introduced in PTX ISA version 7.8.
 
@@ -18014,17 +15607,12 @@ Support for .m16n8 shape is introduced in PTX ISA version 8.6.
 
 Support for .b8 type with stmatrix is introduced in PTX ISA version 8.6.
 
-**Chapter 9. Instruction Set**
-
-**604**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 111: stmatrix fragment layout for one 16x8 matrix with 8 bit elements
 
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 Requires sm_90 or higher.
 
@@ -18064,33 +15652,23 @@ Type .b8 with stmatrix is supported on following architectures:
 
 - sm_110f or higher in the same family
 
-**9.7. Instructions**
 
-**605**
+# **Examples**
 
-**PTX ISA, Release 9.4**
-
-#### **Examples**
-
-∕∕Store a single 8x8 matrix using 64-bit addressing .reg .b64 addr; .reg .b32 r; stmatrix.sync.aligned.m8n8.x1.shared.b16 [addr], {r}; ∕∕Store two 8x8 matrices in column-major format .reg .b64 addr; .reg .b32 r<2>; stmatrix.sync.aligned.m8n8.x2.trans.shared::cta.b16 [addr], {r0, r1}; ∕∕Store four 8x8 matrices .reg .b64 addr; .reg .b32 r<4>; stmatrix.sync.aligned.m8n8.x4.b16 [addr], {r0, r1, r2, r3}; ∕∕Store a single 16x8 matrix using generic addressing .reg .b64 addr; .reg .b32 r; stmatrix.sync.aligned.m16n8.x1.trans.shared.b8 [addr], {r}; ∕∕Store two 16x8 matrices .reg .b64 addr; .reg .b32 r<2>; stmatrix.sync.aligned.m16n8.x2.trans.shared::cta.b8 [addr],{r0, r1}; ∕∕Store four 16x8 matrices .reg .b64 addr; .reg .b32 r<4>; stmatrix.sync.aligned.m16n8.x4.b8 [addr], {r0, r1, r2, r3};
+//Store a single 8x8 matrix using 64-bit addressing .reg .b64 addr; .reg .b32 r; stmatrix.sync.aligned.m8n8.x1.shared.b16 [addr], {r}; //Store two 8x8 matrices in column-major format .reg .b64 addr; .reg .b32 r<2>; stmatrix.sync.aligned.m8n8.x2.trans.shared::cta.b16 [addr], {r0, r1}; //Store four 8x8 matrices .reg .b64 addr; .reg .b32 r<4>; stmatrix.sync.aligned.m8n8.x4.b16 [addr], {r0, r1, r2, r3}; //Store a single 16x8 matrix using generic addressing .reg .b64 addr; .reg .b32 r; stmatrix.sync.aligned.m16n8.x1.trans.shared.b8 [addr], {r}; //Store two 16x8 matrices .reg .b64 addr; .reg .b32 r<2>; stmatrix.sync.aligned.m16n8.x2.trans.shared::cta.b8 [addr],{r0, r1}; //Store four 16x8 matrices .reg .b64 addr; .reg .b32 r<4>; stmatrix.sync.aligned.m16n8.x4.b8 [addr], {r0, r1, r2, r3};
 
 **9.7.16.5.17 Warp-level matrix transpose instruction: movmatrix**
 
-#### **movmatrix**
+# **movmatrix**
 
 Transpose a matrix in registers across the warp.
 
-**Chapter 9. Instruction Set**
 
-**606**
-
-**PTX ISA, Release 9.4**
-
-#### **Syntax**
+# **Syntax**
 
 movmatrix.sync.aligned.shape.trans.type d, a; .shape = {.m8n8}; .type = {.b16};
 
-#### **Description**
+# **Description**
 
 Move a row-major matrix across all threads in a warp, reading elements from source a , and writing the transposed elements to destination d .
 
@@ -18108,11 +15686,6 @@ Each thread in a warp holds a fragment of a row of the input matrix, with thread
 
 Figure 112: movmatrix source matrix fragment layout
 
-**9.7. Instructions**
-
-**607**
-
-**PTX ISA, Release 9.4**
 
 Each thread in a warp holds a fragment of a column of the result matrix, with thread 0 holding the first fragment in register d , and so on. A group of four threads holds an entire column of the result matrix as shown in Figure 113.
 
@@ -18124,25 +15697,20 @@ Figure 113: movmatrix result matrix fragment layout
 
 Introduced in PTX ISA version 7.8.
 
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 Requires sm_75 or higher.
 
-#### **Examples**
+# **Examples**
 
 .reg .b32 d, a; movmatrix.sync.aligned.m8n8.trans.b16 d, a;
 
-**Chapter 9. Instruction Set**
-
-**608**
-
-**PTX ISA, Release 9.4**
 
 **9.7.16.6 Matrix multiply-accumulate operation using mma.sp instruction with sparse matrix A**
 
-This section describes warp-level mma.sp{::ordered_metadata} instruction with sparse matrix A. This variant of the mma operation can be used when A is a structured sparse matrix with 50% zeros in each row distributed in a shape-specific granularity. For an MxNxK sparse mma. sp{::ordered_metadata} operation, the MxK matrix A is packed into MxK∕2 elements. For each K-wide row of matrix A, 50% elements are zeros and the remaining K/2 non-zero elements are packed in the operand representing matrix A. The mapping of these K/2 elements to the corresponding K-wide row is provided explicitly as metadata.
+This section describes warp-level mma.sp{::ordered_metadata} instruction with sparse matrix A. This variant of the mma operation can be used when A is a structured sparse matrix with 50% zeros in each row distributed in a shape-specific granularity. For an MxNxK sparse mma. sp{::ordered_metadata} operation, the MxK matrix A is packed into MxK/2 elements. For each K-wide row of matrix A, 50% elements are zeros and the remaining K/2 non-zero elements are packed in the operand representing matrix A. The mapping of these K/2 elements to the corresponding K-wide row is provided explicitly as metadata.
 
-#### **9.7.16.6.1 Sparse matrix storage**
+## **9.7.16.6.1 Sparse matrix storage**
 
 Granularity of sparse matrix A is defined as the ratio of the number of non-zero elements in a subchunk of the matrix row to the total number of elements in that sub-chunk where the size of the subchunk is shape-specific. For example, in a 16x16 matrix A, sparsity is expected to be at 2:4 granularity, i.e. each 4-element vector (i.e. a sub-chunk of 4 consecutive elements) of a matrix row contains 2 zeros. Index of each non-zero element in a sub-chunk is stored in the metadata operand. Values 0b0000 , 0b0101 , 0b1010 , 0b1111 are invalid values for metadata and will result in undefined behavior. In a group of four consecutive threads, one or more threads store the metadata for the whole group depending upon the matrix shape. These threads are specified using an additional _sparsity selector_ operand.
 
@@ -18154,11 +15722,6 @@ Figure 114: Sparse MMA storage example
 
 Granularities for different matrix shapes and data types are described below.
 
-**9.7. Instructions**
-
-**609**
-
-**PTX ISA, Release 9.4**
 
 **Sparse mma.sp{::ordered_metadata} with half-precision and .bf16 type**
 
@@ -18180,11 +15743,6 @@ When matrix A has .tf32 elements, matrix A is structured sparse at a granularity
 
 The sparsity selector indicates the threads which contribute metadata as listed below:
 
-**Chapter 9. Instruction Set**
-
-**610**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -18204,11 +15762,6 @@ The sparsity selector indicates the threads which contribute metadata as listed 
 
 - m16n8k32 with .u8 / .s8 type and m16n8k64 with .u4 / .s4 type: A thread-pair within a group of
 
-**9.7. Instructions**
-
-**611**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -18218,11 +15771,6 @@ Figure 117: Sparse MMA metadata example for .u8 / .s8 type.
 
 Figure 118: Sparse MMA metadata example for .u4 / .s4 type.
 
-**Chapter 9. Instruction Set**
-
-**612**
-
-**PTX ISA, Release 9.4**
 
 four consecutive threads contributes the sparsity metadata. Hence, the sparsity selector must be either 0 (threads T0, T1) or 1 (threads T2, T3); any other value results in an undefined behavior.
 
@@ -18240,11 +15788,6 @@ The sparsity selector indicates the threads which contribute metadata as listed 
 
 - m16n8k64 : All threads within a group of four consecutive threads contribute the sparsity metadata. Hence, the sparsity selector in this case must be 0. Any other value of sparsity selector results in undefined behavior.
 
-**9.7. Instructions**
-
-**613**
-
-**PTX ISA, Release 9.4**
 
 **Sparse mma.sp::ordered_metadata operating on .e2m1 type with .kind::mxf4 or . kind::mxf4nvf4**
 
@@ -18258,7 +15801,7 @@ The sparsity selector indicates the threads which contribute metadata as listed 
 
 - m16n8k128 : All threads within a group of four consecutive threads contribute the sparsity metadata. Hence, the sparsity selector in this case must be 0. Any other value of sparsity selector results in undefined behavior.
 
-#### **9.7.16.6.2 Matrix fragments for multiply-accumulate operation with sparse matrix A**
+## **9.7.16.6.2 Matrix fragments for multiply-accumulate operation with sparse matrix A**
 
 In this section we describe how the contents of thread registers are associated with fragments of various matrices and the sparsity metadata. The following conventions are used throughout this section:
 
@@ -18266,11 +15809,6 @@ In this section we describe how the contents of thread registers are associated 
 
 - For matrix B, when the combination of matrix dimension and the supported data type is not already covered in _Matrix multiply-accumulate operation using mma instruction_ , a pictorial representation of matrix fragments is provided.
 
-**Chapter 9. Instruction Set**
-
-**614**
-
-**PTX ISA, Release 9.4**
 
 - For matrices C and D, since the matrix dimension - data type combination is the same for all supported shapes, and is already covered in _Matrix multiply-accumulate operation using mma instruction_ , the pictorial representations of matrix fragments are not included in this section.
 
@@ -18296,15 +15834,10 @@ The layout of the fragments held by different threads is shown in Figure 121.
 
 Figure 121: Sparse MMA .m16n8k16 fragment layout for matrix A with .f16 / .bf16 type.
 
-**9.7. Instructions**
-
-**615**
-
-**PTX ISA, Release 9.4**
 
 The row and column of a matrix fragment can be computed as:
 
-groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = groupID **for** a0 and a1 groupID + 8 **for** a2 and a3 col = [firstcol ... lastcol] _∕∕As per the mapping of non-zero elements ∕∕as described in Sparse matrix storage_ Where firstcol = threadID_in_group * 4 lastcol = firstcol + 3
+groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = groupID **for** a0 and a1 groupID + 8 **for** a2 and a3 col = [firstcol ... lastcol] _//As per the mapping of non-zero elements //as described in Sparse matrix storage_ Where firstcol = threadID_in_group * 4 lastcol = firstcol + 3
 
 - Matrix fragments for multiplicand B and accumulators C and D are the same as in case of _Matrix Fragments for mma.m16n8k16 with floating point type_ for .f16 / .b16 formats.
 
@@ -18314,11 +15847,6 @@ groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = groupID **for** a0 
 
 Figure 122: Sparse MMA .m16n8k16 metadata layout for .f16 / .bf16 type.
 
-**Chapter 9. Instruction Set**
-
-**616**
-
-**PTX ISA, Release 9.4**
 
 **9.7.16.6.2.2 Matrix Fragments for sparse mma.m16n8k32 with .f16 and .bf16 types**
 
@@ -18342,15 +15870,10 @@ Figure 123: Sparse MMA .m16n8k32 fragment layout for matrix A with .f16 / .bf16 
 
 The row and column of a matrix fragment can be computed as:
 
-groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = groupID **for** ai where 0 <= i < 2 || 4 <= i < 6 groupID + 8 Otherwise col = [firstcol ... lastcol] _∕∕As per the mapping of non-zero elements ∕∕as described in Sparse matrix storage_ (continues on next page)
+groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = groupID **for** ai where 0 <= i < 2 || 4 <= i < 6 groupID + 8 Otherwise col = [firstcol ... lastcol] _//As per the mapping of non-zero elements //as described in Sparse matrix storage_
 
-**9.7. Instructions**
 
-**617**
 
-**PTX ISA, Release 9.4**
-
-(continued from previous page)
 
 Where firstcol = threadID_in_group * 4 For ai where i < 4 (threadID_in_group * 4) + 16 **for** ai where i >= 4 lastcol = firstcol + 3
 
@@ -18372,11 +15895,6 @@ Figure 124: Sparse MMA .m16n8k32 fragment layout for matrix B with .f16 / .bf16 
 
 - Metadata: A .b32 register containing 16 2-bit vectors with each pair of 2-bit vectors storing the indices of two non-zero element from a 4-wide chunk of matrix A as shown in Figure 125.
 
-**Chapter 9. Instruction Set**
-
-**618**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -18404,21 +15922,16 @@ The row and column of a matrix fragment can be computed as:
 
 groupID = %laneid >> 2 threadID_in_group = %laneid % 4
 
-row = groupID **for** a0 and a2 groupID + 8 **for** a1 and a3 col = [firstcol ... lastcol] _∕∕As per the mapping of non-zero elements ∕∕as described in Sparse matrix storage_
+row = groupID **for** a0 and a2 groupID + 8 **for** a1 and a3 col = [firstcol ... lastcol] _//As per the mapping of non-zero elements //as described in Sparse matrix storage_
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**619**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 126: Sparse MMA .m16n8k16 fragment layout for matrix A with .tf32 type.
 
-(continued from previous page)
+
 
 Where firstcol = threadID_in_group * 2 **for** a0 and a1 (threadID_in_group * 2) + 8 **for** a2 and a3 lastcol = firstcol + 1
 
@@ -18437,21 +15950,11 @@ The layout of the fragments held by different threads is shown in Figure 127.
 
 - Metadata: A .b32 register containing 8 4-bit vectors each storing the index of a non-zero element of a 2-wide chunk of matrix A as shown in Figure 128.
 
-**Chapter 9. Instruction Set**
-
-**620**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 127: Sparse MMA .m16n8k16 fragment layout for matrix B with .tf32 type.
 
-**9.7. Instructions**
-
-**621**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -18479,21 +15982,16 @@ The row and column of a matrix fragment can be computed as:
 
 groupID = %laneid >> 2 threadID_in_group = %laneid % 4
 
-row = groupID **for** a0 groupID + 8 **for** a1 col = [firstcol ... lastcol] _∕∕As per the mapping of non-zero elements ∕∕as described in Sparse matrix storage_
+row = groupID **for** a0 groupID + 8 **for** a1 col = [firstcol ... lastcol] _//As per the mapping of non-zero elements //as described in Sparse matrix storage_
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**622**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 129: Sparse MMA .m16n8k8 fragment layout for matrix A with .tf32 type.
 
-(continued from previous page)
+
 
 Where firstcol = threadID_in_group * 2 lastcol = firstcol + 1
 
@@ -18515,11 +16013,6 @@ Elements of the matrix are distributed across the threads in a warp so each thre
 
 
 
-**9.7. Instructions**
-
-**623**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -18529,17 +16022,12 @@ The layout of the fragments held by different threads is shown in Figure 131.
 
 groupID = %laneid >> 2 threadID_in_group = %laneid % 4
 
-row = groupID **for** ai where 0 <= i < 4 groupID + 8 Otherwise col = [firstcol ... lastcol] _∕∕As per the mapping of non-zero elements ∕∕as described in Sparse matrix storage_ Where firstcol = threadID_in_group * 8 lastcol = firstcol + 7
+row = groupID **for** ai where 0 <= i < 4 groupID + 8 Otherwise col = [firstcol ... lastcol] _//As per the mapping of non-zero elements //as described in Sparse matrix storage_ Where firstcol = threadID_in_group * 8 lastcol = firstcol + 7
 
 - Matrix fragments for multiplicand B and accumulators C and D are the same as in case of _Matrix Fragments for mma.m16n8k32_ .
 
 - Metadata: A .b32 register containing 16 2-bit vectors with each pair of 2-bit vectors storing the indices of two non-zero elements from a 4-wide chunk of matrix A as shown in Figure 132.
 
-**Chapter 9. Instruction Set**
-
-**624**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -18549,11 +16037,6 @@ Figure 131: Sparse MMA .m16n8k32 fragment layout for matrix A with .u8 / .s8 typ
 
 Figure 132: Sparse MMA .m16n8k32 metadata layout for .u8 / .s8 type.
 
-**9.7. Instructions**
-
-**625**
-
-**PTX ISA, Release 9.4**
 
 **9.7.16.6.2.6 Matrix Fragments for sparse mma.m16n8k64 with .u8 / .s8 / .e4m3 / .e5m2 type**
 
@@ -18577,19 +16060,14 @@ The layout of the fragments held by different threads is shown in Figure 133 and
 
 Figure 133: Sparse MMA .m16n8k64 fragment layout for columns 0–31 of matrix A with .u8 / .s8 / . e4m3 / .e5m2 / .e3m2 / .e2m3 / .e2m1 type.
 
-groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = groupID **for** ai where 0 <= i < 4 || 8 <= i < 12 (continues on next page)
+groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = groupID **for** ai where 0 <= i < 4 || 8 <= i < 12
 
-**Chapter 9. Instruction Set**
-
-**626**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 134: Sparse MMA .m16n8k64 fragment layout for columns 32–63 of matrix A with .u8 / .s8 / . e4m3 / .e5m2 / .e3m2 / .e2m3 / .e2m1 type.
 
-(continued from previous page) groupID + 8 Otherwise col = [firstcol ... lastcol] _∕∕As per the mapping of non-zero elements ∕∕as described in Sparse matrix storage_ Where firstcol = threadID_in_group * 8 For ai where i < 8 (threadID_in_group * 8) + 32 For ai where i >= 8 lastcol = firstcol + 7
+ groupID + 8 Otherwise col = [firstcol ... lastcol] _//As per the mapping of non-zero elements //as described in Sparse matrix storage_ Where firstcol = threadID_in_group * 8 For ai where i < 8 (threadID_in_group * 8) + 32 For ai where i >= 8 lastcol = firstcol + 7
 
 - Multiplicand B:
 
@@ -18602,11 +16080,6 @@ Figure 134: Sparse MMA .m16n8k64 fragment layout for columns 32–63 of matrix A
 
 The layout of the fragments held by different threads is shown in Figure 135, Figure 136, Figure 137 and Figure 138.
 
-**9.7. Instructions**
-
-**627**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -18616,11 +16089,6 @@ Figure 135: Sparse MMA .m16n8k64 fragment layout for rows 0–15 of matrix B wit
 
 Figure 136: Sparse MMA .m16n8k64 fragment layout for rows 16–31 of matrix B with .u8 / .s8 / . e4m3 / .e5m2 / .e3m2 / .e2m3 / .e2m1 type.
 
-**Chapter 9. Instruction Set**
-
-**628**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -18630,11 +16098,6 @@ Figure 137: Sparse MMA .m16n8k64 fragment layout for rows 32–47 of matrix B wi
 
 Figure 138: Sparse MMA .m16n8k64 fragment layout for rows 48–63 of matrix B with .u8 / .s8 / . e4m3 / .e5m2 / .e3m2 / .e2m3 / .e2m1 type.
 
-**9.7. Instructions**
-
-**629**
-
-**PTX ISA, Release 9.4**
 
 - Matrix fragments for accumulators C and D are the same as in case of _Matrix Fragments for mma.m16n8k16 with integer type_ .
 
@@ -18660,11 +16123,6 @@ Elements of the matrix are distributed across the threads in a warp so each thre
 
 The layout of the fragments held by different threads is shown in Figure 141.
 
-**Chapter 9. Instruction Set**
-
-**630**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -18674,13 +16132,8 @@ Figure 140: Sparse MMA .m16n8k64 metadata layout for columns 32–63 for .u8 / .
 
 Figure 141: Sparse MMA .m16n8k64 fragment layout for matrix A with .u4 / .s4 type.
 
-**9.7. Instructions**
 
-**631**
-
-**PTX ISA, Release 9.4**
-
-groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = groupID **for** ai where 0 <= i < 8 groupID + 8 Otherwise col = [firstcol ... lastcol] _∕∕As per the mapping of non-zero elements ∕∕as described in Sparse matrix storage_ Where firstcol = threadID_in_group * 16 lastcol = firstcol + 15
+groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = groupID **for** ai where 0 <= i < 8 groupID + 8 Otherwise col = [firstcol ... lastcol] _//As per the mapping of non-zero elements //as described in Sparse matrix storage_ Where firstcol = threadID_in_group * 16 lastcol = firstcol + 15
 
 - Matrix fragments for multiplicand B and accumulators C and D are the same as in case of _Matrix Fragments for mma.m16n8k64_ .
 
@@ -18690,11 +16143,6 @@ groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = groupID **for** ai 
 
 Figure 142: Sparse MMA .m16n8k64 metadata layout for .u4 / .s4 type.
 
-**Chapter 9. Instruction Set**
-
-**632**
-
-**PTX ISA, Release 9.4**
 
 **9.7.16.6.2.8 Matrix Fragments for sparse mma.m16n8k128 with .u4 / .s4 integer type**
 
@@ -18719,19 +16167,14 @@ Figure 143: Sparse MMA .m16n8k128 fragment layout for columns 0–63 of matrix A
 
 groupID = %laneid >> 2 threadID_in_group = %laneid % 4 row = groupID **for** ai where 0 <= i < 8 || 16 <= i < 24 groupID + 8 Otherwise
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**633**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 144: Sparse MMA .m16n8k128 fragment layout for columns 64–127 of matrix A with .u4 / . s4 / .e2m1 type.
 
-(continued from previous page) col = [firstcol ... lastcol] _∕∕As per the mapping of non-zero elements ∕∕as described in Sparse matrix storage_ Where firstcol = threadID_in_group * 16 For ai where i < 16 (threadID_in_group * 16) + 64 For ai where i >= 16 lastcol = firstcol + 15
+ col = [firstcol ... lastcol] _//As per the mapping of non-zero elements //as described in Sparse matrix storage_ Where firstcol = threadID_in_group * 16 For ai where i < 16 (threadID_in_group * 16) + 64 For ai where i >= 16 lastcol = firstcol + 15
 
 - Multiplicand B:
 
@@ -18748,11 +16191,6 @@ The layout of the fragments held by different threads is shown in Figure 145, Fi
 
 - Metadata: A .b32 register containing 16 2-bit vectors with each pair of 2-bit vectors storing the indices of four non-zero elements from a 8-wide chunk of matrix A as shown in Figure 149 and Figure 150.
 
-**Chapter 9. Instruction Set**
-
-**634**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -18762,11 +16200,6 @@ Figure 145: Sparse MMA .m16n8k128 fragment layout for rows 0–31 of matrix B wi
 
 Figure 146: Sparse MMA .m16n8k128 fragment layout for rows 32–63 of matrix B with .u4 / .s4 / .e2m1 type.
 
-**9.7. Instructions**
-
-**635**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -18776,11 +16209,6 @@ Figure 147: Sparse MMA .m16n8k128 fragment layout for rows 64–95 of matrix B w
 
 Figure 148: Sparse MMA .m16n8k128 fragment layout for rows 96–127 of matrix B with .u4 / .s4 / . e2m1 type.
 
-**Chapter 9. Instruction Set**
-
-**636**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -18792,7 +16220,7 @@ Figure 149: Sparse MMA .m16n8k128 metadata layout for columns 0–63 for .u4 / .
 
 Perform matrix multiply-and-accumulate operation with sparse matrix A
 
-#### **Syntax**
+## **Syntax**
 
 Half precision floating point type:
 
@@ -18802,61 +16230,51 @@ mma.spvariant.sync.aligned.m16n8k16.row.col.dtype.f16.f16.ctype d, a, b, c, e, f
 
 Alternate floating point type:
 
-mma.spvariant.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32 d, a, b, c, e, f; mma.spvariant.sync.aligned.m16n8k32.row.col.f32.bf16.bf16.f32 d, a, b, c, e, f; mma.spvariant.sync.aligned.m16n8k8.row.col.f32.tf32.tf32.f32 d, a, b, c, e, f; mma.spvariant.sync.aligned.m16n8k16.row.col.f32.tf32.tf32.f32 d, a, b, c, e, f; mma.spvariant.sync.aligned.m16n8k64.row.col.f32.f8type.f8type.f32 d, a, b, c, e, f; mma.sp::ordered_metadata.sync.aligned.m16n8k64.row.col.kind.dtype.f8f6f4type. _�→_ f8f6f4type.ctype d, a, b, c, e, f;
+mma.spvariant.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32 d, a, b, c, e, f; mma.spvariant.sync.aligned.m16n8k32.row.col.f32.bf16.bf16.f32 d, a, b, c, e, f; mma.spvariant.sync.aligned.m16n8k8.row.col.f32.tf32.tf32.f32 d, a, b, c, e, f; mma.spvariant.sync.aligned.m16n8k16.row.col.f32.tf32.tf32.f32 d, a, b, c, e, f; mma.spvariant.sync.aligned.m16n8k64.row.col.f32.f8type.f8type.f32 d, a, b, c, e, f; mma.sp::ordered_metadata.sync.aligned.m16n8k64.row.col.kind.dtype.f8f6f4type.  f8f6f4type.ctype d, a, b, c, e, f;
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**637**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 150: Sparse MMA .m16n8k128 metadata layout for columns 64–127 for .u4 / .s4 / .e2m1 type.
 
-(continued from previous page)
+
 
 .f8type = {.e4m3, .e5m2}; .spvariant = {.sp, .sp::ordered_metadata}; .f8f6f4type = {.e4m3, .e5m2, .e3m2, .e2m3, .e2m1}; .kind = {kind::f8f6f4}; .ctype = {.f16, .f32}; .dtype = {.f16, .f32};
 
 Alternate floating point type with block scaling:
 
-mma.spvariant.sync.aligned.m16n8k128.row.col.kind.block_scale{.scale_vec_size}.f32. _�→_ e2m1.e2m1.f32.stype d, a, b, c, e, f, scale-a-data, {byte-id-a, thread-id-a}, scale- _�→_ b-data, {byte-id-b, thread-id-b};
+mma.spvariant.sync.aligned.m16n8k128.row.col.kind.block_scale{.scale_vec_size}.f32.  e2m1.e2m1.f32.stype d, a, b, c, e, f, scale-a-data, {byte-id-a, thread-id-a}, scale-  b-data, {byte-id-b, thread-id-b};
 
 .spvariant = {.sp::ordered_metadata}; .kind = {.kind::mxf4}; .scale_vec_size = {.scale_vec::2X}; .stype = {.ue8m0};
 
-mma.spvariant.sync.aligned.m16n8k128.row.col.kind.block_scale.scale_vec_size.f32.e2m1. _�→_ e2m1.f32.stype d, a, b, c, e, f, scale-a-data, {byte-id-a, thread-id-a}, scale-b- _�→_ data, {byte-id-b, thread-id-b};
+mma.spvariant.sync.aligned.m16n8k128.row.col.kind.block_scale.scale_vec_size.f32.e2m1.  e2m1.f32.stype d, a, b, c, e, f, scale-a-data, {byte-id-a, thread-id-a}, scale-b-  data, {byte-id-b, thread-id-b};
 
 .spvariant = {.sp::ordered_metadata}; .kind = {.kind::mxf4nvf4}; .scale_vec_size = {.scale_vec::2X, .scale_vec::4X}; .stype = {.ue8m0, .ue4m3};
 
-mma.spvariant.sync.aligned.m16n8k64.row.col.kind.block_scale{.scale_vec_size}.f32. _�→_ f8f6f4type.f8f6f4type.f32.stype d, a, b, c, e, f, scale-a-data, {byte-id-a, (continues on next page) thread- _�→_ id-a}, scale-b-data, {byte-id-b, thread-id-b};
+mma.spvariant.sync.aligned.m16n8k64.row.col.kind.block_scale{.scale_vec_size}.f32.  f8f6f4type.f8f6f4type.f32.stype d, a, b, c, e, f, scale-a-data, {byte-id-a, thread-  id-a}, scale-b-data, {byte-id-b, thread-id-b};
 
-**Chapter 9. Instruction Set**
 
-**638**
 
-**PTX ISA, Release 9.4**
-
-(continued from previous page)
 
 .spvariant = {.sp::ordered_metadata}; .kind = {.kind::mxf8f6f4}; .scale_vec_size = {.scale_vec::1X}; .f8f6f4type = {.e4m3, .e5m2, .e3m2, .e2m3, .e2m1}; .stype = {.ue8m0};
 
 Integer type:
 
-mma.spvariant.sync.aligned.shape.row.col{.satfinite}.s32.atype.btype.s32 d, a, b, c, _�→_ e, f;
+mma.spvariant.sync.aligned.shape.row.col{.satfinite}.s32.atype.btype.s32 d, a, b, c,  e, f;
 
 .shape = {.m16n8k32, .m16n8k64} .atype = {.u8, .s8}; .btype = {.u8, .s8}; .spvariant = {.sp, .sp::ordered_metadata};
 
-mma.spvariant.sync.aligned.shape.row.col{.satfinite}.s32.atype.btype.s32 d, a, b, c, _�→_ e, f;
+mma.spvariant.sync.aligned.shape.row.col{.satfinite}.s32.atype.btype.s32 d, a, b, c,  e, f;
 
 .shape = {.m16n8k64, .m16n8k128} .atype = {.u4, .s4}; .btype = {.u4, .s4}; .spvariant = {.sp, .sp::ordered_metadata};
 
-#### **Description**
+## **Description**
 
 Perform a MxNxK matrix multiply and accumulate operation, D = A*B+C , where the A matrix is MxK , the B matrix is KxN , and the C and D matrices are MxN .
 
-A warp executing mma.sp.sync∕mma.sp::ordered_metadata.sync instruction compute a single matrix multiply and accumulate operation.
+A warp executing mma.sp.sync/mma.sp::ordered_metadata.sync instruction compute a single matrix multiply and accumulate operation.
 
 Qualifier .block_scale specifies that the matrices A and B are scaled with scale_A and scale_B matrices respectively before performing the matrix multiply and accumulate operation as specified in the section _Block Scaling for mma.sync_ . The data type corresponding to each of the element within scale_A and scale_B matrices is specified by .stype . Qualifier .scale_vec_size specifies the number of columns of scale_A matrix and number of rows in the matrix scale_B .
 
@@ -18864,11 +16282,6 @@ The valid combinations of .kind , .stype and .scale_vec_size are described in Ta
 
 Operands a and b represent two multiplicand matrices A and B, while c and d represent the accumulator and destination matrices, distributed across the threads in warp. Matrix A is structured sparse as described in _Sparse matrix storage_ Operands e and f represent sparsity metadata and sparsity selector respectively. Operand e is a 32-bit integer and operand f is a 32-bit integer constant with values in the range 0..3. When .block_scale qualifier is specified, operand scale-a-data , scale-b-data represents the scale matrix metadata corresponding to scale_A and scale_B matrices respectively. The tuple {byte-id-a, thread-id-a} and {byte-id-b, thread-id-b} represent selectors for matrices scale_A and scale_B respectively from their corresponding metadata arguments scale-a-data , scale-b-data . The operands scale-a-data , scale-b-data are of type .b32 . The operands byte-id-a , thread-id-a , byte-id-b , thread-id-b are unsigned 16-bit integer values. For more details on selector arguments refer _Block Scaling for mma.sync_ section.
 
-**9.7. Instructions**
-
-**639**
-
-**PTX ISA, Release 9.4**
 
 Instruction mma.sp::ordered_metadata requires the indices in the sparsity metadata to be sorted in an increasing order starting from LSB, otherwise behavior is undefined.
 
@@ -18878,7 +16291,7 @@ The qualifiers .dtype , .atype , .btype and .ctype indicate the data-type of the
 
 When .kind is either of .kind::mxf8f6f4 or .kind::f8f6f4 , the individual 4-bit and the 6-bit floating point type elements must be packed in an 8-bit container. The matrix element of type .e2m1 resides in central 4 bits of the 8-bit container with padding in the upper 2 bits and lower 2 bits of the container. When the matrix element is of type .e3m2 or .e2m3 , the matrix element resides in the lower 6 bits of the 8-bit container with padding in the upper 2 bits of the container. In contrast, note that when using mma with .kind::mxf4 or .kind::mxf4nvf4 , no explicit padding is necessary even though matrix elements are of type .e2m1 .
 
-#### **Precision and rounding :**
+## **Precision and rounding :**
 
 - .f16 floating point operations :
 
@@ -18900,27 +16313,22 @@ The accumulation order, rounding, and handling of subnormal inputs are unspecifi
 
 - Integer operations :
 
-The integer mma.sp∕mma.sp::ordered_metadata operation is performed with .s32 accumulators. The .satfinite qualifier indicates that on overflow, the accumulated value is limited to the range _MIN_INT32_ .. _MAX_INT32_ (where the bounds are defined as the minimum negative signed 32-bit integer and the maximum positive signed 32-bit integer respectively).
+The integer mma.sp/mma.sp::ordered_metadata operation is performed with .s32 accumulators. The .satfinite qualifier indicates that on overflow, the accumulated value is limited to the range _MIN_INT32_ .. _MAX_INT32_ (where the bounds are defined as the minimum negative signed 32-bit integer and the maximum positive signed 32-bit integer respectively).
 
 If .satfinite is not specified, the accumulated value is wrapped instead.
 
-The mandatory .sync qualifier indicates that mma.sp∕mma.sp::ordered_metadata instruction causes the executing thread to wait until all threads in the warp execute the same mma.sp∕mma. sp::ordered_metadata instruction before resuming execution.
+The mandatory .sync qualifier indicates that mma.sp/mma.sp::ordered_metadata instruction causes the executing thread to wait until all threads in the warp execute the same mma.sp/mma. sp::ordered_metadata instruction before resuming execution.
 
-The mandatory .aligned qualifier indicates that all threads in the warp must execute the same mma.sp∕mma.sp::ordered_metadata instruction. In conditionally executed code, a mma.sp∕mma. sp::ordered_metadata instruction should only be used if it is known that all threads in the warp evaluate the condition identically, otherwise behavior is undefined.
+The mandatory .aligned qualifier indicates that all threads in the warp must execute the same mma.sp/mma.sp::ordered_metadata instruction. In conditionally executed code, a mma.sp/mma. sp::ordered_metadata instruction should only be used if it is known that all threads in the warp evaluate the condition identically, otherwise behavior is undefined.
 
-**Chapter 9. Instruction Set**
 
-**640**
+The behavior of mma.sp/mma.sp::ordered_metadata instruction is undefined if all threads in the same warp do not use the same qualifiers, or if any thread in the warp has exited.
 
-**PTX ISA, Release 9.4**
-
-The behavior of mma.sp∕mma.sp::ordered_metadata instruction is undefined if all threads in the same warp do not use the same qualifiers, or if any thread in the warp has exited.
-
-#### **Notes**
+## **Notes**
 
 mma.sp instruction may have substantially reduced performance on some target architectures. Hence, it is advised to use mma.sp::ordered_metadata instruction.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 7.1.
 
@@ -18934,7 +16342,7 @@ Support for .e3m2 , .e2m3 , .e2m1 alternate floating point type mma operation in
 
 Support for .kind , .block_scale , .scale_vec_size qualifier introduced in PTX ISA version 8.7. Support for .scale_vec::4X on .ue8m0 as .stype with .kind::mxf4nvf4 is introduced in PTX ISA version 9.1
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_80 or higher.
 
@@ -18954,65 +16362,45 @@ Qualifiers .kind::mxf4nvf4 and .kind::mxf4 are supported on following architectu
 
 - sm_121a
 
-**9.7. Instructions**
 
-**641**
+## **Examples of half precision floating point type**
 
-**PTX ISA, Release 9.4**
-
-#### **Examples of half precision floating point type**
-
-∕∕f16 elements in C and D matrix .reg .f16x2 %Ra<2> %Rb<2> %Rc<2> %Rd<2> .reg .b32 %Re; mma.sp.sync.aligned.m16n8k16.row.col.f16.f16.f16.f16 {%Rd0, %Rd1}, {%Ra0, %Ra1}, {%Rb0, %Rb1}, {%Rc0, %Rc1}, %Re, 0x1; .reg .f16x2 %Ra<2> %Rb<2> %Rc<2> %Rd<2> .reg .b32 %Re; mma.sp::ordered_metadata.sync.aligned.m16n8k16.row.col.f16.f16.f16.f16 {%Rd0, %Rd1}, {%Ra0, %Ra1}, {%Rb0, %Rb1}, {%Rc0, %Rc1}, %Re, 0x1;
+//f16 elements in C and D matrix .reg .f16x2 %Ra<2> %Rb<2> %Rc<2> %Rd<2> .reg .b32 %Re; mma.sp.sync.aligned.m16n8k16.row.col.f16.f16.f16.f16 {%Rd0, %Rd1}, {%Ra0, %Ra1}, {%Rb0, %Rb1}, {%Rc0, %Rc1}, %Re, 0x1; .reg .f16x2 %Ra<2> %Rb<2> %Rc<2> %Rd<2> .reg .b32 %Re; mma.sp::ordered_metadata.sync.aligned.m16n8k16.row.col.f16.f16.f16.f16 {%Rd0, %Rd1}, {%Ra0, %Ra1}, {%Rb0, %Rb1}, {%Rc0, %Rc1}, %Re, 0x1;
 
 **Examples of alternate floating point type**
 
 .reg .b32 %Ra<2>, %Rb<2>; .reg .f32 %Rc<4>, %Rd<4>; .reg .b32 %Re; mma.sp.sync.aligned.m16n8k8.row.col.f32.tf32.tf32.f32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3}, %Re, 0x1; .reg .b32 %Ra<2>, %Rb<2>; .reg .f32 %Rc<4>, %Rd<4>; .reg .b32 %Re; mma.sp.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3}, %Re, 0x1; .reg .b32 %Ra<4>, %Rb<4>; .reg .f32 %Rc<4>, %Rd<4>; .reg .b32 %Re; mma.sp.sync.aligned.m16n8k32.row.col.f32.bf16.bf16.f32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1, %Rb2, %Rb3}, {%Rc0, %Rc1, %Rc2, %Rc3}, %Re, 0x1; .reg .b32 %Ra<4>, %Rb<4>; .reg .f32 %Rc<4>, %Rd<4>; .reg .b32 %Re; mma.sp.sync.aligned.m16n8k64.row.col.f32.e5m2.e4m3.f32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3},
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**642**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
 {%Rb0, %Rb1, %Rb2, %Rb3}, {%Rc0, %Rc1, %Rc2, %Rc3}, %Re, 0; .reg .b32 %Ra<2>, %Rb<2>; .reg .f32 %Rc<4>, %Rd<4>; .reg .b32 %Re; mma.sp::ordered_metadata.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3}, %Re, 0x1; .reg .b32 %Ra<4>, %Rb<4>; .reg .f32 %Rc<4>, %Rd<4>; .reg .b32 %Re; mma.sp::ordered_metadata.sync.aligned.m16n8k64.row.col.kind::f8f6f4.f32.e3m2.e2m3.f32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1, %Rb2, %Rb3}, {%Rc0, %Rc1, %Rc2, %Rc3}, %Re, 0; .reg .b32 %Ra<4>, %Rb<4>; .reg .b32 %Rc<4>, %Rd<4>; .reg .b32 %Re; mma.sp::ordered_metadata.sync.aligned.m16n8k64.row.col.kind::f8f6f4.f16.e2m3.e2m1.f16 {%Rd0, %Rd1}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1, %Rb2, %Rb3}, {%Rc0, %Rc1}, %Re, 0;
 
 **Examples of integer type**
 
-.reg .b32 %Ra<4>, %Rb<4>, %Rc<4>, %Rd<4>; .reg .u32 %Re; ∕∕u8 elements in A and B matrix mma.sp.sync.aligned.m16n8k32.row.col.satfinite.s32.u8.u8.s32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3}, %Re, 0x1; ∕∕s8 elements in A and B matrix mma.sp.sync.aligned.m16n8k64.row.col.satfinite.s32.s8.s8.s32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1, %Rb2, %Rb3}, {%Rc0, %Rc1, %Rc2, %Rc3}, %Re, 0x0; ∕∕s8 elements in A and B matrix with ordered metadata mma.sp::ordered_metadata.sync.aligned.m16n8k64.row.col.satfinite.s32.s8.s8.s32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1, %Rb2, %Rb3},
+.reg .b32 %Ra<4>, %Rb<4>, %Rc<4>, %Rd<4>; .reg .u32 %Re; //u8 elements in A and B matrix mma.sp.sync.aligned.m16n8k32.row.col.satfinite.s32.u8.u8.s32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3}, %Re, 0x1; //s8 elements in A and B matrix mma.sp.sync.aligned.m16n8k64.row.col.satfinite.s32.s8.s8.s32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1, %Rb2, %Rb3}, {%Rc0, %Rc1, %Rc2, %Rc3}, %Re, 0x0; //s8 elements in A and B matrix with ordered metadata mma.sp::ordered_metadata.sync.aligned.m16n8k64.row.col.satfinite.s32.s8.s8.s32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1, %Rb2, %Rb3},
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**643**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-{%Rc0, %Rc1, %Rc2, %Rc3}, %Re, 0x0; ∕∕u4 elements in A and B matrix mma.sp.sync.aligned.m16n8k64.row.col.s32.s4.s4.s32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3}, %Re, 0x1; ∕∕u4 elements in A and B matrix mma.sp.sync.aligned.m16n8k128.row.col.satfinite.s32.u4.u4.s32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1, %Rb2, %Rb3}, {%Rc0, %Rc1, %Rc2, %Rc3}, %Re, 0x0;
+{%Rc0, %Rc1, %Rc2, %Rc3}, %Re, 0x0; //u4 elements in A and B matrix mma.sp.sync.aligned.m16n8k64.row.col.s32.s4.s4.s32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1}, {%Rb0, %Rb1}, {%Rc0, %Rc1, %Rc2, %Rc3}, %Re, 0x1; //u4 elements in A and B matrix mma.sp.sync.aligned.m16n8k128.row.col.satfinite.s32.u4.u4.s32 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1, %Rb2, %Rb3}, {%Rc0, %Rc1, %Rc2, %Rc3}, %Re, 0x0;
 
 **Examples of mma with block scale**
 
-.reg .b32 %Ra<4>, %Rb<4>; .reg .f32 %Rc<4>, %Rd<4>; .reg .b32 scaleAData, scaleBData; .reg .b32 %Re; mma.sp::ordered_metadata.sync.aligned.m16n8k128.row.col.kind::mxf4.block_scale.f32. _�→_ e2m1.e2m1.f32.ue8m0 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1, %Rb2, %Rb3}, {%Rc0, %Rc1, %Rc2, %Rc3}, %Re, 0, scaleAData, {2, 1}, scaleBData, {2, 3}; .reg .b32 %Ra<4>, %Rb<4>; .reg .f32 %Rc<4>, %Rd<4>; .reg .b32 scaleAData, scaleBData; .reg .u16 bidA, bidB, tidA, tidB; .reg .b32 %Re; mma.sp::ordered_metadata.sync.aligned.m16n8k128.row.col.kind::mxf4nvf4.block_scale. _�→_ scale_vec::4X.f32.e2m1.e2m1.f32.ue4m3 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1, %Rb2, %Rb3}, {%Rc0, %Rc1, %Rc2, %Rc3}, %Re, 0, scaleAData, {bidA, tidA}, scaleBData, {bidB, tidB}; .reg .b32 %Ra<4>, %Rb<4>; .reg .f32 %Rc<4>, %Rd<4>; .reg .b32 scaleAData, scaleBData; .reg .u16 bidA, bidB, tidA, tidB; .reg .b32 %Re; mma.sp::ordered_metadata.sync.aligned.m16n8k128.row.col.kind::mxf4nvf4.block_scale. _�→_ scale_vec::4X.f32.e2m1.e2m1.f32.ue8m0 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3},
+.reg .b32 %Ra<4>, %Rb<4>; .reg .f32 %Rc<4>, %Rd<4>; .reg .b32 scaleAData, scaleBData; .reg .b32 %Re; mma.sp::ordered_metadata.sync.aligned.m16n8k128.row.col.kind::mxf4.block_scale.f32.  e2m1.e2m1.f32.ue8m0 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1, %Rb2, %Rb3}, {%Rc0, %Rc1, %Rc2, %Rc3}, %Re, 0, scaleAData, {2, 1}, scaleBData, {2, 3}; .reg .b32 %Ra<4>, %Rb<4>; .reg .f32 %Rc<4>, %Rd<4>; .reg .b32 scaleAData, scaleBData; .reg .u16 bidA, bidB, tidA, tidB; .reg .b32 %Re; mma.sp::ordered_metadata.sync.aligned.m16n8k128.row.col.kind::mxf4nvf4.block_scale.  scale_vec::4X.f32.e2m1.e2m1.f32.ue4m3 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1, %Rb2, %Rb3}, {%Rc0, %Rc1, %Rc2, %Rc3}, %Re, 0, scaleAData, {bidA, tidA}, scaleBData, {bidB, tidB}; .reg .b32 %Ra<4>, %Rb<4>; .reg .f32 %Rc<4>, %Rd<4>; .reg .b32 scaleAData, scaleBData; .reg .u16 bidA, bidB, tidA, tidB; .reg .b32 %Re; mma.sp::ordered_metadata.sync.aligned.m16n8k128.row.col.kind::mxf4nvf4.block_scale.  scale_vec::4X.f32.e2m1.e2m1.f32.ue8m0 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3},
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**644**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-{%Rb0, %Rb1, %Rb2, %Rb3}, {%Rc0, %Rc1, %Rc2, %Rc3}, %Re, 0, scaleAData, {bidA, tidA}, scaleBData, {bidB, tidB}; .reg .b32 %Ra<4>, %Rb<4>; .reg .f32 %Rc<4>, %Rd<4>; .reg .b32 scaleAData, scaleBData; .reg .b32 %Re; mma.sp::ordered_metadata.sync.aligned.m16n8k64.row.col.kind::mxf8f6f4.block_scale. _�→_ scale_vec::1X.f32.e3m2.e2m1.f32.ue8m0 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1, %Rb2, %Rb3}, {%Rc0, %Rc1, %Rc2, %Rc3}, %Re, 0, scaleAData, {0, 1}, scaleBData, {0, 1}; .reg .b32 %Ra<4>, %Rb<4>; .reg .f32 %Rc<4>, %Rd<4>; .reg .b32 scaleAData, scaleBData; .reg .b32 %Re; mma.sp::ordered_metadata.sync.aligned.m16n8k64.row.col.kind::mxf8f6f4.block_scale. _�→_ scale_vec::1X.f32.e4m3.e5m2.f32.ue8m0 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1, %Rb2, %Rb3}, {%Rc0, %Rc1, %Rc2, %Rc3}, %Re, 0, scaleAData, {0, 1}, scaleBData, {0, 0};
+{%Rb0, %Rb1, %Rb2, %Rb3}, {%Rc0, %Rc1, %Rc2, %Rc3}, %Re, 0, scaleAData, {bidA, tidA}, scaleBData, {bidB, tidB}; .reg .b32 %Ra<4>, %Rb<4>; .reg .f32 %Rc<4>, %Rd<4>; .reg .b32 scaleAData, scaleBData; .reg .b32 %Re; mma.sp::ordered_metadata.sync.aligned.m16n8k64.row.col.kind::mxf8f6f4.block_scale.  scale_vec::1X.f32.e3m2.e2m1.f32.ue8m0 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1, %Rb2, %Rb3}, {%Rc0, %Rc1, %Rc2, %Rc3}, %Re, 0, scaleAData, {0, 1}, scaleBData, {0, 1}; .reg .b32 %Ra<4>, %Rb<4>; .reg .f32 %Rc<4>, %Rd<4>; .reg .b32 scaleAData, scaleBData; .reg .b32 %Re; mma.sp::ordered_metadata.sync.aligned.m16n8k64.row.col.kind::mxf8f6f4.block_scale.  scale_vec::1X.f32.e4m3.e5m2.f32.ue8m0 {%Rd0, %Rd1, %Rd2, %Rd3}, {%Ra0, %Ra1, %Ra2, %Ra3}, {%Rb0, %Rb1, %Rb2, %Rb3}, {%Rc0, %Rc1, %Rc2, %Rc3}, %Re, 0, scaleAData, {0, 1}, scaleBData, {0, 0};
 
-### 9.7.17. Asynchronous Warpgroup Level Matrix Multiply-Accumulate Instructions
+# 9.7.17. Asynchronous Warpgroup Level Matrix Multiply-Accumulate Instructions
 
 The warpgroup level matrix multiply and accumulate operation has either of the following forms, where matrix D is called accumulator:
 
@@ -19030,11 +16418,6 @@ The wgmma instructions perform warpgroup level matrix multiply-and-accumulate op
 
    - fence.proxy.async operation to make the generic proxy operations visible to the async proxy.
 
-**9.7. Instructions**
-
-**645**
-
-**PTX ISA, Release 9.4**
 
 3. Issue the asynchronous matrix multiply and accumulate operations using the wgmma.mma_async operation on the input matrices. The wgmma.mma_async operation is performed in the async proxy.
 
@@ -19044,15 +16427,15 @@ The wgmma instructions perform warpgroup level matrix multiply-and-accumulate op
 
 6. Once the wgmma-group completes, all the wgmma.mma_async operations have been performed and completed.
 
-#### **9.7.17.1 Warpgroup**
+## **9.7.17.1 Warpgroup**
 
 A warpgroup is a set of four contiguous warps such that the _warp-rank_ of the first warp is a multiple of 4.
 
 warp-rank of a warp is defined as:
 
-(%tid.x + %tid.y * %ntid.x + %tid.z * %ntid.x * %ntid.y) ∕32
+(%tid.x + %tid.y * %ntid.x + %tid.z * %ntid.x * %ntid.y) /32
 
-#### **9.7.17.2 Matrix Shape**
+## **9.7.17.2 Matrix Shape**
 
 The matrix multiply and accumulate operations support a limited set of shapes for the operand matrices A, B and D. The shapes of all three matrix operands are collectively described by the tuple MxNxK , where A is an MxK matrix, B is a KxN matrix, while D is a MxN matrix.
 
@@ -19066,15 +16449,10 @@ The following matrix shapes are supported for the specified types for the wgmma.
 
 
 
-continues on next page
 
-**Chapter 9. Instruction Set**
 
-**646**
 
-**PTX ISA, Release 9.4**
 
-Table 48 – continued from previous page
 
 |**Multiplicand**<br>**Data**<br>**type**|**Spar-**<br>**sity**|**Shape**|||
 |---|---|---|---|---|
@@ -19087,7 +16465,7 @@ Table 48 – continued from previous page
 
 
 
-#### **9.7.17.3 Matrix Data-types**
+## **9.7.17.3 Matrix Data-types**
 
 The matrix multiply and accumulate operation is supported separately on integer, floating-point, subbyte integer and single bit data-types. All operands must contain the same basic type kind, i.e., integer or floating-point.
 
@@ -19095,11 +16473,6 @@ For floating-point matrix multiply and accumulate operation, different matrix op
 
 For integer matrix multiply and accumulate operation, both multiplicand matrices (A and B) must have elements of the same data-type, e.g. both signed integer or both unsigned integer.
 
-**9.7. Instructions**
-
-**647**
-
-**PTX ISA, Release 9.4**
 
 |**Data-type**|**Multiplicands (A or B)**|**Accumulator (D)**|
 |---|---|---|
@@ -19112,7 +16485,7 @@ For integer matrix multiply and accumulate operation, both multiplicand matrices
 
 
 
-#### **9.7.17.4 Async Proxy**
+## **9.7.17.4 Async Proxy**
 
 The wgmma.mma_async operations are performed in the asynchronous proxy (or async proxy).
 
@@ -19124,23 +16497,18 @@ The completion of a wgmma.mma_async operation is followed by an implicit generic
 
 This section describes warpgroup level wgmma.mma_async instruction and the organization of various matrices involved in this instruction.
 
-#### **9.7.17.5.1 Register Fragments and Shared Memory Matrix Layouts**
+## **9.7.17.5.1 Register Fragments and Shared Memory Matrix Layouts**
 
 The input matrix A of the warpgroup wide MMA operations can be either in registers or in the shared memory. The input matrix B of the warpgroup wide MMA operations must be in the shared memory. This section describes the layouts of register fragments and shared memory expected by the warpgroup MMA instructions.
 
 When the matrices are in shared memory, their starting addresses must be aligned to 16 bytes.
 
-#### **9.7.17.5.1.1 Register Fragments**
+## **9.7.17.5.1.1 Register Fragments**
 
 This section describes the organization of various matrices located in register operands of the wgmma. mma_async instruction.
 
-**Chapter 9. Instruction Set**
 
-**648**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.17.5.1.2 Matrix Fragments for wgmma.mma_async.m64nNk16**
+## **9.7.17.5.1.2 Matrix Fragments for wgmma.mma_async.m64nNk16**
 
 A warpgroup executing wgmma.mma_async.m64nNk16 will compute an MMA operation of shape . m64nNk16 where N is a valid n dimension as listed in _Matrix Shape_ .
 
@@ -19163,16 +16531,11 @@ Figure 151: WGMMA .m64nNk16 register fragment layout for matrix A.
 
 ▶ Accumulator D:
 
-**9.7. Instructions**
-
-**649**
-
-**PTX ISA, Release 9.4**
 
 |**.dtype**|**Fragment**|**Elements**<br>**(low**<br>**to**<br>**high)**|
 |---|---|---|
-|.f16|A vector expression containing N/4 number of .f16x2<br>registers, with each register containing two .f16 ele-<br>ments from matrix D.|d0, d1, d2, d3, …, dX,<br>dY, dZ, dW<br>whereX = N∕2 - 4<br>Y = N∕2 - 3|
-|.f32|A vector expression containing N/2 number of.f32reg-<br>isters.|Z = N∕2 - 2<br>W = N∕2 - 1<br>N = 8*i where i =<br>{1, 2, ... , 32}|
+|.f16|A vector expression containing N/4 number of .f16x2<br>registers, with each register containing two .f16 ele-<br>ments from matrix D.|d0, d1, d2, d3, …, dX,<br>dY, dZ, dW<br>whereX = N/2 - 4<br>Y = N/2 - 3|
+|.f32|A vector expression containing N/2 number of.f32reg-<br>isters.|Z = N/2 - 2<br>W = N/2 - 1<br>N = 8*i where i =<br>{1, 2, ... , 32}|
 
 
 
@@ -19182,11 +16545,6 @@ The layout of the fragments held by different threads is shown in Figure 152.
 
 Figure 152: WGMMA .m64nNk16 register fragment layout for accumulator matrix D.
 
-**Chapter 9. Instruction Set**
-
-**650**
-
-**PTX ISA, Release 9.4**
 
 - **9.7.17.5.1.3 Matrix Fragments for wgmma.mma_async.m64nNk8**
 
@@ -19210,16 +16568,11 @@ Figure 153: WGMMA .m64nNk8 register fragment layout for matrix A.
 
 - Accumulator D:
 
-**9.7. Instructions**
-
-**651**
-
-**PTX ISA, Release 9.4**
 
 
 
 <!-- Start of picture text -->
-.dtype Fragment Elements (low to high)<br>.f32 A vector expression containing N/2 number of  .f32  reg- d0, d1, d2, d3, …, dX, dY,<br>isters. dZ, dW<br>where  X = N∕2 - 4<br>Y = N∕2 - 3<br>Z = N∕2 - 2<br>W = N∕2 - 1<br>N = 8*i where i =<br>{1, 2, ... , 32}<br><!-- End of picture text -->
+.dtype Fragment Elements (low to high)<br>.f32 A vector expression containing N/2 number of  .f32  reg- d0, d1, d2, d3, …, dX, dY,<br>isters. dZ, dW<br>where  X = N/2 - 4<br>Y = N/2 - 3<br>Z = N/2 - 2<br>W = N/2 - 1<br>N = 8*i where i =<br>{1, 2, ... , 32}<br><!-- End of picture text -->
 
 The layout of the fragments held by different threads is shown in Figure 154.
 
@@ -19235,11 +16588,6 @@ Elements of the matrix are distributed across the threads in a warpgroup so each
 
 - Multiplicand A in registers:
 
-**Chapter 9. Instruction Set**
-
-**652**
-
-**PTX ISA, Release 9.4**
 
 |**.atype**|**Fragment**|**Elements**<br>**(low**<br>**to high)**|
 |---|---|---|
@@ -19256,15 +16604,10 @@ Figure 155: WGMMA .m64nNk32 register fragment layout for matrix A.
 
 ▶ Accumulator D:
 
-**9.7. Instructions**
-
-**653**
-
-**PTX ISA, Release 9.4**
 
 |**.dtype**|**Fragment**|**Elements**<br>**(low**<br>**to**<br>**high)**|**Miscellaneous Infor-**<br>**mation**|
 |---|---|---|---|
-|.s32|A vector expression containing<br>N/2 number of.s32registers.|d0, d1, d2, d3, …, dX,<br>dY, dZ, dW<br>whereX = N∕2 - 4<br>Y = N∕2 - 3<br>Z = N∕2 - 2<br>W = N∕2 - 1<br>Ndepends on .dtype,<br>as described in the|N = 8*i where i =<br>{1, 2, 3, 4}<br>=<br>16*i<br>where<br>i<br>=<br>{3,<br>4,<br>...,<br>15,<br>16}|
+|.s32|A vector expression containing<br>N/2 number of.s32registers.|d0, d1, d2, d3, …, dX,<br>dY, dZ, dW<br>whereX = N/2 - 4<br>Y = N/2 - 3<br>Z = N/2 - 2<br>W = N/2 - 1<br>Ndepends on .dtype,<br>as described in the|N = 8*i where i =<br>{1, 2, 3, 4}<br>=<br>16*i<br>where<br>i<br>=<br>{3,<br>4,<br>...,<br>15,<br>16}|
 |.f32|A vector expression containing<br>N/2 number of.f32registers.|next column.|N = 8*i where i =<br>{1, 2, ... , 32}|
 |.f16|A vector expression containing<br>N/4 number of .f16x2 registers,<br>with each register containing two<br>.f16elements from matrix D.|||
 
@@ -19276,13 +16619,8 @@ The layout of the fragments held by different threads is shown in Figure 156.
 
 Figure 156: WGMMA .m64nNk32 register fragment layout for accumulator matrix D.
 
-**Chapter 9. Instruction Set**
 
-**654**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.17.5.1.5 Matrix Fragments for wgmma.mma_async.m64nNk256**
+## **9.7.17.5.1.5 Matrix Fragments for wgmma.mma_async.m64nNk256**
 
 A warpgroup executing wgmma.mma_async.m64nNk256 will compute an MMA operation of shape . m64nNk256 where N is a valid n dimension as listed in _Matrix Shape_ .
 
@@ -19304,15 +16642,10 @@ Figure 157: WGMMA .m64nNk256 register fragment layout for matrix A.
 
 - Accumulator D:
 
-**9.7. Instructions**
-
-**655**
-
-**PTX ISA, Release 9.4**
 
 |**.dtype**|**Fragment**|**Elements (low to high)**|
 |---|---|---|
-|.s32|A vector expression containing N/2 number of.s32reg-<br>isters.|d0, d1, d2, d3, …, dX, dY,<br>dZ, dW<br>whereX = N∕2 - 4<br>Y = N∕2 - 3<br>Z = N∕2 - 2<br>W = N∕2 - 1<br>N<br>=<br>8*i<br>where<br>i<br>=<br>{1, 2, 3, 4}<br>= 16*i where i = {3,<br>4, ..., 15, 16}|
+|.s32|A vector expression containing N/2 number of.s32reg-<br>isters.|d0, d1, d2, d3, …, dX, dY,<br>dZ, dW<br>whereX = N/2 - 4<br>Y = N/2 - 3<br>Z = N/2 - 2<br>W = N/2 - 1<br>N<br>=<br>8*i<br>where<br>i<br>=<br>{1, 2, 3, 4}<br>= 16*i where i = {3,<br>4, ..., 15, 16}|
 
 
 
@@ -19322,13 +16655,8 @@ The layout of the fragments held by different threads is shown in Figure 158.
 
 Figure 158: WGMMA .m64nNk256 register fragment layout for accumulator matrix D.
 
-**Chapter 9. Instruction Set**
 
-**656**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.17.5.1.6 Shared Memory Matrix Layout**
+## **9.7.17.5.1.6 Shared Memory Matrix Layout**
 
 If the argument imm-trans-a / imm-trans-b of the instruction wgmma.mma_async{.sp} is 0, then _K-major_ is used for matrix A / B respectively. If the value of argument imm-trans-a is 1 then _M-major_ is used for matrix A . If the value of the argument imm-trans-b is 1, then _N-major_ is used for matrix B .
 
@@ -19360,15 +16688,10 @@ Table 49: Various combinations of swizzling mode, leading dimension and swizzle-
 
 
 
-The above shapes are for elements of size 128 bits. For smaller elements sizes, the same shapes would get multiplied along the leading dimension by a factor of 128∕sizeof_bits(Element) . For example, 128B MN major swizzle atom would have a shape of (8*(128∕32))x8 = 32x8 for tf32 tensor core inputs.
+The above shapes are for elements of size 128 bits. For smaller elements sizes, the same shapes would get multiplied along the leading dimension by a factor of 128/sizeof_bits(Element) . For example, 128B MN major swizzle atom would have a shape of (8*(128/32))x8 = 32x8 for tf32 tensor core inputs.
 
-**9.7. Instructions**
 
-**657**
-
-**PTX ISA, Release 9.4**
-
-#### **Examples**
+## **Examples**
 
 The following are some example layouts of _MxK_ or _KxN_ matrices with various swizzling modes, and are in units of 128b elements as shown by each colored cell as shown in Figure 159, Figure 160, Figure 161, Figure 162, Figure 163, Figure 164, Figure 165, Figure 166.
 
@@ -19378,7 +16701,7 @@ Following are some of the examples of the 128B swizzling layout for tf32 element
 
 - MN-Major: Figure 168
 
-#### **9.7.17.5.1.7 Major-ness supported by Strides**
+## **9.7.17.5.1.7 Major-ness supported by Strides**
 
 There are two strides involved while accessing a matrix from shared memory:
 
@@ -19386,7 +16709,7 @@ There are two strides involved while accessing a matrix from shared memory:
 
 2. Stride dimension byte offset
 
-#### **9.7.17.5.1.8 Leading Dimension Byte Offset**
+## **9.7.17.5.1.8 Leading Dimension Byte Offset**
 
 The leading dimension byte offset is defined differently for transposed and non-transposed matrices. The leading byte offset is defined as follows for matrices whose element types are normalized to 128bits:
 
@@ -19397,21 +16720,11 @@ The leading dimension byte offset is defined differently for transposed and non-
 
 
 
-**Chapter 9. Instruction Set**
-
-**658**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 159: MN major 128B swizzling
 
-**9.7. Instructions**
-
-**659**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -19421,27 +16734,17 @@ Figure 160: K major 128B swizzling
 
 Figure 161: MN major 64B swizzling
 
-**Chapter 9. Instruction Set**
-
-**660**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 162: K major 64B swizzling
 
-**9.7. Instructions**
-
-**661**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 163: MN major 32B swizzling
 
-#### **9.7.17.5.1.9 Stride Dimension Byte Offset**
+## **9.7.17.5.1.9 Stride Dimension Byte Offset**
 
 The stride dimension byte offset is defined differently for transposed and non-transposed matrices. The stride dimension byte offset is defined as follows for matrices whose element types are normalized to 128-bits:
 
@@ -19454,11 +16757,6 @@ The stride dimension byte offset is defined differently for transposed and non-t
 
 
 
-**Chapter 9. Instruction Set**
-
-**662**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -19468,11 +16766,6 @@ Figure 164: K major 32B swizzling
 
 Figure 165: MN major interleaved
 
-**9.7. Instructions**
-
-**663**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -19482,23 +16775,13 @@ Figure 166: K major interleaved
 
 Figure 167: K major
 
-**Chapter 9. Instruction Set**
-
-**664**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 168: MN major
 
-**9.7. Instructions**
 
-**665**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.17.5.1.10 Canonical Layouts**
+## **9.7.17.5.1.10 Canonical Layouts**
 
 In terms of CuTe layouts the canonical layout can be expressed as follows:
 
@@ -19523,39 +16806,24 @@ In terms of CuTe layouts the canonical layout can be expressed as follows:
 
 
 
-#### where
+## where
 
 - T = 128 / sizeof-elements-in-bits T represents scale factor which normalizes matrix element types to 128-bits.
 
-#### **Examples**
+## **Examples**
 
 - K-Major, 32B swizzling and tf32 type: Figure 170
 
-**Chapter 9. Instruction Set**
-
-**666**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 169: K major, no-swizzling and tf32 type
 
-**9.7. Instructions**
-
-**667**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 170: K major, 32B swizzling and tf32 type
 
-**Chapter 9. Instruction Set**
-
-**668**
-
-**PTX ISA, Release 9.4**
 
 the strides and related details are as follows:
 
@@ -19597,31 +16865,16 @@ Canonical Layout :Swizzle<0,4,3> o ((T,1,m),(8,k)):((1,T,SBO),(1T,LBO))
 
 the strides and related details are as follows: Exact layout : Swizzle<1,4,3> o ((8,2,2),(8,2)):((1,8,128),(16,256)) Canonical Layout :Swizzle<1,4,3> o ((T,2,m),(8,k)):((1,T,LBO),(2T,SBO))
 
-**9.7. Instructions**
-
-**669**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 171: MN major, no-swizzling and bf16 type
 
-**Chapter 9. Instruction Set**
-
-**670**
-
-**PTX ISA, Release 9.4**
 
 
 
 ~~Figure 172: MN major, 32B swizzling and bf16 type~~
 
-**9.7. Instructions**
-
-**671**
-
-**PTX ISA, Release 9.4**
 
 |**Parameters**|**Value**|
 |---|---|
@@ -19655,25 +16908,15 @@ Canonical Layout :Swizzle<2,4,3> o ((T,4,m),(8,k)):((1,T,LBO),(4T,SBO))
 
 
 
-#### **9.7.17.5.1.11 Matrix Descriptor Format**
+## **9.7.17.5.1.11 Matrix Descriptor Format**
 
 Matrix descriptor specifies the properties of the matrix in shared memory that is a multiplicand in the matrix multiply and accumulate operation. It is a 64-bit value contained in a register with the following layout:
 
-**Chapter 9. Instruction Set**
-
-**672**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 173: MN major, 64B swizzling and bf16 type
 
-**9.7. Instructions**
-
-**673**
-
-**PTX ISA, Release 9.4**
 
 |**Bit-field**|**Size in bits**|**Description**|
 |---|---|---|
@@ -19685,7 +16928,7 @@ Figure 173: MN major, 64B swizzling and bf16 type
 
 
 
-#### where
+## where
 
 matrix-descriptor-encode(x) = (x & 0x3FFFF) >> 4
 
@@ -19703,25 +16946,20 @@ Otherwise, the base offset must be a non-zero value, computed using the followin
 
 base offset = (pattern start addr >> 0x7) & 0x7
 
-**Chapter 9. Instruction Set**
-
-**674**
-
-**PTX ISA, Release 9.4**
 
 **9.7.17.5.2 Asynchronous Multiply-and-Accumulate Instruction: wgmma.mma_async**
 
-#### **wgmma.mma_async**
+## **wgmma.mma_async**
 
 Perform matrix multiply-and-accumulate operation across warpgroup
 
-#### **Syntax**
+## **Syntax**
 
 Half precision floating point type:
 
-wgmma.mma_async.sync.aligned.shape.dtype.f16.f16 d, a-desc, b-desc, scale-d, imm- _�→_ scale-a, imm-scale-b, imm-trans-a, imm-trans-b;
+wgmma.mma_async.sync.aligned.shape.dtype.f16.f16 d, a-desc, b-desc, scale-d, imm-  scale-a, imm-scale-b, imm-trans-a, imm-trans-b;
 
-wgmma.mma_async.sync.aligned.shape.dtype.f16.f16 d, a, b-desc, scale-d, imm-scale-a, _�→_ imm-scale-b, imm-trans-b;
+wgmma.mma_async.sync.aligned.shape.dtype.f16.f16 d, a, b-desc, scale-d, imm-scale-a,  imm-scale-b, imm-trans-b;
 
 .shape = {.m64n8k16, .m64n16k16, .m64n24k16, .m64n32k16, .m64n40k16, .m64n48k16, .m64n56k16, .m64n64k16, .m64n72k16, .m64n80k16, .m64n88k16, .m64n96k16, .m64n104k16, .m64n112k16, .m64n120k16, .m64n128k16, .m64n136k16, .m64n144k16, .m64n152k16, .m64n160k16, .m64n168k16, .m64n176k16, .m64n184k16, .m64n192k16, .m64n200k16, .m64n208k16, .m64n216k16, .m64n224k16, .m64n232k16, .m64n240k16, .m64n248k16, .m64n256k16}; .dtype = {.f16, .f32};
 
@@ -19729,47 +16967,37 @@ Alternate floating point type :
 
 .bf16 floating point type:
 
-wgmma.mma_async.sync.aligned.shape.dtype.bf16.bf16 d, a-desc, b-desc, scale-d, imm- _�→_ scale-a, imm-scale-b, imm-trans-a, imm-trans-b;
+wgmma.mma_async.sync.aligned.shape.dtype.bf16.bf16 d, a-desc, b-desc, scale-d, imm-  scale-a, imm-scale-b, imm-trans-a, imm-trans-b;
 
-wgmma.mma_async.sync.aligned.shape.dtype.bf16.bf16 d, a, b-desc, scale-d, imm-scale- _�→_ a, imm-scale-b, imm-trans-b; .shape = {.m64n8k16, .m64n16k16, .m64n24k16, .m64n32k16, .m64n40k16, .m64n48k16, .m64n56k16, .m64n64k16, .m64n72k16, .m64n80k16, .m64n88k16, .m64n96k16, .m64n104k16, .m64n112k16, .m64n120k16, .m64n128k16, .m64n136k16, .m64n144k16, .m64n152k16, .m64n160k16, .m64n168k16, .m64n176k16, .m64n184k16, .m64n192k16, .m64n200k16, .m64n208k16, .m64n216k16, .m64n224k16, .m64n232k16, .m64n240k16, .m64n248k16, .m64n256k16}; .dtype = {.f32};
+wgmma.mma_async.sync.aligned.shape.dtype.bf16.bf16 d, a, b-desc, scale-d, imm-scale-  a, imm-scale-b, imm-trans-b; .shape = {.m64n8k16, .m64n16k16, .m64n24k16, .m64n32k16, .m64n40k16, .m64n48k16, .m64n56k16, .m64n64k16, .m64n72k16, .m64n80k16, .m64n88k16, .m64n96k16, .m64n104k16, .m64n112k16, .m64n120k16, .m64n128k16, .m64n136k16, .m64n144k16, .m64n152k16, .m64n160k16, .m64n168k16, .m64n176k16, .m64n184k16, .m64n192k16, .m64n200k16, .m64n208k16, .m64n216k16, .m64n224k16, .m64n232k16, .m64n240k16, .m64n248k16, .m64n256k16}; .dtype = {.f32};
 
 .tf32 floating point type:
 
-wgmma.mma_async.sync.aligned.shape.dtype.tf32.tf32 d, a-desc, b-desc, scale-d, imm- _�→_ scale-a, imm-scale-b; wgmma.mma_async.sync.aligned.shape.dtype.tf32.tf32 d, a, b-desc, scale-d, imm-scale- _�→_ a, imm-scale-b; .shape = {.m64n8k8, .m64n16k8, .m64n24k8, .m64n32k8, .m64n40k8, .m64n48k8, .m64n56k8, .m64n64k8,
+wgmma.mma_async.sync.aligned.shape.dtype.tf32.tf32 d, a-desc, b-desc, scale-d, imm-  scale-a, imm-scale-b; wgmma.mma_async.sync.aligned.shape.dtype.tf32.tf32 d, a, b-desc, scale-d, imm-scale-  a, imm-scale-b; .shape = {.m64n8k8, .m64n16k8, .m64n24k8, .m64n32k8, .m64n40k8, .m64n48k8, .m64n56k8, .m64n64k8,
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**675**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
 .m64n72k8, .m64n80k8, .m64n88k8, .m64n96k8, .m64n104k8, .m64n112k8, .m64n120k8, .m64n128k8, .m64n136k8, .m64n144k8, .m64n152k8, .m64n160k8, .m64n168k8, .m64n176k8, .m64n184k8, .m64n192k8, .m64n200k8, .m64n208k8, .m64n216k8, .m64n224k8, .m64n232k8, .m64n240k8, .m64n248k8, .m64n256k8}; .dtype = {.f32};
 
 FP8 floating point type
 
-wgmma.mma_async.sync.aligned.shape.dtype.atype.btype d, a-desc, b-desc, scale-d, imm- _�→_ scale-a, imm-scale-b; wgmma.mma_async.sync.aligned.shape.dtype.atype.btype d, a, b-desc, scale-d, imm- _�→_ scale-a, imm-scale-b;
+wgmma.mma_async.sync.aligned.shape.dtype.atype.btype d, a-desc, b-desc, scale-d, imm-  scale-a, imm-scale-b; wgmma.mma_async.sync.aligned.shape.dtype.atype.btype d, a, b-desc, scale-d, imm-  scale-a, imm-scale-b;
 
 .shape = {.m64n8k32, .m64n16k32, .m64n24k32, .m64n32k32, .m64n40k32, .m64n48k32, .m64n56k32, .m64n64k32, .m64n72k32, .m64n80k32, .m64n88k32, .m64n96k32, .m64n104k32, .m64n112k32, .m64n120k32, .m64n128k32, .m64n136k32, .m64n144k32, .m64n152k32, .m64n160k32, .m64n168k32, .m64n176k32, .m64n184k32, .m64n192k32, .m64n200k32, .m64n208k32, .m64n216k32, .m64n224k32, .m64n232k32, .m64n240k32, .m64n248k32, .m64n256k32}; .atype = {.e4m3, .e5m2}; .btype = {.e4m3, .e5m2}; .dtype = {.f16, .f32};
 
-#### Integer type:
+## Integer type:
 
-wgmma.mma_async.sync.aligned.shape{.satfinite}.s32.atype.btype d, a-desc, b-desc, _�→_ scale-d; wgmma.mma_async.sync.aligned.shape{.satfinite}.s32.atype.btype d, a, b-desc, scale-d; .shape = {.m64n8k32, .m64n16k32, .m64n24k32, .m64n32k32, .m64n48k32, .m64n64k32, .m64n80k32, .m64n96k32, .m64n112k32, .m64n128k32, .m64n144k32, .m64n160k32, .m64n176k32, .m64n192k32, .m64n208k32, .m64n224k32}; .atype = {.s8, .u8}; .btype = {.s8, .u8};
+wgmma.mma_async.sync.aligned.shape{.satfinite}.s32.atype.btype d, a-desc, b-desc,  scale-d; wgmma.mma_async.sync.aligned.shape{.satfinite}.s32.atype.btype d, a, b-desc, scale-d; .shape = {.m64n8k32, .m64n16k32, .m64n24k32, .m64n32k32, .m64n48k32, .m64n64k32, .m64n80k32, .m64n96k32, .m64n112k32, .m64n128k32, .m64n144k32, .m64n160k32, .m64n176k32, .m64n192k32, .m64n208k32, .m64n224k32}; .atype = {.s8, .u8}; .btype = {.s8, .u8};
 
-#### Single bit:
+## Single bit:
 
 wgmma.mma_async.sync.aligned.shape.s32.b1.b1.op.popc d, a-desc, b-desc, scale-d; wgmma.mma_async.sync.aligned.shape.s32.b1.b1.op.popc d, a, b-desc, scale-d; .shape = {.m64n8k256, .m64n16k256, .m64n24k256, .m64n32k256, .m64n48k256, .m64n64k256, .m64n80k256, .m64n96k256, .m64n112k256, .m64n128k256, .m64n144k256, .m64n160k256, .m64n176k256, .m64n192k256, .m64n208k256, .m64n224k256, .m64n240k256, .m64n256k256}; .op = {.and};
 
-**Chapter 9. Instruction Set**
 
-**676**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+## **Description**
 
 Instruction wgmma.mma_async issues a MxNxK matrix multiply and accumulate operation, D = A*B+D , where the A matrix is MxK , the B matrix is KxN , and the D matrix is MxN .
 
@@ -19807,11 +17035,6 @@ Element-wise multiplication of matrix A and B is performed with specified precis
 
 The accumulation order, rounding, and handling of subnormal inputs are unspecified.
 
-**9.7. Instructions**
-
-**677**
-
-**PTX ISA, Release 9.4**
 
 - Integer operations:
 
@@ -19825,13 +17048,13 @@ The mandatory .sync qualifier indicates that wgmma.mma_async instruction causes 
 
 The mandatory .aligned qualifier indicates that all threads in the warpgroup must execute the same wgmma.mma_async instruction. In conditionally executed code, a wgmma.mma_async instruction should only be used if it is known that all threads in the warpgroup evaluate the condition identically, otherwise behavior is undefined.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.0.
 
 Support for .u8.s8 and .s8.u8 as .atype.btype introduced in PTX ISA version 8.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_90a .
 
@@ -19839,47 +17062,32 @@ Requires sm_90a .
 
 .reg .f16x2 f16a<40>, f16d<40>; .reg .f32 f32d<40>; .reg .b64 descA, descB; .reg .pred scaleD; wgmma.mma_async.sync.aligned.m64n8k16.f32.f16.f16 {f32d0, f32d1, f32d2, f32d3}, {f16a0, f16a1, f16a2, f16a3}, descB, 1, -1, -1, 1; wgmma.mma_async.sync.aligned.m64n72k16.f16.f16.f16 {f16d0, f16d1, f16d2, f16d3, f16d4, f16d5, f16d6, f16d7, f16d8, f16d9, f16d10, f16d11, f16d12, f16d13, f16d14, f16d15, f16d16, f16d17}, descA, descB, scaleD, -1, 1, 1, 0;
 
-**Chapter 9. Instruction Set**
 
-**678**
-
-**PTX ISA, Release 9.4**
-
-#### **Examples of alternate floating point type**
+## **Examples of alternate floating point type**
 
 .reg .f32 f32d<40>; .reg .b32 bf16a<40> .reg .b64 descA, descB; wgmma.mma_async.sync.aligned.m64n120k16.f32.bf16.bf16 {f32d0, f32d1, f32d2, f32d3, f32d4, f32d5, f32d6, f32d7, f32d8, f32d9, f32d10, f32d11, f32d12, f32d13, f32d14, f32d15, f32d16, f32d17, f32d18, f32d19, f32d20, f32d21, f32d22, f32d23, f32d24, f32d25, f32d26, f32d27, f32d28, f32d29, f32d30, f32d31, f32d32, f32d33, f32d34, f32d35, f32d36, f32d37, f32d38, f32d39, f32d40, f32d41, f32d42, f32d43, f32d44, f32d45, f32d46, f32d47, f32d48, f32d49, f32d50, f32d51, f32d52, f32d53, f32d54, f32d55, f32d56, f32d57, f32d58, f32d59}, {bf16a0, bf16a1, bf16a2, bf16a3}, descB, scaleD, -1, -1, 0; .reg .f32 f32d<40>; .reg .b64 descA, descB; wgmma.mma_async.sync.aligned.m64n16k8.f32.tf32.tf32 {f32d0, f32d1, f32d2, f32d3, f32d4, f32d5, f32d6, f32d7}, descA, descB, 0, -1, -1; .reg .b32 f16d<8>, f16a<8>; .reg .f32 f32d<8>; .reg .b64 descA, descB; wgmma.mma_async.sync.aligned.m64n8k32.f16.e4m3.e5m2 {f16d0, f16d1}, descA, descB, scaleD, -1, 1; wgmma.mma_async.sync.aligned.m64n8k32.f32.e5m2.e4m3 {f32d0, f32d1, f32d2, f32d3}, {f16a0, f16a1, f16a2, f16a3}, descB, 1, -1, -1;
 
-#### **Examples of integer type**
+## **Examples of integer type**
 
 .reg .s32 s32d<8>, s32a<8>; .reg .u32 u32a<8>; .reg .pred scaleD; .reg .b64 descA, descB; wgmma.mma_async.sync.aligned.m64n8k32.s32.s8.s8.satfinite {s32d0, s32d1, s32d2, s32d3}, {s32a0, s32a1, s32a2, s32a3}, descB, 1;
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**679**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
 wgmma.mma_async.sync.aligned.m64n8k32.s32.u8.u8 {s32d0, s32d1, s32d2, s32d3}, descA, descB, scaleD; wgmma.mma_async.sync.aligned.m64n8k32.s32.s8.u8.satfinite {s32d0, s32d1, s32d2, s32d3}, {s32a0, s32a1, s32a2, s32a3}, descB, scaleD; wgmma.mma_async.sync.aligned.m64n8k32.s32.u8.s8 {s32d0, s32d1, s32d2, s32d3}, descA, descB, scaleD;
 
-#### **Examples of single bit type**
+## **Examples of single bit type**
 
 .reg .s32 s32d<4>; .reg .b32 b32a<4>; .reg .pred scaleD; .reg .b64 descA, descB; wgmma.mma_async.sync.aligned.m64n8k256.s32.b1.b1.and.popc {s32d0, s32d1, s32d2, s32d3}, {b32a0, b32a1, b32a2, b32a3}, descB, scaleD;
 
 **9.7.17.6 Asynchronous Warpgroup Level Multiply-and-Accumulate Operation using wgmma. mma_async.sp instruction**
 
-This section describes warp-level wgmma.mma_async.sp instruction with sparse matrix A. This variant of the wgmma.mma_async operation can be used when A is a structured sparse matrix with 50% zeros in each row distributed in a shape-specific granularity. For an MxNxK sparse wgmma.mma_async.sp operation, the MxK matrix A is packed into MxK∕2 elements. For each K-wide row of matrix A, 50% elements are zeros and the remaining K∕2 non-zero elements are packed in the operand representing matrix A. The mapping of these K∕2 elements to the corresponding K-wide row is provided explicitly as metadata.
+This section describes warp-level wgmma.mma_async.sp instruction with sparse matrix A. This variant of the wgmma.mma_async operation can be used when A is a structured sparse matrix with 50% zeros in each row distributed in a shape-specific granularity. For an MxNxK sparse wgmma.mma_async.sp operation, the MxK matrix A is packed into MxK/2 elements. For each K-wide row of matrix A, 50% elements are zeros and the remaining K/2 non-zero elements are packed in the operand representing matrix A. The mapping of these K/2 elements to the corresponding K-wide row is provided explicitly as metadata.
 
-**Chapter 9. Instruction Set**
 
-**680**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.17.6.1 Sparse matrix storage**
+## **9.7.17.6.1 Sparse matrix storage**
 
 Granularity of sparse matrix A is defined as the ratio of the number of non-zero elements in a subchunk of the matrix row to the total number of elements in that sub-chunk where the size of the subchunk is shape-specific. For example, in a 64x32 matrix A used in floating point wgmma.mma_async operations, sparsity is expected to be at 2:4 granularity, i.e. each 4-element vector (i.e. a sub-chunk of 4 consecutive elements) of a matrix row contains 2 zeros. Index of each non-zero element in a subchunk is stored in the metadata operand. Values 0b0000 , 0b0101 , 0b1010 , 0b1111 are invalid values for metadata and will result in undefined behavior. In a group of four consecutive threads, one or more threads store the metadata for the whole group depending upon the matrix shape. These threads are specified using an additional sparsity selector operand.
 
@@ -19897,11 +17105,6 @@ Figure 174: Sparse WGMMA metadata example for .f16 / .bf16 type.
 
 The sparsity selector indicates a thread-pair within a group of four consecutive threads which contributes the sparsity metadata. Hence, the sparsity selector must be either 0 (threads T0, T1) or 1 (threads T2, T3); any other value results in undefined behavior.
 
-**9.7. Instructions**
-
-**681**
-
-**PTX ISA, Release 9.4**
 
 **Sparse wgmma.mma_async.sp with .tf32 type**
 
@@ -19919,11 +17122,6 @@ For .e4m3 and .e5m2 types, for all supported 64xNx64 shapes, matrix A is structu
 
 All threads contribute the sparsity metadata and the sparsity selector must be 0; any other value results in undefined behavior.
 
-**Chapter 9. Instruction Set**
-
-**682**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -19935,7 +17133,7 @@ For the integer type, for all supported 64xNx64 shapes, matrix A is structured s
 
 All threads contribute the sparsity metadata and the sparsity selector must be 0; any other value results in undefined behavior.
 
-#### **9.7.17.6.2 Matrix fragments for warpgroup-level multiply-accumulate operation with sparse matrix A**
+## **9.7.17.6.2 Matrix fragments for warpgroup-level multiply-accumulate operation with sparse matrix A**
 
 In this section we describe how the contents of thread registers are associated with fragments of A matrix and the sparsity metadata.
 
@@ -19950,11 +17148,6 @@ Each warp in the warpgroup provides sparsity information for 16 rows of matrix A
 
 
 
-**9.7. Instructions**
-
-**683**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -19978,11 +17171,6 @@ Elements of the matrix are distributed across the threads in a warpgroup so each
 
 - Multiplicand A, from registers:
 
-**Chapter 9. Instruction Set**
-
-**684**
-
-**PTX ISA, Release 9.4**
 
 |**.atype**|**Fragments**|**Elements**|
 |---|---|---|
@@ -20009,11 +17197,6 @@ Shared memory layout for Matrix B is documented in _Shared Memory Matrix Layout_
 
 Figure 179 shows the mapping of the metadata bits to the elements of matrix A for a warp. In this figure, variable i represents the value of the sparsity selector operand.
 
-**9.7. Instructions**
-
-**685**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -20037,11 +17220,6 @@ Elements of the matrix are distributed across the threads in a warpgroup so each
 
 The layout of the fragments held by different threads is shown in Figure 180.
 
-**Chapter 9. Instruction Set**
-
-**686**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -20069,11 +17247,6 @@ Elements of the matrix are distributed across the threads in a warpgroup so each
 
 - Multiplicand A, from registers:
 
-**9.7. Instructions**
-
-**687**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -20096,21 +17269,11 @@ Matrix fragments for accumulator D are the same as in case of _Matrix Fragments 
 
 Shared memory layout for Matrix B is documented in _Matrix Fragments for sparse wgmma.mma_async.m64nNk64_ .
 
-**Chapter 9. Instruction Set**
-
-**688**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 182: Sparse WGMMA .m64nNk64 fragment layout for matrix A with .e4m3 / .e5m2 / .s8 / .u8 type.
 
-**9.7. Instructions**
-
-**689**
-
-**PTX ISA, Release 9.4**
 
 - Metadata operand is a .b32 register containing 16 4-bit vectors each storing the indices of two non-zero elements of a 4-wide chunk of matrix A.
 
@@ -20124,27 +17287,22 @@ Figure 184 shows the mapping of the metadata bits to the elements of columns 32�
 
 **9.7.17.6.3 Asynchronous Multiply-and-Accumulate Instruction: wgmma.mma_async.sp**
 
-#### **wgmma.mma_async.sp**
+## **wgmma.mma_async.sp**
 
 Perform matrix multiply-and-accumulate operation with sparse matrix A across warpgroup
 
-**Chapter 9. Instruction Set**
-
-**690**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 184: Sparse WGMMA .m64nNk64 metadata layout for .e4m3 / .e5m2 / .s8 / .u8 type for columns 32–63
 
-#### **Syntax**
+## **Syntax**
 
 Half precision floating point type:
 
-wgmma.mma_async.sp.sync.aligned.shape.dtype.f16.f16 d, a-desc, b-desc, sp-meta, sp- _�→_ sel, scale-d, imm-scale-a, imm-scale-b, imm-trans-a, imm-trans-b;
+wgmma.mma_async.sp.sync.aligned.shape.dtype.f16.f16 d, a-desc, b-desc, sp-meta, sp-  sel, scale-d, imm-scale-a, imm-scale-b, imm-trans-a, imm-trans-b;
 
-wgmma.mma_async.sp.sync.aligned.shape.dtype.f16.f16 d, a, b-desc, sp-meta, sp-sel, _�→_ scale-d, imm-scale-a, imm-scale-b, imm-trans-b;
+wgmma.mma_async.sp.sync.aligned.shape.dtype.f16.f16 d, a, b-desc, sp-meta, sp-sel,  scale-d, imm-scale-a, imm-scale-b, imm-trans-b;
 
 .shape = {.m64n8k32, .m64n16k32, .m64n24k32, .m64n32k32, .m64n40k32, .m64n48k32, .m64n56k32, .m64n64k32, .m64n72k32, .m64n80k32, .m64n88k32, .m64n96k32, .m64n104k32, .m64n112k32, .m64n120k32, .m64n128k32, .m64n136k32, .m64n144k32, .m64n152k32, .m64n160k32, .m64n168k32, .m64n176k32, .m64n184k32, .m64n192k32, .m64n200k32, .m64n208k32, .m64n216k32, .m64n224k32, .m64n232k32, .m64n240k32, .m64n248k32, .m64n256k32}; .dtype = {.f16, .f32};
 
@@ -20152,53 +17310,43 @@ Alternate floating point type :
 
 .bf16 floating point type:
 
-wgmma.mma_async.sp.sync.aligned.shape.dtype.bf16.bf16 d, a-desc, b-desc, sp-meta, sp- _�→_ sel, scale-d, imm-scale-a, imm-scale-b, imm-trans-a, imm-trans-b;
+wgmma.mma_async.sp.sync.aligned.shape.dtype.bf16.bf16 d, a-desc, b-desc, sp-meta, sp-  sel, scale-d, imm-scale-a, imm-scale-b, imm-trans-a, imm-trans-b;
 
-wgmma.mma_async.sp.sync.aligned.shape.dtype.bf16.bf16 d, a, b-desc, sp-meta, sp-sel, _�→_ scale-d, imm-scale-a, imm-scale-b, imm-trans-b;
+wgmma.mma_async.sp.sync.aligned.shape.dtype.bf16.bf16 d, a, b-desc, sp-meta, sp-sel,  scale-d, imm-scale-a, imm-scale-b, imm-trans-b;
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**691**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
 .shape = {.m64n8k32, .m64n16k32, .m64n24k32, .m64n32k32, .m64n40k32, .m64n48k32, .m64n56k32, .m64n64k32, .m64n72k32, .m64n80k32, .m64n88k32, .m64n96k32, .m64n104k32, .m64n112k32, .m64n120k32, .m64n128k32, .m64n136k32, .m64n144k32, .m64n152k32, .m64n160k32, .m64n168k32, .m64n176k32, .m64n184k32, .m64n192k32, .m64n200k32, .m64n208k32, .m64n216k32, .m64n224k32, .m64n232k32, .m64n240k32, .m64n248k32, .m64n256k32}; .dtype = {.f32};
 
 .tf32 floating point type:
 
-wgmma.mma_async.sp.sync.aligned.shape.dtype.tf32.tf32 d, a-desc, b-desc, sp-meta, sp- _�→_ sel, scale-d, imm-scale-a, imm-scale-b; wgmma.mma_async.sp.sync.aligned.shape.dtype.tf32.tf32 d, a, b-desc, sp-meta, sp-sel, _�→_ scale-d, imm-scale-a, imm-scale-b;
+wgmma.mma_async.sp.sync.aligned.shape.dtype.tf32.tf32 d, a-desc, b-desc, sp-meta, sp-  sel, scale-d, imm-scale-a, imm-scale-b; wgmma.mma_async.sp.sync.aligned.shape.dtype.tf32.tf32 d, a, b-desc, sp-meta, sp-sel,  scale-d, imm-scale-a, imm-scale-b;
 
 .shape = {.m64n8k16, .m64n16k16, .m64n24k16, .m64n32k16, .m64n40k16, .m64n48k16, .m64n56k16, .m64n64k16, .m64n72k16, .m64n80k16, .m64n88k16, .m64n96k16, .m64n104k16, .m64n112k16, .m64n120k16, .m64n128k16, .m64n136k16, .m64n144k16, .m64n152k16, .m64n160k16, .m64n168k16, .m64n176k16, .m64n184k16, .m64n192k16, .m64n200k16, .m64n208k16, .m64n216k16, .m64n224k16, .m64n232k16, .m64n240k16, .m64n248k16, .m64n256k16}; .dtype = {.f32};
 
 FP8 floating point type
 
-wgmma.mma_async.sp.sync.aligned.shape.dtype.atype.btype d, a-desc, b-desc, sp-meta, _�→_ sp-sel, scale-d, imm-scale-a, imm-scale-b; wgmma.mma_async.sp.sync.aligned.shape.dtype.atype.btype d, a, b-desc, sp-meta, sp- _�→_ sel, scale-d, imm-scale-a, imm-scale-b;
+wgmma.mma_async.sp.sync.aligned.shape.dtype.atype.btype d, a-desc, b-desc, sp-meta,  sp-sel, scale-d, imm-scale-a, imm-scale-b; wgmma.mma_async.sp.sync.aligned.shape.dtype.atype.btype d, a, b-desc, sp-meta, sp-  sel, scale-d, imm-scale-a, imm-scale-b;
 
 .shape = {.m64n8k64, .m64n16k64, .m64n24k64, .m64n32k64, .m64n40k64, .m64n48k64, .m64n56k64, .m64n64k64, .m64n72k64, .m64n80k64, .m64n88k64, .m64n96k64, .m64n104k64, .m64n112k64, .m64n120k64, .m64n128k64, .m64n136k64, .m64n144k64, .m64n152k64, .m64n160k64, .m64n168k64, .m64n176k64, .m64n184k64, .m64n192k64, .m64n200k64, .m64n208k64, .m64n216k64, .m64n224k64, .m64n232k64, .m64n240k64, .m64n248k64, .m64n256k64}; .atype = {.e4m3, .e5m2}; .btype = {.e4m3, .e5m2}; .dtype = {.f16, .f32};
 
 Integer type:
 
-wgmma.mma_async.sp.sync.aligned.shape{.satfinite}.s32.atype.btype d, a-desc, b-desc, _�→_ sp-meta, sp-sel, scale-d;
+wgmma.mma_async.sp.sync.aligned.shape{.satfinite}.s32.atype.btype d, a-desc, b-desc,  sp-meta, sp-sel, scale-d;
 
-wgmma.mma_async.sp.sync.aligned.shape{.satfinite}.s32.atype.btype d, a, b-desc, sp- _�→_ meta, sp-sel, scale-d;
+wgmma.mma_async.sp.sync.aligned.shape{.satfinite}.s32.atype.btype d, a, b-desc, sp-  meta, sp-sel, scale-d;
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**692**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
 .shape = {.m64n8k64, .m64n16k64, .m64n24k64, .m64n32k64, .m64n48k64, .m64n64k64, .m64n80k64, .m64n96k64, .m64n112k64, .m64n128k64, .m64n144k64, .m64n160k64, .m64n176k64, .m64n192k64, .m64n208k64, .m64n224k64, .m64n240k64, .m64n256k64}; .atype = {.s8, .u8}; .btype = {.s8, .u8};
 
-#### **Description**
+## **Description**
 
 Instruction wgmma.mma_async issues a MxNxK matrix multiply and accumulate operation, D = A*B+D , where the A matrix is MxK , the B matrix is KxN , and the D matrix is MxN .
 
@@ -20226,11 +17374,6 @@ Matrices A and B are stored in row-major and column-major format respectively. F
 
 For the floating point variants of the wgmma.mma_async operation, each element of the input matrices A and B can be negated by specifying the value -1 for operands imm-scale-a and imm-scale-b
 
-**9.7. Instructions**
-
-**693**
-
-**PTX ISA, Release 9.4**
 
 respectively. A value of 1 can be used to avoid the negate operation. The valid values of imm-scale-a and imm-scale-b are -1 and 1.
 
@@ -20266,23 +17409,18 @@ The mandatory .sync qualifier indicates that wgmma.mma_async instruction causes 
 
 The mandatory .aligned qualifier indicates that all threads in the warpgroup must execute the same wgmma.mma_async instruction. In conditionally executed code, a wgmma.mma_async instruction should only be used if it is known that all threads in the warpgroup evaluate the condition identically, otherwise behavior is undefined.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.2.
 
 Support for .u8.s8 and .s8.u8 as .atype.btype introduced in PTX ISA version 8.4.
 
-**Chapter 9. Instruction Set**
 
-**694**
-
-**PTX ISA, Release 9.4**
-
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_90a .
 
-#### **Examples of integer type**
+## **Examples of integer type**
 
 wgmma.fence.sync.aligned; wgmma.mma_async.sp.sync.aligned.m64n8k64.s32.u8.u8 {s32d0, s32d1, s32d2, s32d3}, descA, descB, spMeta, 0, scaleD; wgmma.mma_async.sp.sync.aligned.m64n8k64.s32.s8.u8 {s32d0, s32d1, s32d2, s32d3}, descA, descB, spMeta, 0, scaleD; wgmma.commit_group.sync.aligned; wgmma.wait_group.sync.aligned 0;
 
@@ -20292,15 +17430,15 @@ This section describes warpgroup level wgmma.fence , wgmma.commit_group and wgmm
 
 **9.7.17.7.1 Asynchronous Multiply-and-Accumulate Instruction: wgmma.fence**
 
-#### **wgmma.fence**
+## **wgmma.fence**
 
 Enforce an ordering of register accesses between wgmma.mma_async and other operations.
 
-#### **Syntax**
+## **Syntax**
 
 wgmma.fence.sync.aligned;
 
-#### **Description**
+## **Description**
 
 wgmma.fence instruction establishes an ordering between prior accesses to any warpgroup registers and subsequent accesses to the same registers by a wgmma.mma_async instruction. Only the accumulator register and the input registers containing the fragments of matrix A require this ordering.
 
@@ -20314,45 +17452,35 @@ Otherwise, the behavior is undefined.
 
 An async proxy fence must be used to establish an ordering between prior writes to shared memory matrices and subsequent reads of the same matrices in a wgmma.mma_async instruction.
 
-**9.7. Instructions**
-
-**695**
-
-**PTX ISA, Release 9.4**
 
 The mandatory .sync qualifier indicates that wgmma.fence instruction causes the executing thread to wait until all threads in the warp execute the same wgmma.fence instruction before resuming execution.
 
 The mandatory .aligned qualifier indicates that all threads in the warpgroup must execute the same wgmma.fence instruction. In conditionally executed code, an wgmma.fence instruction should only be used if it is known that all threads in the warpgroup evaluate the condition identically, otherwise the behavior is undefined.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_90a .
 
-#### **Examples**
+## **Examples**
 
-∕∕Example 1, first use example: wgmma.fence.sync.aligned; ∕∕Establishes an ordering w.r.t. prior accesses to the _�→_ registers s32d<0-3> wgmma.mma_async.sync.aligned.m64n8k32.s32.u8.u8 {s32d0, s32d1, s32d2, s32d3}, descA, descB, scaleD; wgmma.commit_group.sync.aligned; wgmma.wait_group.sync.aligned 0; ∕∕Example 2, use-case with the input value updated in between: wgmma.fence.sync.aligned; wgmma.mma_async.sync.aligned.m64n8k32.s32.u8.u8 {s32d0, s32d1, s32d2, s32d3}, descA, descB, scaleD; ... mov.b32 s32d0, new_val; wgmma.fence.sync.aligned; wgmma.mma_async.sync.aligned.m64n8k32.s32.u8.u8 {s32d4, s32d5, s32d6, s32d7}, {s32d0, s32d1, s32d2, s32d3}, descB, scaleD; wgmma.commit_group.sync.aligned; wgmma.wait_group.sync.aligned 0;
+//Example 1, first use example: wgmma.fence.sync.aligned; //Establishes an ordering w.r.t. prior accesses to the  registers s32d<0-3> wgmma.mma_async.sync.aligned.m64n8k32.s32.u8.u8 {s32d0, s32d1, s32d2, s32d3}, descA, descB, scaleD; wgmma.commit_group.sync.aligned; wgmma.wait_group.sync.aligned 0; //Example 2, use-case with the input value updated in between: wgmma.fence.sync.aligned; wgmma.mma_async.sync.aligned.m64n8k32.s32.u8.u8 {s32d0, s32d1, s32d2, s32d3}, descA, descB, scaleD; ... mov.b32 s32d0, new_val; wgmma.fence.sync.aligned; wgmma.mma_async.sync.aligned.m64n8k32.s32.u8.u8 {s32d4, s32d5, s32d6, s32d7}, {s32d0, s32d1, s32d2, s32d3}, descB, scaleD; wgmma.commit_group.sync.aligned; wgmma.wait_group.sync.aligned 0;
 
 **9.7.17.7.2 Asynchronous Multiply-and-Accumulate Instruction: wgmma.commit_group**
 
-#### **wgmma.commit_group**
+## **wgmma.commit_group**
 
 Commits all prior uncommitted wgmma.mma_async operations into a _wgmma-group_ .
 
-**Chapter 9. Instruction Set**
 
-**696**
-
-**PTX ISA, Release 9.4**
-
-#### **Syntax**
+## **Syntax**
 
 wgmma.commit_group.sync.aligned;
 
-#### **Description**
+## **Description**
 
 wgmma.commit_group instruction creates a new wgmma-group per warpgroup and batches all prior wgmma.mma_async instructions initiated by the executing warp but not committed to any wgmmagroup into the new wgmma-group. If there are no uncommitted wgmma.mma_async instructions then wgmma.commit_group results in an empty wgmma-group.
 
@@ -20362,35 +17490,30 @@ The mandatory .sync qualifier indicates that wgmma.commit_group instruction caus
 
 The mandatory .aligned qualifier indicates that all threads in the warpgroup must execute the same wgmma.commit_group instruction. In conditionally executed code, an wgmma.commit_group instruction should only be used if it is known that all threads in the warpgroup evaluate the condition identically, otherwise the behavior is undefined.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_90a .
 
-#### **Examples**
+## **Examples**
 
 wgmma.commit_group.sync.aligned;
 
 **9.7.17.7.3 Asynchronous Multiply-and-Accumulate Instruction: wgmma.wait_group**
 
-#### **wgmma.wait_group**
+## **wgmma.wait_group**
 
 Signal the completion of a preceding warpgroup operation.
 
-**9.7. Instructions**
 
-**697**
-
-**PTX ISA, Release 9.4**
-
-#### **Syntax**
+## **Syntax**
 
 wgmma.wait_group.sync.aligned N;
 
-#### **Description**
+## **Description**
 
 wgmma.wait_group instruction will cause the executing thread to wait until only N or fewer of the most recent wgmma-groups are pending and all the prior wgmma-groups committed by the executing threads are complete. For example, when N is 0, the executing thread waits on all the prior wgmmagroups to complete. Operand N is an integer constant.
 
@@ -20400,27 +17523,22 @@ The mandatory .sync qualifier indicates that wgmma.wait_group instruction causes
 
 The mandatory .aligned qualifier indicates that all threads in the warpgroup must execute the same wgmma.wait_group instruction. In conditionally executed code, an wgmma.wait_group instruction should only be used if it is known that all threads in the warpgroup evaluate the condition identically, otherwise the behavior is undefined.
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Requires sm_90a .
 
-#### **Examples**
+## **Examples**
 
 wgmma.fence.sync.aligned; wgmma.mma_async.sync.aligned.m64n8k32.s32.u8.u8 {s32d0, s32d1, s32d2, s32d3}, descA, descB, scaleD; wgmma.commit_group.sync.aligned; wgmma.mma_async.sync.aligned.m64n8k16.f32.f16.f16 {f32d0, f32d1, f32d2, f32d3}, {f16a0, f16a1, f16a2, f16a3}, descB, 1, -1, -1, 1; wgmma.commit_group.sync.aligned; wgmma.wait_group.sync.aligned 0;
 
-**Chapter 9. Instruction Set**
 
-**698**
+# 9.7.18. TensorCore 5th Generation Family Instructions
 
-**PTX ISA, Release 9.4**
-
-### 9.7.18. TensorCore 5th Generation Family Instructions
-
-#### **9.7.18.1 Tensor Memory**
+## **9.7.18.1 Tensor Memory**
 
 The 5<sup>th</sup> generation TensorCore has dedicated on-chip memory that is specialized for use by TensorCore operations. This Tensor Memory is organized as a two-dimensional matrix where the horizontal rows are called lanes and the vertical columns are called columns.
 
@@ -20428,7 +17546,7 @@ On architecture sm_100a / sm_100f , the 5<sup>th</sup> generation TensorCore’s
 
 Restrictions on threads accessing the Tensor Memory via the load and store operations are specified in _Access restrictions_ .
 
-#### **9.7.18.1.1 Tensor Memory Addressing**
+## **9.7.18.1.1 Tensor Memory Addressing**
 
 Tensor Memory addresses are 32-bit wide and specify two components.
 
@@ -20446,7 +17564,7 @@ The layout is as follows:
 
 Figure 185 shows the view of the Tensor Memory Layout within CTA.
 
-#### **9.7.18.1.2 Tensor Memory Allocation**
+## **9.7.18.1.2 Tensor Memory Allocation**
 
 The Tensor Memory is dynamically allocated. The Tensor Memory must be allocated by a single warp in a CTA using the _Tensor Memory Allocation and Management Instructions_ .
 
@@ -20454,7 +17572,7 @@ The allocation and deallocation of _Tensor Memory_ is performed in terms of colu
 
 All of the Tensor Memory that was allocated in a kernel, must be explicitly deallocated before the kernel exits.
 
-#### **9.7.18.2 Matrix and Data Movement Shape**
+## **9.7.18.2 Matrix and Data Movement Shape**
 
 There are two kinds of shapes involved.
 
@@ -20462,17 +17580,12 @@ There are two kinds of shapes involved.
 
 2. Shapes in the MMA operations
 
-**9.7. Instructions**
-
-**699**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 185: Tensor Memory Layout and Addressing
 
-#### **9.7.18.2.1 Matrix Shape**
+## **9.7.18.2.1 Matrix Shape**
 
 The matrix multiply and accumulate operations support a limited set of shapes for the operand matrices A , B and D . The shapes of all three matrix operands are collectively described by the tuple _MxNxK_ where A is _MxK_ matrix, B is a _KxN_ matrix, and D is a _MxN_ matrix.
 
@@ -20491,15 +17604,10 @@ Table 50: Various combinations of .kind and shapes
 
 
 
-continues on next page
 
-**Chapter 9. Instruction Set**
 
-**700**
 
-**PTX ISA, Release 9.4**
 
-Table 50 – continued from previous page
 
 |**Various Combinatio**|**ns**|||||**Shapes Sup**|**ported**||
 |---|---|---|---|---|---|---|---|---|
@@ -20528,19 +17636,14 @@ Table 50 – continued from previous page
 
 
 
-continues on next page
+
 
 <u>are sup-</u>
 
 ported.
 
-**9.7. Instructions**
 
-**701**
 
-**PTX ISA, Release 9.4**
-
-Table 50 – continued from previous page
 
 |**Various Combination**|**s**|||||**Shapes Sup**|**ported**||
 |---|---|---|---|---|---|---|---|---|
@@ -20565,15 +17668,10 @@ Table 50 – continued from previous page
 
 
 
-continues on next page
 
-**Chapter 9. Instruction Set**
 
-**702**
 
-**PTX ISA, Release 9.4**
 
-Table 50 – continued from previous page
 
 |**Various Combination**|**s**|||||**Shapes Sup**|**ported**||
 |---|---|---|---|---|---|---|---|---|
@@ -20594,15 +17692,10 @@ Table 50 – continued from previous page
 
 
 
-continues on next page
 
-**9.7. Instructions**
 
-**703**
 
-**PTX ISA, Release 9.4**
 
-#### Table 50 – continued from previous page
 
 |**Various Combinat**|**ions**|||||**Shapes Supp**|**orted**||
 |---|---|---|---|---|---|---|---|---|
@@ -20620,7 +17713,7 @@ continues on next page
 
 
 
-#### **9.7.18.2.1.1 Target ISA Note**
+## **9.7.18.2.1.1 Target ISA Note**
 
 - K = 96 is only supported for following architecture-specific targets:
 
@@ -20636,19 +17729,14 @@ continues on next page
 
    - sm_107f or higher in the same family
 
-**Chapter 9. Instruction Set**
 
-**704**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.18.2.2 Specifying Matrix Shape**
+## **9.7.18.2.2 Specifying Matrix Shape**
 
 _M_ and _N_ can be specified in the _Instruction descriptor_ .
 
 _K_ can be specified explicitly if there are multiple values of _K_ supported for a given MMA variant. Otherwise, if _K_ can be uniquely determined as per the Table 50, then the instruction descriptor bit corresponding to _K_ must be set to 0.
 
-#### **9.7.18.2.3 Data Movement Shape**
+## **9.7.18.2.3 Data Movement Shape**
 
 The data movement shape indicates the dimension of the data to be moved to or from the _Tensor Memory_ . These shapes are described as a tuple lane x size where:
 
@@ -20666,11 +17754,11 @@ The following shapes are supported by various tcgen05 operations:
 
 
 
-#### **9.7.18.2.3.1 Memory Layout**
+## **9.7.18.2.3.1 Memory Layout**
 
 The following shows the layout of the matrix fragments across threads of the warp.
 
-#### **9.7.18.2.3.2 Matrix fragments for shape .32x32b**
+## **9.7.18.2.3.2 Matrix fragments for shape .32x32b**
 
 A tcgen05{.ld,.st}.32x32b instruction has the following data vector register.
 
@@ -20683,23 +17771,13 @@ A tcgen05{.ld,.st}.32x32b instruction has the following data vector register.
 
 A warp executing tcgen05{.ld,.st}.32x32b will access 32 lanes of the Tensor Memory. It loads from or stores to each of the lane (32 * .num)-bits of data as shown in Figure 186.
 
-**9.7. Instructions**
-
-**705**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 186: Matrix Fragment for shape .32x32b
 
-**Chapter 9. Instruction Set**
 
-**706**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.18.2.3.3 Matrix fragments for shape .16x64b**
+## **9.7.18.2.3.3 Matrix fragments for shape .16x64b**
 
 A tcgen05{.ld,.st}.16x64b instruction has the following data vector register.
 
@@ -20712,7 +17790,7 @@ A tcgen05{.ld,.st}.16x64b instruction has the following data vector register.
 
 A warp executing tcgen05{.ld,.st}.16x64b will access 16 lanes of the Tensor Memory. It loads from or stores to each of the lane (64 * .num)-bits of data as shown in Figure 187.
 
-#### **9.7.18.2.3.4 Matrix fragments for shape .16x128b**
+## **9.7.18.2.3.4 Matrix fragments for shape .16x128b**
 
 A tcgen05{.ld,.st}.16x128b instruction has the following data vector register.
 
@@ -20725,7 +17803,7 @@ A tcgen05{.ld,.st}.16x128b instruction has the following data vector register.
 
 A warp executing tcgen05{.ld,.st}.16x128b will access 16 lanes of the Tensor Memory. It loads from or stores to each of the lane (128 * .num)-bits of data as shown in Figure 188.
 
-#### **9.7.18.2.3.5 Matrix fragments for shape .16x256b**
+## **9.7.18.2.3.5 Matrix fragments for shape .16x256b**
 
 A tcgen05{.ld,.st}.16x256b instruction has the following data vector register.
 
@@ -20738,7 +17816,7 @@ A tcgen05{.ld,.st}.16x256b instruction has the following data vector register.
 
 A warp executing tcgen05{.ld,.st}.16x256b will access 16 lanes of the Tensor Memory. It loads from or stores to each of the lane (256 * .num)-bits of data as shown in Figure 189.
 
-#### **9.7.18.2.3.6 Matrix fragments for shape .16x32bx2**
+## **9.7.18.2.3.6 Matrix fragments for shape .16x32bx2**
 
 A tcgen05{.ld,.st}.16x32bx2 instruction has the following data vector register.
 
@@ -20749,45 +17827,25 @@ A tcgen05{.ld,.st}.16x32bx2 instruction has the following data vector register.
 
 
 
-**9.7. Instructions**
-
-**707**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 187: Matrix Fragment for shape .16x64b
 
-**Chapter 9. Instruction Set**
-
-**708**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 188: Matrix Fragment for shape .16x128b
 
-**9.7. Instructions**
-
-**709**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 189: Matrix Fragment for shape .16x256b
 
-**Chapter 9. Instruction Set**
-
-**710**
-
-**PTX ISA, Release 9.4**
 
 A warp executing tcgen05{.ld,.st}.16x32bx2 will access 16 lanes of the Tensor Memory. It loads from or stores to each of the lane (32 * .num)-bits of data as shown in Figure 190.
 
-#### **9.7.18.3 Major-ness supported by Strides**
+# **9.7.18.3 Major-ness supported by Strides**
 
 There are two strides involved while accessing a matrix from shared memory:
 
@@ -20795,11 +17853,11 @@ There are two strides involved while accessing a matrix from shared memory:
 
 2. Stride dimension byte offset
 
-#### **9.7.18.3.1 Leading Dimension Stride: relative offset or absolute address**
+# **9.7.18.3.1 Leading Dimension Stride: relative offset or absolute address**
 
 There are two modes of Leading Dimension Strides as described below. Bit #52 in the _Shared memory descriptor_ is used to distinguish between two modes.
 
-#### **9.7.18.3.1.1 Relative offset mode**
+# **9.7.18.3.1.1 Relative offset mode**
 
 In this mode, the leading dimension stride is specified as a relative byte offset between the columns as explained in the below table. The leading dimension stride can either be specified as a relative offset between the columns or as an absolute byte address of next buffer. The leading dimension stride is defined differently for transposed and non-transposed matrices. The leading dimension stride is defined as follows for matrices whose element types are normalized to 128-bits:
 
@@ -20810,29 +17868,19 @@ In this mode, the leading dimension stride is specified as a relative byte offse
 
 
 
-**9.7. Instructions**
-
-**711**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 190: Matrix Fragment for shape .16x32bx2
 
-**Chapter 9. Instruction Set**
 
-**712**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.18.3.1.2 Absolute address mode for K dimension being 48B**
+# **9.7.18.3.1.2 Absolute address mode for K dimension being 48B**
 
 The tcgen05.mma instruction with _K-dimension_ of 48B would overflow the 128B shared memory boundary if the data is packed contiguously.
 
 In this case, the absolute address mode can be used to break up the data in the shared memory into two chunks such that both these chunks are laid out within the aligned 128-byte address boundary. The leading dimension absolute address can point to the second data chunk in the shared memory.
 
-#### **9.7.18.3.1.3 Restrictions on the Leading Dimension Absolute Address Stride**
+# **9.7.18.3.1.3 Restrictions on the Leading Dimension Absolute Address Stride**
 
 Following are the restrictions on the absolute address stride mode:
 
@@ -20842,7 +17890,7 @@ Following are the restrictions on the absolute address stride mode:
 
 3. The matrix base offset must be 0.
 
-#### **9.7.18.3.2 Stride Dimension Byte Offset**
+# **9.7.18.3.2 Stride Dimension Byte Offset**
 
 The stride dimension byte offset is defined differently for transposed and non-transposed matrices. The stride dimension byte offset is defined as follows for matrices whose element types are normalized to 128-bits:
 
@@ -20853,15 +17901,10 @@ The stride dimension byte offset is defined differently for transposed and non-t
 
 
 
-#### **9.7.18.3.3 Canonical Layouts**
+# **9.7.18.3.3 Canonical Layouts**
 
 In terms of CuTe layouts the canonical layout can be expressed as follows:
 
-**9.7. Instructions**
-
-**713**
-
-**PTX ISA, Release 9.4**
 
 |**Major-**<br>**ness**|**Swizzling mode**|**Canonical**<br>**Layout**<br>**without**<br>**swizzling**|**Swizzling on the previous**<br>**column**|
 |---|---|---|---|
@@ -20876,7 +17919,7 @@ In terms of CuTe layouts the canonical layout can be expressed as follows:
 
 
 
-#### where
+# where
 
 - T = 128 / sizeof-elements-in-bits T represents scale factor which normalizes matrix element types to 128-bits.
 
@@ -20884,7 +17927,7 @@ In terms of CuTe layouts the canonical layout can be expressed as follows:
 
 - k represents the number of repeating patterns across columns.
 
-#### **Examples**
+# **Examples**
 
 - K-Major, no-swizzling and tf32 type: Figure 191
 
@@ -20908,31 +17951,16 @@ Canonical Layout :Swizzle<0,4,3> o ((8,m),(T,2k)):((1T,SBO),(1,LBO))
 
 Exact layout : Swizzle<1,4,3> o ((8,2),(4,2)):((8,64),(1,4))
 
-**Chapter 9. Instruction Set**
-
-**714**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 191: K major, no-swizzling and tf32 type
 
-**9.7. Instructions**
-
-**715**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 192: K major, 32B swizzling and tf32 type
 
-**Chapter 9. Instruction Set**
-
-**716**
-
-**PTX ISA, Release 9.4**
 
 Canonical Layout :Swizzle<1,4,3> o ((8,m),(T,2k)):((2T,SBO),(1,T))
 
@@ -20972,31 +18000,16 @@ Canonical Layout :Swizzle<0,4,3> o ((T,1,m),(8,k)):((1,T,SBO),(1T,LBO))
 
 the strides and related details are as follows: Exact layout : Swizzle<1,4,3> o ((8,2,2),(8,2)):((1,8,128),(16,256)) Canonical Layout :Swizzle<1,4,3> o ((T,2,m),(8,k)):((1,T,LBO),(2T,SBO))
 
-**9.7. Instructions**
-
-**717**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 193: MN major, no-swizzling and bf16 type
 
-**Chapter 9. Instruction Set**
-
-**718**
-
-**PTX ISA, Release 9.4**
 
 
 
 ~~Figure 194: MN major, 32B swizzling and bf16 type~~
 
-**9.7. Instructions**
-
-**719**
-
-**PTX ISA, Release 9.4**
 
 |**Parameters**|**Value**|
 |---|---|
@@ -21030,29 +18043,19 @@ Canonical Layout :Swizzle<2,4,3> o ((T,4,m),(8,k)):((1,T,LBO),(4T,SBO))
 
 
 
-#### **9.7.18.4 Matrix Descriptors**
+# **9.7.18.4 Matrix Descriptors**
 
 There are three kinds of matrix descriptors used by the tcgen05 family of instructions.
 
-#### **9.7.18.4.1 Shared memory descriptor**
+# **9.7.18.4.1 Shared memory descriptor**
 
 The shared memory descriptor describes the properties of multiplicand matrix in shared memory including its location in the shared memory of the current _CTA_ . It is a 64-bit value contained in a register with the following layout:
 
-**Chapter 9. Instruction Set**
-
-**720**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 195: MN major, 64B swizzling and bf16 type
 
-**9.7. Instructions**
-
-**721**
-
-**PTX ISA, Release 9.4**
 
 Table 51: Shared memory descriptor layout
 
@@ -21098,25 +18101,15 @@ The following must be 16-byte aligned:
 
 3. Stride dimension byte offset
 
-**Chapter 9. Instruction Set**
 
-**722**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.18.4.1.1 Target ISA Note**
+# **9.7.18.4.1.1 Target ISA Note**
 
 - The byte address mode for the leading dimension stride is supported on sm_103a .
 
-#### **9.7.18.4.2 Instruction descriptor**
+# **9.7.18.4.2 Instruction descriptor**
 
 The instruction descriptor describes the shapes, types and other details of all the matrices and the matrix-multiplication-and-accumulation operation. It is a 32-bit value in registers and the exact layout is dependent on the MMA-Kind:
 
-**9.7. Instructions**
-
-**723**
-
-**PTX ISA, Release 9.4**
 
 Table 53: Instruction descriptor format for .kind::tf32, .kind::f16, .kind::f8f6f4, .kind::i8 and .kind::ti16
 
@@ -21142,11 +18135,6 @@ Table 53: Instruction descriptor format for .kind::tf32, .kind::f16, .kind::f8f6
 
 
 
-**Chapter 9. Instruction Set**
-
-**724**
-
-**PTX ISA, Release 9.4**
 
 In case of .kind::ti16 qualifier, the atype and btype are of type .s1z4m11 which is a 16-bit signed integer with the range [-2<sup>11</sup> + 1, 2<sup>11</sup> - 1].
 
@@ -21176,11 +18164,6 @@ Table 54: Instruction descriptor format for .kind::mxf8f6f4
 
 
 
-**9.7. Instructions**
-
-**725**
-
-**PTX ISA, Release 9.4**
 
 Table 55: Instruction descriptor format for .kind::mxf4 and .kind::mxf4nvf4
 
@@ -21209,13 +18192,8 @@ Table 55: Instruction descriptor format for .kind::mxf4 and .kind::mxf4nvf4
 
 
 
-**Chapter 9. Instruction Set**
 
-**726**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.18.4.2.1 Target ISA Note**
+# **9.7.18.4.2.1 Target ISA Note**
 
 - For .kind::f16 , .kind::tf32 , .kind:f8f6f4 :
 
@@ -21235,7 +18213,7 @@ Table 55: Instruction descriptor format for .kind::mxf4 and .kind::mxf4nvf4
 
    - Bit 26 for Matrix A Scale Factor Layout is valid for sm_107f or higher in the same family.
 
-#### **9.7.18.4.3 Zero-Column Mask Descriptor**
+# **9.7.18.4.3 Zero-Column Mask Descriptor**
 
 The zero-column mask descriptor is used to generate a mask that specifies which columns of B matrix will have zero value for the MMA operation regardless of the values present in the shared memory. The total size of the generated mask is N-bits.
 
@@ -21243,11 +18221,6 @@ A 0-bit in the mask specifies that values of the corresponding column in matrix 
 
 The zero-column mask descriptor is a 64-bit value in registers with the following layout:
 
-**9.7. Instructions**
-
-**727**
-
-**PTX ISA, Release 9.4**
 
 Table 56: Zero-Column Mask descriptor layout
 
@@ -21281,11 +18254,6 @@ The zero-column mask is made up of one or more sub-mask depending on M, as shown
 
 The following table shows the coverage of the sub-masks across N-dimension:
 
-**Chapter 9. Instruction Set**
-
-**728**
-
-**PTX ISA, Release 9.4**
 
 |**Sub-mask**|**M**|||
 |---|---|---|---|
@@ -21351,17 +18319,12 @@ Input zero-column mask descriptor:
 
 
 
-**9.7. Instructions**
-
-**729**
-
-**PTX ISA, Release 9.4**
 
 Output mask0: 0b … 0000 111 0000 111 Output mask1: 0b … 0000 111 0000 11 Output mask2: 0b … 111 0000 111 00 Output mask3: 0b … 111 0000 111 000
 
 If N = 128 then B Matrix with columns from 2 to 129 will be used for the MMA operation, due to the shift of 2.
 
-#### **9.7.18.5 Issue Granularity**
+# **9.7.18.5 Issue Granularity**
 
 Each of the tcgen05 operation has different requirements for the number of threads/warps that needs to issue them.
 
@@ -21378,15 +18341,10 @@ Table 57: Execution granularity requirements for tcgen05 operations
 
 
 
-continues on next page
 
-**Chapter 9. Instruction Set**
 
-**730**
 
-**PTX ISA, Release 9.4**
 
-Table 57 – continued from previous page
 
 |**tcgen05 operation**|**.cta_group**|**Issue Granularity**|
 |---|---|---|
@@ -21423,13 +18381,8 @@ Table 59: Example of non-determinstic hang due to incorrect synchronization
 
 
 
-**9.7. Instructions**
 
-**731**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.18.5.1 CTA Pair**
+# **9.7.18.5.1 CTA Pair**
 
 Any 2 CTAs within the cluster whose %cluster_ctarank differs by the last bit only is said to form a CTA pair.
 
@@ -21441,11 +18394,11 @@ Within a CTA pair, the CTA whose last bit in the %cluster_ctarank is:
 
 Most of the tcgen05 operations can either execute at a single CTA level granularity OR at a CTA pair level granularity. When a tcgen05 operation is performed at CTA pair granularity, the Tensor Memory of both the CTAs within the CTA pair are accessed. The set of threads that need to issue the tcgen05 operation is listed in the _Issue Granularity_ .
 
-#### **9.7.18.5.2 Peer CTA**
+# **9.7.18.5.2 Peer CTA**
 
 The peer CTA of the odd CTA within the CTA pair is the even CTA in the same pair. Similarly, the peer CTA of the even CTA within the CTA pair is the odd CTA in the same pair.
 
-#### **9.7.18.6 Memory Consistency Model for 5th generation of TensorCore operations**
+# **9.7.18.6 Memory Consistency Model for 5th generation of TensorCore operations**
 
 Ordering of tcgen05 instructions is described in terms of two key concepts:
 
@@ -21455,7 +18408,7 @@ Ordering of tcgen05 instructions is described in terms of two key concepts:
 
 These concepts combine to form four canonical synchronization patterns, as described further below.
 
-#### **9.7.18.6.1 Asynchronous Operations**
+# **9.7.18.6.1 Asynchronous Operations**
 
 The tcgen05 family of instructions are divided into 2 categories:
 
@@ -21471,18 +18424,13 @@ The Tensor Memory allocation related instructions that access shared memory main
 
 The following table lists the category of each of the tcgen05 instruction:
 
-**Chapter 9. Instruction Set**
-
-**732**
-
-**PTX ISA, Release 9.4**
 
 
 
 <!-- Start of picture text -->
 tcgen05.* operation Category<br>.alloc Synchronous<br>instructions<br>.dealloc<br>.relinquish_alloc_permit<br>.fence::*<br>.wait::*<br>.commit<br>.mma Asynchronous<br>instructions<br>.cp<br>.shift<br>.ld<br>.st<br><!-- End of picture text -->
 
-#### **9.7.18.6.2 Pipelined tcgen05 Instructions**
+# **9.7.18.6.2 Pipelined tcgen05 Instructions**
 
 The asynchronous tcgen05 operations may execute and complete in a different order than they were issued. However, some specific pairs of the asynchronous tcgen05 instructions from the same warp form tcgen05 pipelines, where in the two asynchronous operations are guaranteed to access certain operands in tensor memory in the same order as the instructions that issued them. The specific pairings are as follows:
 
@@ -21506,11 +18454,6 @@ The asynchronous tcgen05 operations may execute and complete in a different orde
 
 10. tcgen05.shift.cta_group::N (reads and writes) -> tcgen05.mma.cp.4x256b. cta_group::N (writes) (same N)
 
-**9.7. Instructions**
-
-**733**
-
-**PTX ISA, Release 9.4**
 
 11. tcgen05.st.sync.aligned -> tcgen05.ld.sync.aligned
 
@@ -21520,11 +18463,11 @@ The asynchronous tcgen05 operations may execute and complete in a different orde
 
 Instructions issued by different warps are always non-pipelined.
 
-#### **9.7.18.6.2.1 Implicitly pipelined tcgen05 Instructions**
+# **9.7.18.6.2.1 Implicitly pipelined tcgen05 Instructions**
 
 Instructions tcgen05.commit and tcgen05.wait are implicitly pipelined with respect to previously issued tcgen05.{mma,cp,shift} and tcgen05.{ld,st} instructions respectively that they track from the same thread.
 
-#### **9.7.18.6.2.2 mbarrier based completion mechanism**
+# **9.7.18.6.2.2 mbarrier based completion mechanism**
 
 Completion of the following instruction’s asynchronous operations is observed through the mbarrier based waiting mechanism:
 
@@ -21560,13 +18503,8 @@ Following are the implicitly pipelined tcgen05 instruction pairing that uses tcg
 
 - tcgen05.st -> tcgen05.wait::st
 
-**Chapter 9. Instruction Set**
 
-**734**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.18.6.3 Specialized Inter-thread Synchronization for tcgen05 instructions**
+# **9.7.18.6.3 Specialized Inter-thread Synchronization for tcgen05 instructions**
 
 The tcgen05 instructions support a specialized inter-thread synchronization which are optimized for tcgen05 family of instructions. The standard memory consistency model synchronization mechanisms also apply to the tcgen05 family of instructions.
 
@@ -21578,21 +18516,21 @@ An asynchronous tcgen05 operation prior to a tcgen05.fence::before_thread_sync i
 
 An asynchronous tcgen05 operation subsequent to a tcgen05.fence::after_thread_sync is ordered after all the prior tcgen05 and the execution ordering operations.
 
-#### **9.7.18.6.4 Canonical synchronization patterns**
+# **9.7.18.6.4 Canonical synchronization patterns**
 
 Using the above rules, the following are the five canonical synchronization patterns:
 
-#### **9.7.18.6.4.1 Pipelined instructions, same thread**
+# **9.7.18.6.4.1 Pipelined instructions, same thread**
 
 In this pattern, no explicit ordering mechanism is needed and the ordering guarantee is provided by the pipelined instruction pairing.
 
 Example:
 
-tcgen05.cp (A matrix) tcgen05.mma.cta_group::N (writes to D) tcgen05.mma.cta_group::N (reads C, which is written by the previous instruction, _�→_ using the same shape)
+tcgen05.cp (A matrix) tcgen05.mma.cta_group::N (writes to D) tcgen05.mma.cta_group::N (reads C, which is written by the previous instruction,  using the same shape)
 
 The two instructions will be executed in program order.
 
-#### **9.7.18.6.4.2 Non-pipelined instructions, same thread**
+# **9.7.18.6.4.2 Non-pipelined instructions, same thread**
 
 In this pattern, explicit waiting mechanisms are used to wait for the completion of the asynchronous tcgen05 operations.
 
@@ -21604,11 +18542,6 @@ tcgen05.wait::st is used to wait for the completion of the prior asynchronous in
 
 Example 2:
 
-**9.7. Instructions**
-
-**735**
-
-**PTX ISA, Release 9.4**
 
 tcgen05.mma [d], ... tcgen05.commit.mbarrier::arrive::one mbarrier.try_wait.relaxed.cluster (loop until successful) tcgen05.fence::after_thread_sync tcgen05.ld ..., [d]
 
@@ -21620,7 +18553,7 @@ No explicit tcgen05.fence::before_thread_sync is needed as this is implicitly pe
 
 tcgen05.mma [d], ... tcgen05.fence::before_thread_sync mbarrier::arrive
 
-#### **9.7.18.6.4.3 Pipelined instructions, different threads in same warp**
+# **9.7.18.6.4.3 Pipelined instructions, different threads in same warp**
 
 In this pattern, no explicit waiting mechanism is needed but proper synchronization between threads is needed.
 
@@ -21629,56 +18562,46 @@ Example:
 |**Thread 0**|**Thread 1**|
 |---|---|
 |tcgen05.cp.cta_group::N [a], ...<br>bar.warp.sync 0xffffffff||
-||mbarrier.try_wait.relaxed.cluster _∕∕_<br>_�→loop until success_<br>tcgen05.fence::after_thread_sync<br>tcgen05.mma<br>bar.warp.sync 0xffffffff<br>tcgen05.mma.cta_group::N ..., [a]|
+||mbarrier.try_wait.relaxed.cluster _//_<br>loop until success_<br>tcgen05.fence::after_thread_sync<br>tcgen05.mma<br>bar.warp.sync 0xffffffff<br>tcgen05.mma.cta_group::N ..., [a]|
 
 
 
-#### **9.7.18.6.4.4 Non-pipelined instructions, different thread**
+# **9.7.18.6.4.4 Non-pipelined instructions, different thread**
 
 In this pattern, the producer threads that issue the asynchronous tcgen05 instructions must explicitly wait for the instructions’ completion before synchronizing with the consumer threads.
 
 Example 1:
 
-**Chapter 9. Instruction Set**
-
-**736**
-
-**PTX ISA, Release 9.4**
 
 |**Thread 0**|**Thread 1**|
 |---|---|
 |tcgen05.ld<br>tcgen05.wait::ld<br>tcgen05.fence::before_thread_sync<br>mbarrier.arrive.relaxed.cluster||
-||mbarrier.try_wait.relaxed.cluster _∕∕_<br>_�→loop until success_<br>tcgen05.fence::after_thread_sync<br>tcgen05.mma|
+||mbarrier.try_wait.relaxed.cluster _//_<br>loop until success_<br>tcgen05.fence::after_thread_sync<br>tcgen05.mma|
 
 
 
-#### Example 2:
+# Example 2:
 
 |**Thread 0**|**Thread 1**|
 |---|---|
-|tcgen05.mma<br>tcgen05.commit.mbarrier::arrive::one<br>_�→_[mbar]||
-||mbarrier.try_wait.relaxed.cluster [mbar]<br>_�→∕∕loop until success_<br>tcgen05.fence::after_thread_sync<br>tcgen05.ld|
+|tcgen05.mma<br>tcgen05.commit.mbarrier::arrive::one<br>[mbar]||
+||mbarrier.try_wait.relaxed.cluster [mbar]<br>//loop until success_<br>tcgen05.fence::after_thread_sync<br>tcgen05.ld|
 
 
 
 The synchronization mechanisms can also be composed with each other. For example:
 
-**9.7. Instructions**
-
-**737**
-
-**PTX ISA, Release 9.4**
 
 |**Thread 0**|**Thread 1**|
 |---|---|
-|tcgen05.mma<br>tcgen05.commit.mbarrier::arrive::one<br>_�→_[bar1]<br>mbarrier.try_wait.relaxed.cluster [bar1]<br>_�→∕∕loop_||
-|...<br>tcgen05.fence::after_thread_sync<br>..._∕∕completion is guaranteed_<br>tcgen05.fence::before_thread_sync<br>mbarrier.arrive.relaxed.cluster<br>[bar2]<br>_�→∕∕loop_<br>...||
-||mbarrier.try_wait.relaxed.cluster [bar2]<br>_�→∕∕loop_|
+|tcgen05.mma<br>tcgen05.commit.mbarrier::arrive::one<br>[bar1]<br>mbarrier.try_wait.relaxed.cluster [bar1]<br>//loop_||
+|...<br>tcgen05.fence::after_thread_sync<br>..._//completion is guaranteed_<br>tcgen05.fence::before_thread_sync<br>mbarrier.arrive.relaxed.cluster<br>[bar2]<br>//loop_<br>...||
+||mbarrier.try_wait.relaxed.cluster [bar2]<br>//loop_|
 ||...<br>tcgen05.fence::after_thread_sync<br>tcgen05.ld|
 
 
 
-#### **9.7.18.6.4.5 Register dependencies, same thread**
+# **9.7.18.6.4.5 Register dependencies, same thread**
 
 For tcgen05.ld , an intra-thread ordering through true register dependency will be respected regardless of the presence or absence of other forms of synchronization. This form of register dependency does not imply any other form of ordering. For example, a register dependency does not imply that a dependee instruction’s memory accesses will be performed before a dependent instruction’s memory accesses. To enforce such memory orderings and avoiding anti-dependency hazards around tcgen05. ld , tcgen05.wait::ld must be used.
 
@@ -21686,19 +18609,14 @@ Example:
 
 tcgen05.ld %r1, ...; tcgen05.mma ..., %r1, ...;
 
-#### **9.7.18.6.5 Shared Memory Accesses**
+# **9.7.18.6.5 Shared Memory Accesses**
 
 The shared memory accesses by tcgen05.mma and tcgen05.cp operations are performed asynchronously and via the asynchronous proxy (async proxy). These shared memory accesses are not subject to the pipelining rules above.
 
 Accessing the same memory location across multiple proxies needs a cross-proxy fence. For the async proxy, fence.proxy.async should be used to synchronize memory between generic proxy and the async proxy.
 
-**Chapter 9. Instruction Set**
 
-**738**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.18.7 Tensor Memory Allocation and Management Instructions**
+# **9.7.18.7 Tensor Memory Allocation and Management Instructions**
 
 - **9.7.18.7.1 Tensorcore 5th Generation Instructions: tcgen05.alloc , tcgen05.dealloc , tcgen05. relinquish_alloc_permit**
 
@@ -21706,11 +18624,11 @@ Accessing the same memory location across multiple proxies needs a cross-proxy f
 
 Dynamic _Tensor Memory_ allocation management instructions
 
-#### **Syntax**
+# **Syntax**
 
 tcgen05.alloc{.exclusive}.cta_group.sync.aligned{.shared::cta}.b32 [dst], nCols; tcgen05.dealloc{.exclusive}.cta_group.sync.aligned.b32 taddr, nCols; tcgen05.relinquish_alloc_permit.cta_group.sync.aligned; .cta_group = { .cta_group::1, .cta_group::2 }
 
-#### **Description**
+# **Description**
 
 tcgen05.alloc is a blocking instruction which dynamically allocates the specified number of columns in the _Tensor Memory_ and writes the address of the allocated _Tensor Memory_ into shared memory at the location specified by address operand dst . The tcgen05.alloc blocks if the requested amount of _Tensor Memory_ is not available and unblocks as soon as the requested amount of _Tensor Memory_ becomes available for allocation.
 
@@ -21728,11 +18646,6 @@ If .exclusive is not specified, the operand nCols must be a power of 2, in the r
 
 Table 60 shows the valid values of nCols .
 
-**9.7. Instructions**
-
-**739**
-
-**PTX ISA, Release 9.4**
 
 Table 60: nCols values for Non-exclusive and Exclusive allocation
 
@@ -21771,11 +18684,6 @@ All tcgen05 instructions within a kernel must specify the same value for the .ct
 
 The mandatory .sync qualifier indicates that the instruction causes the executing thread to wait until all threads in the warp execute the same instruction before resuming execution.
 
-**Chapter 9. Instruction Set**
-
-**740**
-
-**PTX ISA, Release 9.4**
 
 The mandatory .aligned qualifier indicates that all threads in the warp must execute the same instruction. In conditionally executed code, the instruction should only be used if it is known that all threads in the warp evaluate the condition identically, otherwise behavior is undefined.
 
@@ -21783,13 +18691,13 @@ The behavior of the instruction is undefined if all the threads in the warp do n
 
 The store operation in tcgen05.alloc is treated as a weak memory operation in the _Memory Consistency Model_ .
 
-#### **PTX ISA Notes**
+# **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.6.
 
 Support for qualifier .exclusive introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 Supported on following architectures:
 
@@ -21811,35 +18719,30 @@ Qualifier .exclusive supported on following family-specific architectures:
 
 - sm_110f or higher in the same family
 
-#### **Examples**
+# **Examples**
 
-∕∕Example 1: Non-exclusive allocation and deallocation for 1-CTA
+//Example 1: Non-exclusive allocation and deallocation for 1-CTA
 
-tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [sMemAddr1], 32; ld.shared.b32 taddr, [sMemAddr1]; ∕∕use taddr ... ∕∕more allocations and its usages ... tcgen05.dealloc.cta_group::1.sync.aligned.b32 taddr, 32; ∕∕more deallocations ... tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;
+tcgen05.alloc.cta_group::1.sync.aligned.shared::cta.b32 [sMemAddr1], 32; ld.shared.b32 taddr, [sMemAddr1]; //use taddr ... //more allocations and its usages ... tcgen05.dealloc.cta_group::1.sync.aligned.b32 taddr, 32; //more deallocations ... tcgen05.relinquish_alloc_permit.cta_group::1.sync.aligned;
 
-∕∕Example 2: Exclusive allocation and deallocation for 2-CTA
+//Example 2: Exclusive allocation and deallocation for 2-CTA
 
-∕∕Following instructions are performed by current warp and the warp in the peer-CTA: tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [sMemAddr2], 32; ld.shared.b32 taddr, [sMemAddr2]; ∕∕use taddr ... ∕∕more allocations and its usages ...
+//Following instructions are performed by current warp and the warp in the peer-CTA: tcgen05.alloc.cta_group::2.sync.aligned.shared::cta.b32 [sMemAddr2], 32; ld.shared.b32 taddr, [sMemAddr2]; //use taddr ... //more allocations and its usages ...
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**741**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-tcgen05.dealloc.cta_group::2.sync.aligned.b32 taddr, 32; ∕∕more deallocations ... tcgen05.relinquish_alloc_permit.cta_group::2.sync.aligned; ∕∕Example 3: Exclusive allocation and deallocation for 2-CTA .reg .b32 sMemAddr, taddr; .reg .u32 nCols; mov.u32 nCols, 576;
+tcgen05.dealloc.cta_group::2.sync.aligned.b32 taddr, 32; //more deallocations ... tcgen05.relinquish_alloc_permit.cta_group::2.sync.aligned; //Example 3: Exclusive allocation and deallocation for 2-CTA .reg .b32 sMemAddr, taddr; .reg .u32 nCols; mov.u32 nCols, 576;
 
-tcgen05.alloc.exclusive.cta_group::2.sync.aligned.shared::cta.b32 [sMemAddr], nCols; ∕∕... tcgen05.dealloc.exclusive.cta_group::2.sync.aligned.b32 taddr, nCols; ∕∕... tcgen05.relinquish_alloc_permit.cta_group::2.sync.aligned;
+tcgen05.alloc.exclusive.cta_group::2.sync.aligned.shared::cta.b32 [sMemAddr], nCols; //... tcgen05.dealloc.exclusive.cta_group::2.sync.aligned.b32 taddr, nCols; //... tcgen05.relinquish_alloc_permit.cta_group::2.sync.aligned;
 
-#### **9.7.18.8 Tensor Memory and Register Load/Store Instructions**
+# **9.7.18.8 Tensor Memory and Register Load/Store Instructions**
 
 The threads of the CTA can perform the loads and stores to the _Tensor Memory_ of the CTA and move data between registers and Tensor Memory. The loads and stores of data can be performed in certain shapes as specified in the _Matrix and Data Movement Shape_ section.
 
-#### **9.7.18.8.1 Access restrictions**
+# **9.7.18.8.1 Access restrictions**
 
 Not all threads of the CTA can access the entire Tensor Memory via the tcgen05.ld and tcgen05.st operations.
 
@@ -21854,13 +18757,8 @@ The Tensor Memory of a CTA is divided into 4 equal chunks such that each warp of
 
 
 
-**Chapter 9. Instruction Set**
 
-**742**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.18.8.2 Packing and Unpacking**
+# **9.7.18.8.2 Packing and Unpacking**
 
 Optionally, the following pack and unpack operations can be performed during the load and store:
 
@@ -21876,29 +18774,24 @@ Figure 196: Pack/Unpack operations for tcgen05 ld/st
 
 **9.7.18.8.3 Tensorcore 5th Generation Instructions: tcgen05.ld**
 
-#### **tcgen05.ld**
+# **tcgen05.ld**
 
 Asynchronous collective load from tensor memory into registers.
 
-**9.7. Instructions**
 
-**743**
+# **Syntax**
 
-**PTX ISA, Release 9.4**
-
-#### **Syntax**
-
-∕∕Base load instruction:
+//Base load instruction:
 
 tcgen05.ld.sync.aligned.shape1.num{.pack}.b32 r, [taddr]; tcgen05.ld.sync.aligned.shape2.num{.pack}.b32 r, [taddr], immHalfSplitoff; .shape1 = { .16x64b, .16x128b, .16x256b, .32x32b } .shape2 = { .16x32bx2 } .num = { .x1, .x2, .x4, .x8, .x16, .x32, .x64, .x128 } .pack = { .pack::16b }
 
-∕∕Floating point type load along with reduction : tcgen05.ld.red.sync.aligned.shape3.num.redOp{.abs}{.NaN}.f32 r, redval, [taddr]; tcgen05.ld.red.sync.aligned.shape4.num.redOp{.abs}{.NaN}.f32 r, redval, [taddr], _�→_ immHalfSplitoff;
+//Floating point type load along with reduction : tcgen05.ld.red.sync.aligned.shape3.num.redOp{.abs}{.NaN}.f32 r, redval, [taddr]; tcgen05.ld.red.sync.aligned.shape4.num.redOp{.abs}{.NaN}.f32 r, redval, [taddr],  immHalfSplitoff;
 
-∕∕Integer type load along with reduction : tcgen05.ld.red.sync.aligned.shape3.num.redOp.type r, redval, [taddr]; tcgen05.ld.red.sync.aligned.shape4.num.redOp.type r, redval, [taddr], immHalfSplitoff; .shape3 = { .32x32b } .shape4 = { .16x32bx2 } .redOp = { .min, .max } .type = { .u32, .s32 } tcgen05.ld.spcompress.sync.aligned.shape.num.rowop.spfactor{.abs}.type.idxsize mdata, _�→_ cdata, [taddr];
+//Integer type load along with reduction : tcgen05.ld.red.sync.aligned.shape3.num.redOp.type r, redval, [taddr]; tcgen05.ld.red.sync.aligned.shape4.num.redOp.type r, redval, [taddr], immHalfSplitoff; .shape3 = { .32x32b } .shape4 = { .16x32bx2 } .redOp = { .min, .max } .type = { .u32, .s32 } tcgen05.ld.spcompress.sync.aligned.shape.num.rowop.spfactor{.abs}.type.idxsize mdata,  cdata, [taddr];
 
-tcgen05.ld.red.spcompress.sync.aligned.shape.num.rowop.spfactor{.abs}{.NaN}.type. _�→_ idxsize mdata, cdata, redval, [taddr]; .shape = { .32x32b } .rowop = { .min, .max } .type = { .f32 } .idxsize = { .b2 } .spfactor = { .sp::2:4 } .num = { .x4, .x8, .x16, .x32, .x64, .x128 }
+tcgen05.ld.red.spcompress.sync.aligned.shape.num.rowop.spfactor{.abs}{.NaN}.type.  idxsize mdata, cdata, redval, [taddr]; .shape = { .32x32b } .rowop = { .min, .max } .type = { .f32 } .idxsize = { .b2 } .spfactor = { .sp::2:4 } .num = { .x4, .x8, .x16, .x32, .x64, .x128 }
 
-#### **Description**
+# **Description**
 
 Instruction tcgen05.ld asynchronously loads data from the _Tensor Memory_ at the location specified by the 32-bit address operand taddr into the destination register r , collectively across all threads of the warps.
 
@@ -21906,11 +18799,6 @@ All the threads in the warp must specify the same value of taddr , which must be
 
 The .shape qualifier and the .num qualifier together determines the total dimension of the data which is loaded from the _Tensor Memory_ . The .shape qualifier indicates the base dimension of data to be accessed as described in the _Data Movement Shape_ . The .num qualifier indicates the repeat factor on the base dimension resulting in the total dimension of the data that is accessed.
 
-**Chapter 9. Instruction Set**
-
-**744**
-
-**PTX ISA, Release 9.4**
 
 The shape .16x32bx2 performs two accesses into Tensor Memory of the shape .16x32b . The base address of the first access is specified by taddr and the base address of the second access is specified by taddr+immHalfSplitoff , where immHalfSplitoff is an immediate argument.
 
@@ -21938,18 +18826,13 @@ If .abs qualifier is specified, the absolute values of the loaded data are consi
 
 When the qualifier .spcompress is specified the instruction performs in-line _spcompress_ operation while loading the data from the _Tensor Memory_ . The compression factor is specified by the qualifier .spfactor . The only allowed value for .spfactor is .sp::2:4 resulting in 2:4 compression for the data loaded from the _Tensor Memory_ . In this case, half of the data as read from the _Tensor Memory_ is stored to the vector operand cdata while corresponding metadata information depicting indices for the chosen elements is stored in the vector operand mdata . The size of each data element is given by .type and must be .f32 . The size for the resulting metadata index for each data element is given by .idxsize and must always be .b2 . The .rowop along with the optional .abs qualifier together specifies the criterion to select the two elements per group of four elements. When the qualifier .red is specified along with the .spcompress qualifier, the same .rowop along with the optional . abs qualifier also specifies the reduction operator. However, note that in such cases, if .NaN qualifier is specified, it is applicable only to the reduction part of the operation ( .red portion) and it does not apply to the _spcompress_ part of the operation. This is because fundamentally _spcompress_ operation always preserves the NaN in the output. The operands mdata , cdata are brace-enclosed vector expression consisting of one or more .b32 registers. The expected vector size for each of the operand can be computed based on the Table 62.
 
-**9.7. Instructions**
-
-**745**
-
-**PTX ISA, Release 9.4**
 
 Table 62: Expected vector size for various operands
 
 |**Operand**|**Vector Size**|
 |---|---|
-|mdata|ceil(num ∕32)|
-|cdata|num ∕2|
+|mdata|ceil(num /32)|
+|cdata|num /2|
 
 
 
@@ -21963,7 +18846,7 @@ The behavior of tcgen05.ld is undefined if all threads do not use the same value
 
 The instruction tcgen05.ld is performed asynchronously and more details are specified in the section _Memory Consistency Model for 5th generation of TensorCore operations_ .
 
-#### **PTX ISA Notes**
+# **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.6.
 
@@ -21971,7 +18854,7 @@ tcgen05.ld.red is introduced in PTX ISA version 8.8.
 
 tcgen05.ld{.red}.spcompress is introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 Supported on following architectures:
 
@@ -22001,29 +18884,24 @@ tcgen05.ld.red is supported on following architectures:
 
 tcgen05.ld{.red}.spcompress is supported on following architectures:
 
-**Chapter 9. Instruction Set**
 
-**746**
+# ▶ sm_107a
 
-**PTX ISA, Release 9.4**
+# **Examples**
 
-#### ▶ sm_107a
-
-#### **Examples**
-
-tcgen05.ld.sync.aligned.32x32b.x2.b32 {r0, r1}, [taddr1]; tcgen05.ld.sync.aligned.16x128b.x4.b32 {r0, r1, r2, r3, r4, r5, r6, r7}, [taddr2]; tcgen05.ld.red.sync.aligned.16x32bx2.x8.u32.max {r0, r1, r2, r3, r4, r5, r6, r7}, redVal, [taddr3], 16; tcgen05.ld.red.spcompress.sync.aligned.32x32b.x32.max.sp::2:4.abs.f32.b2 {mdata_0}, {r0, r1, r2, r3, r4, r5, r6, r7, _�→_ r8, r9, r10, r11, r12, r13, r14, r15}, redval, [taddr];
+tcgen05.ld.sync.aligned.32x32b.x2.b32 {r0, r1}, [taddr1]; tcgen05.ld.sync.aligned.16x128b.x4.b32 {r0, r1, r2, r3, r4, r5, r6, r7}, [taddr2]; tcgen05.ld.red.sync.aligned.16x32bx2.x8.u32.max {r0, r1, r2, r3, r4, r5, r6, r7}, redVal, [taddr3], 16; tcgen05.ld.red.spcompress.sync.aligned.32x32b.x32.max.sp::2:4.abs.f32.b2 {mdata_0}, {r0, r1, r2, r3, r4, r5, r6, r7,  r8, r9, r10, r11, r12, r13, r14, r15}, redval, [taddr];
 
 **9.7.18.8.4 Tensorcore 5th Generation Instructions: tcgen05.st**
 
-#### **tcgen05.st**
+# **tcgen05.st**
 
 Asynchronous collective store to tensor memory from registers.
 
-#### **Syntax**
+# **Syntax**
 
 tcgen05.st.sync.aligned.shape1.num{.unpack}.b32 [taddr], r; tcgen05.st.sync.aligned.shape2.num{.unpack}.b32 [taddr], immHalfSplitoff, r; .shape1 = { .16x64b, .16x128b, .16x256b, .32x32b } .shape2 = { .16x32bx2 } .num = { .x1, .x2, .x4, .x8, .x16, .x32, .x64, .x128 } .unpack = { .unpack::16b }
 
-#### **Description**
+# **Description**
 
 Instruction tcgen05.st asynchronously stores data from the source register r into the _Tensor Memory_ at the location specified by the 32-bit address operand taddr , collectively across all threads of the warps.
 
@@ -22033,11 +18911,6 @@ The .shape qualifier and the .num qualifier together determines the total dimens
 
 The shape .16x32bx2 performs two accesses into Tensor Memory of the shape .16x32b . The base address of the first access is specified by taddr and the base address of the second access is specified by taddr+immHalfSplitoff , where immHalfSplitoff is an immediate argument.
 
-**9.7. Instructions**
-
-**747**
-
-**PTX ISA, Release 9.4**
 
 The source operand r is a brace-enclosed vector expression consisting of one or more 32-bit registers as per the value of .shape and .num . The size of the vector for various combinations of .num and .shape is shown in Table 63.
 
@@ -22067,11 +18940,11 @@ The behavior of tcgen05.st is undefined if all threads do not use the same value
 
 The instruction tcgen05.st is performed asynchronously and more details are specified in the section _Memory Consistency Model for 5th generation of TensorCore operations_ .
 
-#### **PTX ISA Notes**
+# **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.6.
 
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 Supported on following architectures:
 
@@ -22085,29 +18958,24 @@ Supported on following architectures:
 
    - sm_101f or higher in the same family (Renamed to sm_110f from PTX ISA version 9.0)
 
-**Chapter 9. Instruction Set**
 
-**748**
+# ▶ sm_110f or higher in the same family
 
-**PTX ISA, Release 9.4**
-
-#### ▶ sm_110f or higher in the same family
-
-#### **Examples**
+# **Examples**
 
 tcgen05.st.sync.aligned.16x64b.x4.b32 [taddr0], {r0, r1, r2, r3}; tcgen05.st.sync.aligned.16x128b.x1.unpack::16b.b32 [taddr1], {r0, r1};
 
 **9.7.18.8.5 Tensorcore 5th Generation Instructions: tcgen05.wait**
 
-#### **tcgen05.wait**
+# **tcgen05.wait**
 
 Waits for the completion of all prior asynchronous tcgen05.ld / tcgen05.st instructions.
 
-#### **Syntax**
+# **Syntax**
 
 tcgen05.wait_operation.sync.aligned; .wait_operation = { .wait::ld, .wait::st }
 
-#### **Description**
+# **Description**
 
 Instruction tcgen05.wait::st causes the executing thread to block until all prior tcgen05.st operations issued by the executing thread have completed.
 
@@ -22117,17 +18985,12 @@ The mandatory .sync qualifier indicates that tcgen05.wait_operation causes the e
 
 The mandatory .aligned qualifier indicates that all threads in the warp must execute the same tcgen05.wait_operation instruction.
 
-#### **PTX ISA Notes**
+# **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.6.
 
-**9.7. Instructions**
 
-**749**
-
-**PTX ISA, Release 9.4**
-
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 Supported on following architectures:
 
@@ -22143,25 +19006,20 @@ Supported on following architectures:
 
 - sm_110f or higher in the same family
 
-#### **Examples**
+# **Examples**
 
-Example 1: tcgen05.ld.sync.aligned.32x32b.x2.b32 {r0, r1}, [taddr0]; ∕∕Prevents subsequent tcgen05.mma from racing ahead of the tcgen05.ld tcgen05.wait::ld.sync.aligned; tcgen05.mma.cta_group::1.kind::f16 [taddr0], a-desc, b-desc, idesc, p; Example 2: tcgen05.st.sync.aligned.32x32b.x2.b32 [taddr0], {r0, r1}; ∕∕Prevents the write to taddr0 in tcgen05.mma from racing ahead of the tcgen05.st tcgen05.wait::st.sync.aligned; tcgen05.mma.cta_group::1.kind::f16 [taddr0], a-desc, b-desc, idesc, p;
+Example 1: tcgen05.ld.sync.aligned.32x32b.x2.b32 {r0, r1}, [taddr0]; //Prevents subsequent tcgen05.mma from racing ahead of the tcgen05.ld tcgen05.wait::ld.sync.aligned; tcgen05.mma.cta_group::1.kind::f16 [taddr0], a-desc, b-desc, idesc, p; Example 2: tcgen05.st.sync.aligned.32x32b.x2.b32 [taddr0], {r0, r1}; //Prevents the write to taddr0 in tcgen05.mma from racing ahead of the tcgen05.st tcgen05.wait::st.sync.aligned; tcgen05.mma.cta_group::1.kind::f16 [taddr0], a-desc, b-desc, idesc, p;
 
-#### **9.7.18.9 Tensor Memory Data Movement Instructions**
+# **9.7.18.9 Tensor Memory Data Movement Instructions**
 
 Data from the shared memory can be copied asynchronously to the _Tensor Memory_ using the _Tensorcore 5th Generation Instructions: tcgen05.cp_ operation.
 
-#### **9.7.18.9.1 Optional Decompression**
+# **9.7.18.9.1 Optional Decompression**
 
 Optionally, during the copy, a vector of 4-bit and 6-bit custom floating point types can be decompressed into 8-bit types.
 
-**Chapter 9. Instruction Set**
 
-**750**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.18.9.1.1 Decompression of 4-bit floating point to 8-bit type**
+# **9.7.18.9.1.1 Decompression of 4-bit floating point to 8-bit type**
 
 A contiguous set of 16 elements of 4-bits each followed by 8 bytes of padding can be converted into 16 elements of 8-bits each as shown in Figure 197.
 
@@ -22175,13 +19033,8 @@ The individual 4-bit to 8-bit decompression would look like as shown in Figure 1
 
 Figure 198: Individual decompression from 4-bit to 8-bit
 
-**9.7. Instructions**
 
-**751**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.18.9.1.2 Decompression of 6-bit floating point to 8-bit type**
+# **9.7.18.9.1.2 Decompression of 6-bit floating point to 8-bit type**
 
 A contiguous set of 16 elements of 6-bits each followed by 4 bytes of padding is decompressed into 16 elements of 8-bits each as shown in Figure 199.
 
@@ -22197,27 +19050,22 @@ Figure 200: Individual decompression from 6-bit to 8-bit for E3M2 type
 
 **9.7.18.9.2 Tensorcore 5th Generation Instructions: tcgen05.cp**
 
-#### **tcgen05.cp**
+# **tcgen05.cp**
 
 Initiates an asynchronous copy operation from shared memory to the _Tensor Memory_ .
 
-**Chapter 9. Instruction Set**
-
-**752**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 201: Individual decompression from 6-bit to 8-bit for E2M3 type
 
-#### **Syntax**
+# **Syntax**
 
 tcgen05.cp.cta_group.shape{.multicast}{.dst_fmt.src_fmt} [taddr], s-desc;
 
 .cta_group = { .cta_group::1, .cta_group::2 } .src_fmt = { .b6x16_p32 , .b4x16_p64 } .dst_fmt = { .b8x16 } .shape = { .128x256b, .4x256b, .128x128b, .64x128b**, .32x128b*** } .multicast = { .warpx2::02_13** , .warpx2::01_23**, .warpx4*** }
 
-#### **Description**
+# **Description**
 
 Instruction tcgen05.cp initiates an asynchronous copy operation from shared memory to the location specified by the address operand taddr in the _Tensor Memory_ .
 
@@ -22235,11 +19083,6 @@ Some of the .shape qualifiers require certain .multicast qualifiers.
 
 1. .64x128b requires .warpx2::02_13 or .warpx2::01_23
 
-**9.7. Instructions**
-
-**753**
-
-**PTX ISA, Release 9.4**
 
 2. .32x128b requires .warpx4
 
@@ -22251,11 +19094,11 @@ When the .multicast qualifier is specified as either .warpx2::02_13 or .warpx2::
 
 When the .multicast modifier is specified as .warpx4 then the data being copied is multicasted into all 4 warps.
 
-#### **PTX ISA Notes**
+# **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.6.
 
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 Supported on following architectures:
 
@@ -22271,27 +19114,22 @@ Supported on following architectures:
 
 - sm_110f or higher in the same family
 
-#### **Examples**
+# **Examples**
 
 tcgen05.cp.cta_group::1.128x256b [taddr0], sdesc0; tcgen05.cp.cta_group::2.128x128b.b8x16.b6x16_p32 [taddr1], sdesc1; tcgen05.cp.cta_group::1.64x128b.warpx2::02_13 [taddr2], sdesc2;
 
 **9.7.18.9.3 Tensorcore 5th Generation Instructions: tcgen05.shift**
 
-#### **tcgen05.shift**
+# **tcgen05.shift**
 
 Asynchronously shift down the rows of the matrix in the _Tensor Memory_ for a warp.
 
-**Chapter 9. Instruction Set**
 
-**754**
-
-**PTX ISA, Release 9.4**
-
-#### **Syntax**
+# **Syntax**
 
 tcgen05.shift.cta_group.down [taddr]; .cta_group = { .cta_group::1, .cta_group::2 }
 
-#### **Description**
+# **Description**
 
 Instruction tcgen05.shift is an asynchronous instruction which initiates the shifting of 32-byte elements downwards across all the rows, except the last, by one row. The address operand taddr specifies the base address of the matrix in the _Tensor Memory_ whose rows must be down shifted.
 
@@ -22301,11 +19139,11 @@ Qualifier .cta_group specifies the number of CTAs whose _Tensor Memory_ is touch
 
 All tcgen05 instructions within a kernel must specify the same value for the .cta_group qualifier.
 
-#### **PTX ISA Notes**
+# **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.6.
 
-#### **Target ISA Notes**
+# **Target ISA Notes**
 
 Supported on following architectures:
 
@@ -22319,17 +19157,12 @@ Supported on following architectures:
 
 - sm_110a
 
-#### **Examples**
+# **Examples**
 
 tcgen05.shift.down.cta_group::1 [taddr0]; tcgen05.shift.down.cta_group::2 [taddr1];
 
-**9.7. Instructions**
 
-**755**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.18.10 TensorCore 5th Generation Matrix Multiply and accumulate Operations**
+# **9.7.18.10 TensorCore 5th Generation Matrix Multiply and accumulate Operations**
 
 The 5<sup>th</sup> generation of TensorCore operations of shape _MxNxK_ perform matrix multiplication and accumulation of the form:
 
@@ -22380,11 +19213,6 @@ The following table show the various matrices involved in the MMA operations and
 
 A sequence of MMA instructions may reuse the same A matrix with a sequence of B matrices or may reuse the same B matrix with a sequence of A matrices. In these patterns the TensorCore may be able
 
-**Chapter 9. Instruction Set**
-
-**756**
-
-**PTX ISA, Release 9.4**
 
 to load the unchanged matrix once and reuse it through the sequence without multiple reloads. The A or B matrices are loaded into a TensorCore collector buffer (i.e., special cache).
 
@@ -22399,7 +19227,7 @@ The 5<sup>th</sup> generation of TensorCore MMAs can be used for general matrix 
 
 
 
-#### **9.7.18.10.1 Transpose and Negate operations**
+# **9.7.18.10.1 Transpose and Negate operations**
 
 The matrices A and B can be transposed by specifying the Transpose A Matrix and Transpose B Matrix bits in the instruction descriptor respectively.
 
@@ -22407,11 +19235,6 @@ The elements of the matrices A and B can be negated by specifying the Negate A M
 
 The support for Transpose and Negate operation for various MMA-Kind are shown in Table 64.
 
-**9.7. Instructions**
-
-**757**
-
-**PTX ISA, Release 9.4**
 
 Table 64: Transpose and Negate operation for various MMAKind
 
@@ -22443,13 +19266,8 @@ Table 65: Various combinations of N shape with .cta_group qualifier for 8bit tra
 
 
 
-**Chapter 9. Instruction Set**
 
-**758**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.18.10.2 Matrix Layout Organization**
+# **9.7.18.10.2 Matrix Layout Organization**
 
 Table 66 describes the major-ness used for different matrices.
 
@@ -22465,7 +19283,7 @@ Table 66: Major-ness for different matrices
 
 
 
-#### **9.7.18.10.3 Valid Combinations of Type-Size, Major-ness and Swizzling**
+# **9.7.18.10.3 Valid Combinations of Type-Size, Major-ness and Swizzling**
 
 Table 67: Valid Combinations of Type-Size, Major-ness and Swizzling
 
@@ -22480,19 +19298,14 @@ Table 67: Valid Combinations of Type-Size, Major-ness and Swizzling
 
 
 
-**9.7. Instructions**
 
-**759**
+# **9.7.18.10.4 Packing formats of elements in Tensor and Shared memory**
 
-**PTX ISA, Release 9.4**
-
-#### **9.7.18.10.4 Packing formats of elements in Tensor and Shared memory**
-
-#### **9.7.18.10.4.1 Packing format for matrix D in Tensor Memory**
+# **9.7.18.10.4.1 Packing format for matrix D in Tensor Memory**
 
 The sub-word elements of matrix D are expected not to be packed within a 32-bit Tensor Memory word. For example, if the type of elements of the matrix D is 16 bits then a Tensor Memory word would contain a single 16-bit element in its lower 16 bits.
 
-#### **9.7.18.10.4.2 Packing format for matrix A and B**
+# **9.7.18.10.4.2 Packing format for matrix A and B**
 
 The 6-bit and 4-bit floating point types have different packing format requirements for different MMA kinds in both Tensor memory and Shared memory. The requirements are as follows.
 
@@ -22529,11 +19342,6 @@ The 8-bit or 6-bit containers must be contiguously packed in a 32-bit Tensor Mem
 
    - Type E2M3 as shown in Figure 206
 
-**Chapter 9. Instruction Set**
-
-**760**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -22547,11 +19355,6 @@ Figure 203: 6-bit packing format in an 8-bit container with type E3M2
 
 Figure 204: 6-bit packing format in an 8-bit container with type E2M3
 
-**9.7. Instructions**
-
-**761**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -22561,11 +19364,6 @@ Figure 205: 6-bit packing format in an 6-bit container with type E3M2
 
 Figure 206: 6-bit packing format in an 6-bit container with type E2M3
 
-**Chapter 9. Instruction Set**
-
-**762**
-
-**PTX ISA, Release 9.4**
 
 **9.7.18.10.4.4 Packing format used for matrix A and B by .kind::mxf8f6f4 in Shared Memory**
 
@@ -22592,15 +19390,10 @@ Figure 208: 6-bit packing format with padding
 
 - 6-bit packing format without padding as shown in Figure 209
 
-**9.7. Instructions**
-
-**763**
-
-**PTX ISA, Release 9.4**
 
 
 
-#### Figure 209: 6-bit packing format without padding
+# Figure 209: 6-bit packing format without padding
 
 - **9.7.18.10.4.5 Packing format used for matrix A by .kind::mxf4 and .kind::mxf4nvf4 in Tensor Memory**
 
@@ -22614,15 +19407,10 @@ Figure 210: 4-bit packing format with type E2M1
 
 The packing format for 4-bit floating point elements in shared memory is to pack two 4-bit elements in a 8-bit container, with no padding.
 
-#### **9.7.18.10.5 Data Path Layout Organization**
+# **9.7.18.10.5 Data Path Layout Organization**
 
 Different MMA variants access the tensor memory with different layout organization. The following table lists the various layouts:
 
-**Chapter 9. Instruction Set**
-
-**764**
-
-**PTX ISA, Release 9.4**
 
 |**M**|**cta_gr**|**oup**<br>**A-**<br>**Sparsity**|**Is**<br>**.ws**<br>**mode**|**Datapath**<br>**organi-**<br>**zation**|**Layout**<br>**ID**|**Tensor**<br>**Memory**<br>**Lane Alignment**|**Datapath**|
 |---|---|---|---|---|---|---|---|
@@ -22640,27 +19428,22 @@ The layouts which utilize only half the datapath lanes, i.e., _Layout F_ and _La
 
 The following shows the warps that can access the Tensor Memory regions via tcgen05.ld / tcgen05.st along with the addresses for various Tensor Memory Layouts.
 
-#### **9.7.18.10.5.1 Layout A (M = 256)**
+# **9.7.18.10.5.1 Layout A (M = 256)**
 
 Layout organization for M = 256 is shown in Figure 211.
 
 Addresses for the above region to be used in tcgen05.ld / tcgen05.st is shown in Figure 212
 
-#### **9.7.18.10.5.2 Layout B (M = 128 + cta_group::2 + Dense A matrix)**
+# **9.7.18.10.5.2 Layout B (M = 128 + cta_group::2 + Dense A matrix)**
 
 Layout organization for M = 128 + .cta_group::2 + Dense A matrix is shown in Figure 213. Addresses for the above region to be used in tcgen05.ld / tcgen05.st is shown in Figure 214
 
-#### **9.7.18.10.5.3 Layout C (M = 128 + cta_group::2 + Sparse A matrix)**
+# **9.7.18.10.5.3 Layout C (M = 128 + cta_group::2 + Sparse A matrix)**
 
 Layout organization for M = 128 + .cta_group::2 + Sparse A matrix is shown in Figure 215.
 
 Addresses for the above region to be used in tcgen05.ld / tcgen05.st is shown in Figure 216
 
-**9.7. Instructions**
-
-**765**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -22670,11 +19453,6 @@ Figure 211: Layout organization for M = 256
 
 Figure 212: Addresses to use in tcgen05.ld / tcgen05.st
 
-**Chapter 9. Instruction Set**
-
-**766**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -22684,11 +19462,6 @@ Figure 213: Layout organization for M = 128 + .cta_group::2 + Dense A matrix
 
 Figure 214: Addresses to use in tcgen05.ld / tcgen05.st
 
-**9.7. Instructions**
-
-**767**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -22698,13 +19471,8 @@ Figure 215: Layout organization for M = 128 + .cta_group::2 + Sparse A matrix
 
 Figure 216: Addresses to use in tcgen05.ld / tcgen05.st
 
-**Chapter 9. Instruction Set**
 
-**768**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.18.10.5.4 Layout D (M = 128 + cta_group::1)**
+# **9.7.18.10.5.4 Layout D (M = 128 + cta_group::1)**
 
 Layout organization for M = 128 + .cta_group::1 is shown in Figure 217.
 
@@ -22718,13 +19486,8 @@ Addresses for the above region to be used in tcgen05.ld / tcgen05.st is shown in
 
 Figure 218: Addresses to use in tcgen05.ld / tcgen05.st
 
-**9.7. Instructions**
 
-**769**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.18.10.5.5 Layout E (M = 64 + .ws mode)**
+# **9.7.18.10.5.5 Layout E (M = 64 + .ws mode)**
 
 Layout organization for M = 64 + .ws mode is shown in Figure 219.
 
@@ -22738,7 +19501,7 @@ Addresses for the above region to be used in tcgen05.ld / tcgen05.st is shown in
 
 Figure 220: Addresses to use in tcgen05.ld / tcgen05.st
 
-#### **9.7.18.10.5.6 Layout F (M = 64 + non .ws mode)**
+# **9.7.18.10.5.6 Layout F (M = 64 + non .ws mode)**
 
 Layout organization for M = 64 + non .ws mode is shown in Figure 221.
 
@@ -22748,17 +19511,12 @@ Figure 221: Layout organization for M = 64 + non .ws mode
 
 Addresses for the above region to be used in tcgen05.ld / tcgen05.st is shown in Figure 222
 
-**Chapter 9. Instruction Set**
-
-**770**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 222: Addresses to use in tcgen05.ld / tcgen05.st
 
-#### **9.7.18.10.5.7 Layout G (M = 32)**
+# **9.7.18.10.5.7 Layout G (M = 32)**
 
 Layout organization for M = 32 is shown in Figure 223.
 
@@ -22772,13 +19530,8 @@ Addresses for the above region to be used in tcgen05.ld / tcgen05.st is shown in
 
 Figure 224: Addresses to use in tcgen05.ld / tcgen05.st
 
-**9.7. Instructions**
 
-**771**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.18.10.6 Shared Memory Layout and Swizzling**
+# **9.7.18.10.6 Shared Memory Layout and Swizzling**
 
 If the bit Transpose A Matrix / Transpose B Matrix in the _Instruction descriptor_ is 0, then _K-major_ is used for matrix A / B respectively. If the bit Transpose A Matrix in the _Instruction descriptor_ is 1 then _M-major_ is used for matrix A . If the bit Transpose B Matrix in the _Instruction descriptor_ is 1, then _N-major_ is used for matrix B .
 
@@ -22812,7 +19565,7 @@ Table 69: Layout for swizzle atoms
 
 
 
-The above shapes are for elements of size 128 bits. For smaller element sizes, the same shapes would get multiplied along the leading dimension by a factor of 128 ∕sizeof_bits(Element) . For example, 128B MN major swizzle atom would have a shape of (8*(128/32))x8 = 32x8 for tf32 tensor core inputs.
+The above shapes are for elements of size 128 bits. For smaller element sizes, the same shapes would get multiplied along the leading dimension by a factor of 128 /sizeof_bits(Element) . For example, 128B MN major swizzle atom would have a shape of (8*(128/32))x8 = 32x8 for tf32 tensor core inputs.
 
 Some example Layouts of _MxK_ or _KxN_ matrices with various swizzling modes, and are in units of 128b elements as shown by each colored cell as shown in Figure 225, Figure 226, Figure 227, Figure 228, Figure 229, Figure 230, Figure 231, Figure 232, Figure 233.
 
@@ -22820,31 +19573,16 @@ Following are some of the examples of the 128B swizzling layout for tf32 element
 
 - K-Major: Figure 234
 
-**Chapter 9. Instruction Set**
-
-**772**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 225: MN major 128B swizzling with 32B atomicity
 
-**9.7. Instructions**
-
-**773**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 226: MN major 128B swizzling
 
-**Chapter 9. Instruction Set**
-
-**774**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -22876,31 +19614,16 @@ Scale factor for B matrix needs to be duplicated to all 32 lane partitions of te
 
 Figure 236 shows an example of tcgen05.mma with block scaling of scale_vec::2X .
 
-**9.7. Instructions**
-
-**775**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 228: MN major 64B swizzling
 
-**Chapter 9. Instruction Set**
-
-**776**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 229: K major 64B swizzling
 
-**9.7. Instructions**
-
-**777**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -22910,11 +19633,6 @@ Figure 230: MN major 32B swizzling
 
 The shape of _scale_A_ and _scale_B_ matrices depend on the .scale_vectorsize as shown in Table 70.
 
-**Chapter 9. Instruction Set**
-
-**778**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -22924,11 +19642,6 @@ Figure 231: K major 32B swizzling
 
 Figure 232: MN major no-swizzling mode
 
-**9.7. Instructions**
-
-**779**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -22938,21 +19651,11 @@ Figure 233: K major no-swizzling mode
 
 Figure 234: K major
 
-**Chapter 9. Instruction Set**
-
-**780**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 235: MN major
 
-**9.7. Instructions**
-
-**781**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -22977,11 +19680,6 @@ Table 70: Valid combinations of scale_vectorsize and shapes
 
 The valid combination of the exact element types and the .scale_vectorsize are listed in Table 71.
 
-**Chapter 9. Instruction Set**
-
-**782**
-
-**PTX ISA, Release 9.4**
 
 Table 71: Valid combinations of scale_vectorsize with types and MMA-Kind
 
@@ -23001,19 +19699,19 @@ New .blockN qualifiers are aliases for .scale_vec::NX qualifiers as:
 
 - .block16 is alias for .scale_vec::4X
 
-#### **Target ISA Note**
+# **Target ISA Note**
 
 - Support for scale type UE5M3 requires target architecture sm_107f or higher in the same family, otherwise behavior is undefined.
 
 - Support for scale type UE4M3 with scale_vectorsize .block32 requires target architecture sm_107f or higher in the same family, otherwise behavior is undefined.
 
-#### **9.7.18.10.7.2 Scale Factor A ID**
+# **9.7.18.10.7.2 Scale Factor A ID**
 
 The value of the scale factor A ID selects the sub-columns in the Tensor Memory to form the scale factor A matrix, which is used to scale the matrix A .
 
 The following shows the scale factor matrix layout for various scale vector sizes:
 
-#### **9.7.18.10.7.3 Layout of the Scale Factor A Matrix for scale_vec::1X/block32 with K=32/K=64**
+# **9.7.18.10.7.3 Layout of the Scale Factor A Matrix for scale_vec::1X/block32 with K=32/K=64**
 
 There is one scale factor per row of the A matrix with block size as 32 and the scale factor must be provided in 1-byte aligned sub-column of the Tensor Memory. _SFA_ID_ specifies the byte offset in the Tensor Memory word that must be used for the scale factor matrix. Figure 237 shows which subcolumns get selected for different values of _SFA_ID_ .
 
@@ -23021,17 +19719,12 @@ For example, if _SFA_ID_ is 0, then all the green columns are selected to form t
 
 Figure 238 shows the scale factor A matrix layout with 128 lanes which is supported on sm_107f architecture. Valid values of subp here are [0, 3];
 
-**9.7. Instructions**
-
-**783**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 237: Layout of scale factor A matrix with scale_vec::1X/block32 with K=32/K=64
 
-#### **9.7.18.10.7.4 Layout of the Scale Factor A Matrix for scale_vec::2X/block32 with K=64/K=128**
+# **9.7.18.10.7.4 Layout of the Scale Factor A Matrix for scale_vec::2X/block32 with K=64/K=128**
 
 There are two scale factors per row of the A matrix with block size as 32 and the scale factor must be provided in 2-byte aligned sub-column of the Tensor Memory. _SFA_ID_ specifies the half word offset in the Tensor Memory word that must be used for the scale factor matrix. Figure 239 shows which sub-columns get selected for different values of _SFA_ID_ .
 
@@ -23039,27 +19732,17 @@ For example, if _SFA_ID_ is 0, then all the green columns are selected to form t
 
 Figure 240 shows the scale factor A matrix layout with 128 lanes which is supported on sm_107f architecture. Valid values of subp here are [0, 3];
 
-#### **9.7.18.10.7.5 Layout of the Scale Factor A Matrix for scale_vec::4X/block16 with K=64/K=128**
+# **9.7.18.10.7.5 Layout of the Scale Factor A Matrix for scale_vec::4X/block16 with K=64/K=128**
 
 There are four scale factors per row of the A matrix with block size as 16 and the scale factor must be provided in 4-byte aligned sub-column of the Tensor Memory. The _SFA_ID_ value must be 0 and this specifies that all of the columns (in green) will be used for the scale factor matrix. Figure 241 shows which sub-columns get selected for different values of _SFA_ID_ .
 
 Figure 242 shows the scale factor A matrix layout with 128 lanes which is supported on sm_107f architecture. Valid values of subp here are [0, 3];
 
-**Chapter 9. Instruction Set**
-
-**784**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 238: Layout of scale factor A matrix with scale_vec::1X/block32 with K=32/K=64 with 128 lanes
 
-**9.7. Instructions**
-
-**785**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -23081,21 +19764,11 @@ For example, if _SFA_ID_ is 0, then all the green columns are selected to form t
 
 Figure 253 and Figure 254 show the scale factor A matrix layout with 128 lanes which is supported on sm_107f architecture. Valid values of subp here are [0, 3];
 
-**Chapter 9. Instruction Set**
-
-**786**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 240: Layout of scale factor A matrix with scale_vec::2X/block32 with K=64/K=128 with 128 lanes
 
-**9.7. Instructions**
-
-**787**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -23107,27 +19780,17 @@ There are eight scale factors per row of the A matrix with block size as 16 and 
 
 Figure 256 shows the scale factor A matrix layout with 128 lanes which is supported on sm_107f architecture. Valid values of subp here are [0, 3];
 
-#### **9.7.18.10.7.9 Scale Factor B ID**
+# **9.7.18.10.7.9 Scale Factor B ID**
 
 The value of the scale factor B ID selects the sub-columns in the Tensor Memory to form the scale factor B matrix, which is used to scale the matrix B .
 
 The following shows the scale factor matrix layout for various scale vector sizes:
 
-**Chapter 9. Instruction Set**
-
-**788**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 242: Layout of scale factor A matrix with scale_vec::4X/block16 with K=64/K=128 with 128 lanes
 
-**9.7. Instructions**
-
-**789**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -23137,11 +19800,6 @@ Figure 243: Layout of scale factor A matrix with block32 with K=96 with SFA_ID=0
 
 Figure 244: Layout of scale factor A matrix with block32 with K=96 with SFA_ID=01
 
-**Chapter 9. Instruction Set**
-
-**790**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -23151,51 +19809,26 @@ Figure 245: Layout of scale factor A matrix with block32 with K=96 with SFA_ID=1
 
 Figure 246: Layout of scale factor A matrix with block32 with K=96 with SFA_ID=11
 
-**9.7. Instructions**
-
-**791**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 247: Layout of scale factor A matrix with block32 with K=96 with 128 lanes SFA_ID=00
 
-**Chapter 9. Instruction Set**
-
-**792**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 248: Layout of scale factor A matrix with block32 with K=96 with 128 lanes SFA_ID=01
 
-**9.7. Instructions**
-
-**793**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 249: Layout of scale factor A matrix with block32 with K=96 with 128 lanes SFA_ID=10
 
-**Chapter 9. Instruction Set**
-
-**794**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 250: Layout of scale factor A matrix with block32 with K=96 with 128 lanes SFA_ID=11
 
-**9.7. Instructions**
-
-**795**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -23205,63 +19838,38 @@ Figure 251: Layout of scale factor A matrix with block16 with K=96 with SFA_ID=0
 
 Figure 252: Layout of scale factor A matrix with block16 with K=96 with SFA_ID=10
 
-**Chapter 9. Instruction Set**
-
-**796**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 253: Layout of scale factor A matrix with block16 with K=96 with 128 lanes with SFA_ID=00
 
-**9.7. Instructions**
-
-**797**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 254: Layout of scale factor A matrix with block16 with K=96 with 128 lanes with SFA_ID=10
 
-**Chapter 9. Instruction Set**
-
-**798**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 255: Layout of scale factor A matrix with block16 with K=128/256
 
-#### **9.7.18.10.7.10 Layout of the Scale Factor B Matrix for scale_vec::1X/block32 with K=32/K=64**
+# **9.7.18.10.7.10 Layout of the Scale Factor B Matrix for scale_vec::1X/block32 with K=32/K=64**
 
 There is one scale factor per row of the B matrix with block size as 32 and the scale factor must be provided in 1-byte aligned sub-column of the Tensor Memory. _SFB_ID_ specifies the byte offset in the Tensor Memory word that must be used for the scale factor matrix. Figure 257 shows which subcolumns get selected for different values of _SFB_ID_ .
 
 For example, if _SFB_ID_ is 0, then all the green columns are selected to form the scale factor matrix. Similarly, _SFB_ID_ values of 1, 2 and 3 would select the blue, yellow, and red columns, respectively.
 
-#### **9.7.18.10.7.11 Layout of the Scale Factor B Matrix for scale_vec::2X/block32 with K=64/K=128**
+# **9.7.18.10.7.11 Layout of the Scale Factor B Matrix for scale_vec::2X/block32 with K=64/K=128**
 
 There are two scale factors per row of the B matrix with block size as 32 and the scale factor must be provided in 2-byte aligned sub-column of the Tensor Memory. _SFB_ID_ specifies the half word offset in the Tensor Memory word that must be used for the scale factor matrix. Figure 258 shows which sub-columns get selected for different values of _SFB_ID_ .
 
 For example, if _SFB_ID_ is 0, then all the green columns are selected to form the scale factor matrix. Similarly, if _SFB_ID_ is 2, then all of the blue columns are selected to form the scale factor matrix.
 
-**9.7. Instructions**
-
-**799**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 256: Layout of scale factor A matrix with block16 with K=128/256 with 128 lanes
 
-**Chapter 9. Instruction Set**
-
-**800**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -23271,13 +19879,8 @@ Figure 257: Layout of scale factor B matrix with scale_vec::1X/block32 with K=32
 
 Figure 258: Layout of scale factor B matrix with scale_vec::2X/block32 with K=64/K=128
 
-**9.7. Instructions**
 
-**801**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.18.10.7.12 Layout of the Scale Factor B Matrix for scale_vec::4X/block16 with K=64/K=128**
+# **9.7.18.10.7.12 Layout of the Scale Factor B Matrix for scale_vec::4X/block16 with K=64/K=128**
 
 There are four scale factors per row of the B matrix with block size as 16 and the scale factor must be provided in 4-byte aligned sub-column of the Tensor Memory. The _SFB_ID_ value must be 0 and this specifies that all of the columns (in green) will be used for the scale factor matrix. Figure 259 shows which sub-columns get selected for different values of _SFB_ID_ .
 
@@ -23295,11 +19898,6 @@ For N>128, Figure 264, Figure 265, Figure 266, Figure 267, Figure 268 and Figure
 
 For example, if _SFB_ID_ is 0, then all the green columns are selected to form the scale factor matrix. Similarly, _SFB_ID_ values of 1, 2 and 3 would select the blue, yellow, and red columns, respectively.
 
-**Chapter 9. Instruction Set**
-
-**802**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -23309,11 +19907,6 @@ Figure 260: Layout of scale factor B matrix with block32 with K=96 and N<=128 wi
 
 Figure 261: Layout of scale factor B matrix with block32 with K=96 and N<=128 with SFB_ID=01
 
-**9.7. Instructions**
-
-**803**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -23323,11 +19916,6 @@ Figure 262: Layout of scale factor B matrix with block32 with K=96 and N<=128 wi
 
 Figure 263: Layout of scale factor B matrix with block32 with K=96 and N<=128 with SFB_ID=11
 
-**Chapter 9. Instruction Set**
-
-**804**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -23337,11 +19925,6 @@ Figure 264: Layout of scale factor B matrix with block32 with K=96 and N>128 wit
 
 Figure 265: Layout of scale factor B matrix with block32 with K=96 and N>128 with SFB_ID=01
 
-**9.7. Instructions**
-
-**805**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -23351,11 +19934,6 @@ Figure 266: Layout of scale factor B matrix with block32 with K=96 and N>128 wit
 
 Figure 267: Layout of scale factor B matrix with block32 with K=96 and N>128 with SFB_ID=10
 
-**Chapter 9. Instruction Set**
-
-**806**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -23365,11 +19943,6 @@ Figure 268: Layout of scale factor B matrix with block32 with K=96 and N>128 wit
 
 Figure 269: Layout of scale factor B matrix with block32 with K=96 and N>128 with SFB_ID=11
 
-**9.7. Instructions**
-
-**807**
-
-**PTX ISA, Release 9.4**
 
 - **9.7.18.10.7.14 Layout of the Scale Factor B Matrix for block16 with K=96 (Semantically equivalent to scale_vec::6X)**
 
@@ -23393,11 +19966,6 @@ For N<=128, Figure 276 shows which sub-columns get selected for different values
 
 For N>128, Figure 277 and Figure 278 show which sub-columns get selected for different values of _SFB_ID_ .
 
-**Chapter 9. Instruction Set**
-
-**808**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -23407,11 +19975,6 @@ Figure 271: Layout of scale factor B matrix with block16 with K=96 and N<=128 wi
 
 Figure 272: Layout of scale factor B matrix with block16 with K=96 and N>128 with SFB_ID=00
 
-**9.7. Instructions**
-
-**809**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -23421,11 +19984,6 @@ Figure 273: Layout of scale factor B matrix with block16 with K=96 and N>128 wit
 
 Figure 274: Layout of scale factor B matrix with block16 with K=96 and N>128 with SFB_ID=10
 
-**Chapter 9. Instruction Set**
-
-**810**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -23435,11 +19993,6 @@ Figure 275: Layout of scale factor B matrix with block16 with K=96 and N>128 wit
 
 Figure 276: Layout of scale factor B matrix with block16 with K=128/256 and N<=128 with SFB_ID=00
 
-**9.7. Instructions**
-
-**811**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -23449,13 +20002,8 @@ Figure 277: Layout of scale factor B matrix with block16 with K=128/256 and N>12
 
 Figure 278: Layout of scale factor B matrix with block16 with K=128/256 and N>128 with SFB_ID=00
 
-**Chapter 9. Instruction Set**
 
-**812**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.18.10.8 Decompression of input matrices**
+## **9.7.18.10.8 Decompression of input matrices**
 
 The tcgen05.mma instructions with the following .kind qualifier:
 
@@ -23479,43 +20027,23 @@ Figure 281 shows how the compressed Matrix B is used in the matrix computation.
 
 Figure 282 shows the GMEM and TMEM layouts of the lookup table. The GMEM layout shows 4 blocks of 128B such that each block contains 8 rows and 2 columns.
 
-**9.7. Instructions**
-
-**813**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 280: B matrix of NxK compressed for 8B LUT
 
-**Chapter 9. Instruction Set**
-
-**814**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 281: Matrix B usage in computation
 
-**9.7. Instructions**
-
-**815**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 282: GMEM and TMEM layout of look-up-table
 
-**Chapter 9. Instruction Set**
 
-**816**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.18.10.9 Sparse Matrices**
+## **9.7.18.10.9 Sparse Matrices**
 
 This instruction tcgen05.mma.sp can be used when the matrix A is a structured sparse matrix with 50% zeros in each row distributed as per its sparse granularity.
 
@@ -23538,7 +20066,7 @@ Granularity of sparse matrix A is defined as the ratio of the number of non-zero
 
 
 
-#### **9.7.18.10.9.1 Sparse tcgen05.mma.sp with .kind::tf32**
+## **9.7.18.10.9.1 Sparse tcgen05.mma.sp with .kind::tf32**
 
 For .kind::tf32 , matrix A is structured sparse at a granularity of 1:2 . In other words, each chunk of two adjacent elements in a row of matrix A has one zero and one non-zero element. Only the non-zero element is stored in memory and the 4-bit index in the metadata indicates the position of the non-zero element in the two-wide chunk. The only meaningful values of the index are:
 
@@ -23548,11 +20076,6 @@ For .kind::tf32 , matrix A is structured sparse at a granularity of 1:2 . In oth
 
 Rest of the values result in undefined behavior.
 
-**9.7. Instructions**
-
-**817**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -23588,11 +20111,6 @@ matrix A is structured sparse at a granularity of 2:4 . In other words, each chu
 
 - 0b1110
 
-**Chapter 9. Instruction Set**
-
-**818**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -23626,11 +20144,6 @@ Rest of the values result in undefined behavior.
 
 **Note:** Bit 12 of the instruction descriptor (SparsityVersion) must be set to v0 for sm_100a , sm_103a , sm_110a and to v1 for sm_107a . Using the wrong SparsityVersion results in undefined behavior. See _Instruction descriptor_ for details.
 
-**9.7. Instructions**
-
-**819**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -23640,13 +20153,8 @@ Figure 285: Sparse tcgen05.mma metadata example for mxf4 kind (SparsityVersion v
 
 Figure 286: Sparse tcgen05.mma metadata example for mxf4 kind (SparsityVersion v1 , 2:4)
 
-**Chapter 9. Instruction Set**
 
-**820**
-
-**PTX ISA, Release 9.4**
-
-#### **9.7.18.10.9.4 Sparsity selector**
+## **9.7.18.10.9.4 Sparsity selector**
 
 The value of the sparsity selector selects the sub-columns in the Tensor Memory to form the sparsity metadata matrix, which is used with matrix A to form the multiplicand matrix.
 
@@ -23664,11 +20172,6 @@ Figure 287: Sparsity Metadata Layout for M = 64 for .kind::f16
 
 Figure 288 shows which sub-columns get selected for different values of Sparsity Selector.
 
-**9.7. Instructions**
-
-**821**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -23692,11 +20195,6 @@ The value of the sparsity selector:
 
 - and all of the columns are selected as shown in Figure 291
 
-**Chapter 9. Instruction Set**
-
-**822**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -23706,11 +20204,6 @@ Figure 289: Sparsity Metadata Layout for M = 64 for .kind::tf32
 
 Figure 290: Sparsity Metadata Layout for M = 128 / M = 256 for .kind::tf32
 
-**9.7. Instructions**
-
-**823**
-
-**PTX ISA, Release 9.4**
 
 
 
@@ -23726,93 +20219,68 @@ The value of the sparsity selector:
 
 and all of the columns are selected as shown in Figure 292
 
-#### **9.7.18.10.9.11 Alignment restriction**
+## **9.7.18.10.9.11 Alignment restriction**
 
 The layouts which utilize only half the datapath lanes as specified in _Data Path Layout Organization_ , i.e. _Layout F_ and _Layout C_ , must use the same alignment across matrices A, D and the sparsity metadata matrix.
 
-**Chapter 9. Instruction Set**
-
-**824**
-
-**PTX ISA, Release 9.4**
 
 
 
 Figure 292: Sparsity Metadata Layout for M = 128 / M = 256 for .kind::f8f6f4 , .kind::mxf8f6f4 , .kind::i8 , .kind::mxf4 , .kind::mxf4nvf4
 
-#### **9.7.18.10.10 TensorCore 5th Generation of MMA Instructions**
+## **9.7.18.10.10 TensorCore 5th Generation of MMA Instructions**
 
 **9.7.18.10.10.1 TensorCore 5th Generation Instructions: tcgen05.mma**
 
-#### **tcgen05.mma**
+## **tcgen05.mma**
 
 Perform the 5<sup>th</sup> generation of matrix multiply and accumulate operation.
 
-#### **Syntax**
+## **Syntax**
 
-∕∕1. Floating-point type without block scaling: tcgen05.mma.cta_group.kind [d-tmem], a-desc, b-desc, idesc, { disable-output-lane }, enable-input-d {, scale-input-d} _�→_ ; tcgen05.mma.cta_group.kind [d-tmem], [a-tmem], b-desc, idesc, { disable-output-lane }, enable-input-d {, scale-input-d} _�→_ ; .kind = { .kind::f16, .kind::tf32, .kind::f8f6f4 } .cta_group = { .cta_group::1, .cta_group::2 }
+//1. Floating-point type without block scaling: tcgen05.mma.cta_group.kind [d-tmem], a-desc, b-desc, idesc, { disable-output-lane }, enable-input-d {, scale-input-d}  ; tcgen05.mma.cta_group.kind [d-tmem], [a-tmem], b-desc, idesc, { disable-output-lane }, enable-input-d {, scale-input-d}  ; .kind = { .kind::f16, .kind::tf32, .kind::f8f6f4 } .cta_group = { .cta_group::1, .cta_group::2 }
 
-∕∕2. Floating-point type with block scaling:
+//2. Floating-point type with block scaling:
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**825**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-tcgen05.mma.cta_group.kind.block_scale{.scale_vectorsize} [d-tmem], a-desc, b-desc, idesc, [scale-A-tmem], [scale-B-tmem], enable-input- _�→_ d; tcgen05.mma.cta_group.kind.block_scale{.scale_vectorsize} [d-tmem], [a-tmem], b-desc, idesc, [scale-A-tmem], [scale-B-tmem], enable-input- _�→_ d; .kind = { .kind::mxf8f6f4, .kind::mxf4, .kind::mxf4nvf4 } .cta_group = { .cta_group::1, .cta_group::2 } .scale_vectorsize = { .scale_vec::1X, .scale_vec::2X, .scale_vec::4X, .block16, . _�→_ block32 }
+tcgen05.mma.cta_group.kind.block_scale{.scale_vectorsize} [d-tmem], a-desc, b-desc, idesc, [scale-A-tmem], [scale-B-tmem], enable-input-  d; tcgen05.mma.cta_group.kind.block_scale{.scale_vectorsize} [d-tmem], [a-tmem], b-desc, idesc, [scale-A-tmem], [scale-B-tmem], enable-input-  d; .kind = { .kind::mxf8f6f4, .kind::mxf4, .kind::mxf4nvf4 } .cta_group = { .cta_group::1, .cta_group::2 } .scale_vectorsize = { .scale_vec::1X, .scale_vec::2X, .scale_vec::4X, .block16, .  block32 }
 
----------------------------------------------------------------------------------∕∕3. Convolution MMA for floating-point type without block scaling: tcgen05.mma.cta_group.kind.collector_a_usage{.collector_b_usage} [d-tmem], a-desc, b-desc, idesc, { disable-output-lane }, enable-input-d {, _�→_ scale-input-d}; tcgen05.mma.cta_group.kind{.ashift}.collector_a_usage{.collector_b_usage} [d-tmem], [a-tmem], b-desc, idesc, { disable-output-lane }, enable-input-d {, _�→_ scale-input-d}; tcgen05.mma.cta_group.kind.ashift{.collector_a_usage}{.collector_b_usage} [d-tmem], [a-tmem], b-desc, idesc, { disable-output-lane }, enable-input-d {, _�→_ scale-input-d}; .kind = { .kind::f16, .kind::tf32, .kind::f8f6f4 } .cta_group = { .cta_group::1, .cta_group::2 } .collector_a_usage = { .collector::buffer_a::op } .collector_b_usage = { .collector::buffer_b::op } ::buffer_a = { ::a } ::buffer_b = { ::b } ::op = { ::fill, ::use, ::lastuse, ::discard* } ---------------------------------------------------------------------------------∕∕4. Activation Stationary MMA for floating-point type with block scaling: tcgen05.mma.cta_group.kind.block_scale{.scale_vectorsize}.collector_a_usage{. _�→_ collector_b_usage} [d-tmem], a-desc, b-desc, idesc, [scale-A-tmem], [scale-B-tmem], enable- _�→_ input-d;
+---------------------------------------------------------------------------------//3. Convolution MMA for floating-point type without block scaling: tcgen05.mma.cta_group.kind.collector_a_usage{.collector_b_usage} [d-tmem], a-desc, b-desc, idesc, { disable-output-lane }, enable-input-d {,  scale-input-d}; tcgen05.mma.cta_group.kind{.ashift}.collector_a_usage{.collector_b_usage} [d-tmem], [a-tmem], b-desc, idesc, { disable-output-lane }, enable-input-d {,  scale-input-d}; tcgen05.mma.cta_group.kind.ashift{.collector_a_usage}{.collector_b_usage} [d-tmem], [a-tmem], b-desc, idesc, { disable-output-lane }, enable-input-d {,  scale-input-d}; .kind = { .kind::f16, .kind::tf32, .kind::f8f6f4 } .cta_group = { .cta_group::1, .cta_group::2 } .collector_a_usage = { .collector::buffer_a::op } .collector_b_usage = { .collector::buffer_b::op } ::buffer_a = { ::a } ::buffer_b = { ::b } ::op = { ::fill, ::use, ::lastuse, ::discard* } ---------------------------------------------------------------------------------//4. Activation Stationary MMA for floating-point type with block scaling: tcgen05.mma.cta_group.kind.block_scale{.scale_vectorsize}.collector_a_usage{.  collector_b_usage} [d-tmem], a-desc, b-desc, idesc, [scale-A-tmem], [scale-B-tmem], enable-  input-d;
 
 [d-tmem], a-desc, b-desc, idesc, [scale-A-tmem], [scale-B-tmem], enable[d-tmem], [a-tmem], b-desc, idesc,
 
-tcgen05.mma.cta_group.kind.block_scale{.scale_vectorsize}.collector_a_usage{. _�→_ collector_b_usage}
+tcgen05.mma.cta_group.kind.block_scale{.scale_vectorsize}.collector_a_usage{.  collector_b_usage}
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**826**
 
-**PTX ISA, Release 9.4**
+ [scale-A-tmem], [scale-B-tmem], enable-
 
-(continued from previous page) [scale-A-tmem], [scale-B-tmem], enable-
+ input-d;
 
-_�→_ input-d;
+.cta_group = { .cta_group::1, .cta_group::2 } .scale_vectorsize = { .scale_vec::1X, .scale_vec::2X, .scale_vec::4X, .block16, .  block32 } .kind = { .kind::mxf8f6f4, .kind::mxf4, .kind::mxf4nvf4 } .collector_a_usage = { .collector::buffer_a::op } .collector_b_usage = { .collector::buffer_b::op } ::buffer_a = { ::a } ::buffer_b = { ::b } ::op = { ::fill, ::use, ::lastuse, ::discard* }
 
-.cta_group = { .cta_group::1, .cta_group::2 } .scale_vectorsize = { .scale_vec::1X, .scale_vec::2X, .scale_vec::4X, .block16, . _�→_ block32 } .kind = { .kind::mxf8f6f4, .kind::mxf4, .kind::mxf4nvf4 } .collector_a_usage = { .collector::buffer_a::op } .collector_b_usage = { .collector::buffer_b::op } ::buffer_a = { ::a } ::buffer_b = { ::b } ::op = { ::fill, ::use, ::lastuse, ::discard* }
+//5. Integer type:
 
-∕∕5. Integer type:
+tcgen05.mma.cta_group.kind [d-tmem], a-desc, b-desc, idesc, { disable-output-lane }, enable-input-d; tcgen05.mma.cta_group.kind [d-tmem], [a-tmem], b-desc, idesc, { disable-output-lane }, enable-input-d; tcgen05.mma.cta_group.kind::ti16.collector_b_usage [d-tmem], a-desc, b-desc, idesc, { disable-output-lane }, enable-input-d; tcgen05.mma.cta_group.kind::ti16.collector_b_usage [d-tmem], [a-tmem], b-desc, idesc, { disable-output-lane }, enable-input-d; .cta_group = { .cta_group::1, .cta_group::2 } .kind = { .kind::i8, .kind::ti16 } .collector_b_usage = { .collector::buffer::op } ::buffer = { ::b } ::op = { ::fill, ::use, ::lastuse, ::discard* } ---------------------------------------------------------------------------------//6. Convolution MMA for integer type: tcgen05.mma.cta_group.kind.collector_a_usage [d-tmem], a-desc, b-desc,  idesc, { disable-output-lane },  enable-input-d; tcgen05.mma.cta_group.kind.ashift{.collector_a_usage} [d-tmem], [a-tmem], b-desc,  idesc, { disable-output-lane },  enable-input-d; tcgen05.mma.cta_group.kind{.ashift}.collector_a_usage [d-tmem], [a-tmem], b-desc,  idesc, { disable-output-lane },  enable-input-d;
 
-tcgen05.mma.cta_group.kind [d-tmem], a-desc, b-desc, idesc, { disable-output-lane }, enable-input-d; tcgen05.mma.cta_group.kind [d-tmem], [a-tmem], b-desc, idesc, { disable-output-lane }, enable-input-d; tcgen05.mma.cta_group.kind::ti16.collector_b_usage [d-tmem], a-desc, b-desc, idesc, { disable-output-lane }, enable-input-d; tcgen05.mma.cta_group.kind::ti16.collector_b_usage [d-tmem], [a-tmem], b-desc, idesc, { disable-output-lane }, enable-input-d; .cta_group = { .cta_group::1, .cta_group::2 } .kind = { .kind::i8, .kind::ti16 } .collector_b_usage = { .collector::buffer::op } ::buffer = { ::b } ::op = { ::fill, ::use, ::lastuse, ::discard* } ---------------------------------------------------------------------------------∕∕6. Convolution MMA for integer type: tcgen05.mma.cta_group.kind.collector_a_usage [d-tmem], a-desc, b-desc, _�→_ idesc, { disable-output-lane }, _�→_ enable-input-d; tcgen05.mma.cta_group.kind.ashift{.collector_a_usage} [d-tmem], [a-tmem], b-desc, _�→_ idesc, { disable-output-lane }, _�→_ enable-input-d; tcgen05.mma.cta_group.kind{.ashift}.collector_a_usage [d-tmem], [a-tmem], b-desc, _�→_ idesc, { disable-output-lane }, _�→_ enable-input-d;
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**827**
+ tcgen05.mma.cta_group.kind::ti16.collector_a_usage.collector_b_usage [d-tmem], a-desc, b-desc,  idesc, { disable-output-lane }, enable-  input-d; tcgen05.mma.cta_group.kind::ti16.ashift{.collector_a_usage}.collector_b_usage [d-tmem], [a-tmem], b-desc,  idesc, { disable-output-lane }, enable-  input-d; tcgen05.mma.cta_group.kind::ti16{.ashift}.collector_a_usage.collector_b_usage [d-tmem], [a-tmem], b-desc,  idesc, { disable-output-lane }, enable-  input-d; .cta_group = { .cta_group::1, .cta_group::2 } .kind = { .kind::i8, .kind::ti16 } .collector_a_usage = { .collector::buffer_a::op } .collector_b_usage = { .collector::buffer_b::op } ::buffer_a = { ::a } ::buffer_b = { ::b } ::op = { ::fill, ::use, ::lastuse, ::discard* } ---------------------------------------------------------------------------------//7. Decompression of pre-compressed B matrix tcgen05.mma.cta_group.kind::f8f6f4.decompress::lut::b{.collector_a_usage}{.collector  b_usage} [d-tmem], a-desc, b-compressed-desc, [b-decompress-metadata], idesc, { disable-output-lane }, enable-input-  d; tcgen05.mma.cta_group.kind::f8f6f4.decompress::lut::b{.collector_a_usage}{.collector  b_usage} [d-tmem], [a-tmem], b-compressed-desc, [b-decompress-metadata], idesc, { disable-output-lane }, enable-input-  d; tcgen05.mma.cta_group.kind::mxf8f6f4.block_scale.decompress::lut::b{.scale_vectorsize}  {.collector_a_usage}{.collector_b_usage} [d-tmem], a-desc, b-compressed-desc, [b-decompress-metadata], idesc, [scale-A-tmem], [scale-B-tmem], enable-input-d; tcgen05.mma.cta_group.kind::mxf8f6f4.block_scale.decompress::lut::b{.scale_vectorsize}  {.collector_a_usage}{.collector_b_usage} [d-tmem], [a-tmem], b-compressed-desc, [b-decompress-metadata], idesc, [scale-A-tmem], [scale-B-tmem],
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page) tcgen05.mma.cta_group.kind::ti16.collector_a_usage.collector_b_usage [d-tmem], a-desc, b-desc, _�→_ idesc, { disable-output-lane }, enable- _�→_ input-d; tcgen05.mma.cta_group.kind::ti16.ashift{.collector_a_usage}.collector_b_usage [d-tmem], [a-tmem], b-desc, _�→_ idesc, { disable-output-lane }, enable- _�→_ input-d; tcgen05.mma.cta_group.kind::ti16{.ashift}.collector_a_usage.collector_b_usage [d-tmem], [a-tmem], b-desc, _�→_ idesc, { disable-output-lane }, enable- _�→_ input-d; .cta_group = { .cta_group::1, .cta_group::2 } .kind = { .kind::i8, .kind::ti16 } .collector_a_usage = { .collector::buffer_a::op } .collector_b_usage = { .collector::buffer_b::op } ::buffer_a = { ::a } ::buffer_b = { ::b } ::op = { ::fill, ::use, ::lastuse, ::discard* } ---------------------------------------------------------------------------------∕∕7. Decompression of pre-compressed B matrix tcgen05.mma.cta_group.kind::f8f6f4.decompress::lut::b{.collector_a_usage}{.collector �→_ b_usage} [d-tmem], a-desc, b-compressed-desc, [b-decompress-metadata], idesc, { disable-output-lane }, enable-input- _�→_ d; tcgen05.mma.cta_group.kind::f8f6f4.decompress::lut::b{.collector_a_usage}{.collector �→_ b_usage} [d-tmem], [a-tmem], b-compressed-desc, [b-decompress-metadata], idesc, { disable-output-lane }, enable-input- _�→_ d; tcgen05.mma.cta_group.kind::mxf8f6f4.block_scale.decompress::lut::b{.scale_vectorsize} _�→_ {.collector_a_usage}{.collector_b_usage} [d-tmem], a-desc, b-compressed-desc, [b-decompress-metadata], idesc, [scale-A-tmem], [scale-B-tmem], enable-input-d; tcgen05.mma.cta_group.kind::mxf8f6f4.block_scale.decompress::lut::b{.scale_vectorsize} _�→_ {.collector_a_usage}{.collector_b_usage} [d-tmem], [a-tmem], b-compressed-desc, [b-decompress-metadata], idesc, [scale-A-tmem], [scale-B-tmem],
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**828**
-
-**PTX ISA, Release 9.4**
-
-(continued from previous page)
 
 enable-input-d; .cta_group = { .cta_group::1, .cta_group::2 } .scale_vectorsize = { .block32 } .collector_a_usage = { .collector::buffer_a::op } .collector_b_usage = { .collector::buffer_b::op } ::buffer_a = { ::a } ::buffer_b = { ::b } ::op = { ::fill, ::use, ::lastuse, ::discard* }
 
-#### **Description**
+## **Description**
 
 Instruction tcgen05.mma is an asynchronous instruction which initiates an _MxNxK_ matrix multiply and accumulate operation, D = A*B+D where the A matrix is _MxK_ , the B matrix is _KxN_ , and the D matrix is _MxN_ .
 
@@ -23836,11 +20304,6 @@ The address operand d-tmem specifies the address of the destination and the accu
 
 For instruction with .decompress::lut::b qualifier, B matrix elements are obtained from _look-uptable_ . The 64 bit register operand b-compressed-desc is the shared memory descriptor for B matrix and b-decompress-metadata is the two column aligned address of the lookup table stored in Tensor Memory. Data loaded from shared memory contains a 3-bit index for each element, which is used to index the lookup table to get the 8 bit value. Every element in the same 8-column-aligned 8-column slice of the B matrix shares the same set of 8 possible values to choose from. For example, the lookup table contains 8 unique values for the elements with N coordinates 0-7, another 8 unique values for
 
-**9.7. Instructions**
-
-**829**
-
-**PTX ISA, Release 9.4**
 
 the elements with N coordinate 8-15 and so on. When .decompress::lut::b is specified, matrix B doesn’t support transpose and the only type allowed is E4M3 . _Layout B (M = 128 + cta_group::2 + Dense A matrix)_ , _Layout C (M = 128 + cta_group::2 + Sparse A matrix)_ and _Layout F (M = 64 + non .ws mode)_ are not allowed for storing the lookup tables in Tensor Memory.
 
@@ -23886,15 +20349,10 @@ The qualifier .collector_a_usage specifies the usage of collector buffer for mat
 
 
 
-continues on next page
 
-**Chapter 9. Instruction Set**
 
-**830**
 
-**PTX ISA, Release 9.4**
 
-Table 72 – continued from previous page
 
 |**.collector_usage**|**Semantics**|
 |---|---|
@@ -23908,13 +20366,13 @@ If no .collector_a_usage qualifier is specified, then it defaults to .collector:
 
 For .kind::mxf8f6f4 and .kind::f8f6f4 with dense K=64 and sparse K=128, matrix A in shared memory can be transposed only for formats E5M2 and E4M3 .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.6.
 
 Qualifier .kind::mxf4nvf4 introduced in PTX ISA version 8.7. Qualifiers .block16 and .block32 introduced in PTX ISA version 8.8. Qualifier .kind::ti16 introduced in PTX ISA version 9.4. Qualifier .decompress::lut::b introduced in PTX ISA version 9.4. Qualifiers .collector::b::* introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on following architectures:
 
@@ -23934,11 +20392,6 @@ Qualifier .kind::i8 is supported on following architectures:
 
 - sm_100a
 
-**9.7. Instructions**
-
-**831**
-
-**PTX ISA, Release 9.4**
 
 - sm_101a (Renamed to sm_110a from PTX ISA version 9.0)
 
@@ -23968,85 +20421,65 @@ Qualifiers .collector::b::* supported on following architectures:
 
 ▶ sm_107f
 
-#### **Examples**
+## **Examples**
 
-tcgen05.mma.cta_group::1.kind::tf32 [taddr0], adesc, bdesc, idesc, {m0, m1, m2, _�→_ m3}, p; tcgen05.mma.cta_group::1.kind::mxf8f6f4 [taddr2], [taddr1], bdesc, idesc, [tmem_scaleA], [tmem_scaleB], p; tcgen05.commit.cta_group::1.mbarrier::arrive::one.b64 [mbarObj0]; loop: mbarrier.try_wait.parity.b64 p, [mbarObj0], 0; @!p bra loop;
+tcgen05.mma.cta_group::1.kind::tf32 [taddr0], adesc, bdesc, idesc, {m0, m1, m2,  m3}, p; tcgen05.mma.cta_group::1.kind::mxf8f6f4 [taddr2], [taddr1], bdesc, idesc, [tmem_scaleA], [tmem_scaleB], p; tcgen05.commit.cta_group::1.mbarrier::arrive::one.b64 [mbarObj0]; loop: mbarrier.try_wait.parity.b64 p, [mbarObj0], 0; @!p bra loop;
 
 **9.7.18.10.10.2 TensorCore 5th Generation Instructions: tcgen05.mma.sp**
 
-#### **tcgen05.mma.sp**
+## **tcgen05.mma.sp**
 
 Perform the 5<sup>th</sup> generation of matrix multiply and accumulate operation with sparse A matrix.
 
-**Chapter 9. Instruction Set**
 
-**832**
+## **Syntax**
 
-**PTX ISA, Release 9.4**
+//1. Floating-point type without block scaling:
 
-#### **Syntax**
+tcgen05.mma.sp.cta_group.kind [d-tmem], a-desc, b-desc, [sp-meta-tmem] , idesc, { disable-output-lane }, enable-input-d{, scale-input-  d}; tcgen05.mma.sp.cta_group.kind [d-tmem], [a-tmem], b-desc, [sp-meta-tmem] , idesc, { disable-output-lane }, enable-input-d{, scale-input-  d}; .kind = { .kind::f16, , .kind::tf32, .kind::f8f6f4 } .cta_group = { .cta_group::1, .cta_group::2 } ---------------------------------------------------------------------------------//2. Floating-point type with block scaling: tcgen05.mma.sp.cta_group.kind.block_scale{.scale_vectorsize} [d-tmem], a-desc, b-desc , [sp-meta-tmem] ,  idesc, [scale-A-tmem], [scale-B-tmem], enable-input-  d; tcgen05.mma.sp.cta_group.kind.block_scale{.scale_vectorsize} [d-tmem], [a-tmem], b-desc , [sp-meta-tmem] ,  idesc, [scale-A-tmem], [scale-B-tmem], enable-input-  d; .scale_vectorsize = { .scale_vec::1X, .scale_vec::2X, .scale_vec::4X, .block16, .  block32 } .cta_group = { .cta_group::1, .cta_group::2 } .kind = { .kind::mxf8f6f4, .kind::mxf4, .kind::mxf4nvf4 }
 
-∕∕1. Floating-point type without block scaling:
+//3. Convolution MMA with floating-point type without block scaling:
 
-tcgen05.mma.sp.cta_group.kind [d-tmem], a-desc, b-desc, [sp-meta-tmem] , idesc, { disable-output-lane }, enable-input-d{, scale-input- _�→_ d}; tcgen05.mma.sp.cta_group.kind [d-tmem], [a-tmem], b-desc, [sp-meta-tmem] , idesc, { disable-output-lane }, enable-input-d{, scale-input- _�→_ d}; .kind = { .kind::f16, , .kind::tf32, .kind::f8f6f4 } .cta_group = { .cta_group::1, .cta_group::2 } ---------------------------------------------------------------------------------∕∕2. Floating-point type with block scaling: tcgen05.mma.sp.cta_group.kind.block_scale{.scale_vectorsize} [d-tmem], a-desc, b-desc , [sp-meta-tmem] , _�→_ idesc, [scale-A-tmem], [scale-B-tmem], enable-input- _�→_ d; tcgen05.mma.sp.cta_group.kind.block_scale{.scale_vectorsize} [d-tmem], [a-tmem], b-desc , [sp-meta-tmem] , _�→_ idesc, [scale-A-tmem], [scale-B-tmem], enable-input- _�→_ d; .scale_vectorsize = { .scale_vec::1X, .scale_vec::2X, .scale_vec::4X, .block16, . _�→_ block32 } .cta_group = { .cta_group::1, .cta_group::2 } .kind = { .kind::mxf8f6f4, .kind::mxf4, .kind::mxf4nvf4 }
-
-∕∕3. Convolution MMA with floating-point type without block scaling:
-
-tcgen05.mma.sp.cta_group.kind.collector_a_usage{.collector_b_usage} [d- _�→_ tmem], a-desc, b-desc, [sp-meta-tmem] , idesc, { disable-output-lane }, _�→_ enable-input-d
+tcgen05.mma.sp.cta_group.kind.collector_a_usage{.collector_b_usage} [d-  tmem], a-desc, b-desc, [sp-meta-tmem] , idesc, { disable-output-lane },  enable-input-d
 
 [sp-meta-tmem] , idesc, { disable-output-lane }, {, scale-input-d};
 
-tcgen05.mma.sp.cta_group.kind.ashift{.collector_a_usage}{.collector_b_usage} [d- _�→_ tmem], [a-tmem], b-desc, [sp-meta-tmem] , idesc, { disable-output-lane }, _�→_ enable-input-d
+tcgen05.mma.sp.cta_group.kind.ashift{.collector_a_usage}{.collector_b_usage} [d-  tmem], [a-tmem], b-desc, [sp-meta-tmem] , idesc, { disable-output-lane },  enable-input-d
 
 [sp-meta-tmem] , idesc, { disable-output-lane }, {, scale-input-d};
 
-tcgen05.mma.sp.cta_group.kind{.ashift}.collector_a_usage{.collector_b_usage} [d- _�→_ tmem], [a-tmem], b-desc,
+tcgen05.mma.sp.cta_group.kind{.ashift}.collector_a_usage{.collector_b_usage} [d-  tmem], [a-tmem], b-desc,
 
 [sp-meta-tmem] , idesc,
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**833**
 
-**PTX ISA, Release 9.4**
+ enable-input-d
 
-_�→_ enable-input-d
-
-(continued from previous page) { disable-output-lane }, {, scale-input-d};
+ { disable-output-lane }, {, scale-input-d};
 
 .kind = { .kind::f16, .kind::tf32, .kind::f8f6f4 } .collector_a_usage = { .collector::buffer_a::op } .collector_b_usage = { .collector::buffer_b::op } ::buffer_a = { ::a } ::buffer_b = { ::b } ::op = { ::fill, ::use, ::lastuse, ::discard* }
 
-∕∕4. Activation Stationary MMA with floating-point type with block scaling:
+//4. Activation Stationary MMA with floating-point type with block scaling:
 
-tcgen05.mma.sp.cta_group.kind.block_scale{.scale_vectorsize}.collector_a_usage{. _�→_ collector_b_usage} [d-tmem], a-desc, b-desc , [sp-meta-tmem] _�→→_ idesc, [scale-A-tmem], [scale-B-tmem], enable-input- _�→→_ d;
+tcgen05.mma.sp.cta_group.kind.block_scale{.scale_vectorsize}.collector_a_usage{.  collector_b_usage} [d-tmem], a-desc, b-desc , [sp-meta-tmem] →_ idesc, [scale-A-tmem], [scale-B-tmem], enable-input- →_ d;
 
-[d-tmem], a-desc, b-desc , [sp-meta-tmem] , _�→→_ idesc, [scale-A-tmem], [scale-B-tmem], enable-input- _�→→_ d; tcgen05.mma.sp.cta_group.kind.block_scale{.scale_vectorsize}.collector_a_usage{. _�→_ collector_b_usage} [d-tmem], [a-tmem], b-desc , [sp-meta-tmem] , _�→_ idesc, [scale-A-tmem], [scale-B-tmem], enable-input- _�→_ d; .kind = { .kind::mxf8f6f4, .kind::mxf4, .kind::mxf4nvf4 } .scale_vectorsize = { .scale_vec::1X, .scale_vec::2X, .scale_vec::4X, .block16, . _�→_ block32 } .collector_a_usage = { .collector::buffer_a::op } .collector_b_usage = { .collector::buffer_b::op } ::buffer_a = { ::a } ::buffer_b = { ::b } ::op = { ::fill, ::use, ::lastuse, ::discard* }
+[d-tmem], a-desc, b-desc , [sp-meta-tmem] , →_ idesc, [scale-A-tmem], [scale-B-tmem], enable-input- →_ d; tcgen05.mma.sp.cta_group.kind.block_scale{.scale_vectorsize}.collector_a_usage{.  collector_b_usage} [d-tmem], [a-tmem], b-desc , [sp-meta-tmem] ,  idesc, [scale-A-tmem], [scale-B-tmem], enable-input-  d; .kind = { .kind::mxf8f6f4, .kind::mxf4, .kind::mxf4nvf4 } .scale_vectorsize = { .scale_vec::1X, .scale_vec::2X, .scale_vec::4X, .block16, .  block32 } .collector_a_usage = { .collector::buffer_a::op } .collector_b_usage = { .collector::buffer_b::op } ::buffer_a = { ::a } ::buffer_b = { ::b } ::op = { ::fill, ::use, ::lastuse, ::discard* }
 
-∕∕5. Integer type: tcgen05.mma.sp.cta_group.kind [d-tmem], a-desc, b-desc, [sp-meta-tmem] , idesc, { disable-output-lane }, enable-input-d; tcgen05.mma.sp.cta_group.kind [d-tmem], [a-tmem], b-desc, [sp-meta-tmem] , idesc, { disable-output-lane }, enable-input-d; tcgen05.mma.sp.cta_group.kind::ti16.collector_b_usage [d-tmem], a-desc, b-desc, idesc, { disable-output-lane }, enable-input-d; tcgen05.mma.sp.cta_group.kind::ti16.collector_b_usage [d-tmem], [a-tmem], b-desc, idesc, { disable-output-lane }, enable-input-d;
+//5. Integer type: tcgen05.mma.sp.cta_group.kind [d-tmem], a-desc, b-desc, [sp-meta-tmem] , idesc, { disable-output-lane }, enable-input-d; tcgen05.mma.sp.cta_group.kind [d-tmem], [a-tmem], b-desc, [sp-meta-tmem] , idesc, { disable-output-lane }, enable-input-d; tcgen05.mma.sp.cta_group.kind::ti16.collector_b_usage [d-tmem], a-desc, b-desc, idesc, { disable-output-lane }, enable-input-d; tcgen05.mma.sp.cta_group.kind::ti16.collector_b_usage [d-tmem], [a-tmem], b-desc, idesc, { disable-output-lane }, enable-input-d;
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**834**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
 .cta_group = { .cta_group::1, .cta_group::2 } .kind = { .kind::i8, .kind::ti16 } .collector_b_usage = { .collector::buffer::op } ::buffer = { ::b } ::op = { ::fill, ::use, ::lastuse, ::discard* }
 
----------------------------------------------------------------------------------∕∕6. Convolution MMA with Integer type: tcgen05.mma.sp.cta_group.kind.collector_a_usage [d-tmem], a-desc, b-desc, [sp-meta-tmem] , idesc, { disable-output-lane }, _�→_ enable-input-d; tcgen05.mma.sp.cta_group.kind.ashift{.collector_a_usage} [d-tmem], [a-tmem], b-desc, [sp-meta-tmem], idesc, { disable-output-lane }, _�→_ enable-input-d; tcgen05.mma.sp.cta_group.kind{.ashift}.collector_a_usage [d-tmem], [a-tmem], b-desc, [sp-meta-tmem], idesc, { disable-output-lane }, _�→_ enable-input-d; tcgen05.mma.sp.cta_group.kind::ti16.collector_a_usage.collector_b_usage [d-tmem], a-desc, b-desc, _�→_ idesc, { disable-output-lane }, _�→_ enable-input-d; tcgen05.mma.sp.cta_group.kind::ti16.ashift{.collector_a_usage}.collector_b_usage [d-tmem], [a-tmem], b-desc, _�→_ idesc, { disable-output-lane }, _�→_ enable-input-d; tcgen05.mma.sp.cta_group.kind::ti16{.ashift}.collector_a_usage.collector_b_usage [d-tmem], [a-tmem], b-desc, _�→_ idesc, { disable-output-lane }, _�→_ enable-input-d; .cta_group = { .cta_group::1, .cta_group::2 } .kind = { .kind::i8, .kind::ti16 } .collector_a_usage = { .collector::buffer_a::op } .collector_b_usage = { .collector::buffer_b::op } ::buffer_a = { ::a } ::buffer_b = { ::b } ::op = { ::fill, ::use, ::lastuse, ::discard* }
+---------------------------------------------------------------------------------//6. Convolution MMA with Integer type: tcgen05.mma.sp.cta_group.kind.collector_a_usage [d-tmem], a-desc, b-desc, [sp-meta-tmem] , idesc, { disable-output-lane },  enable-input-d; tcgen05.mma.sp.cta_group.kind.ashift{.collector_a_usage} [d-tmem], [a-tmem], b-desc, [sp-meta-tmem], idesc, { disable-output-lane },  enable-input-d; tcgen05.mma.sp.cta_group.kind{.ashift}.collector_a_usage [d-tmem], [a-tmem], b-desc, [sp-meta-tmem], idesc, { disable-output-lane },  enable-input-d; tcgen05.mma.sp.cta_group.kind::ti16.collector_a_usage.collector_b_usage [d-tmem], a-desc, b-desc,  idesc, { disable-output-lane },  enable-input-d; tcgen05.mma.sp.cta_group.kind::ti16.ashift{.collector_a_usage}.collector_b_usage [d-tmem], [a-tmem], b-desc,  idesc, { disable-output-lane },  enable-input-d; tcgen05.mma.sp.cta_group.kind::ti16{.ashift}.collector_a_usage.collector_b_usage [d-tmem], [a-tmem], b-desc,  idesc, { disable-output-lane },  enable-input-d; .cta_group = { .cta_group::1, .cta_group::2 } .kind = { .kind::i8, .kind::ti16 } .collector_a_usage = { .collector::buffer_a::op } .collector_b_usage = { .collector::buffer_b::op } ::buffer_a = { ::a } ::buffer_b = { ::b } ::op = { ::fill, ::use, ::lastuse, ::discard* }
 
-**9.7. Instructions**
 
-**835**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+## **Description**
 
 Instruction tcgen05.mma.sp is an asynchronous instruction which initiates an _MxNxK_ matrix multiply and accumulate operation of the form D = A*B+D where the A matrix is _Mx(K/2)_ , the B matrix is _KxN_ , and the D matrix is _MxN_ . _Sparse Matrices_ describes the details of the sparsity.
 
@@ -24081,11 +20514,6 @@ Qualifier .block_scale specifies that the matrices A and B are scaled with scale
 
 For qualifier .scale_vectorsize ,
 
-**Chapter 9. Instruction Set**
-
-**836**
-
-**PTX ISA, Release 9.4**
 
 - If .scale_vec::NX is specified: N specifies the number of columns in scale_A matrix and number of rows in scale_B matrix.
 
@@ -24120,17 +20548,12 @@ The qualifier .collector_a_usage specifies the usage of collector buffer for mat
 
 If no .collector_a_usage qualifier is specified, then it defaults to .collector::a::discard . If no .collector_b_usage qualifier is specified, then it defaults to .collector::b::discard . It is illegal to specify either of .collector::a::use or .collector::a::fill along with .ashift .
 
-**9.7. Instructions**
 
-**837**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.6. Qualifier .kind::mxf4nvf4 introduced in PTX ISA version 8.7. Qualifiers .block16 and .block32 introduced in PTX ISA version 8.8. Qualifier .kind::ti16 introduced in PTX ISA version 9.4. Qualifiers .collector::b::* introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on following architectures:
 
@@ -24184,41 +20607,31 @@ Qualifier .kind::ti16 supported on following family-specific architectures:
 
 Qualifiers .collector::b::* supported on following architectures:
 
-**Chapter 9. Instruction Set**
 
-**838**
+## ▶ sm_107f
 
-**PTX ISA, Release 9.4**
+## **Examples**
 
-#### ▶ sm_107f
-
-#### **Examples**
-
-tcgen05.mma.sp.cta_group::1.kind::f16 [taddr0], adesc, bdesc, [tmem_spmeta0], _�→_ idesc, p; tcgen05.mma.sp.cta_group::1.kind::mxf8f6f4.collector::a:fill [taddr2], [taddr1], bdesc, [tmem �→_ spmeta1], idesc, [tmem_scaleA], [tmem_scaleB], p; tcgen05.commit.cta_group::1.mbarrier::arrive::one.b64 [mbarObj0]; loop: mbarrier.try_wait.parity.b64 p, [mbarObj0], 0; @!p bra loop;
+tcgen05.mma.sp.cta_group::1.kind::f16 [taddr0], adesc, bdesc, [tmem_spmeta0],  idesc, p; tcgen05.mma.sp.cta_group::1.kind::mxf8f6f4.collector::a:fill [taddr2], [taddr1], bdesc, [tmem  spmeta1], idesc, [tmem_scaleA], [tmem_scaleB], p; tcgen05.commit.cta_group::1.mbarrier::arrive::one.b64 [mbarObj0]; loop: mbarrier.try_wait.parity.b64 p, [mbarObj0], 0; @!p bra loop;
 
 **9.7.18.10.10.3 TensorCore 5th Generation Instructions: tcgen05.mma.ws**
 
-#### **tcgen05.mma.ws**
+## **tcgen05.mma.ws**
 
 Perform the 5<sup>th</sup> generation of weight stationary convolution matrix multiply and accumulate operation.
 
-#### **Syntax**
+## **Syntax**
 
-∕∕1. Floating-point type without block scaling: tcgen05.mma.ws.cta_group::1.kind{.collector_usage} [d-tmem], a-desc, b-desc, _�→_ idesc, enable-input-d {, zero-column- _�→_ mask-desc }; tcgen05.mma.ws.cta_group::1.kind{.collector_usage} [d-tmem], [a-tmem], b-desc, _�→_ idesc, enable-input-d {, zero-column- _�→_ mask-desc }; .kind = { .kind::f16, .kind::tf32, .kind::f8f6f4 } ---------------------------------------------------------------------------------∕∕2. Integer type: tcgen05.mma.ws.cta_group::1.kind{.collector_usage} [d-tmem], a-desc, b-desc, idesc, enable-input-d {, zero-column-mask- _�→_ desc}; tcgen05.mma.ws.cta_group::1.kind{.collector_usage} [d-tmem], [a-tmem], b-desc, idesc, enable-input-d {, zero-column-mask- _�→_ desc};
+//1. Floating-point type without block scaling: tcgen05.mma.ws.cta_group::1.kind{.collector_usage} [d-tmem], a-desc, b-desc,  idesc, enable-input-d {, zero-column-  mask-desc }; tcgen05.mma.ws.cta_group::1.kind{.collector_usage} [d-tmem], [a-tmem], b-desc,  idesc, enable-input-d {, zero-column-  mask-desc }; .kind = { .kind::f16, .kind::tf32, .kind::f8f6f4 } ---------------------------------------------------------------------------------//2. Integer type: tcgen05.mma.ws.cta_group::1.kind{.collector_usage} [d-tmem], a-desc, b-desc, idesc, enable-input-d {, zero-column-mask-  desc}; tcgen05.mma.ws.cta_group::1.kind{.collector_usage} [d-tmem], [a-tmem], b-desc, idesc, enable-input-d {, zero-column-mask-  desc};
 
-(continues on next page)
 
-**9.7. Instructions**
 
-**839**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
 .collector_usage = { .collector::buffer::op } .kind = { .kind::i8, .kind::ti16 } ::buffer = { ::b0, ::b1, ::b2, ::b3 } ::op = { ::fill, ::use, ::lastuse, ::discard}
 
-#### **Description**
+## **Description**
 
 Instruction tcgen05.mma.ws is an asynchronous instruction which initiates an _MxNxK_ matrix multiply and accumulate operation, D = A*B+D where the A matrix is _MxK_ , the B matrix is _KxN_ , and the D matrix is _MxN_ .
 
@@ -24247,15 +20660,10 @@ The qualifier .collector_usage specifies the usage of collector buffer for Matri
 
 
 
-continues on next page
 
-**Chapter 9. Instruction Set**
 
-**840**
 
-**PTX ISA, Release 9.4**
 
-Table 74 – continued from previous page
 
 |**.collector_usage**|**Semantics**|
 |---|---|
@@ -24266,13 +20674,13 @@ Table 74 – continued from previous page
 
 If no .collector_usage qualifier is specified, then it defaults to .collector::b0::discard .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.6.
 
 Qualifier .kind::ti16 introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on following architectures:
 
@@ -24300,37 +20708,27 @@ Qualifier .kind::ti16 supported on following family-specific architectures:
 
 - sm_107f or higher in the same family
 
-**9.7. Instructions**
 
-**841**
+## **Examples**
 
-**PTX ISA, Release 9.4**
-
-#### **Examples**
-
-tcgen05.mma.ws.cta_group::1.kind::i8.collector::b2:use [taddr2], [taddr1], bdesc, _�→_ idesc, p; tcgen05.commit.cta_group::1.mbarrier::arrive::one.b64 [mbarObj0];
+tcgen05.mma.ws.cta_group::1.kind::i8.collector::b2:use [taddr2], [taddr1], bdesc,  idesc, p; tcgen05.commit.cta_group::1.mbarrier::arrive::one.b64 [mbarObj0];
 
 loop: mbarrier.try_wait.parity.b64 p, [mbarObj0], 0; @!p bra loop;
 
 **9.7.18.10.10.4 TensorCore 5th Generation Instructions: tcgen05.mma.ws.sp**
 
-#### **tcgen05.mma.ws.sp**
+## **tcgen05.mma.ws.sp**
 
 Perform the 5<sup>th</sup> generation of weight stationary convolution matrix multiply and accumulate operation with sparse A matrix.
 
-#### **Syntax**
+## **Syntax**
 
-∕∕1. Floating-point type without block scaling: tcgen05.mma.ws.sp.cta_group::1.kind{.collector_usage} [d-tmem], a-desc, b-desc, [sp-meta-tmem] , idesc, enable-input-d {, zero-column- _�→_ mask-desc}; tcgen05.mma.ws.sp.cta_group::1.kind{.collector_usage} [d-tmem], [a-tmem], b-desc, [sp-meta-tmem] , idesc, enable-input-d {, zero-column- _�→_ mask-desc}; .kind = { .kind::f16, .kind::tf32, .kind::f8f6f4 }
+//1. Floating-point type without block scaling: tcgen05.mma.ws.sp.cta_group::1.kind{.collector_usage} [d-tmem], a-desc, b-desc, [sp-meta-tmem] , idesc, enable-input-d {, zero-column-  mask-desc}; tcgen05.mma.ws.sp.cta_group::1.kind{.collector_usage} [d-tmem], [a-tmem], b-desc, [sp-meta-tmem] , idesc, enable-input-d {, zero-column-  mask-desc}; .kind = { .kind::f16, .kind::tf32, .kind::f8f6f4 }
 
----------------------------------------------------------------------------------∕∕2. Integer type: tcgen05.mma.ws.sp.cta_group::1.kind{.collector_usage} [d-tmem], a-desc, b-desc, [sp-meta-tmem] , idesc, enable-input-d {, zero-column- _�→_ mask-desc}; tcgen05.mma.ws.sp.cta_group::1.kind{.collector_usage} [d-tmem], [a-tmem], b-desc, [sp-meta-tmem] , idesc, enable-input-d {, zero-column- _�→_ mask-desc}; .collector_usage = { .collector::buffer::op } .kind = { .kind::i8, .kind::ti16 } ::buffer = { ::b0, ::b1, ::b2, ::b3 } ::op = { ::fill, ::use, ::lastuse, ::discard }
+---------------------------------------------------------------------------------//2. Integer type: tcgen05.mma.ws.sp.cta_group::1.kind{.collector_usage} [d-tmem], a-desc, b-desc, [sp-meta-tmem] , idesc, enable-input-d {, zero-column-  mask-desc}; tcgen05.mma.ws.sp.cta_group::1.kind{.collector_usage} [d-tmem], [a-tmem], b-desc, [sp-meta-tmem] , idesc, enable-input-d {, zero-column-  mask-desc}; .collector_usage = { .collector::buffer::op } .kind = { .kind::i8, .kind::ti16 } ::buffer = { ::b0, ::b1, ::b2, ::b3 } ::op = { ::fill, ::use, ::lastuse, ::discard }
 
-**Chapter 9. Instruction Set**
 
-**842**
-
-**PTX ISA, Release 9.4**
-
-#### **Description**
+## **Description**
 
 Instruction tcgen05.mma.ws.sp is an asynchronous instruction which initiates an _MxNxK_ matrix multiply and accumulate operation, D = A*B+D where the A matrix is _Mx(K/2)_ , the B matrix is _KxN_ , and the D matrix is _MxN_ . _Sparse Matrices_ describes the details of the sparsity.
 
@@ -24359,15 +20757,10 @@ The qualifier .collector_usage specifies the usage of collector buffer for Matri
 
 
 
-continues on next page
 
-**9.7. Instructions**
 
-**843**
 
-**PTX ISA, Release 9.4**
 
-Table 75 – continued from previous page
 
 |**.collector_usage**|**Semantics**|
 |---|---|
@@ -24378,13 +20771,13 @@ Table 75 – continued from previous page
 
 If no .collector_usage qualifier is specified, then it defaults to .collector::b0::discard .
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.6.
 
 Qualifier .kind::ti16 introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on following architectures:
 
@@ -24412,29 +20805,24 @@ Qualifier .kind::ti16 supported on following family-specific architectures:
 
 - sm_107f or higher in the same family
 
-**Chapter 9. Instruction Set**
 
-**844**
+## **Examples**
 
-**PTX ISA, Release 9.4**
+tcgen05.mma.ws.sp.cta_group::1.kind::tf32.collector::b1::fill [taddr1], [taddr0],  bdesc, [tmem_spmeta0], idesc,  p; tcgen05.commit.cta_group::1.mbarrier::arrive::one.b64 [mbarObj0]; loop: mbarrier.try_wait.parity.b64 p, [mbarObj0], 0; @!p bra loop;
 
-#### **Examples**
-
-tcgen05.mma.ws.sp.cta_group::1.kind::tf32.collector::b1::fill [taddr1], [taddr0], _�→_ bdesc, [tmem_spmeta0], idesc, _�→_ p; tcgen05.commit.cta_group::1.mbarrier::arrive::one.b64 [mbarObj0]; loop: mbarrier.try_wait.parity.b64 p, [mbarObj0], 0; @!p bra loop;
-
-#### **9.7.18.11 TensorCore 5th Generation Specialized Synchronization Operations**
+## **9.7.18.11 TensorCore 5th Generation Specialized Synchronization Operations**
 
 **9.7.18.11.1 TensorCore 5th Generation Instructions: tcgen05.fence**
 
-#### **tcgen05.fence**
+## **tcgen05.fence**
 
 Specialized fence for the asynchronous tcgen05 operations.
 
-#### **Syntax**
+## **Syntax**
 
 tcgen05.fence::before_thread_sync ; tcgen05.fence::after_thread_sync ;
 
-#### **Description**
+## **Description**
 
 The instruction tcgen05.fence::before_thread_sync orders all the prior asynchronous tcgen05 operations with respect to the subsequent tcgen05 and the execution ordering operations.
 
@@ -24444,17 +20832,12 @@ The tcgen05.fence::* instructions compose with execution ordering instructions a
 
 The tcgen05.fence::before_thread_sync instructions behave as code motion fence for prior tcgen05 instructions as they cannot be hoisted across. The tcgen05.fence::after_thread_sync instructions behave as code motion fence for subsequent tcgen05 instructions as they cannot be hoisted across.
 
-**9.7. Instructions**
 
-**845**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.6.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on following architectures:
 
@@ -24470,33 +20853,28 @@ Supported on following architectures:
 
 - sm_110f or higher in the same family
 
-#### **Examples**
+## **Examples**
 
-∕∕Producer thread: tcgen05.cp.cta_group::1.128x256b [taddr0], sdesc0; tcgen05.fence::before_thread_sync; st.relaxed.b32 [flag], 1; ∕∕Consumer thread: loop: ld.relaxed.b32 r, [flag]; setp.eq.u32 p, r, 1; @!p bra loop; tcgen05.fence::after_thread_sync; tcgen05.mma.cta_group.kind [taddr0], adesc, bdesc, idesc, p;
+//Producer thread: tcgen05.cp.cta_group::1.128x256b [taddr0], sdesc0; tcgen05.fence::before_thread_sync; st.relaxed.b32 [flag], 1; //Consumer thread: loop: ld.relaxed.b32 r, [flag]; setp.eq.u32 p, r, 1; @!p bra loop; tcgen05.fence::after_thread_sync; tcgen05.mma.cta_group.kind [taddr0], adesc, bdesc, idesc, p;
 
-#### **9.7.18.12 TensorCore 5th Generation Async Synchronization Operations**
+## **9.7.18.12 TensorCore 5th Generation Async Synchronization Operations**
 
 **9.7.18.12.1 TensorCore 5th Generation Instructions: tcgen05.commit**
 
-#### **tcgen05.commit**
+## **tcgen05.commit**
 
 Makes the mbarrier object track the completion of all prior async-tcgen05 operations initiated by the executing thread.
 
-**Chapter 9. Instruction Set**
 
-**846**
-
-**PTX ISA, Release 9.4**
-
-#### **Syntax**
+## **Syntax**
 
 tcgen05.commit.cta_group.completion_mechanism{.shared::cluster}{.multicast}.b64 [mbar] {, ctaMask};
 
-tcgen05.commit.cta_group.completion_mechanism.sync_restrict::shared::read::mma::a{. _�→_ shared::cluster}{.multicast}.b64
+tcgen05.commit.cta_group.completion_mechanism.sync_restrict::shared::read::mma::a{.  shared::cluster}{.multicast}.b64
 
 [mbar] {, ctaMask}; .completion_mechanism = { .mbarrier::arrive::one } .cta_group = { .cta_group::1, .cta_group::2 } .multicast = { .multicast::cluster{::16b, ::32b} }
 
-#### **Description**
+## **Description**
 
 The instruction tcgen05.commit is an asynchronous instruction which makes the mbarrier object, specified by the address operand mbar , track the completion of all the prior asynchronous tcgen05 operations, as listed in _mbarrier based completion mechanism_ , initiated by the executing thread. Upon the completion of the tracked asynchronous tcgen05 operations, the signal specified by the . completion_mechanism is triggered by the system on the mbarrier object. This instruction accesses its mbarrier operand using generic-proxy.
 
@@ -24512,13 +20890,8 @@ If no state space is specified then _Generic Addressing_ is used. If the address
 
 The tcgen05.commit operation with .sync_restrict::shared::read::mma::a performs an _arrive-on_ operation on the barrier upon completion of read of A matrix from shared memory for all prior tcgen05.mma operations. This does not signal the overall completion of any prior tcgen05.mma operations.
 
-**9.7. Instructions**
 
-**847**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 8.6.
 
@@ -24526,7 +20899,7 @@ Qualifier .sync_restrict::shared::read::mma::a introduced in PTX ISA version 9.4
 
 Support for qualifiers .multicast::cluster::16b and .multicast::cluster::32b introduced in PTX ISA version 9.4.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 Supported on following architectures:
 
@@ -24550,17 +20923,12 @@ Qualifier .multicast::cluster::32b supported on following family-specific archit
 
 - sm_107f or higher in the same family
 
-#### **Examples**
+## **Examples**
 
-Example 1: tcgen05.cp.cta_group::1.128x256b [taddr0], sdesc0; tcgen05.commit.cta_group::1.mbarrier::arrive::one.b64 [mbarObj1]; loop: mbarrier.try_wait.parity.b64 p, [mbarObj1], 0; @!p bra loop; Example 2: tcgen05.mma.cta_group::2.kind::tf32 [taddr0], adesc, bdesc, idesc, p; tcgen05.commit.shared::cluster.multicast::cluster::32b.cta_group::2. _�→_ mbarrier::arrive::one.b64 [mbarObj2]; loop: mbarrier.try_wait.parity.b64 p, [mbarObj2], 0; @!p bra loop; ∕∕Example 3: tcgen05.mma.cta_group::2.kind::tf32 [taddr0], adesc, bdesc, idesc, p; tcgen05.mma.cta_group::2.kind::tf32 [taddr1], adesc1, bdesc1, idesc1, p1; tcgen05.commit.cta_group::2.mbarrier::arrive::one.sync_restrict::shared::read::mma::a. _�→_ b64 [mbarObj2];
+Example 1: tcgen05.cp.cta_group::1.128x256b [taddr0], sdesc0; tcgen05.commit.cta_group::1.mbarrier::arrive::one.b64 [mbarObj1]; loop: mbarrier.try_wait.parity.b64 p, [mbarObj1], 0; @!p bra loop; Example 2: tcgen05.mma.cta_group::2.kind::tf32 [taddr0], adesc, bdesc, idesc, p; tcgen05.commit.shared::cluster.multicast::cluster::32b.cta_group::2.  mbarrier::arrive::one.b64 [mbarObj2]; loop: mbarrier.try_wait.parity.b64 p, [mbarObj2], 0; @!p bra loop; //Example 3: tcgen05.mma.cta_group::2.kind::tf32 [taddr0], adesc, bdesc, idesc, p; tcgen05.mma.cta_group::2.kind::tf32 [taddr1], adesc1, bdesc1, idesc1, p1; tcgen05.commit.cta_group::2.mbarrier::arrive::one.sync_restrict::shared::read::mma::a.  b64 [mbarObj2];
 
-**Chapter 9. Instruction Set**
 
-**848**
-
-**PTX ISA, Release 9.4**
-
-### 9.7.19. Stack Manipulation Instructions
+# 9.7.19. Stack Manipulation Instructions
 
 The stack manipulation instructions can be used to dynamically allocate and deallocate memory on the stack frame of the current function.
 
@@ -24574,53 +20942,48 @@ The stack manipulation instructions are:
 
 - **9.7.19.1 Stack Manipulation Instructions: stacksave**
 
-#### **stacksave**
+## **stacksave**
 
 Save the value of stack pointer into a register.
 
-#### **Syntax**
+## **Syntax**
 
 stacksave.type d; .type = { .u32, .u64 };
 
-#### **Description**
+## **Description**
 
 Copies the current value of stack pointer into the destination register d . Pointer returned by stacksave can be used in a subsequent stackrestore instruction to restore the stack pointer. If d is modified prior to use in stackrestore instruction, it may corrupt data in the stack.
 
 Destination operand d has the same type as the instruction type.
 
-#### **Semantics**
+## **Semantics**
 
 d = stackptr;
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 7.3.
 
-**9.7. Instructions**
 
-**849**
-
-**PTX ISA, Release 9.4**
-
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 stacksave requires sm_52 or higher.
 
-#### **Examples**
+## **Examples**
 
 .reg .u32 rd; stacksave.u32 rd; .reg .u64 rd1; stacksave.u64 rd1;
 
 **9.7.19.2 Stack Manipulation Instructions: stackrestore**
 
-#### **stackrestore**
+## **stackrestore**
 
 Update the stack pointer with a new value.
 
-#### **Syntax**
+## **Syntax**
 
 stackrestore.type a; .type = { .u32, .u64 };
 
-#### **Description**
+## **Description**
 
 Sets the current stack pointer to source register a .
 
@@ -24628,39 +20991,34 @@ When stackrestore is used with operand a written by a prior stacksave instructio
 
 Operand a has the same type as the instruction type.
 
-#### **Semantics**
+## **Semantics**
 
 stackptr = a;
 
-**Chapter 9. Instruction Set**
 
-**850**
-
-**PTX ISA, Release 9.4**
-
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 7.3.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 stackrestore requires sm_52 or higher.
 
-#### **Examples**
+## **Examples**
 
-.reg .u32 ra; stacksave.u32 ra; ∕∕Code that may modify stack pointer ... stackrestore.u32 ra;
+.reg .u32 ra; stacksave.u32 ra; //Code that may modify stack pointer ... stackrestore.u32 ra;
 
 **9.7.19.3 Stack Manipulation Instructions: alloca**
 
-#### **alloca**
+## **alloca**
 
 Dynamically allocate memory on stack.
 
-#### **Syntax**
+## **Syntax**
 
 alloca.type ptr, size{, immAlign}; .type = { .u32, .u64 };
 
-#### **Description**
+## **Description**
 
 The alloca instruction dynamically allocates memory on the stack frame of the current function and updates the stack pointer accordingly. The returned pointer ptr points to local memory and can be used in the address operand of ld.local and st.local instructions.
 
@@ -24672,11 +21030,6 @@ The memory allocated by alloca is deallocated in the following ways:
 
 - It can be explicitly deallocated using stacksave and stackrestore instructions: stacksave can be used to save the value of stack pointer before executing alloca , and stackrestore can be used after alloca to restore stack pointer to the original value which was previously saved with stacksave . Note that accessing deallocated memory after executing stackrestore results in undefined behavior.
 
-**9.7. Instructions**
-
-**851**
-
-**PTX ISA, Release 9.4**
 
 size is an unsigned value which specifies the amount of memory in number of bytes to be allocated on stack. size = 0 may not lead to a valid memory allocation.
 
@@ -24684,35 +21037,30 @@ Both ptr and size have the same type as the instruction type.
 
 immAlign is a 32-bit value which specifies the alignment requirement in number of bytes for the memory allocated by alloca . It is an integer constant, must be a power of 2 and must not exceed 2^23. immAlign is an optional argument with default value being 8 which is the minimum guaranteed alignment.
 
-#### **Semantics**
+## **Semantics**
 
 alloca.type ptr, size, immAlign:
 
-a = max(immAlign, frame_align); ∕∕frame_align is the minimum guaranteed alignment
+a = max(immAlign, frame_align); //frame_align is the minimum guaranteed alignment
 
-∕∕Allocate size bytes of stack memory with alignment a and update the stack pointer. ∕∕Since the stack grows down, the updated stack pointer contains a lower address. stackptr = alloc_stack_mem(size, a);
+//Allocate size bytes of stack memory with alignment a and update the stack pointer. //Since the stack grows down, the updated stack pointer contains a lower address. stackptr = alloc_stack_mem(size, a);
 
-∕∕Return the new value of stack pointer as ptr. Since ptr is the lowest address of _�→_ the memory ∕∕allocated by alloca, the memory can be accessed using ptr up to (ptr + size of _�→_ allocated memory). stacksave ptr;
+//Return the new value of stack pointer as ptr. Since ptr is the lowest address of  the memory //allocated by alloca, the memory can be accessed using ptr up to (ptr + size of  allocated memory). stacksave ptr;
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 7.3.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 alloca requires sm_52 or higher.
 
-#### **Examples**
+## **Examples**
 
-.reg .u32 ra, stackptr, ptr, size; stacksave.u32 stackptr; ∕∕Save the current stack pointer alloca ptr, size, 8; ∕∕Allocate stack memory st.local.u32 [ptr], ra; ∕∕Use the allocated stack memory stackrestore.u32 stackptr; ∕∕Deallocate memory by restoring the stack pointer
+.reg .u32 ra, stackptr, ptr, size; stacksave.u32 stackptr; //Save the current stack pointer alloca ptr, size, 8; //Allocate stack memory st.local.u32 [ptr], ra; //Use the allocated stack memory stackrestore.u32 stackptr; //Deallocate memory by restoring the stack pointer
 
-**Chapter 9. Instruction Set**
 
-**852**
-
-**PTX ISA, Release 9.4**
-
-### 9.7.20. Video Instructions
+# 9.7.20. Video Instructions
 
 All video instructions operate on 32-bit register operands. However, the video instructions may be classified as either scalar or SIMD based on whether their core operation applies to one or multiple values.
 
@@ -24738,7 +21086,7 @@ The video instructions are:
 
 - vset , vset2 , vset4
 
-#### **9.7.20.1 Scalar Video Instructions**
+## **9.7.20.1 Scalar Video Instructions**
 
 All scalar video instructions operate on 32-bit register operands. The scalar video instructions are:
 
@@ -24774,19 +21122,14 @@ The scalar video instructions execute the following stages:
 
    - truncate the intermediate result to a byte or half-word value and merge into a specified position in the third operand to produce the final result.
 
-**9.7. Instructions**
-
-**853**
-
-**PTX ISA, Release 9.4**
 
 The general format of scalar video instructions is as follows:
 
-∕∕32-bit scalar operation, with optional secondary operation vop.dtype.atype.btype{.sat} d, a{.asel}, b{.bsel}; vop.dtype.atype.btype{.sat}.secop d, a{.asel}, b{.bsel}, c;
+//32-bit scalar operation, with optional secondary operation vop.dtype.atype.btype{.sat} d, a{.asel}, b{.bsel}; vop.dtype.atype.btype{.sat}.secop d, a{.asel}, b{.bsel}, c;
 
-∕∕32-bit scalar operation, with optional data merge vop.dtype.atype.btype{.sat} d.dsel, a{.asel}, b{.bsel}, c; .dtype = .atype = .btype = { .u32, .s32 }; .dsel = .asel = .bsel = { .b0, .b1, .b2, .b3, .h0, .h1 }; .secop = { .add, .min, .max };
+//32-bit scalar operation, with optional data merge vop.dtype.atype.btype{.sat} d.dsel, a{.asel}, b{.bsel}, c; .dtype = .atype = .btype = { .u32, .s32 }; .dsel = .asel = .bsel = { .b0, .b1, .b2, .b3, .h0, .h1 }; .secop = { .add, .min, .max };
 
-The source and destination operands are all 32-bit registers. The type of each operand ( .u32 or .s32 ) is specified in the instruction type; all combinations of dtype , atype , and btype are valid. Using the atype∕btype and asel∕bsel specifiers, the input values are extracted and sign- or zero-extended internally to .s33 values. The primary operation is then performed to produce an .s34 intermediate result. The sign of the intermediate result depends on dtype.
+The source and destination operands are all 32-bit registers. The type of each operand ( .u32 or .s32 ) is specified in the instruction type; all combinations of dtype , atype , and btype are valid. Using the atype/btype and asel/bsel specifiers, the input values are extracted and sign- or zero-extended internally to .s33 values. The primary operation is then performed to produce an .s34 intermediate result. The sign of the intermediate result depends on dtype.
 
 The intermediate result is optionally clamped to the range of the destination type (signed or unsigned), taking into account the subword destination size in the case of optional data merging.
 
@@ -24796,15 +21139,10 @@ This intermediate result is then optionally combined with the third source opera
 
 .s33 optSecOp(Modifier secop, .s33 tmp, .s33 c) { switch ( secop ) { .add: return tmp + c; .min: return MIN(tmp, c); .max return MAX(tmp, c); default: return tmp; } } .s33 optMerge( Modifier dsel, .s33 tmp, .s33 c ) { switch ( dsel ) { case .h0: return ((tmp & 0xffff) | (0xffff0000 & c); case .h1: return ((tmp & 0xffff) << 16) | (0x0000ffff & c); case .b0: return ((tmp & 0xff) | (0xffffff00 & c); case .b1: return ((tmp & 0xff) << 8) | (0xffff00ff & c);
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**854**
 
-**PTX ISA, Release 9.4**
-
-(continued from previous page) case .b2: return ((tmp & 0xff) << 16) | (0xff00ffff & c); case .b3: return ((tmp & 0xff) << 24) | (0x00ffffff & c); default: return tmp; } }
+ case .b2: return ((tmp & 0xff) << 16) | (0xff00ffff & c); case .b3: return ((tmp & 0xff) << 24) | (0x00ffffff & c); default: return tmp; } }
 
 The lower 32-bits are then written to the destination operand.
 
@@ -24814,7 +21152,7 @@ The lower 32-bits are then written to the destination operand.
 
 Integer byte/half-word/word addition/subtraction.
 
-#### **vabsdiff**
+## **vabsdiff**
 
 Integer byte/half-word/word absolute value of difference.
 
@@ -24822,35 +21160,30 @@ Integer byte/half-word/word absolute value of difference.
 
 Integer byte/half-word/word minimum/maximum.
 
-#### **Syntax**
+## **Syntax**
 
-∕∕32-bit scalar operation, with optional secondary operation vop.dtype.atype.btype{.sat} d, a{.asel}, b{.bsel}; vop.dtype.atype.btype{.sat}.op2 d, a{.asel}, b{.bsel}, c; ∕∕32-bit scalar operation, with optional data merge vop.dtype.atype.btype{.sat} d.dsel, a{.asel}, b{.bsel}, c;
+//32-bit scalar operation, with optional secondary operation vop.dtype.atype.btype{.sat} d, a{.asel}, b{.bsel}; vop.dtype.atype.btype{.sat}.op2 d, a{.asel}, b{.bsel}, c; //32-bit scalar operation, with optional data merge vop.dtype.atype.btype{.sat} d.dsel, a{.asel}, b{.bsel}, c;
 
 vop = { vadd, vsub, vabsdiff, vmin, vmax }; .dtype = .atype = .btype = { .u32, .s32 }; .dsel = .asel = .bsel = { .b0, .b1, .b2, .b3, .h0, .h1 }; .op2 = { .add, .min, .max };
 
-#### **Description**
+## **Description**
 
 Perform scalar arithmetic operation with optional saturate, and optional secondary arithmetic operation or subword data merge.
 
-**9.7. Instructions**
 
-**855**
+## **Semantics**
 
-**PTX ISA, Release 9.4**
+//extract byte/half-word/word and sign- or zero-extend //based on source operand type ta = partSelectSignExtend( a, atype, asel ); tb = partSelectSignExtend( b, btype, bsel ); switch ( vop ) { case vadd: tmp = ta + tb; case vsub: tmp = ta - tb; case vabsdiff: tmp = | ta - tb |; case vmin: tmp = MIN( ta, tb ); case vmax: tmp = MAX( ta, tb ); } //saturate, taking into account destination type and merge operations tmp = optSaturate( tmp, sat, isSigned(dtype), dsel ); d = optSecondaryOp( op2, tmp, c ); //optional secondary operation d = optMerge( dsel, tmp, c ); //optional merge with c operand
 
-#### **Semantics**
-
-∕∕extract byte∕half-word∕word and sign- or zero-extend ∕∕based on source operand type ta = partSelectSignExtend( a, atype, asel ); tb = partSelectSignExtend( b, btype, bsel ); switch ( vop ) { case vadd: tmp = ta + tb; case vsub: tmp = ta - tb; case vabsdiff: tmp = | ta - tb |; case vmin: tmp = MIN( ta, tb ); case vmax: tmp = MAX( ta, tb ); } ∕∕saturate, taking into account destination type and merge operations tmp = optSaturate( tmp, sat, isSigned(dtype), dsel ); d = optSecondaryOp( op2, tmp, c ); ∕∕optional secondary operation d = optMerge( dsel, tmp, c ); ∕∕optional merge with c operand
-
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 2.0.
 
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 vadd , vsub , vabsdiff , vmin , vmax require sm_20 or higher.
 
-#### **Examples**
+## **Examples**
 
 vadd.s32.u32.s32.sat r1, r2.b0, r3.h0; vsub.s32.s32.u32.sat r1, r2.h1, r3.h1; vabsdiff.s32.s32.s32.sat r1.h0, r2.b0, r3.b2, c; vmin.s32.s32.s32.sat.add r1, r2, r3, c;
 
@@ -24860,59 +21193,49 @@ vadd.s32.u32.s32.sat r1, r2.b0, r3.h0; vsub.s32.s32.u32.sat r1, r2.h1, r3.h1; va
 
 Integer byte/half-word/word left/right shift.
 
-**Chapter 9. Instruction Set**
 
-**856**
+## **Syntax**
 
-**PTX ISA, Release 9.4**
+//32-bit scalar operation, with optional secondary operation vop.dtype.atype.u32{.sat}.mode d, a{.asel}, b{.bsel}; vop.dtype.atype.u32{.sat}.mode.op2 d, a{.asel}, b{.bsel}, c; //32-bit scalar operation, with optional data merge vop.dtype.atype.u32{.sat}.mode d.dsel, a{.asel}, b{.bsel}, c; vop = { vshl, vshr }; .dtype = .atype = { .u32, .s32 }; .mode = { .clamp, .wrap }; .dsel = .asel = .bsel = { .b0, .b1, .b2, .b3, .h0, .h1 }; .op2 = { .add, .min, .max };
 
-#### **Syntax**
+## **Description**
 
-∕∕32-bit scalar operation, with optional secondary operation vop.dtype.atype.u32{.sat}.mode d, a{.asel}, b{.bsel}; vop.dtype.atype.u32{.sat}.mode.op2 d, a{.asel}, b{.bsel}, c; ∕∕32-bit scalar operation, with optional data merge vop.dtype.atype.u32{.sat}.mode d.dsel, a{.asel}, b{.bsel}, c; vop = { vshl, vshr }; .dtype = .atype = { .u32, .s32 }; .mode = { .clamp, .wrap }; .dsel = .asel = .bsel = { .b0, .b1, .b2, .b3, .h0, .h1 }; .op2 = { .add, .min, .max };
-
-#### **Description**
-
-#### **vshl**
+## **vshl**
 
 Shift a left by unsigned amount in b with optional saturate, and optional secondary arithmetic operation or subword data merge. Left shift fills with zero.
 
-#### **vshr**
+## **vshr**
 
 Shift a right by unsigned amount in b with optional saturate, and optional secondary arithmetic operation or subword data merge. Signed shift fills with the sign bit, unsigned shift fills with zero.
 
-#### **Semantics**
+## **Semantics**
 
-∕∕extract byte∕half-word∕word and sign- or zero-extend ∕∕based on source operand type ta = partSelectSignExtend( a,atype, asel ); tb = partSelectSignExtend( b, .u32, bsel ); if ( mode == .clamp && tb > 32 ) tb = 32; if ( mode == .wrap ) tb = tb & 0x1f; switch ( vop ){ case vshl: tmp = ta << tb; case vshr: tmp = ta >> tb; } ∕∕saturate, taking into account destination type and merge operations tmp = optSaturate( tmp, sat, isSigned(dtype), dsel ); d = optSecondaryOp( op2, tmp, c ); ∕∕optional secondary operation d = optMerge( dsel, tmp, c ); ∕∕optional merge with c operand
+//extract byte/half-word/word and sign- or zero-extend //based on source operand type ta = partSelectSignExtend( a,atype, asel ); tb = partSelectSignExtend( b, .u32, bsel ); if ( mode == .clamp && tb > 32 ) tb = 32; if ( mode == .wrap ) tb = tb & 0x1f; switch ( vop ){ case vshl: tmp = ta << tb; case vshr: tmp = ta >> tb; } //saturate, taking into account destination type and merge operations tmp = optSaturate( tmp, sat, isSigned(dtype), dsel ); d = optSecondaryOp( op2, tmp, c ); //optional secondary operation d = optMerge( dsel, tmp, c ); //optional merge with c operand
 
-#### **PTX ISA Notes**
+## **PTX ISA Notes**
 
 Introduced in PTX ISA version 2.0.
 
-**9.7. Instructions**
 
-**857**
-
-**PTX ISA, Release 9.4**
-
-#### **Target ISA Notes**
+## **Target ISA Notes**
 
 vshl , vshr require sm_20 or higher.
 
-#### **Examples**
+## **Examples**
 
 vshl.s32.u32.u32.clamp r1, r2, r3; vshr.u32.u32.u32.wrap r1, r2, r3.h1;
 
-#### **9.7.20.1.3 Scalar Video Instructions: vmad**
+## **9.7.20.1.3 Scalar Video Instructions: vmad**
 
-#### **vmad**
+## **vmad**
 
 Integer byte/half-word/word multiply-accumulate.
 
-#### **Syntax**
+## **Syntax**
 
-∕∕32-bit scalar operation vmad.dtype.atype.btype{.sat}{.scale} d, {-}a{.asel}, {-}b{.bsel}, {-}c; vmad.dtype.atype.btype.po{.sat}{.scale} d, a{.asel}, b{.bsel}, c; .dtype = .atype = .btype = { .u32, .s32 }; .asel = .bsel = { .b0, .b1, .b2, .b3, .h0, .h1 }; .scale = { .shr7, .shr15 };
+//32-bit scalar operation vmad.dtype.atype.btype{.sat}{.scale} d, {-}a{.asel}, {-}b{.bsel}, {-}c; vmad.dtype.atype.btype.po{.sat}{.scale} d, a{.asel}, b{.bsel}, c; .dtype = .atype = .btype = { .u32, .s32 }; .asel = .bsel = { .b0, .b1, .b2, .b3, .h0, .h1 }; .scale = { .shr7, .shr15 };
 
-#### **Description**
+## **Description**
 
 Calculate (a*b) + c , with optional operand negates, _plus one_ mode, and scaling.
 
@@ -24926,27 +21249,22 @@ The final result is unsigned if the intermediate result is unsigned and c is not
 
 Depending on the sign of the a and b operands, and the operand negates, the following combinations of operands are supported for VMAD:
 
-(u32 * u32) + u32 ∕∕intermediate unsigned; final unsigned -(u32 * u32) + s32 ∕∕intermediate signed; final signed (u32 * u32) - u32 ∕∕intermediate unsigned; final signed (u32 * s32) + s32 ∕∕intermediate signed; final signed
+(u32 * u32) + u32 //intermediate unsigned; final unsigned -(u32 * u32) + s32 //intermediate signed; final signed (u32 * u32) - u32 //intermediate unsigned; final signed (u32 * s32) + s32 //intermediate signed; final signed
 
-(continues on next page)
 
-**Chapter 9. Instruction Set**
 
-**858**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-|-(u32|* s32)|+ s32|∕∕intermediate|signed;|final|signed|
+|-(u32|* s32)|+ s32|//intermediate|signed;|final|signed|
 |---|---|---|---|---|---|---|
-|(u32|* s32)|- s32|∕∕intermediate|signed;|final|signed|
-|(s32|* u32)|+ s32|∕∕intermediate|signed;|final|signed|
-|-(s32|* u32)|+ s32|∕∕intermediate|signed;|final|signed|
-|(s32|* u32)|- s32|∕∕intermediate|signed;|final|signed|
-|(s32|* s32)|+ s32|∕∕intermediate|signed;|final|signed|
-|-(s32|* s32)|+ s32|∕∕intermediate|signed;|final|signed|
-|(s32|* s32)|- s32|∕∕intermediate|signed;|final|signed|
+|(u32|* s32)|- s32|//intermediate|signed;|final|signed|
+|(s32|* u32)|+ s32|//intermediate|signed;|final|signed|
+|-(s32|* u32)|+ s32|//intermediate|signed;|final|signed|
+|(s32|* u32)|- s32|//intermediate|signed;|final|signed|
+|(s32|* s32)|+ s32|//intermediate|signed;|final|signed|
+|-(s32|* s32)|+ s32|//intermediate|signed;|final|signed|
+|(s32|* s32)|- s32|//intermediate|signed;|final|signed|
 
 
 
@@ -24956,13 +21274,8 @@ The final result is optionally saturated to the appropriate 32-bit range based o
 
 #### **Semantics**
 
-∕∕extract byte∕half-word∕word and sign- or zero-extend ∕∕based on source operand type ta = partSelectSignExtend( a, atype, asel ); tb = partSelectSignExtend( b, btype, bsel ); signedFinal = isSigned(atype) || isSigned(btype) || (a.negate ^ b.negate) || c.negate; tmp[127:0] = ta * tb; lsb = 0; if ( .po ) { lsb = 1; } else if ( a.negate ^ b.negate ) { tmp = ~tmp; lsb = 1; } else if ( c.negate ) { c = ~c; lsb = 1; } c128[127:0] = (signedFinal) sext32( c ) : zext ( c ); tmp = tmp + c128 + lsb; switch( scale ) { case .shr7: result = (tmp >> 7) & 0xffffffffffffffff; case .shr15: result = (tmp >> 15) & 0xffffffffffffffff; } if ( .sat ) { if (signedFinal) result = CLAMP(result, S32_MAX, S32_MIN); else result = CLAMP(result, U32_MAX, U32_MIN); }
+//extract byte/half-word/word and sign- or zero-extend //based on source operand type ta = partSelectSignExtend( a, atype, asel ); tb = partSelectSignExtend( b, btype, bsel ); signedFinal = isSigned(atype) || isSigned(btype) || (a.negate ^ b.negate) || c.negate; tmp[127:0] = ta * tb; lsb = 0; if ( .po ) { lsb = 1; } else if ( a.negate ^ b.negate ) { tmp = ~tmp; lsb = 1; } else if ( c.negate ) { c = ~c; lsb = 1; } c128[127:0] = (signedFinal) sext32( c ) : zext ( c ); tmp = tmp + c128 + lsb; switch( scale ) { case .shr7: result = (tmp >> 7) & 0xffffffffffffffff; case .shr15: result = (tmp >> 15) & 0xffffffffffffffff; } if ( .sat ) { if (signedFinal) result = CLAMP(result, S32_MAX, S32_MIN); else result = CLAMP(result, U32_MAX, U32_MIN); }
 
-**9.7. Instructions**
-
-**859**
-
-**PTX ISA, Release 9.4**
 
 #### **PTX ISA Notes**
 
@@ -24984,9 +21297,9 @@ Integer byte/half-word/word comparison.
 
 #### **Syntax**
 
-∕∕32-bit scalar operation, with optional secondary operation vset.atype.btype.cmp d, a{.asel}, b{.bsel}; vset.atype.btype.cmp.op2 d, a{.asel}, b{.bsel}, c;
+//32-bit scalar operation, with optional secondary operation vset.atype.btype.cmp d, a{.asel}, b{.bsel}; vset.atype.btype.cmp.op2 d, a{.asel}, b{.bsel}, c;
 
-∕∕32-bit scalar operation, with optional data merge vset.atype.btype.cmp d.dsel, a{.asel}, b{.bsel}, c;
+//32-bit scalar operation, with optional data merge vset.atype.btype.cmp d.dsel, a{.asel}, b{.bsel}, c;
 
 .atype = .btype = { .u32, .s32 }; .cmp = { .eq, .ne, .lt, .le, .gt, .ge }; .dsel = .asel = .bsel = { .b0, .b1, .b2, .b3, .h0, .h1 }; .op2 = { .add, .min, .max };
 
@@ -24996,15 +21309,10 @@ Compare input values using specified comparison, with optional secondary arithme
 
 The intermediate result of the comparison is always unsigned, and therefore destination d and operand c are also unsigned.
 
-**Chapter 9. Instruction Set**
-
-**860**
-
-**PTX ISA, Release 9.4**
 
 #### **Semantics**
 
-∕∕extract byte∕half-word∕word and sign- or zero-extend ∕∕based on source operand type ta = partSelectSignExtend( a, atype, asel ); tb = partSelectSignExtend( b, btype, bsel ); tmp = compare( ta, tb, cmp ) ? 1 : 0; d = optSecondaryOp( op2, tmp, c ); ∕∕optional secondary operation d = optMerge( dsel, tmp, c ); ∕∕optional merge with c operand
+//extract byte/half-word/word and sign- or zero-extend //based on source operand type ta = partSelectSignExtend( a, atype, asel ); tb = partSelectSignExtend( b, btype, bsel ); tmp = compare( ta, tb, cmp ) ? 1 : 0; d = optSecondaryOp( op2, tmp, c ); //optional secondary operation d = optMerge( dsel, tmp, c ); //optional merge with c operand
 
 #### **PTX ISA Notes**
 
@@ -25048,11 +21356,6 @@ PTX includes SIMD video instructions for operation on pairs of 16-bit values and
 
 4. Optionally perform one of the following:
 
-**9.7. Instructions**
-
-**861**
-
-**PTX ISA, Release 9.4**
 
 - a. perform a second SIMD merge operation, or
 
@@ -25060,13 +21363,13 @@ PTX includes SIMD video instructions for operation on pairs of 16-bit values and
 
 The general format of dual half-word SIMD video instructions is as follows:
 
-∕∕2-way SIMD operation, with second SIMD merge or accumulate vop2.dtype.atype.btype{.sat}{.add} d{.mask}, a{.asel}, b{.bsel}, c; .dtype = .atype = .btype = { .u32, .s32 }; .mask = { .h0, .h1, .h10 }; .asel = .bsel = { .hxy, where x,y are from { 0, 1, 2, 3 } };
+//2-way SIMD operation, with second SIMD merge or accumulate vop2.dtype.atype.btype{.sat}{.add} d{.mask}, a{.asel}, b{.bsel}, c; .dtype = .atype = .btype = { .u32, .s32 }; .mask = { .h0, .h1, .h10 }; .asel = .bsel = { .hxy, where x,y are from { 0, 1, 2, 3 } };
 
 The general format of quad byte SIMD video instructions is as follows:
 
-∕∕4-way SIMD operation, with second SIMD merge or accumulate vop4.dtype.atype.btype{.sat}{.add} d{.mask}, a{.asel}, b{.bsel}, c; .dtype = .atype = .btype = { .u32, .s32 }; .mask = { .b0, .b1, .b10 .b2, .b20, .b21, .b210, .b3, .b30, .b31, .b310, .b32, .b320, .b321, .b3210 }; .asel = .bsel = .bxyzw, where x,y,z,w are from { 0, ..., 7 };
+//4-way SIMD operation, with second SIMD merge or accumulate vop4.dtype.atype.btype{.sat}{.add} d{.mask}, a{.asel}, b{.bsel}, c; .dtype = .atype = .btype = { .u32, .s32 }; .mask = { .b0, .b1, .b10 .b2, .b20, .b21, .b210, .b3, .b30, .b31, .b310, .b32, .b320, .b321, .b3210 }; .asel = .bsel = .bxyzw, where x,y,z,w are from { 0, ..., 7 };
 
-The source and destination operands are all 32-bit registers. The type of each operand ( .u32 or .s32 ) is specified in the instruction type; all combinations of dtype , atype , and btype are valid. Using the atype∕btype and asel∕bsel specifiers, the input values are extracted and sign- or zero-extended internally to .s33 values. The primary operation is then performed to produce an .s34 intermediate result. The sign of the intermediate result depends on dtype .
+The source and destination operands are all 32-bit registers. The type of each operand ( .u32 or .s32 ) is specified in the instruction type; all combinations of dtype , atype , and btype are valid. Using the atype/btype and asel/bsel specifiers, the input values are extracted and sign- or zero-extended internally to .s33 values. The primary operation is then performed to produce an .s34 intermediate result. The sign of the intermediate result depends on dtype .
 
 The intermediate result is optionally clamped to the range of the destination type (signed or unsigned), taking into account the subword destination size in the case of optional data merging.
 
@@ -25080,11 +21383,6 @@ Integer dual half-word SIMD addition/subtraction.
 
 Integer dual half-word SIMD average.
 
-**Chapter 9. Instruction Set**
-
-**862**
-
-**PTX ISA, Release 9.4**
 
 #### **vabsdiff2**
 
@@ -25096,7 +21394,7 @@ Integer dual half-word SIMD minimum/maximum.
 
 #### **Syntax**
 
-∕∕SIMD instruction with secondary SIMD merge operation vop2.dtype.atype.btype{.sat} d{.mask}, a{.asel}, b{.bsel}, c; ∕∕SIMD instruction with secondary accumulate operation vop2.dtype.atype.btype.add d{.mask}, a{.asel}, b{.bsel}, c; vop2 = { vadd2, vsub2, vavrg2, vabsdiff2, vmin2, vmax2 }; .dtype = .atype = .btype = { .u32, .s32 }; .mask = { .h0, .h1, .h10 }; ∕∕defaults to .h10 .asel = .bsel = { .hxy, where x,y are from { 0, 1, 2, 3 } }; .asel defaults to .h10 .bsel defaults to .h32
+//SIMD instruction with secondary SIMD merge operation vop2.dtype.atype.btype{.sat} d{.mask}, a{.asel}, b{.bsel}, c; //SIMD instruction with secondary accumulate operation vop2.dtype.atype.btype.add d{.mask}, a{.asel}, b{.bsel}, c; vop2 = { vadd2, vsub2, vavrg2, vabsdiff2, vmin2, vmax2 }; .dtype = .atype = .btype = { .u32, .s32 }; .mask = { .h0, .h1, .h10 }; //defaults to .h10 .asel = .bsel = { .hxy, where x,y are from { 0, 1, 2, 3 } }; .asel defaults to .h10 .bsel defaults to .h32
 
 #### **Description**
 
@@ -25116,25 +21414,15 @@ For instructions with a secondary accumulate operation:
 
 - For half-word positions indicated in mask, the selected half-word results are added to operand c , producing a result in d .
 
-**9.7. Instructions**
-
-**863**
-
-**PTX ISA, Release 9.4**
 
 #### **Semantics**
 
-∕∕extract pairs of half-words and sign- or zero-extend ∕∕based on operand type Va = extractAndSignExt_2( a, b, .asel, .atype ); Vb = extractAndSignExt_2( a, b, .bsel, .btype ); Vc = extractAndSignExt_2( c ); for (i=0; i<2; i++) { switch ( vop2 ) { case vadd2: t[i] = Va[i] + Vb[i]; case vsub2: t[i] = Va[i] - Vb[i]; case vavrg2: if ( ( Va[i] + Vb[i] ) >= 0 ) { t[i] = ( Va[i] + Vb[i] + 1 ) >> 1; } else { t[i] = ( Va[i] + Vb[i] ) >> 1; } case vabsdiff2: t[i] = | Va[i] - Vb[i] |; case vmin2: t[i] = MIN( Va[i], Vb[i] ); case vmax2: t[i] = MAX( Va[i], Vb[i] ); } if (.sat) { if ( .dtype == .s32 ) t[i] = CLAMP( t[i], S16_MAX, S16_MIN ); else t[i] = CLAMP( t[i], U16_MAX, U16_MIN ); } } ∕∕secondary accumulate or SIMD merge mask = extractMaskBits( .mask ); if (.add) { d = c; for (i=0; i<2; i++) { d += mask[i] ? t[i] : 0; } } else { d = 0; for (i=0; i<2; i++) { d |= mask[i] ? t[i] : Vc[i]; } }
+//extract pairs of half-words and sign- or zero-extend //based on operand type Va = extractAndSignExt_2( a, b, .asel, .atype ); Vb = extractAndSignExt_2( a, b, .bsel, .btype ); Vc = extractAndSignExt_2( c ); for (i=0; i<2; i++) { switch ( vop2 ) { case vadd2: t[i] = Va[i] + Vb[i]; case vsub2: t[i] = Va[i] - Vb[i]; case vavrg2: if ( ( Va[i] + Vb[i] ) >= 0 ) { t[i] = ( Va[i] + Vb[i] + 1 ) >> 1; } else { t[i] = ( Va[i] + Vb[i] ) >> 1; } case vabsdiff2: t[i] = | Va[i] - Vb[i] |; case vmin2: t[i] = MIN( Va[i], Vb[i] ); case vmax2: t[i] = MAX( Va[i], Vb[i] ); } if (.sat) { if ( .dtype == .s32 ) t[i] = CLAMP( t[i], S16_MAX, S16_MIN ); else t[i] = CLAMP( t[i], U16_MAX, U16_MIN ); } } //secondary accumulate or SIMD merge mask = extractMaskBits( .mask ); if (.add) { d = c; for (i=0; i<2; i++) { d += mask[i] ? t[i] : 0; } } else { d = 0; for (i=0; i<2; i++) { d |= mask[i] ? t[i] : Vc[i]; } }
 
 #### **PTX ISA Notes**
 
 Introduced in PTX ISA version 3.0.
 
-**Chapter 9. Instruction Set**
-
-**864**
-
-**PTX ISA, Release 9.4**
 
 #### **Target ISA Notes**
 
@@ -25152,7 +21440,7 @@ Integer dual half-word SIMD comparison.
 
 #### **Syntax**
 
-∕∕SIMD instruction with secondary SIMD merge operation vset2.atype.btype.cmp d{.mask}, a{.asel}, b{.bsel}, c; ∕∕SIMD instruction with secondary accumulate operation vset2.atype.btype.cmp.add d{.mask}, a{.asel}, b{.bsel}, c; .atype = .btype = { .u32, .s32 }; .cmp = { .eq, .ne, .lt, .le, .gt, .ge }; .mask = { .h0, .h1, .h10 }; ∕∕defaults to .h10 .asel = .bsel = { .hxy, where x,y are from { 0, 1, 2, 3 } }; .asel defaults to .h10 .bsel defaults to .h32
+//SIMD instruction with secondary SIMD merge operation vset2.atype.btype.cmp d{.mask}, a{.asel}, b{.bsel}, c; //SIMD instruction with secondary accumulate operation vset2.atype.btype.cmp.add d{.mask}, a{.asel}, b{.bsel}, c; .atype = .btype = { .u32, .s32 }; .cmp = { .eq, .ne, .lt, .le, .gt, .ge }; .mask = { .h0, .h1, .h10 }; //defaults to .h10 .asel = .bsel = { .hxy, where x,y are from { 0, 1, 2, 3 } }; .asel defaults to .h10 .bsel defaults to .h32
 
 #### **Description**
 
@@ -25172,15 +21460,10 @@ For instructions with a secondary accumulate operation:
 
 - For half-word positions indicated in mask, the selected half-word results are added to operand c , producing a result in d .
 
-**9.7. Instructions**
-
-**865**
-
-**PTX ISA, Release 9.4**
 
 #### **Semantics**
 
-∕∕extract pairs of half-words and sign- or zero-extend ∕∕based on operand type Va = extractAndSignExt_2( a, b, .asel, .atype ); Vb = extractAndSignExt_2( a, b, .bsel, .btype ); Vc = extractAndSignExt_2( c ); for (i=0; i<2; i++) { t[i] = compare( Va[i], Vb[i], .cmp ) ? 1 : 0; } ∕∕secondary accumulate or SIMD merge mask = extractMaskBits( .mask ); if (.add) { d = c; for (i=0; i<2; i++) { d += mask[i] ? t[i] : 0; } } else { d = 0; for (i=0; i<2; i++) { d |= mask[i] ? t[i] : Vc[i]; } }
+//extract pairs of half-words and sign- or zero-extend //based on operand type Va = extractAndSignExt_2( a, b, .asel, .atype ); Vb = extractAndSignExt_2( a, b, .bsel, .btype ); Vc = extractAndSignExt_2( c ); for (i=0; i<2; i++) { t[i] = compare( Va[i], Vb[i], .cmp ) ? 1 : 0; } //secondary accumulate or SIMD merge mask = extractMaskBits( .mask ); if (.add) { d = c; for (i=0; i<2; i++) { d += mask[i] ? t[i] : 0; } } else { d = 0; for (i=0; i<2; i++) { d |= mask[i] ? t[i] : Vc[i]; } }
 
 #### **PTX ISA Notes**
 
@@ -25202,11 +21485,6 @@ vset2.s32.u32.lt r1, r2, r3, r0; vset2.u32.u32.ne.add r1, r2, r3, r0;
 
 Integer quad byte SIMD average.
 
-**Chapter 9. Instruction Set**
-
-**866**
-
-**PTX ISA, Release 9.4**
 
 #### **vabsdiff4**
 
@@ -25218,9 +21496,9 @@ Integer quad byte SIMD minimum/maximum.
 
 #### **Syntax**
 
-∕∕SIMD instruction with secondary SIMD merge operation vop4.dtype.atype.btype{.sat} d{.mask}, a{.asel}, b{.bsel}, c;
+//SIMD instruction with secondary SIMD merge operation vop4.dtype.atype.btype{.sat} d{.mask}, a{.asel}, b{.bsel}, c;
 
-∕∕SIMD instruction with secondary accumulate operation vop4.dtype.atype.btype.add d{.mask}, a{.asel}, b{.bsel}, c; vop4 = { vadd4, vsub4, vavrg4, vabsdiff4, vmin4, vmax4 }; .dtype = .atype = .btype = { .u32, .s32 }; .mask = { .b0, .b1, .b10 .b2, .b20, .b21, .b210, .b3, .b30, .b31, .b310, .b32, .b320, .b321, .b3210 }; defaults to .b3210 .asel = .bsel = .bxyzw, where x,y,z,w are from { 0, ..., 7 }; .asel defaults to .b3210 .bsel defaults to .b7654
+//SIMD instruction with secondary accumulate operation vop4.dtype.atype.btype.add d{.mask}, a{.asel}, b{.bsel}, c; vop4 = { vadd4, vsub4, vavrg4, vabsdiff4, vmin4, vmax4 }; .dtype = .atype = .btype = { .u32, .s32 }; .mask = { .b0, .b1, .b10 .b2, .b20, .b21, .b210, .b3, .b30, .b31, .b310, .b32, .b320, .b321, .b3210 }; defaults to .b3210 .asel = .bsel = .bxyzw, where x,y,z,w are from { 0, ..., 7 }; .asel defaults to .b3210 .bsel defaults to .b7654
 
 #### **Description**
 
@@ -25240,15 +21518,10 @@ For instructions with a secondary accumulate operation:
 
 - For byte positions indicated in mask, the selected byte results are added to operand c , producing a result in d .
 
-**9.7. Instructions**
-
-**867**
-
-**PTX ISA, Release 9.4**
 
 #### **Semantics**
 
-∕∕extract quads of bytes and sign- or zero-extend ∕∕based on operand type Va = extractAndSignExt_4( a, b, .asel, .atype ); Vb = extractAndSignExt_4( a, b, .bsel, .btype ); Vc = extractAndSignExt_4( c ); for (i=0; i<4; i++) { switch ( vop4 ) { case vadd4: t[i] = Va[i] + Vb[i]; case vsub4: t[i] = Va[i] - Vb[i]; case vavrg4: if ( ( Va[i] + Vb[i] ) >= 0 ) { t[i] = ( Va[i] + Vb[i] + 1 ) >> 1; } else { t[i] = ( Va[i] + Vb[i] ) >> 1; } case vabsdiff4: t[i] = | Va[i] - Vb[i] |; case vmin4: t[i] = MIN( Va[i], Vb[i] ); case vmax4: t[i] = MAX( Va[i], Vb[i] ); } if (.sat) { if ( .dtype == .s32 ) t[i] = CLAMP( t[i], S8_MAX, S8_MIN ); else t[i] = CLAMP( t[i], U8_MAX, U8_MIN ); } } ∕∕secondary accumulate or SIMD merge mask = extractMaskBits( .mask ); if (.add) { d = c; for (i=0; i<4; i++) { d += mask[i] ? t[i] : 0; } } else { d = 0; for (i=0; i<4; i++) { d |= mask[i] ? t[i] : Vc[i]; } }
+//extract quads of bytes and sign- or zero-extend //based on operand type Va = extractAndSignExt_4( a, b, .asel, .atype ); Vb = extractAndSignExt_4( a, b, .bsel, .btype ); Vc = extractAndSignExt_4( c ); for (i=0; i<4; i++) { switch ( vop4 ) { case vadd4: t[i] = Va[i] + Vb[i]; case vsub4: t[i] = Va[i] - Vb[i]; case vavrg4: if ( ( Va[i] + Vb[i] ) >= 0 ) { t[i] = ( Va[i] + Vb[i] + 1 ) >> 1; } else { t[i] = ( Va[i] + Vb[i] ) >> 1; } case vabsdiff4: t[i] = | Va[i] - Vb[i] |; case vmin4: t[i] = MIN( Va[i], Vb[i] ); case vmax4: t[i] = MAX( Va[i], Vb[i] ); } if (.sat) { if ( .dtype == .s32 ) t[i] = CLAMP( t[i], S8_MAX, S8_MIN ); else t[i] = CLAMP( t[i], U8_MAX, U8_MIN ); } } //secondary accumulate or SIMD merge mask = extractMaskBits( .mask ); if (.add) { d = c; for (i=0; i<4; i++) { d += mask[i] ? t[i] : 0; } } else { d = 0; for (i=0; i<4; i++) { d |= mask[i] ? t[i] : Vc[i]; } }
 
 #### **PTX ISA Notes**
 
@@ -25262,11 +21535,6 @@ vadd4 , vsub4 , varvg4 , vabsdiff4 , vmin4 , vmax4 require sm_30 or higher.
 
 vadd4.s32.s32.u32.sat r1, r2, r3, r1; vsub4.s32.s32.s32.sat r1.b0, r2.b3210, r3.b7654, r1; vmin4.s32.u32.u32.add r1.b00, r2.b0000, r3.b2222, r1;
 
-**Chapter 9. Instruction Set**
-
-**868**
-
-**PTX ISA, Release 9.4**
 
 #### **9.7.20.2.4 SIMD Video Instructions: vset4**
 
@@ -25276,7 +21544,7 @@ Integer quad byte SIMD comparison.
 
 #### **Syntax**
 
-∕∕SIMD instruction with secondary SIMD merge operation vset4.atype.btype.cmp d{.mask}, a{.asel}, b{.bsel}, c; ∕∕SIMD instruction with secondary accumulate operation vset4.atype.btype.cmp.add d{.mask}, a{.asel}, b{.bsel}, c; .atype = .btype = { .u32, .s32 }; .cmp = { .eq, .ne, .lt, .le, .gt, .ge }; .mask = { .b0, .b1, .b10 .b2, .b20, .b21, .b210, .b3, .b30, .b31, .b310, .b32, .b320, .b321, .b3210 }; defaults to .b3210 .asel = .bsel = .bxyzw, where x,y,z,w are from { 0, ..., 7 }; .asel defaults to .b3210 .bsel defaults to .b7654
+//SIMD instruction with secondary SIMD merge operation vset4.atype.btype.cmp d{.mask}, a{.asel}, b{.bsel}, c; //SIMD instruction with secondary accumulate operation vset4.atype.btype.cmp.add d{.mask}, a{.asel}, b{.bsel}, c; .atype = .btype = { .u32, .s32 }; .cmp = { .eq, .ne, .lt, .le, .gt, .ge }; .mask = { .b0, .b1, .b10 .b2, .b20, .b21, .b210, .b3, .b30, .b31, .b310, .b32, .b320, .b321, .b3210 }; defaults to .b3210 .asel = .bsel = .bxyzw, where x,y,z,w are from { 0, ..., 7 }; .asel defaults to .b3210 .bsel defaults to .b7654
 
 #### **Description**
 
@@ -25296,15 +21564,10 @@ For instructions with a secondary accumulate operation:
 
 - For byte positions indicated in mask, the selected byte results are added to operand c , producing a result in d .
 
-**9.7. Instructions**
-
-**869**
-
-**PTX ISA, Release 9.4**
 
 #### **Semantics**
 
-∕∕extract quads of bytes and sign- or zero-extend ∕∕based on operand type Va = extractAndSignExt_4( a, b, .asel, .atype ); Vb = extractAndSignExt_4( a, b, .bsel, .btype ); Vc = extractAndSignExt_4( c ); for (i=0; i<4; i++) { t[i] = compare( Va[i], Vb[i], cmp ) ? 1 : 0; } ∕∕secondary accumulate or SIMD merge mask = extractMaskBits( .mask ); if (.add) { d = c; for (i=0; i<4; i++) { d += mask[i] ? t[i] : 0; } } else { d = 0; for (i=0; i<4; i++) { d |= mask[i] ? t[i] : Vc[i]; } }
+//extract quads of bytes and sign- or zero-extend //based on operand type Va = extractAndSignExt_4( a, b, .asel, .atype ); Vb = extractAndSignExt_4( a, b, .bsel, .btype ); Vc = extractAndSignExt_4( c ); for (i=0; i<4; i++) { t[i] = compare( Va[i], Vb[i], cmp ) ? 1 : 0; } //secondary accumulate or SIMD merge mask = extractMaskBits( .mask ); if (.add) { d = c; for (i=0; i<4; i++) { d += mask[i] ? t[i] : 0; } } else { d = 0; for (i=0; i<4; i++) { d |= mask[i] ? t[i] : Vc[i]; } }
 
 #### **PTX ISA Notes**
 
@@ -25332,11 +21595,6 @@ The Miscellaneous instructions are:
 
 - setmaxnreg
 
-**Chapter 9. Instruction Set**
-
-**870**
-
-**PTX ISA, Release 9.4**
 
 **9.7.21.1 Miscellaneous Instructions: brkpt**
 
@@ -25374,11 +21632,6 @@ Suspend the thread for an approximate delay given in nanoseconds.
 
 nanosleep.u32 t;
 
-**9.7. Instructions**
-
-**871**
-
-**PTX ISA, Release 9.4**
 
 #### **Description**
 
@@ -25406,7 +21659,7 @@ Trigger one or more Performance Monitor events.
 
 #### **Syntax**
 
-pmevent a; ∕∕trigger a single performance monitor event pmevent.mask a; ∕∕trigger one or more performance monitor events
+pmevent a; //trigger a single performance monitor event pmevent.mask a; //trigger one or more performance monitor events
 
 #### **Description**
 
@@ -25416,11 +21669,6 @@ pmevent (without modifier .mask ) triggers a single performance monitor event in
 
 pmevent.mask triggers one or more of the performance monitor events. Each bit in the 16-bit immediate operand a controls an event.
 
-**Chapter 9. Instruction Set**
-
-**872**
-
-**PTX ISA, Release 9.4**
 
 Programmatic performance monitor events may be combined with other hardware events using Boolean functions to increment one of the four performance counters. The relationship between events and counters is programmed via API calls from the host.
 
@@ -25458,11 +21706,6 @@ trap;
 
 Abort execution and generate an interrupt to the host CPU.
 
-**9.7. Instructions**
-
-**873**
-
-**PTX ISA, Release 9.4**
 
 #### **PTX ISA Notes**
 
@@ -25498,11 +21741,6 @@ The setmaxnreg.inc instruction blocks the execution until enough registers are a
 
 The same setmaxnreg instruction must be executed by all warps in a _warpgroup_ . After executing a setmaxnreg instruction, all warps in the _warpgroup_ must synchronize explicitly before executing subsequent setmaxnreg instructions. If a setmaxnreg instruction is not executed by all warps in the _warpgroup_ , then the behavior is undefined.
 
-**Chapter 9. Instruction Set**
-
-**874**
-
-**PTX ISA, Release 9.4**
 
 Operand imm-reg-count is an integer constant. The value of imm-reg-count must be in the range 24 to 256 (both inclusive) and must be a multiple of 8.
 
@@ -25544,16 +21782,7 @@ Supported on following architectures:
 
 - sm_110f or higher in the same family
 
-**9.7. Instructions**
-
-**875**
-
-**PTX ISA, Release 9.4**
 
 #### **Examples**
 
 setmaxnreg.dec.sync.aligned.u32 64; setmaxnreg.inc.sync.aligned.u32 192;
-
-**Chapter 9. Instruction Set**
-
-**876**

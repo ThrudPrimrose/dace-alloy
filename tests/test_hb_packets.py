@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Alloy for an LLM agent: the ``alloy_<mode>`` tools' judge route answers with a library in the bench C ABI, built
 from plain C/C++ translation units (no DaCe runtime) by a Makefile the agent can rerun, which the judge grades
 correct. The ``alloy`` CI job runs it."""
@@ -159,12 +160,12 @@ def test_the_full_packet_offers_every_alloy_tool_and_does_not_tell_the_agent_to_
     assert "Call Alloy and `submit`" not in text
 
 
-def test_the_isa_packet_offers_the_lookup_alone_and_leaves_the_input_mode_to_the_benchmark() -> None:
+def test_the_isa_packet_offers_the_lookup_with_build_check_and_leaves_the_input_mode_to_the_benchmark() -> None:
     plugins.load()
 
     sut = packets.resolve("alloy-isa", "c")
 
-    assert sut.tools == ("alloy_isa",)
+    assert sut.tools == ("alloy_isa", "build_check")
     assert sut.skills == ("alloy-isa",)
     assert "JUDGE_INPUT_MODE" not in dict(sut.env)
 

@@ -1,7 +1,7 @@
 ---
 name: docs-md-x86-06-chapter-6-instruction-set-reference-w-z
 description: "Intel SDM Vol. 2: Chapter 6 Instruction Set Reference, W-Z (vendor documentation for x86 AVX2, AVX-512 and AVX-512 FP16)."
-when: "when you need Intel SDM Vol. 2: Chapter 6 Instruction Set Reference, W-Z while writing a kernel for x86 AVX2, AVX-512 and AVX-512 FP16."
+when: "you need Intel SDM Vol. 2: Chapter 6 Instruction Set Reference, W-Z while writing a kernel for x86 AVX2, AVX-512 and AVX-512 FP16."
 ---
 
 CHAPTER 6 INSTRUCTION SET REFERENCE, W-Z
@@ -10,9 +10,6 @@ CHAPTER 6 INSTRUCTION SET REFERENCE, W-Z
 
 Chapter 6 continues an alphabetical discussion of Intel<sup>_®_</sup> 64 and IA-32 instructions (W-Z). See also: Chapter 3, “Instruction Set Reference, A-L,” in the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 2A_ ; Chapter 4, “Instruction Set Reference, M-U‚” in the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 2B_ ; and Chapter 5, “Instruction Set Reference, V‚” in the _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 2D_ .
 
-Vol. 2D 6-1
-
-INSTRUCTION SET REFERENCE, W-Z
 
 ## WAIT/FWAIT—Wait
 
@@ -24,7 +21,7 @@ INSTRUCTION SET REFERENCE, W-Z
 
 
 
-#### Instruction Operand Encoding
+### Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -32,7 +29,7 @@ INSTRUCTION SET REFERENCE, W-Z
 
 
 
-#### Description
+### Description
 
 Causes the processor to check for and handle pending, unmasked, floating-point exceptions before proceeding. (FWAIT is an alternate mnemonic for WAIT.)
 
@@ -40,43 +37,40 @@ This instruction is useful for synchronizing exceptions in critical sections of 
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+### Operation
 
 CheckForPendingUnmaskedFloatingPointExceptions;
 
-#### FPU Flags Affected
+### FPU Flags Affected
 
 The C0, C1, C2, and C3 flags are undefined.
 
-#### Floating-Point Exceptions
+### Floating-Point Exceptions
 
 None.
 
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #NM If CR0.MP[bit 1] = 1 and CR0.TS[bit 3] = 1. #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 Same exceptions as in protected mode.
 
 WAIT/FWAIT—Wait
 
-6-2 Vol. 2D
-
-INSTRUCTION SET REFERENCE, W-Z
 
 ## WBINVD—Write Back and Invalidate Cache
 
@@ -86,7 +80,7 @@ INSTRUCTION SET REFERENCE, W-Z
 
 
 
-#### Instruction Operand Encoding
+### Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -94,7 +88,7 @@ INSTRUCTION SET REFERENCE, W-Z
 
 
 
-#### Description
+### Description
 
 Writes back all modified cache lines in the processor’s internal cache to main memory and invalidates (flushes) the internal caches. The instruction then issues a special-function bus cycle that directs external caches to also write back modified data and another bus cycle to indicate that the external caches should be invalidated.
 
@@ -104,11 +98,11 @@ The WBINVD instruction is a privileged instruction. When the processor is runnin
 
 In situations where cache coherency with main memory is not a concern, software can use the INVD instruction. This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### IA-32 Architecture Compatibility
+### IA-32 Architecture Compatibility
 
 The WBINVD instruction is implementation dependent, and its function may be implemented differently on future Intel 64 and IA-32 processors. The instruction is not supported on IA-32 processors earlier than the Intel486 processor.
 
-#### Operation
+### Operation
 
 WriteBack(InternalCaches); Flush(InternalCaches); SignalWriteBack(ExternalCaches); SignalFlush(ExternalCaches); Continue; (* Continue execution *)
 
@@ -116,19 +110,16 @@ Intel C/C++ Compiler Intrinsic Equivalent
 
 WBINVD void _wbinvd(void);
 
-#### Flags Affected
+### Flags Affected
 
 None.
 
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #GP(0) If the current privilege level is not 0. #UD If the LOCK prefix is used.
 
 WBINVD—Write Back and Invalidate Cache
 
-Vol. 2D 6-3
-
-INSTRUCTION SET REFERENCE, W-Z
 
 Real-Address Mode Exceptions #UD If the LOCK prefix is used.
 
@@ -140,15 +131,12 @@ Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 Same exceptions as in protected mode.
 
 WBINVD—Write Back and Invalidate Cache
 
-6-4 Vol. 2D
-
-INSTRUCTION SET REFERENCE, W-Z
 
 ## WBNOINVD—Write Back and Do Not Invalidate Cache
 
@@ -158,7 +146,7 @@ INSTRUCTION SET REFERENCE, W-Z
 
 
 
-#### Instruction Operand Encoding
+### Instruction Operand Encoding
 
 |Op/En|Tuple|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|---|
@@ -166,7 +154,7 @@ INSTRUCTION SET REFERENCE, W-Z
 
 
 
-#### Description
+### Description
 
 The WBNOINVD instruction writes back all modified cache lines in the processor’s internal cache to main memory but does not invalidate (flush) the internal caches.
 
@@ -176,7 +164,7 @@ The WBNOINVD instruction is a privileged instruction. When the processor is runn
 
 This instruction’s operation is the same in non-64-bit modes and 64-bit mode.
 
-#### Operation
+### Operation
 
 WriteBack(InternalCaches); Continue; (* Continue execution *)
 
@@ -184,37 +172,31 @@ Intel C/C++ Compiler Intrinsic Equivalent
 
 WBNOINVD void _wbnoinvd(void);
 
-#### Flags Affected
+### Flags Affected
 
 None.
 
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #GP(0) If the current privilege level is not 0. #UD If the LOCK prefix is used. Real-Address Mode Exceptions #UD If the LOCK prefix is used.
 
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 #GP(0) WBNOINVD cannot be executed at the virtual-8086 mode.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
 WBNOINVD—Write Back and Do Not Invalidate Cache
 
-Vol. 2D 6-5
 
-INSTRUCTION SET REFERENCE, W-Z
-
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 Same exceptions as in protected mode.
 
 WBNOINVD—Write Back and Do Not Invalidate Cache
 
-6-6 Vol. 2D
-
-INSTRUCTION SET REFERENCE, W-Z
 
 ## WRFSBASE/WRGSBASE—Write FS/GS Segment Base
 
@@ -227,7 +209,7 @@ INSTRUCTION SET REFERENCE, W-Z
 
 
 
-#### Instruction Operand Encoding
+### Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -235,7 +217,7 @@ INSTRUCTION SET REFERENCE, W-Z
 
 
 
-#### Description
+### Description
 
 Loads the FS or GS segment base address with the general-purpose register indicated by the modR/M:r/m field.
 
@@ -243,11 +225,11 @@ The source operand may be either a 32-bit or a 64-bit general-purpose register. 
 
 This instruction is supported only in 64-bit mode.
 
-#### Operation
+### Operation
 
 FS/GS segment base address := SRC;
 
-#### Flags Affected
+### Flags Affected
 
 None
 
@@ -259,17 +241,11 @@ Protected Mode Exceptions #UD The WRFSBASE and WRGSBASE instructions are not rec
 
 WRFSBASE/WRGSBASE—Write FS/GS Segment Base
 
-Vol. 2D 6-7
-
-INSTRUCTION SET REFERENCE, W-Z
 
 64-Bit Mode Exceptions #UD If the LOCK prefix is used. If CR4.FSGSBASE[bit 16] = 0. If CPUID.07H.0H:EBX.FSGSBASE[bit 0] = 0 #GP(0) If the source register contains a non-canonical address.
 
 WRFSBASE/WRGSBASE—Write FS/GS Segment Base
 
-6-8 Vol. 2D
-
-INSTRUCTION SET REFERENCE, W-Z
 
 ## WRMSR—Write to Model Specific Register
 
@@ -279,7 +255,7 @@ INSTRUCTION SET REFERENCE, W-Z
 
 
 
-#### Instruction Operand Encoding
+### Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -287,7 +263,7 @@ INSTRUCTION SET REFERENCE, W-Z
 
 
 
-#### Description
+### Description
 
 Writes the contents of registers EDX:EAX into the 64-bit model specific register (MSR) specified in the ECX register. (On processors that support the Intel 64 architecture, the high-order 32 bits of RCX are ignored.) The contents of the EDX register are copied to high-order 32 bits of the selected MSR and the contents of the EAX register are copied to low-order 32 bits of the MSR. (On processors that support the Intel 64 architecture, the high-order 32 bits of each of RAX and RDX are ignored.) Undefined or reserved bits in an MSR should be set to values previously read.
 
@@ -301,25 +277,22 @@ The WRMSR instruction is a serializing instruction (see “Serializing Instructi
 
 The CPUID instruction should be used to determine whether MSRs are supported (CPUID.01H:EDX[5] = 1) before using this instruction.
 
-#### IA-32 Architecture Compatibility
+### IA-32 Architecture Compatibility
 
 The MSRs and the ability to read them with the WRMSR instruction were introduced into the IA-32 architecture with the Pentium processor. Execution of this instruction by an IA-32 processor earlier than the Pentium processor results in an invalid opcode exception #UD.
 
-#### Operation
+### Operation
 
 MSR[ECX] := EDX:EAX;
 
-#### Flags Affected
+### Flags Affected
 
 None.
 
 WRMSR—Write to Model Specific Register
 
-Vol. 2D 6-9
 
-INSTRUCTION SET REFERENCE, W-Z
-
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #GP(0) If the current privilege level is not 0.
 
@@ -331,7 +304,7 @@ If the source register contains a non-canonical address and ECX specifies one of
 
 #UD If the LOCK prefix is used.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 #GP If the value in ECX specifies a reserved or unimplemented MSR address.
 
@@ -345,19 +318,16 @@ Virtual-8086 Mode Exceptions
 
 #GP(0) The WRMSR instruction is not recognized in virtual-8086 mode.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 Same exceptions as in protected mode.
 
 WRMSR—Write to Model Specific Register
 
-6-10 Vol. 2D
-
-INSTRUCTION SET REFERENCE, W-Z
 
 ## WRPKRU—Write Data to User Page Key Register
 
@@ -368,7 +338,7 @@ INSTRUCTION SET REFERENCE, W-Z
 
 
 
-#### Instruction Operand Encoding
+### Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand 2|Operand 3|Operand 4|
 |---|---|---|---|---|
@@ -376,7 +346,7 @@ INSTRUCTION SET REFERENCE, W-Z
 
 
 
-#### Description
+### Description
 
 Writes the value of EAX into PKRU. ECX and EDX must be 0 when WRPKRU is executed; otherwise, a generalprotection exception (#GP) occurs.
 
@@ -386,7 +356,7 @@ On processors that support the Intel 64 Architecture, the high-order 32-bits of 
 
 WRPKRU will never execute speculatively. Memory accesses affected by PKRU register will not execute (even speculatively) until all prior executions of WRPKRU have completed execution and updated the PKRU register.
 
-#### Operation
+### Operation
 
 IF (ECX = 0 AND EDX = 0) THEN PKRU := EAX; ELSE #GP(0);
 
@@ -404,33 +374,27 @@ Protected Mode Exceptions
 
 #GP(0) If ECX ≠ 0. If EDX ≠ 0. #UD If the LOCK prefix is used. If CR4.PKE = 0.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### Compatibility Mode Exceptions
-
-Same exceptions as in protected mode.
-
-WRPKRU—Write Data to User Page Key Register
-
-Vol. 2D 6-11
-
-INSTRUCTION SET REFERENCE, W-Z
-
-#### 64-Bit Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
 WRPKRU—Write Data to User Page Key Register
 
-6-12 Vol. 2D
 
-INSTRUCTION SET REFERENCE, W-Z
+### 64-Bit Mode Exceptions
+
+Same exceptions as in protected mode.
+
+WRPKRU—Write Data to User Page Key Register
+
 
 ## WRSSD/WRSSQ—Write to Shadow Stack
 
@@ -449,11 +413,11 @@ Instruction Operand Encoding
 
 
 
-#### Description
+### Description
 
 Writes bytes in register source to the shadow stack.
 
-#### Operation
+### Operation
 
 IF CPL = 3 IF (CR4.CET & IA32_U_CET.SH_STK_EN) = 0 THEN #UD; FI; IF (IA32_U_CET.WR_SHSTK_EN) = 0 THEN #UD; FI;
 
@@ -461,7 +425,7 @@ ELSE IF (CR4.CET & IA32_S_CET.SH_STK_EN) = 0 THEN #UD; FI; IF (IA32_S_CET.WR_SHS
 
 ELSE (* Destination not 4B aligned *) IF DEST_LA[1:0] THEN GP(0); FI; Shadow_stack_store 4 bytes of SRC[31:0] to DEST_LA; FI;
 
-#### Flags Affected
+### Flags Affected
 
 None.
 
@@ -469,11 +433,8 @@ C/C++ Compiler Intrinsic Equivalent WRSSD void _wrssd(__int32, void *); WRSSQ vo
 
 WRSSD/WRSSQ—Write to Shadow Stack
 
-Vol. 2D 6-13
 
-INSTRUCTION SET REFERENCE, W-Z
-
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #UD If the LOCK prefix is used. If CR4.CET = 0. If CPL = 3 and IA32_U_CET.SH_STK_EN = 0. If CPL < 3 and IA32_S_CET.SH_STK_EN = 0. If CPL = 3 and IA32_U_CET.WR_SHSTK_EN = 0. If CPL < 3 and IA32_S_CET.WR_SHSTK_EN = 0. #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If destination is located in a non-writeable segment.
 
@@ -499,9 +460,6 @@ Compatibility Mode Exceptions
 
 WRSSD/WRSSQ—Write to Shadow Stack
 
-6-14 Vol. 2D
-
-INSTRUCTION SET REFERENCE, W-Z
 
 ## WRUSSD/WRUSSQ—Write to User Shadow Stack
 
@@ -519,11 +477,11 @@ INSTRUCTION SET REFERENCE, W-Z
 
 
 
-#### Description
+### Description
 
 Writes bytes in register source to a user shadow stack page. The WRUSS instruction can be executed only if CPL = 0, however the processor treats its shadow-stack accesses as user accesses.
 
-#### Operation
+### Operation
 
 IF CR4.CET = 0 THEN #UD; FI; IF CPL > 0 THEN #GP(0); FI; DEST_LA = Linear_Address(mem operand) IF (operand size is 64 bit)
 
@@ -535,7 +493,7 @@ THEN GP(0); FI;
 
 Shadow_stack_store 8 bytes of SRC to DEST_LA as user-mode access;
 
-##### ELSE
+#### ELSE
 
 - (* Destination not 4B aligned *) IF DEST_LA[1:0]
 
@@ -545,7 +503,7 @@ Shadow_stack_store 4 bytes of SRC[31:0] to DEST_LA as user-mode access;
 
 FI;
 
-#### Flags Affected
+### Flags Affected
 
 None.
 
@@ -555,11 +513,8 @@ WRUSSD void _wrussd(__int32, void *); WRUSSQ void _wrussq(__int64, void *);
 
 WRUSSD/WRUSSQ—Write to User Shadow Stack
 
-Vol. 2D 6-15
 
-INSTRUCTION SET REFERENCE, W-Z
-
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 #UD If the LOCK prefix is used. If CR4.CET = 0. #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If destination is located in a non-writeable segment. If the DS, ES, FS, or GS register is used to access memory and it contains a NULL segment selector.
 
@@ -567,27 +522,24 @@ If linear address of destination is not 4 byte aligned. If CPL is not 0.
 
 #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If destination is not a user shadow stack. Other terminal and non-terminal faults.
 
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 #UD The WRUSS instruction is not recognized in real-address mode.
 
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 #UD The WRUSS instruction is not recognized in virtual-8086 mode.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 #UD If the LOCK prefix is used. If CR4.CET = 0. #GP(0) If a memory address is in a non-canonical form. If linear address of destination is not 4 byte aligned. If CPL is not 0. #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #PF(fault-code) If destination is not a user shadow stack. Other terminal and non-terminal faults.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 #UD If the LOCK prefix is used. If CR4.CET = 0. #GP(0) If a memory address is in a non-canonical form. If linear address of destination is not 4 byte aligned. If CPL is not 0. #PF(fault-code) If destination is not a user shadow stack. Other terminal and non-terminal faults.
 
 WRUSSD/WRUSSQ—Write to User Shadow Stack
 
-6-16 Vol. 2D
-
-INSTRUCTION SET REFERENCE, W-Z
 
 ## XABORT—Transactional Abort
 
@@ -598,7 +550,7 @@ INSTRUCTION SET REFERENCE, W-Z
 
 
 
-#### Instruction Operand Encoding
+### Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand2|Operand3|Operand4|
 |---|---|---|---|---|
@@ -606,7 +558,7 @@ INSTRUCTION SET REFERENCE, W-Z
 
 
 
-#### Description
+### Description
 
 XABORT forces an RTM abort. Following an RTM abort, the logical processor resumes execution at the fallback address computed through the outermost XBEGIN instruction. The EAX register is updated to reflect an XABORT instruction caused the abort, and the imm8 argument will be provided in bits 31:24 of EAX.
 
@@ -624,17 +576,11 @@ SIMD Floating-Point Exceptions None
 
 XABORT—Transactional Abort
 
-Vol. 2D 6-17
-
-INSTRUCTION SET REFERENCE, W-Z
 
 Other Exceptions #UD CPUID.(EAX=7, ECX=0):EBX.RTM[bit 11] = 0. If LOCK prefix is used.
 
 XABORT—Transactional Abort
 
-6-18 Vol. 2D
-
-INSTRUCTION SET REFERENCE, W-Z
 
 XACQUIRE/XRELEASE—Hardware Lock Elision Prefix Hints
 
@@ -651,7 +597,7 @@ NOTES:
 
 1. Software is not required to check the HLE feature flag to use XACQUIRE or XRELEASE, as they are treated as regular prefix if HLE feature flag reports 0.
 
-#### Description
+### Description
 
 The XACQUIRE prefix is a hint to start lock elision on the memory address specified by the instruction and the XRELEASE prefix is a hint to end lock elision on the memory address specified by the instruction.
 
@@ -673,13 +619,8 @@ The lock variables must satisfy the guidelines described in _Intel® 64 and IA-3
 
 If an encoded byte sequence that meets XACQUIRE/XRELEASE requirements includes both prefixes, then the HLE semantic is determined by the prefix byte that is placed closest to the instruction opcode. For example, an F3F2C6 will not be treated as a XRELEASE-enabled instruction since the F2H (XACQUIRE) is closest to the instruction opcode C6. Similarly, an F2F3F0 prefixed instruction will be treated as a XRELEASE-enabled instruction since F3H (XRELEASE) is closest to the instruction opcode.
 
-XACQUIRE/XRELEASE—Hardware Lock Elision Prefix Hints
 
-Vol. 2D 6-19
-
-INSTRUCTION SET REFERENCE, W-Z
-
-##### **Intel 64 and IA-32 Compatibility**
+#### **Intel 64 and IA-32 Compatibility**
 
 The effect of the XACQUIRE/XRELEASE prefix hint is the same in non-64-bit modes and in 64-bit mode.
 
@@ -703,9 +644,9 @@ For instructions that do not support the XRELEASE hint, the presence of the F3H 
 
 - Undefined for non-string instructions or other situations.
 
-#### Operation
+### Operation
 
-##### XACQUIRE
+#### XACQUIRE
 
 IF XACQUIRE-enabled instruction THEN IF (HLE_NEST_COUNT < MAX_HLE_NEST_COUNT) THEN HLE_NEST_COUNT++ IF (HLE_NEST_COUNT = 1) THEN HLE_ACTIVE := 1 IF 64-bit mode THEN restartRIP := instruction pointer of the XACQUIRE-enabled instruction ELSE restartEIP := instruction pointer of the XACQUIRE-enabled instruction FI; Enter HLE Execution (* record register state, start tracking memory state *) FI; (* HLE_NEST_COUNT = 1*) IF ElisionBufferAvailable THEN Allocate elision buffer Record address and data for forwarding and commit checking Perform elision ELSE Perform lock acquire operation transactionally but without elision FI; ELSE (* HLE_NEST_COUNT = MAX_HLE_NEST_COUNT*) GOTO HLE_ABORT_PROCESSING FI; ELSE
 
@@ -713,13 +654,8 @@ Treat instruction as non-XACQUIRE F2H prefixed legacy instruction
 
 FI;
 
-XACQUIRE/XRELEASE—Hardware Lock Elision Prefix Hints
 
-6-20 Vol. 2D
-
-INSTRUCTION SET REFERENCE, W-Z
-
-##### XRELEASE
+#### XRELEASE
 
 IF XRELEASE-enabled instruction THEN IF (HLE_NEST_COUNT > 0) THEN HLE_NEST_COUNT-IF lock address matches in elision buffer THEN IF lock satisfies address and value requirements THEN Deallocate elision buffer ELSE GOTO HLE_ABORT_PROCESSING FI; FI; IF (HLE_NEST_COUNT = 0) THEN IF NoAllocatedElisionBuffer THEN Try to commit transactional execution IF fail to commit transactional execution THEN GOTO HLE_ABORT_PROCESSING; ELSE (* commit success *) HLE_ACTIVE := 0 FI; ELSE GOTO HLE_ABORT_PROCESSING FI; FI; FI; (* HLE_NEST_COUNT > 0 *) ELSE Treat instruction as non-XRELEASE F3H prefixed legacy instruction
 
@@ -727,19 +663,9 @@ FI;
 
 (* For any HLE abort condition encountered during HLE execution *) HLE_ABORT_PROCESSING: HLE_ACTIVE := 0 HLE_NEST_COUNT := 0 Restore architectural register state Discard memory updates performed in transaction Free any allocated lock elision buffers IF 64-bit mode THEN RIP := restartRIP ELSE EIP := restartEIP FI; Execute and retire instruction at RIP (or EIP) and ignore any HLE hint END
 
-XACQUIRE/XRELEASE—Hardware Lock Elision Prefix Hints
-
-Vol. 2D 6-21
-
-INSTRUCTION SET REFERENCE, W-Z
 
 SIMD Floating-Point Exceptions None Other Exceptions #GP(0) If the use of prefix causes instruction length to exceed 15 bytes.
 
-XACQUIRE/XRELEASE—Hardware Lock Elision Prefix Hints
-
-6-22 Vol. 2D
-
-INSTRUCTION SET REFERENCE, W-Z
 
 ## XADD—Exchange and Add
 
@@ -764,7 +690,7 @@ NOTES:
 
 
 
-#### Description
+### Description
 
 Exchanges the first operand (destination operand) with the second operand (source operand), then loads the sum of the two values into the destination operand. The destination operand can be a register or a memory location; the source operand is a register.
 
@@ -772,19 +698,19 @@ In 64-bit mode, the instruction’s default operation size is 32 bits. Using a R
 
 This instruction can be used with a LOCK prefix to allow the instruction to be executed atomically.
 
-#### IA-32 Architecture Compatibility
+### IA-32 Architecture Compatibility
 
 IA-32 processors earlier than the Intel486 processor do not recognize this instruction. If this instruction is used, you should provide an equivalent code sequence that runs on earlier processors.
 
-#### Operation
+### Operation
 
 TEMP := SRC + DEST; SRC := DEST; DEST := TEMP;
 
-#### Flags Affected
+### Flags Affected
 
 The CF, PF, AF, SF, ZF, and OF flags are set according to the result of the addition, which is stored in the destination operand.
 
-#### Protected Mode Exceptions
+### Protected Mode Exceptions
 
 |#GP(0)|If the destination is located in a non-writable segment.|
 |---|---|
@@ -798,31 +724,25 @@ The CF, PF, AF, SF, ZF, and OF flags are set according to the result of the addi
 
 XADD—Exchange and Add
 
-Vol. 2D 6-23
 
-INSTRUCTION SET REFERENCE, W-Z
-
-#### Real-Address Mode Exceptions
+### Real-Address Mode Exceptions
 
 #GP If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS If a memory operand effective address is outside the SS segment limit. #UD If the LOCK prefix is used but the destination is not a memory operand.
 
-#### Virtual-8086 Mode Exceptions
+### Virtual-8086 Mode Exceptions
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made. #UD If the LOCK prefix is used but the destination is not a memory operand.
 
-#### Compatibility Mode Exceptions
+### Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-#### 64-Bit Mode Exceptions
+### 64-Bit Mode Exceptions
 
 #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #GP(0) If the memory address is in a non-canonical form. #PF(fault-code) If a page fault occurs. #AC(0) If alignment checking is enabled and an unaligned memory reference is made while the current privilege level is 3. #UD If the LOCK prefix is used but the destination is not a memory operand.
 
-6-24 Vol. 2D
-
 XADD—Exchange and Add
 
-INSTRUCTION SET REFERENCE, W-Z
 
 ## XBEGIN—Transactional Begin
 
@@ -833,7 +753,7 @@ INSTRUCTION SET REFERENCE, W-Z
 
 
 
-#### Instruction Operand Encoding
+### Instruction Operand Encoding
 
 |Op/En|Operand 1|Operand2|Operand3|Operand4|
 |---|---|---|---|---|
@@ -841,7 +761,7 @@ INSTRUCTION SET REFERENCE, W-Z
 
 
 
-#### Description
+### Description
 
 The XBEGIN instruction specifies the start of an RTM code region. If the logical processor was not already in transactional execution, then the XBEGIN instruction causes the logical processor to transition into transactional execution. The XBEGIN instruction that transitions the logical processor into transactional execution is referred to as the outermost XBEGIN instruction. The instruction also specifies a relative offset to compute the address of the fallback code path following a transactional abort. (Use of the 16-bit operand size does not cause this address to be truncated to 16 bits, unlike a near jump to a relative offset.)
 
@@ -849,19 +769,14 @@ On an RTM abort, the logical processor discards all architectural register and m
 
 Execution of XBEGIN while in a suspend read address tracking region causes a transactional abort.
 
-#### Operation
+### Operation
 
-##### XBEGIN
+#### XBEGIN
 
 IF RTM_NEST_COUNT < MAX_RTM_NEST_COUNT AND SUSLDTRK_ACTIVE = 0
 
 THEN RTM_NEST_COUNT++ IF RTM_NEST_COUNT = 1 THEN IF 64-bit Mode THEN IF OperandSize = 16 THEN fallbackRIP := RIP + SignExtend64(rel16); ELSE fallbackRIP := RIP + SignExtend64(rel32); FI; IF fallbackRIP is not canonical THEN #GP(0); FI; ELSE IF OperandSize = 16 THEN fallbackEIP := EIP + SignExtend32(rel16); ELSE fallbackEIP := EIP + rel32; FI; IF fallbackEIP outside code segment limit THEN #GP(0); FI; FI; RTM_ACTIVE := 1
 
-XBEGIN—Transactional Begin
-
-Vol. 2D 6-25
-
-INSTRUCTION SET REFERENCE, W-Z
 
 Enter RTM Execution (* record register state, start tracking memory state*) FI; (* RTM_NEST_COUNT = 1 *) ELSE (* RTM_NEST_COUNT = MAX_RTM_NEST_COUNT OR SUSLDTRK_ACTIVE = 1 *) GOTO RTM_ABORT_PROCESSING FI; (* For any RTM abort condition encountered during RTM execution *) RTM_ABORT_PROCESSING: Restore architectural register state Discard memory updates performed in transaction Update EAX with status RTM_NEST_COUNT := 0 RTM_ACTIVE := 0 SUSLDTRK_ACTIVE := 0 IF 64-bit mode THEN RIP := fallbackRIP ELSE EIP := fallbackEIP FI; END Flags Affected None Intel C/C++ Compiler Intrinsic Equivalent XBEGIN: unsigned int _xbegin( void );
 
@@ -871,19 +786,9 @@ Compatibility Mode Exceptions
 
 Same exceptions as in protected mode.
 
-XBEGIN—Transactional Begin
-
-6-26 Vol. 2D
-
-INSTRUCTION SET REFERENCE, W-Z
 
 64-bit Mode Exceptions #UD CPUID.(EAX=7, ECX=0):EBX.RTM[bit 11] = 0. If LOCK prefix is used. #GP(0) If the fallback address is non-canonical.
 
-XBEGIN—Transactional Begin
-
-Vol. 2D 6-27
-
-INSTRUCTION SET REFERENCE, W-Z
 
 ## XCHG—Exchange Register/Memory With Register
 
@@ -923,7 +828,7 @@ Instruction Operand Encoding
 
 
 
-#### Description
+### Description
 
 Exchanges the contents of the destination (first) and source (second) operands. The operands can be two generalpurpose registers or a register and a memory location. If a memory operand is referenced, the processor’s locking protocol is automatically implemented for the duration of the exchange operation, regardless of the presence or absence of the LOCK prefix or of the value of the IOPL. (See the LOCK prefix description in this chapter for more information on the locking protocol.)
 
@@ -935,9 +840,6 @@ In 64-bit mode, the instruction’s default operation size is 32 bits. Using a R
 
 XCHG—Exchange Register/Memory With Register
 
-6-28 Vol. 2D
-
-INSTRUCTION SET REFERENCE, W-Z
 
 ### NOTE
 
@@ -973,9 +875,6 @@ Same exceptions as in protected mode.
 
 XCHG—Exchange Register/Memory With Register
 
-Vol. 2D 6-29
-
-INSTRUCTION SET REFERENCE, W-Z
 
 ## XEND—Transactional End
 
@@ -1007,11 +906,8 @@ IF (RTM_ACTIVE = 0) THEN SIGNAL #GP
 
 ELSE IF SUSLDTRK_ACTIVE = 1 THEN GOTO RTM_ABORT_PROCESSING; FI; RTM_NEST_COUNT-IF (RTM_NEST_COUNT = 0) THEN Try to commit transaction IF fail to commit transactional execution THEN GOTO RTM_ABORT_PROCESSING; ELSE (* commit success *) RTM_ACTIVE := 0 FI; FI; FI; (* For any RTM abort condition encountered during RTM execution *) RTM_ABORT_PROCESSING: Restore architectural register state Discard memory updates performed in transaction Update EAX with status RTM_NEST_COUNT := 0 RTM_ACTIVE := 0 SUSLDTRK_ACTIVE := 0 IF 64-bit Mode THEN RIP := fallbackRIP
 
-6-30 Vol. 2D
-
 XEND—Transactional End
 
-INSTRUCTION SET REFERENCE, W-Z
 
 ##### ELSE
 
@@ -1019,9 +915,6 @@ EIP := fallbackEIP FI; END Flags Affected None Intel C/C++ Compiler Intrinsic Eq
 
 XEND—Transactional End
 
-Vol. 2D 6-31
-
-INSTRUCTION SET REFERENCE, W-Z
 
 ## XGETBV—Get Value of Extended Control Register
 
@@ -1073,9 +966,6 @@ Same exceptions as in protected mode.
 
 XGETBV—Get Value of Extended Control Register
 
-6-32 Vol. 2D
-
-INSTRUCTION SET REFERENCE, W-Z
 
 Compatibility Mode Exceptions
 
@@ -1087,9 +977,6 @@ Same exceptions as in protected mode.
 
 XGETBV—Get Value of Extended Control Register
 
-Vol. 2D 6-33
-
-INSTRUCTION SET REFERENCE, W-Z
 
 ## XLAT/XLATB—Table Look-up Translation
 
@@ -1137,9 +1024,6 @@ None.
 
 XLAT/XLATB—Table Look-up Translation
 
-6-34 Vol. 2D
-
-INSTRUCTION SET REFERENCE, W-Z
 
 #UD If the LOCK prefix is used.
 
@@ -1161,9 +1045,6 @@ Same exceptions as in protected mode.
 
 XLAT/XLATB—Table Look-up Translation
 
-Vol. 2D 6-35
-
-INSTRUCTION SET REFERENCE, W-Z
 
 ## XOR—Logical Exclusive OR
 
@@ -1217,9 +1098,6 @@ This instruction can be used with a LOCK prefix to allow the instruction to be e
 
 XOR—Logical Exclusive OR
 
-6-36 Vol. 2D
-
-INSTRUCTION SET REFERENCE, W-Z
 
 In 64-bit mode, using a REX prefix in the form of REX.R permits access to additional registers (R8-R15). Using a REX prefix in the form of REX.W promotes operation to 64 bits. See the summary chart at the beginning of this section for encoding data and limits.
 
@@ -1257,9 +1135,6 @@ Same exceptions as in protected mode.
 
 XOR—Logical Exclusive OR
 
-Vol. 2D 6-37
-
-INSTRUCTION SET REFERENCE, W-Z
 
 XORPD—Bitwise Logical XOR of Packed Double Precision Floating-Point Values
 
@@ -1296,11 +1171,6 @@ VEX.128 and EVEX.128 encoded versions: The first source operand is an XMM regist
 
 128-bit Legacy SSE version: The second source can be an XMM register or an 128-bit memory location. The destination is not distinct from the first source XMM register and the upper bits (MAXVL-1:128) of the corresponding register destination are unmodified.
 
-XORPD—Bitwise Logical XOR of Packed Double Precision Floating-Point Values
-
-6-38 Vol. 2D
-
-INSTRUCTION SET REFERENCE, W-Z
 
 ##### Operation
 
@@ -1320,21 +1190,11 @@ VXORPD __m512d _mm512_xor_pd (__m512d a, __m512d b); VXORPD __m512d _mm512_mask_
 
 SIMD Floating-Point Exceptions None
 
-XORPD—Bitwise Logical XOR of Packed Double Precision Floating-Point Values
-
-Vol. 2D 6-39
-
-INSTRUCTION SET REFERENCE, W-Z
 
 ##### Other Exceptions
 
 Non-EVEX-encoded instructions, see Table 2-21, “Type 4 Class Exception Conditions”. EVEX-encoded instructions, see Table 2-49, “Type E4 Class Exception Conditions”.
 
-XORPD—Bitwise Logical XOR of Packed Double Precision Floating-Point Values
-
-6-40 Vol. 2D
-
-INSTRUCTION SET REFERENCE, W-Z
 
 XORPS—Bitwise Logical XOR of Packed Single Precision Floating-Point Values
 
@@ -1369,11 +1229,6 @@ VEX.128 and EVEX.128 encoded versions: The first source operand is an XMM regist
 
 128-bit Legacy SSE version: The second source can be an XMM register or an 128-bit memory location. The destination is not distinct from the first source XMM register and the upper bits (MAXVL-1:128) of the corresponding register destination are unmodified.
 
-XORPS—Bitwise Logical XOR of Packed Single Precision Floating-Point Values
-
-Vol. 2D 6-41
-
-INSTRUCTION SET REFERENCE, W-Z
 
 ##### Operation
 
@@ -1399,11 +1254,6 @@ Intel C/C++ Compiler Intrinsic Equivalent
 
 VXORPS __m512 _mm512_xor_ps (__m512 a, __m512 b); VXORPS __m512 _mm512_mask_xor_ps (__m512 a, __mmask16 m, __m512 b); VXORPS __m512 _mm512_maskz_xor_ps (__mmask16 m, __m512 a); VXORPS __m256 _mm256_xor_ps (__m256 a, __m256 b); VXORPS __m256 _mm256_mask_xor_ps (__m256 a, __mmask8 m, __m256 b); VXORPS __m256 _mm256_maskz_xor_ps (__mmask8 m, __m256 a); XORPS __m128 _mm_xor_ps (__m128 a, __m128 b); VXORPS __m128 _mm_mask_xor_ps (__m128 a, __mmask8 m, __m128 b);
 
-XORPS—Bitwise Logical XOR of Packed Single Precision Floating-Point Values
-
-6-42 Vol. 2D
-
-INSTRUCTION SET REFERENCE, W-Z
 
 VXORPS __m128 _mm_maskz_xor_ps (__mmask8 m, __m128 a);
 
@@ -1413,11 +1263,6 @@ SIMD Floating-Point Exceptions None
 
 Non-EVEX-encoded instructions, see Table 2-21, “Type 4 Class Exception Conditions”. EVEX-encoded instructions, see Table 2-49, “Type E4 Class Exception Conditions”.
 
-XORPS—Bitwise Logical XOR of Packed Single Precision Floating-Point Values
-
-Vol. 2D 6-43
-
-INSTRUCTION SET REFERENCE, W-Z
 
 XRESLDTRK—Resume Tracking Load Addresses
 
@@ -1466,9 +1311,6 @@ Other Exceptions #UD If CPUID.(EAX=7, ECX=0):EDX.TSXLDTRK[bit 16] = 0. If the LO
 
 XRESLDTRK—Resume Tracking Load Addresses
 
-6-44 Vol. 2D
-
-INSTRUCTION SET REFERENCE, W-Z
 
 ## XRSTOR—Restore Processor Extended States
 
@@ -1517,11 +1359,6 @@ See Section 13.6, “Processor Tracking of XSAVE-Managed State,” of _Intel® 6
 
 1. There is an exception if RFBM[1] = 0 and RFBM[2] = 1. In this case, the standard form of XRSTOR will load MXCSR from memory, even though MXCSR is part of state component 1 — SSE. The compacted form of XRSTOR does not make this exception.
 
-XRSTOR—Restore Processor Extended States
-
-Vol. 2D 6-45
-
-INSTRUCTION SET REFERENCE, W-Z
 
 #### Operation
 
@@ -1581,11 +1418,6 @@ ELSE
 
 /* Compacted form of XRSTOR */ IF CPUID.(EAX=0DH,ECX=1):EAX.XSAVEC[bit 1] = 0 THEN /* compacted form not supported */ #GP(0);
 
-6-46 Vol. 2D
-
-XRSTOR—Restore Processor Extended States
-
-INSTRUCTION SET REFERENCE, W-Z
 
 ##### FI;
 
@@ -1607,11 +1439,6 @@ XMODIFIED := NOT RFBM;
 
 IF in VMX non-root operation THEN VMXNR := 1; ELSE VMXNR := 0; FI;
 
-XRSTOR—Restore Processor Extended States
-
-Vol. 2D 6-47
-
-INSTRUCTION SET REFERENCE, W-Z
 
 LAXA := linear address of XSAVE area; XRSTOR_INFO :=  CPL,VMXNR,LAXA,COMPMASK  ;
 
@@ -1643,11 +1470,6 @@ If the compacted form is executed and bytes 63:16 of the XSAVE header are not al
 
 If the standard form is executed and a bit in XCR0 is 0 and the corresponding bit in the XSTATE_BV field of the XSAVE header is 1. If the standard form is executed and bytes 23:8 of the XSAVE header are not all zero. If the compacted form is executed and a bit in XCR0 is 0 and the corresponding bit in the XCOMP_BV field of the XSAVE header is 1.
 
-6-48 Vol. 2D
-
-XRSTOR—Restore Processor Extended States
-
-INSTRUCTION SET REFERENCE, W-Z
 
 If the compacted form is executed and a bit in the XCOMP_BV field in the XSAVE header is 0 and the corresponding bit in the XSTATE_BV field is 1.
 
@@ -1695,11 +1517,6 @@ If the compacted form is executed and bytes 63:16 of the XSAVE header are not al
 
 If this exception is disabled a general protection exception (#GP) is signaled if the memory operand is not aligned on a 64-byte boundary, as described above. If the alignment check exception (#AC) is enabled (and the CPL is 3), signaling of #AC is not guaranteed and may vary with implementation, as follows. In all implementations where #AC is not signaled, a general protection exception is signaled in its place. In addition, the width of the alignment check may also vary with implementation. For instance, for a given implementation, an alignment check exception might be signaled for a 2-byte misalignment, whereas a general protection exception might be signaled for all other misalignments (4-, 8-, or 16-byte misalignments).
 
-XRSTOR—Restore Processor Extended States
-
-Vol. 2D 6-49
-
-INSTRUCTION SET REFERENCE, W-Z
 
 ## XRSTORS—Restore Processor Extended States Supervisor
 
@@ -1748,11 +1565,6 @@ Use of a source operand not aligned to 64-byte boundary (for 64-bit and 32-bit m
 
 See Section 13.6, “Processor Tracking of XSAVE-Managed State,” of _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 1_ for discussion of the bitmaps XINUSE and XMODIFIED and of the quantity XRSTOR_INFO.
 
-XRSTORS—Restore Processor Extended States Supervisor
-
-6-50 Vol. 2D
-
-INSTRUCTION SET REFERENCE, W-Z
 
 Operation
 
@@ -1776,11 +1588,6 @@ XMODIFIED := NOT RFBM;
 
 IF in VMX non-root operation
 
-XRSTORS—Restore Processor Extended States Supervisor
-
-Vol. 2D 6-51
-
-INSTRUCTION SET REFERENCE, W-Z
 
 THEN VMXNR := 1; ELSE VMXNR := 0; FI; LAXA := linear address of XSAVE area; XRSTOR_INFO :=  CPL,VMXNR,LAXA,COMPMASK  ;
 
@@ -1812,11 +1619,6 @@ If bytes 63:16 of the XSAVE header are not all zero. If attempting to write any 
 
 Same exceptions as in protected mode.
 
-XRSTORS—Restore Processor Extended States Supervisor
-
-6-52 Vol. 2D
-
-INSTRUCTION SET REFERENCE, W-Z
 
 #### Compatibility Mode Exceptions
 
@@ -1826,11 +1628,6 @@ Same exceptions as in protected mode.
 
 #GP(0) If CPL > 0. If a memory address is in a non-canonical form. If a memory operand is not aligned on a 64-byte boundary, regardless of segment. If bit 63 of the XCOMP_BV field of the XSAVE header is 0. If a bit in XCR0 is 0 and the corresponding bit in the XCOMP_BV field of the XSAVE header is 1. If a bit in the XCOMP_BV field in the XSAVE header is 0 and the corresponding bit in the XSTATE_BV field is 1. If bytes 63:16 of the XSAVE header are not all zero. If attempting to write any reserved bits of the MXCSR register with 1. #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #PF(fault-code) If a page fault occurs. #NM If CR0.TS[bit 3] = 1. #UD If CPUID.01H:ECX.XSAVE[bit 26] = 0 or CPUID.(EAX=0DH,ECX=1):EAX.XSS[bit 3] = 0. If CR4.OSXSAVE[bit 18] = 0. If the LOCK prefix is used.
 
-XRSTORS—Restore Processor Extended States Supervisor
-
-Vol. 2D 6-53
-
-INSTRUCTION SET REFERENCE, W-Z
 
 ## XSAVE—Save Processor Extended States
 
@@ -1871,11 +1668,6 @@ Use of a destination operand not aligned to 64-byte boundary (in either 64-bit o
 
 1. An exception is made for MXCSR and MXCSR_MASK, which belong to state component 1 — SSE. XSAVE saves these values to memory if either RFBM[1] or RFBM[2] is 1.
 
-6-54 Vol. 2D
-
-XSAVE—Save Processor Extended States
-
-INSTRUCTION SET REFERENCE, W-Z
 
 #### Operation
 
@@ -1923,11 +1715,6 @@ XSAVE: void _xsave( void * , unsigned __int64); XSAVE: void _xsave64( void * , u
 
 #AC If this exception is disabled a general protection exception (#GP) is signaled if the memory operand is not aligned on a 64-byte boundary, as described above. If the alignment check exception (#AC) is enabled (and the CPL is 3), signaling of #AC is not guaranteed and may vary with implementation, as follows. In all implementations where #AC is not signaled, a general protection exception is signaled in its place. In addition, the width of the alignment check may also vary with implementation. For instance, for a given implementation, an alignment check exception might be signaled for a 2-byte misalignment, whereas a general protection exception might be signaled for all other misalignments (4-, 8-, or 16-byte misalignments).
 
-XSAVE—Save Processor Extended States
-
-Vol. 2D 6-55
-
-INSTRUCTION SET REFERENCE, W-Z
 
 #### Real-Address Mode Exceptions
 
@@ -1953,11 +1740,6 @@ If the LOCK prefix is used.
 
 #AC If this exception is disabled a general protection exception (#GP) is signaled if the memory operand is not aligned on a 64-byte boundary, as described above. If the alignment check exception (#AC) is enabled (and the CPL is 3), signaling of #AC is not guaranteed and may vary with implementation, as follows. In all implementations where #AC is not signaled, a general protection exception is signaled in its place. In addition, the width of the alignment check may also vary with implementation. For instance, for a given implementation, an alignment check exception might be signaled for a 2-byte misalignment, whereas a general protection exception might be signaled for all other misalignments (4-, 8-, or 16-byte misalignments).
 
-6-56 Vol. 2D
-
-XSAVE—Save Processor Extended States
-
-INSTRUCTION SET REFERENCE, W-Z
 
 ## XSAVEC—Save Processor Extended States With Compaction
 
@@ -2004,11 +1786,6 @@ Use of a destination operand not aligned to 64-byte boundary (in either 64-bit o
 
 3. There is an exception for state component 1 (SSE). MXCSR is part of SSE state, but XINUSE[1] may be 0 even if MXCSR does not have its initial value of 1F80H. In this case, XSAVEC sets XSTATE_BV[1] to 1 as long as RFBM[1] = 1.
 
-XSAVEC—Save Processor Extended States With Compaction
-
-Vol. 2D 6-57
-
-INSTRUCTION SET REFERENCE, W-Z
 
 #### Operation
 
@@ -2050,11 +1827,6 @@ XSAVEC: void _xsavec( void * , unsigned __int64); XSAVEC64: void _xsavec64( void
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If a memory operand is not aligned on a 64-byte boundary, regardless of segment. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #NM If CR0.TS[bit 3] = 1. #UD If CPUID.01H:ECX.XSAVE[bit 26] = 0 or CPUID.(EAX=0DH,ECX=1):EAX.XSAVEC[bit 1] = 0. If CR4.OSXSAVE[bit 18] = 0. If the LOCK prefix is used.
 
-XSAVEC—Save Processor Extended States With Compaction
-
-6-58 Vol. 2D
-
-INSTRUCTION SET REFERENCE, W-Z
 
 #AC
 
@@ -2086,11 +1858,6 @@ If the LOCK prefix is used.
 
 #AC If this exception is disabled a general protection exception (#GP) is signaled if the memory operand is not aligned on a 64-byte boundary, as described above. If the alignment check exception (#AC) is enabled (and the CPL is 3), signaling of #AC is not guaranteed and may vary with implementation, as follows. In all implementations where #AC is not signaled, a general protection exception is signaled in its place. In addition, the width of the alignment check may also vary with implementation. For instance, for a given implementation, an alignment check exception might be signaled for a 2-byte misalignment, whereas a general protection exception might be signaled for all other misalignments (4-, 8-, or 16-byte misalignments).
 
-XSAVEC—Save Processor Extended States With Compaction
-
-Vol. 2D 6-59
-
-INSTRUCTION SET REFERENCE, W-Z
 
 ## XSAVEOPT—Save Processor Extended States Optimized
 
@@ -2132,11 +1899,6 @@ Use of a destination operand not aligned to 64-byte boundary (in either 64-bit o
 
 1. There is an exception made for MXCSR and MXCSR_MASK, which belong to state component 1 — SSE. XSAVEOPT always saves these to memory if RFBM[1] = 1 or RFBM[2] = 1, regardless of the value of XINUSE.
 
-XSAVEOPT—Save Processor Extended States Optimized
-
-6-60 Vol. 2D
-
-INSTRUCTION SET REFERENCE, W-Z
 
 See Section 13.6, “Processor Tracking of XSAVE-Managed State,” of _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 1_ for discussion of the bitmap XMODIFIED and of the quantity XRSTOR_INFO.
 
@@ -2190,11 +1952,6 @@ XSAVEOPT: void _xsaveopt( void * , unsigned __int64); XSAVEOPT: void _xsaveopt64
 
 #GP(0) If a memory operand effective address is outside the CS, DS, ES, FS, or GS segment limit. If a memory operand is not aligned on a 64-byte boundary, regardless of segment. #SS(0) If a memory operand effective address is outside the SS segment limit. #PF(fault-code) If a page fault occurs. #NM If CR0.TS[bit 3] = 1.
 
-XSAVEOPT—Save Processor Extended States Optimized
-
-Vol. 2D 6-61
-
-INSTRUCTION SET REFERENCE, W-Z
 
 #UD If CPUID.01H:ECX.XSAVE[bit 26] = 0 or CPUID.(EAX=0DH,ECX=1):EAX.XSAVEOPT[bit 0] = 0.
 
@@ -2226,11 +1983,6 @@ Same exceptions as in protected mode.
 
 #AC If this exception is disabled a general protection exception (#GP) is signaled if the memory operand is not aligned on a 64-byte boundary, as described above. If the alignment check exception (#AC) is enabled (and the CPL is 3), signaling of #AC is not guaranteed and may vary with implementation, as follows. In all implementations where #AC is not signaled, a general protection exception is signaled in its place. In addition, the width of the alignment check may also vary with implementation. For instance, for a given implementation, an alignment check exception might be signaled for a 2-byte misalignment, whereas a general protection exception might be signaled for all other misalignments (4-, 8-, or 16-byte misalignments).
 
-XSAVEOPT—Save Processor Extended States Optimized
-
-6-62 Vol. 2D
-
-INSTRUCTION SET REFERENCE, W-Z
 
 ## XSAVES—Save Processor Extended States Supervisor
 
@@ -2274,11 +2026,6 @@ Use of a destination operand not aligned to 64-byte boundary (in either 64-bit o
 
 2. There is an exception for state component 1 (SSE). MXCSR is part of SSE state, but XINUSE[1] may be 0 even if MXCSR does not have its initial value of 1F80H. In this case, XSAVES sets XSTATE_BV[1] to 1 as long as RFBM[1] = 1.
 
-XSAVES—Save Processor Extended States Supervisor
-
-Vol. 2D 6-63
-
-INSTRUCTION SET REFERENCE, W-Z
 
 See Section 13.6, “Processor Tracking of XSAVE-Managed State,” of _Intel® 64 and IA-32 Architectures Software Developer’s Manual, Volume 1_ for discussion of the bitmap XMODIFIED and of the quantity XRSTOR_INFO.
 
@@ -2300,11 +2047,6 @@ Flags Affected
 
 None.
 
-XSAVES—Save Processor Extended States Supervisor
-
-6-64 Vol. 2D
-
-INSTRUCTION SET REFERENCE, W-Z
 
 #### Intel C/C++ Compiler Intrinsic Equivalent
 
@@ -2334,11 +2076,6 @@ Same exceptions as in protected mode.
 
 If the memory address is in a non-canonical form. If a memory operand is not aligned on a 64-byte boundary, regardless of segment. #SS(0) If a memory address referencing the SS segment is in a non-canonical form. #PF(fault-code) If a page fault occurs. #NM If CR0.TS[bit 3] = 1. #UD If CPUID.01H:ECX.XSAVE[bit 26] = 0 or CPUID.(EAX=0DH,ECX=1):EAX.XSS[bit 3] = 0. If CR4.OSXSAVE[bit 18] = 0. If the LOCK prefix is used.
 
-XSAVES—Save Processor Extended States Supervisor
-
-Vol. 2D 6-65
-
-INSTRUCTION SET REFERENCE, W-Z
 
 ## XSETBV—Set Extended Control Register
 
@@ -2382,9 +2119,6 @@ XSETBV: void _xsetbv( unsigned int, unsigned __int64);
 
 XSETBV—Set Extended Control Register
 
-6-66 Vol. 2D
-
-INSTRUCTION SET REFERENCE, W-Z
 
 #### Real-Address Mode Exceptions
 
@@ -2404,9 +2138,6 @@ Same exceptions as in protected mode.
 
 XSETBV—Set Extended Control Register
 
-Vol. 2D 6-67
-
-INSTRUCTION SET REFERENCE, W-Z
 
 ## XSUSLDTRK—Suspend Tracking Load Addresses
 
@@ -2454,9 +2185,6 @@ Other Exceptions #UD If CPUID.(EAX=7, ECX=0):EDX.TSXLDTRK[bit 16] = 0. If the LO
 
 XSUSLDTRK—Suspend Tracking Load Addresses
 
-6-68 Vol. 2D
-
-INSTRUCTION SET REFERENCE, W-Z
 
 ## XTEST—Test if in Transactional Execution
 
@@ -2506,10 +2234,5 @@ If LOCK prefix is used.
 
 XTEST—Test if in Transactional Execution
 
-Vol. 2D 6-69
-
-INSTRUCTION SET REFERENCE, W-Z
 
 XTEST—Test if in Transactional Execution
-
-6-70 Vol. 2D

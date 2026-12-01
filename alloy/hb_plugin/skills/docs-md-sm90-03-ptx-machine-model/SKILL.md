@@ -1,7 +1,7 @@
 ---
 name: docs-md-sm90-03-ptx-machine-model
 description: "PTX ISA 9.4: PTX Machine Model (vendor documentation for NVIDIA sm90 (PTX and CUDA C++))."
-when: "when you need PTX ISA 9.4: PTX Machine Model while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
+when: "you need PTX ISA 9.4: PTX Machine Model while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
 ---
 
 # Chapter 3. PTX Machine Model
@@ -20,9 +20,6 @@ At every instruction issue time, the SIMT unit selects a warp that is ready to e
 
 SIMT architecture is akin to SIMD (Single Instruction, Multiple Data) vector organizations in that a single instruction controls multiple processing elements. A key difference is that SIMD vector organizations expose the SIMD width to the software, whereas SIMT instructions specify the execution and branching behavior of a single thread. In contrast with SIMD vector machines, SIMT enables programmers to write thread-level parallel code for independent, scalar threads, as well as data-parallel code for coordinated threads. For the purposes of correctness, the programmer can essentially ignore the
 
-**19**
-
-**PTX ISA, Release 9.4**
 
 SIMT behavior; however, substantial performance improvements can be realized by taking care that the code seldom requires threads in a warp to diverge. In practice, this is analogous to the role of cache lines in traditional code: Cache line size can be safely ignored when designing for correctness but must be considered in the code structure when designing for peak performance. Vector architectures, on the other hand, require the software to coalesce loads into vectors and manage divergence manually.
 
@@ -36,9 +33,6 @@ A set of SIMT multiprocessors with on-chip shared memory.
 
 **Chapter 3. PTX Machine Model**
 
-**20**
-
-**PTX ISA, Release 9.4**
 
 ## 3.2. Independent Thread Scheduling
 
@@ -64,10 +58,5 @@ The local and global memory spaces are read-write regions of device memory.
 
 **3.2. Independent Thread Scheduling**
 
-**21**
-
-**PTX ISA, Release 9.4**
 
 **Chapter 3. PTX Machine Model**
-
-**22**

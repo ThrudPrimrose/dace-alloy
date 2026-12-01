@@ -1,7 +1,7 @@
 ---
 name: docs-md-sm90-08-memory-consistency-model
 description: "PTX ISA 9.4: Memory Consistency Model (vendor documentation for NVIDIA sm90 (PTX and CUDA C++))."
-when: "when you need PTX ISA 9.4: Memory Consistency Model while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
+when: "you need PTX ISA 9.4: Memory Consistency Model while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
 ---
 
 # Chapter 8. Memory Consistency Model
@@ -26,9 +26,6 @@ The fundamental storage unit in the PTX memory model is a byte, consisting of 8 
 
 Each PTX memory instruction specifies an address operand and a data type. The address operand contains a virtual address that gets converted to a physical address during memory access. The physical address and the size of the data type together define a physical memory location, which is the range of bytes starting from the physical address and extending up to the size of the data type in bytes.
 
-**103**
-
-**PTX ISA, Release 9.4**
 
 Analogously, the address operand together with the size of the data type define the range of virtual memory addresses accessed by the memory operation.
 
@@ -58,11 +55,6 @@ The memory consistency model relates operations executed on memory locations wit
 
 A packed data type consists of two values of the same scalar data type, as described in _Packed Data Types_ . These values are accessed in adjacent memory locations. A memory operation on a packed data type is modelled as a pair of equivalent memory operations on the scalar data type, executed in an unspecified order on each element of the packed data.
 
-**Chapter 8. Memory Consistency Model**
-
-**104**
-
-**PTX ISA, Release 9.4**
 
 ### 8.2.6. Initialization
 
@@ -78,9 +70,6 @@ For simplicity, the rest of the document refers to the following operation types
 
 **8.3. State spaces**
 
-**105**
-
-**PTX ISA, Release 9.4**
 
 Table 20: Operation Types
 
@@ -114,11 +103,6 @@ The semantic meaning of _mmio_ operations cannot be defined precisely as it is d
 
    - As an exception, in some implementations, the surrounding locations may also be loaded. In such cases the amount of data loaded is implementation specific and varies between 32 and 128 bytes in size.
 
-**Chapter 8. Memory Consistency Model**
-
-**106**
-
-**PTX ISA, Release 9.4**
 
 ### 8.4.2. volatile Operation
 
@@ -153,9 +137,6 @@ Note that the warp is not a _scope_ ; the CTA is the smallest collection of thre
 
 **8.5. Scope**
 
-**107**
-
-**PTX ISA, Release 9.4**
 
 ## 8.6. Proxies
 
@@ -199,11 +180,6 @@ eventually become observable by strong accesses to the same location performed v
 
    - generic-proxy.
 
-**Chapter 8. Memory Consistency Model**
-
-**108**
-
-**PTX ISA, Release 9.4**
 
 ## 8.7. Morally strong operations
 
@@ -235,9 +211,6 @@ In any program with or without _mixed-size data-races_ , the following property 
 
 **8.7. Morally strong operations**
 
-**109**
-
-**PTX ISA, Release 9.4**
 
 ## 8.8. Release and Acquire Patterns
 
@@ -291,11 +264,6 @@ Note that while atomic reductions conceptually perform a strong read as part of 
 
 > 1 For both _release_ and _acquire_ patterns, this effect is further extended to operations in other threads through the transitive nature of _causality order_ .
 
-**Chapter 8. Memory Consistency Model**
-
-**110**
-
-**PTX ISA, Release 9.4**
 
 ## 8.9. Ordering of memory operations
 
@@ -323,9 +291,6 @@ A write W precedes a read R in _observation order_ if:
 
 **8.9. Ordering of memory operations**
 
-**111**
-
-**PTX ISA, Release 9.4**
 
 ### 8.9.3. Fence-SC Order
 
@@ -363,11 +328,6 @@ A _synchronizes_ relation can also be established by certain CUDA APIs.
 
 In addition to establishing a _synchronizes_ relation, the CUDA API synchronization mechanisms above also participate in _proxy-preserved base causality order_ except for the _tensormap-proxy_ which is not
 
-**Chapter 8. Memory Consistency Model**
-
-**112**
-
-**PTX ISA, Release 9.4**
 
 acquired from _generic-proxy_ at CUDA Kernel start and must therefore be acquired explicitly using fence.proxy.tensormap::generic.acquire when needed.
 
@@ -417,9 +377,6 @@ An operation X precedes an operation Y in _causality order_ if:
 
 **8.9. Ordering of memory operations**
 
-**113**
-
-**PTX ISA, Release 9.4**
 
 ### 8.9.6. Coherence Order
 
@@ -449,11 +406,6 @@ If a write W precedes an _overlapping_ write W’ in _causality order_ , then W 
 
 _Fence-SC_ order cannot contradict _causality order_ . For a pair of _morally strong fence.sc_ operations F1 and F2, if F1 precedes F2 in _causality order_ , then F1 must precede F2 in _Fence-SC_ order.
 
-**Chapter 8. Memory Consistency Model**
-
-**114**
-
-**PTX ISA, Release 9.4**
 
 ### 8.10.3. Atomicity
 
@@ -495,11 +447,6 @@ Atomicity is guaranteed when the operations are _morally strong_ .
 
 
 
-**8.10. Axioms**
-
-**115**
-
-**PTX ISA, Release 9.4**
 
 Atomicity is not guaranteed if the operations are not _morally strong_ .
 
@@ -531,11 +478,6 @@ The litmus test known as “LB+deps” (Load Buffering with dependencies) checks
 
 
 
-**Chapter 8. Memory Consistency Model**
-
-**116**
-
-**PTX ISA, Release 9.4**
 
 This litmus test differs from the one above in that it unconditionally stores 1 to x and y. In this litmus test a final state of x == 1 and y == 1 is permitted. This execution does not contradict the requirement demonstrated by the previous litmus test. Here there is no self-fulfilling cycle – the litmus test will always and unconditionally store 1 to x and y, so here the cycle is not self-fulfilled and the speculation is valid.
 
@@ -559,11 +501,6 @@ Within any set of _overlapping_ memory operations that are pairwise _morally str
 
 The litmus test “CoRR” (Coherent Read-Read), demonstrates one consequence of this guarantee. A thread T1 executes a write W1 on a location x, and a thread T2 executes two (or an infinite sequence of) reads R1 and R2 on the same location x. No other writes are executed on x, except the one modelling the initial value. The operations W1, R1 and R2 are pairwise _morally strong_ . If R1 reads from W1, then the subsequent read R2 must also observe the same value. If R2 observed the initial value of x instead, then this would form a sequence of _morally-strong_ relations R2->W1->R1 in _communication order_ that contradicts the _program order_ R1->R2 in thread T2. Hence R2 cannot read the initial value of x in such an execution.
 
-**8.10. Axioms**
-
-**117**
-
-**PTX ISA, Release 9.4**
 
 ### 8.10.6. Causality
 
@@ -575,7 +512,7 @@ Relations in _communication order_ cannot contradict _causality order_ . This co
 
 #### **Litmus Test: Message Passing**
 
-.global .u32 data = 0; .global .u32 flag = 0; T1 T2 **W1** : st.global.u32 [data], 1; **R1** : ld.global.relaxed.sys.u32 %r0, **F1** : fence.sys; _�→_ [flag]; **W2** : st.global.relaxed.sys.u32 [flag], 1; **F2** : fence.sys; **R2** : ld.global.u32 %r1, [data]; IF %r0 == 1 THEN %r1 == 1
+.global .u32 data = 0; .global .u32 flag = 0; T1 T2 **W1** : st.global.u32 [data], 1; **R1** : ld.global.relaxed.sys.u32 %r0, **F1** : fence.sys;  [flag]; **W2** : st.global.relaxed.sys.u32 [flag], 1; **F2** : fence.sys; **R2** : ld.global.u32 %r1, [data]; IF %r0 == 1 THEN %r1 == 1
 
 The litmus test known as “MP” (Message Passing) represents the essence of typical synchronization algorithms. A vast majority of useful programs can be reduced to sequenced applications of this pattern.
 
@@ -583,15 +520,10 @@ Thread T1 first writes to a data variable and then to a flag variable while a se
 
 If R1 observes W2, then the release pattern “F1; W2” _synchronizes_ with the _acquire pattern_ “R1; F2”. This establishes the _causality order_ W1 -> F1 -> W2 -> R1 -> F2 -> R2. Then axiom _causality_ guarantees that R2 cannot read from any write that precedes W1 in _coherence order_ . In the absence of any other writes in this example, R2 must read from W1.
 
-**Chapter 8. Memory Consistency Model**
-
-**118**
-
-**PTX ISA, Release 9.4**
 
 #### **Litmus Test: CoWR**
 
-_∕∕These addresses are aliases_ .global .u32 data_alias_1; .global .u32 data_alias_2; T1 **W1** : st.global.u32 [data_alias_1], 1; **F1** : fence.proxy.alias; **R1** : ld.global.u32 %r1, [data_alias_2]; %r1 == 1
+_//These addresses are aliases_ .global .u32 data_alias_1; .global .u32 data_alias_2; T1 **W1** : st.global.u32 [data_alias_1], 1; **F1** : fence.proxy.alias; **R1** : ld.global.u32 %r1, [data_alias_2]; %r1 == 1
 
 Virtual aliases require an alias _proxy fence_ along the synchronization path.
 
@@ -603,11 +535,6 @@ The litmus test known as “SB” (Store Buffering) demonstrates the _sequential
 
 In any execution, either F1 precedes F2 in _Fence-SC_ order, or vice versa. If F1 precedes F2 in _FenceSC_ order, then F1 _synchronizes_ with F2. This establishes the _causality order_ in W1 -> F1 -> F2 -> R2. Axiom _causality_ ensures that R2 cannot read from any write that precedes W1 in _coherence order_ . In the absence of any other write to that variable, R2 must read from W1. Similarly, in the case where F2 precedes F1 in _Fence-SC_ order, R1 must read from W2. If each fence.sc in this example were replaced by a fence.acq_rel instruction, then this outcome is not guaranteed. There may be an execution where the write from each thread remains unobserved from the other thread, i.e., an execution is possible, where both R1 and R2 return the initial value “0” for variables y and x respectively.
 
-**8.10. Axioms**
-
-**119**
-
-**PTX ISA, Release 9.4**
 
 ## 8.11. Special Cases
 
@@ -624,7 +551,3 @@ Atomic reduction operations like red do not form acquire patterns with acquire f
 
 
 The litmus test known as “MP” (Message Passing) demonstrates the consequence of reductions being excluded from acquire patterns. It is possible to observe the outcome where R2 reads the value 0 from x and flag has the final value of 2 . This outcome is possible since the release pattern in T1 does not synchronize with any acquire pattern in T2 . Using the atom instruction instead of red forbids this outcome.
-
-**Chapter 8. Memory Consistency Model**
-
-**120**

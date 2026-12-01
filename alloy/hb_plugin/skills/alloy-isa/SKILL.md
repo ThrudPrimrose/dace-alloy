@@ -3,6 +3,7 @@ name: alloy-isa
 description: "How to use the alloy_isa tool: ask whether an operation on your data runs on a target (a CPU vector ISA, a GH200, MI200 or MI300A GPU, or a Tensix core), and get the checked code, the instruction steps, and the setup, or the reason it does not run and the nearest requests that do. Also math functions (sin, exp, log, pow, ...) as C kernels at the error bound you need, the device rows of HIP and CUDA, matrix tiles in f16, bf16, and FP8, and what a disassembled instruction computes. Read it before writing intrinsics, a device kernel's inner loop, or a matrix-core kernel by hand."
 when: Before writing intrinsics, a wavefront or warp primitive, or a matrix-core (MFMA, wgmma) kernel by hand, and when a loop calls a math function the compiler left scalar.
 ---
+<!-- Copyright 2026 ETH Zurich and the Alloy authors. SPDX-License-Identifier: GPL-3.0-or-later -->
 
 # Checked instructions with `alloy_isa`
 
@@ -116,10 +117,7 @@ before the wait is a race, and issuing without the fence reads stale data.
   - FP8 is encoded differently per GPU, and the answer names the encoding: gfx942 reads FNUZ (no infinity, no
     negative zero, bias 8 or 16), sm90 reads OCP (bias 7 or 15). Convert with the type the answer names
     (`__hip_fp8_e4m3_fnuz`, `__nv_fp8_e4m3`), never by reinterpreting bytes from the other GPU.
-- **`tensix`.** 32x32 tiles in DST: SFPU rows keep f32, FPU rows (`add_tiles`, `matmul_tiles`, `reduce_tile`) read
-  TF32 sources. The answer gives the tile calls; `command="lookup", arguments=["tensix", "<op>", "f32"]` prints the
-  error each row measured on the simulator. `reduce_add` and `reduce_max` take `dim=row` (one value per row, in
-  column 0), `dim=col` (one per column, in row 0), or `dim=all` (one value, the default); `--dim` in `ask`.
+- **`tensix`** (`tt-metal` 0.63). 32x32 tiles in DST: SFPU rows keep f32, FPU rows (`add_tiles`, 6-arg `matmul_tiles(c0, c1, i0, i1, dst, false)`, `reduce_tile`) read TF32 sources. Compute kernels (`TRISC`) use `namespace NAMESPACE { void MAIN { ... } }` and `#include "compute_kernel_api/..."` (including `common.h`, `tile_move_copy.h`, `eltwise_unary/eltwise_unary.h` for `init_sfpu`, `eltwise_binary.h` for `binary_op_init_common`, and root `compute_kernel_api.h` for `log_tile`/`abs_tile`/`tanh_tile`; never `api/compute/`, `compute_kernel_api/eltwise_unary/log.h`, or `void kernel_main()`). Reader/writer dataflow kernels use `void kernel_main() { ... }` and `#include "dataflow_api.h"` (which declares `TensorAccessor` and `TensorAccessorArgs`; never `#include "tensor_accessor.h"`). The answer gives the tile calls, headers, and scaffolding; `command="lookup", arguments=["tensix", "<op>", "f32"]` prints the error each row measured on the simulator and card. `reduce_add` and `reduce_max` take `dim=row` (one value per row, in column 0), `dim=col` (one per column, in row 0), or `dim=all` (one value, the default); `--dim` in `ask`.
 - **`softhier`.** SoftHier v1, a 2 x 2 mesh of clusters on the GVSoC simulator (not hardware). Data a kernel computes
   on sits in the cluster's TCDM (`shared`); HBM (`global`) and other clusters' TCDM are reached only by iDMA. Vector
   operations (`load`, `store`, `add`, `mul`, `fma`, `reduce_add`, `reduce_max`, f32 and f16) are RVV loops on the

@@ -1,7 +1,7 @@
 ---
 name: docs-md-sm90-11-directives
 description: "PTX ISA 9.4: Directives (vendor documentation for NVIDIA sm90 (PTX and CUDA C++))."
-when: "when you need PTX ISA 9.4: Directives while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
+when: "you need PTX ISA 9.4: Directives while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
 ---
 
 # Chapter 11. Directives
@@ -24,7 +24,7 @@ PTX ISA version number.
 
 #### **Syntax**
 
-.version major.minor ∕∕major, minor are integers
+.version major.minor //major, minor are integers
 
 #### **Description**
 
@@ -34,9 +34,6 @@ The _major_ number is incremented when there are incompatible changes to the PTX
 
 The _minor_ number is incremented when new features are added to PTX.
 
-**911**
-
-**PTX ISA, Release 9.4**
 
 #### **Semantics**
 
@@ -64,13 +61,8 @@ Architecture and Platform target.
 
 #### **Syntax**
 
-.target stringlist ∕∕comma separated list of target specifiers string = { sm_120a, sm_120f, sm_120, ∕∕sm_12x target architectures sm_121a, sm_121f, sm_121, ∕∕sm_12x target architectures sm_110a, sm_110f, sm_110, ∕∕sm_11x target architectures sm_100a, sm_100f, sm_100, ∕∕sm_10x target architectures sm_101a, sm_101f, sm_101, ∕∕sm_10x target architectures sm_103a, sm_103f, sm_103 ∕∕sm_10x target architectures sm_107a, sm_107f, sm_107 ∕∕sm_10x target architectures sm_90a, sm_90, ∕∕sm_9x target architectures sm_80, sm_86, sm_87, sm_88, sm_89, ∕∕sm_8x target architectures sm_70, sm_72, sm_75, ∕∕sm_7x target architectures sm_60, sm_61, sm_62, ∕∕sm_6x target architectures sm_50, sm_52, sm_53, ∕∕sm_5x target architectures sm_30, sm_32, sm_35, sm_37, ∕∕sm_3x target architectures sm_20, ∕∕sm_2x target architectures sm_10, sm_11, sm_12, sm_13, ∕∕sm_1x target architectures texmode_unified, texmode_independent, ∕∕texturing mode debug, ∕∕platform option map_f64_to_f32 }; ∕∕platform option
+.target stringlist //comma separated list of target specifiers string = { sm_120a, sm_120f, sm_120, //sm_12x target architectures sm_121a, sm_121f, sm_121, //sm_12x target architectures sm_110a, sm_110f, sm_110, //sm_11x target architectures sm_100a, sm_100f, sm_100, //sm_10x target architectures sm_101a, sm_101f, sm_101, //sm_10x target architectures sm_103a, sm_103f, sm_103 //sm_10x target architectures sm_107a, sm_107f, sm_107 //sm_10x target architectures sm_90a, sm_90, //sm_9x target architectures sm_80, sm_86, sm_87, sm_88, sm_89, //sm_8x target architectures sm_70, sm_72, sm_75, //sm_7x target architectures sm_60, sm_61, sm_62, //sm_6x target architectures sm_50, sm_52, sm_53, //sm_5x target architectures sm_30, sm_32, sm_35, sm_37, //sm_3x target architectures sm_20, //sm_2x target architectures sm_10, sm_11, sm_12, sm_13, //sm_1x target architectures texmode_unified, texmode_independent, //texturing mode debug, //platform option map_f64_to_f32 }; //platform option
 
-**Chapter 11. Directives**
-
-**912**
-
-**PTX ISA, Release 9.4**
 
 #### **Description**
 
@@ -109,11 +101,6 @@ PTX features are checked against the specified target architecture, and an error
 
 
 
-**11.1. PTX Module Directives**
-
-**913**
-
-**PTX ISA, Release 9.4**
 
 |**Target**|**Description**|
 |---|---|
@@ -157,11 +144,6 @@ PTX features are checked against the specified target architecture, and an error
 
 
 
-**Chapter 11. Directives**
-
-**914**
-
-**PTX ISA, Release 9.4**
 
 |**Target**|**Description**|
 |---|---|
@@ -202,11 +184,6 @@ PTX features are checked against the specified target architecture, and an error
 
 
 
-**11.1. PTX Module Directives**
-
-**915**
-
-**PTX ISA, Release 9.4**
 
 |**Target**|**Description**|
 |---|---|
@@ -253,19 +230,9 @@ Target string sm_60 , sm_61 , sm_62 introduced in PTX ISA version 5.0.
 
 Target string sm_70 introduced in PTX ISA version 6.0.
 
-**Chapter 11. Directives**
-
-**916**
-
-**PTX ISA, Release 9.4**
 
 Target string sm_72 introduced in PTX ISA version 6.1. Target string sm_75 introduced in PTX ISA version 6.3. Target string sm_80 introduced in PTX ISA version 7.0. Target string sm_86 introduced in PTX ISA version 7.1. Target string sm_87 introduced in PTX ISA version 7.4. Target string sm_88 introduced in PTX ISA version 9.0. Target string sm_89 introduced in PTX ISA version 7.8. Target string sm_90 introduced in PTX ISA version 7.8. Target string sm_90a introduced in PTX ISA version 8.0. Target string sm_100 introduced in PTX ISA version 8.6. Target string sm_100f introduced in PTX ISA version 8.8. Target string sm_100a introduced in PTX ISA version 8.6. Target string sm_101 introduced in PTX ISA version 8.6. (Renamed to sm_110 ) Target string sm_101f introduced in PTX ISA version 8.8. (Renamed to sm_110f ) Target string sm_101a introduced in PTX ISA version 8.6. (Renamed to sm_110a ) Target string sm_103 introduced in PTX ISA version 8.8. Target string sm_103f introduced in PTX ISA version 8.8. Target string sm_103a introduced in PTX ISA version 8.8. Target string sm_107 introduced in PTX ISA version 9.4. Target string sm_107f introduced in PTX ISA version 9.4. Target string sm_107a introduced in PTX ISA version 9.4. Target string sm_110 introduced in PTX ISA version 9.0. Target string sm_110f introduced in PTX ISA version 9.0. Target string sm_110a introduced in PTX ISA version 9.0. Target string sm_120 introduced in PTX ISA version 8.7. Target string sm_120f introduced in PTX ISA version 8.8. Target string sm_120a introduced in PTX ISA version 8.7. Target string sm_121 introduced in PTX ISA version 8.8. Target string sm_121f introduced in PTX ISA version 8.8. Target string sm_121a introduced in PTX ISA version 8.8.
 
-**11.1. PTX Module Directives**
-
-**917**
-
-**PTX ISA, Release 9.4**
 
 #### **Target ISA Notes**
 
@@ -273,7 +240,7 @@ The .target directive is supported on all target architectures.
 
 #### **Examples**
 
-.target sm_10 ∕∕baseline target architecture .target sm_13 ∕∕supports double-precision .target sm_20, texmode_independent .target sm_90 ∕∕baseline target architecture .target sm_90a ∕∕PTX using architecture-specific features .target sm_100f ∕∕PTX using family-specific features
+.target sm_10 //baseline target architecture .target sm_13 //supports double-precision .target sm_20, texmode_independent .target sm_90 //baseline target architecture .target sm_90a //PTX using architecture-specific features .target sm_100f //PTX using family-specific features
 
 ### 11.1.3. PTX Module Directives: .address_size
 
@@ -297,11 +264,6 @@ The .address_size directive is optional, but it must immediately follow the .tar
 
 If the .address_size directive is omitted, the address size defaults to 32.
 
-**Chapter 11. Directives**
-
-**918**
-
-**PTX ISA, Release 9.4**
 
 #### **PTX ISA Notes**
 
@@ -313,7 +275,7 @@ Supported on all target architectures.
 
 #### **Examples**
 
-∕∕example directives .address_size 32 ∕∕addresses are 32 bit .address_size 64 ∕∕addresses are 64 bit ∕∕example of directive placement within a module .version 2.3 .target sm_20 .address_size 64 ... .entry foo () { ... }
+//example directives .address_size 32 //addresses are 32 bit .address_size 64 //addresses are 64 bit //example of directive placement within a module .version 2.3 .target sm_20 .address_size 64 ... .entry foo () { ... }
 
 ## 11.2. Specifying Kernel Entry Points and Functions
 
@@ -327,11 +289,6 @@ The following directives specify kernel entry points and functions.
 
 Kernel entry point and body, with optional parameters.
 
-**11.2. Specifying Kernel Entry Points and Functions**
-
-**919**
-
-**PTX ISA, Release 9.4**
 
 #### **Syntax**
 
@@ -376,11 +333,6 @@ The CUDA and OpenCL drivers support the following limits for parameter memory:
 
 
 
-**Chapter 11. Directives**
-
-**920**
-
-**PTX ISA, Release 9.4**
 
 #### **Target ISA Notes**
 
@@ -398,7 +350,7 @@ Function definition.
 
 #### **Syntax**
 
-.func {.attribute(attr-list)} fname {.noreturn} {.abi_preserve N} {.abi_preserve �→_ control N} function-body .func {.attribute(attr-list)} fname (param-list) {.noreturn} {.abi_preserve N} {.abi �→_ preserve_control N} function-body .func {.attribute(attr-list)} (ret-param) fname (param-list) {.abi_preserve N} {.abi �→_ preserve_control N} function-body
+.func {.attribute(attr-list)} fname {.noreturn} {.abi_preserve N} {.abi_preserve  control N} function-body .func {.attribute(attr-list)} fname (param-list) {.noreturn} {.abi_preserve N} {.abi  preserve_control N} function-body .func {.attribute(attr-list)} (ret-param) fname (param-list) {.abi_preserve N} {.abi  preserve_control N} function-body
 
 #### **Description**
 
@@ -408,11 +360,6 @@ An optional .noreturn directive indicates that the function does not return to t
 
 An optional .attribute directive specifies additional information associated with the function. See the description of _Variable and Function Attribute Directive: .attribute_ for allowed attributes.
 
-**11.2. Specifying Kernel Entry Points and Functions**
-
-**921**
-
-**PTX ISA, Release 9.4**
 
 Optional .abi_preserve and .abi_preserve_control directives are used to specify the number of general purpose registers and control registers. See description of _Performance-Tuning Directives: .abi_preserve_ and _Performance-Tuning Directives: .abi_preserve_control_ for more details.
 
@@ -452,11 +399,6 @@ Support for .attribute directive introduced in PTX ISA version 8.0.
 
 Support for .abi_preserve and .abi_preserve_control directives introduced in PTX ISA version 9.0.
 
-**Chapter 11. Directives**
-
-**922**
-
-**PTX ISA, Release 9.4**
 
 #### **Target ISA Notes**
 
@@ -472,17 +414,12 @@ Unsized array parameter requires sm_30 or higher.
 
 #### **Examples**
 
-.func (.reg .b32 rval) foo (.reg .b32 N, .reg .f64 dbl) { .reg .b32 localVar; ... use N, dbl; other code; mov.b32 rval,result; ret; } ... call (fooval), foo, (val0, val1); ∕∕return value in fooval ... .func foo (.reg .b32 N, .reg .f64 dbl) .noreturn { .reg .b32 localVar; ... use N, dbl; other code; mov.b32 rval, result; ret; } ... call foo, (val0, val1); ... .func (.param .u32 rval) bar(.param .u32 N, .param .align 4 .b8 numbers[]) { .reg .b32 input0, input1; ld.param.b32 input0, [numbers + 0]; ld.param.b32 input1, [numbers + 4]; ... other code; ret; } ... .param .u32 N; .param .align 4 .b8 numbers[8]; st.param.u32 [N], 2; st.param.b32 [numbers + 0], 5; st.param.b32 [numbers + 4], 10;
+.func (.reg .b32 rval) foo (.reg .b32 N, .reg .f64 dbl) { .reg .b32 localVar; ... use N, dbl; other code; mov.b32 rval,result; ret; } ... call (fooval), foo, (val0, val1); //return value in fooval ... .func foo (.reg .b32 N, .reg .f64 dbl) .noreturn { .reg .b32 localVar; ... use N, dbl; other code; mov.b32 rval, result; ret; } ... call foo, (val0, val1); ... .func (.param .u32 rval) bar(.param .u32 N, .param .align 4 .b8 numbers[]) { .reg .b32 input0, input1; ld.param.b32 input0, [numbers + 0]; ld.param.b32 input1, [numbers + 4]; ... other code; ret; } ... .param .u32 N; .param .align 4 .b8 numbers[8]; st.param.u32 [N], 2; st.param.b32 [numbers + 0], 5; st.param.b32 [numbers + 4], 10;
 
-(continues on next page)
 
-**11.2. Specifying Kernel Entry Points and Functions**
 
-**923**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
 call (rval), bar, (N, numbers); ...
 
@@ -522,17 +459,12 @@ Program can use either fAlias or fAlisee identifiers to reference function defin
 
 .visible .func foo(.param .u32 p) { ... } .visible .func bar(.param .u32 p); .alias bar, foo; .entry test() {
 
-(continues on next page)
 
-**Chapter 11. Directives**
 
-**924**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-.param .u32 p; ... call foo, (p); ∕∕call foo directly ... .param .u32 p; call bar, (p); ∕∕call foo through alias } .entry filter ( .param .b32 x, .param .b32 y, .param .b32 z ) { .reg .b32 %r1, %r2, %r3; ld.param.b32 %r1, [x]; ld.param.b32 %r2, [y]; ld.param.b32 %r3, [z]; ... }
+.param .u32 p; ... call foo, (p); //call foo directly ... .param .u32 p; call bar, (p); //call foo through alias } .entry filter ( .param .b32 x, .param .b32 y, .param .b32 z ) { .reg .b32 %r1, %r2, %r3; ld.param.b32 %r1, [x]; ld.param.b32 %r2, [y]; ld.param.b32 %r3, [z]; ... }
 
 ## 11.3. Control Flow Directives
 
@@ -564,9 +496,6 @@ The list of labels may use the compact, shorthand syntax for enumerating a range
 
 **11.3. Control Flow Directives**
 
-**925**
-
-**PTX ISA, Release 9.4**
 
 **PTX ISA Notes**
 
@@ -586,11 +515,6 @@ Requires sm_20 or higher.
 
 Declare a list of potential call targets.
 
-**Chapter 11. Directives**
-
-**926**
-
-**PTX ISA, Release 9.4**
 
 #### **Syntax**
 
@@ -622,13 +546,10 @@ Declare a prototype for use in an indirect call.
 
 #### **Syntax**
 
-∕∕no input or return parameters label: .callprototype _ .noreturn {.abi_preserve N} {.abi_preserve_control N}; ∕∕input params, no return params label: .callprototype _ (param-list) .noreturn {.abi_preserve N} {.abi_preserve �→_ control N}; ∕∕no input params, ∕∕return params label: .callprototype (ret-param) _ {.abi_preserve N} {.abi_preserve_control N}; ∕∕input, return parameters label: .callprototype (ret-param) _ (param-list) {.abi_preserve N} {.abi_preserve �→_ control N};
+//no input or return parameters label: .callprototype _ .noreturn {.abi_preserve N} {.abi_preserve_control N}; //input params, no return params label: .callprototype _ (param-list) .noreturn {.abi_preserve N} {.abi_preserve  control N}; //no input params, //return params label: .callprototype (ret-param) _ {.abi_preserve N} {.abi_preserve_control N}; //input, return parameters label: .callprototype (ret-param) _ (param-list) {.abi_preserve N} {.abi_preserve  control N};
 
 **11.3. Control Flow Directives**
 
-**927**
-
-**PTX ISA, Release 9.4**
 
 #### **Description**
 
@@ -658,17 +579,12 @@ Requires sm_20 or higher.
 
 #### **Examples**
 
-Fproto1: .callprototype _ ; Fproto2: .callprototype _ (.param .f32 _); Fproto3: .callprototype (.param .u32 _) _ ; Fproto4: .callprototype (.param .u32 _) _ (.param .f32 _); ... @p call (%val), %r0, (%f1), Fproto4; ... ∕∕example of array parameter Fproto5: .callprototype _ (.param .b8 _[12]); Fproto6: .callprototype _ (.param .f32 _) .noreturn; ... @p call %r0, (%f1), Fproto6; ... ∕∕example of .abi_preserve Fproto7: .callprototype _ (.param .b32 _) .abi_preserve 10; ...
+Fproto1: .callprototype _ ; Fproto2: .callprototype _ (.param .f32 _); Fproto3: .callprototype (.param .u32 _) _ ; Fproto4: .callprototype (.param .u32 _) _ (.param .f32 _); ... @p call (%val), %r0, (%f1), Fproto4; ... //example of array parameter Fproto5: .callprototype _ (.param .b8 _[12]); Fproto6: .callprototype _ (.param .f32 _) .noreturn; ... @p call %r0, (%f1), Fproto6; ... //example of .abi_preserve Fproto7: .callprototype _ (.param .b32 _) .abi_preserve 10; ...
 
-(continues on next page)
 
-**Chapter 11. Directives**
 
-**928**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
 @p call %r0, (%r1), Fproto7; ...
 
@@ -702,11 +618,6 @@ Currently, the .maxnreg , .maxntid , .reqntid , and .minnctapersm directives may
 
 A general .pragma directive is supported for passing information to the PTX backend. The directive passes a list of strings to the backend, and the strings have no semantics within the PTX virtual machine model. The interpretation of .pragma values is determined by the backend implementation and is beyond the scope of the PTX ISA. Note that .pragma directives may appear at module (file) scope, at entry-scope, or as statements within a kernel or device function body.
 
-**11.4. Performance-Tuning Directives**
-
-**929**
-
-**PTX ISA, Release 9.4**
 
 ### 11.4.1. Performance-Tuning Directives: .maxnreg
 
@@ -736,7 +647,7 @@ Supported on all target architectures.
 
 #### **Examples**
 
-.entry foo .maxnreg 16 { ... } ∕∕max regs per thread = 16
+.entry foo .maxnreg 16 { ... } //max regs per thread = 16
 
 ### 11.4.2. Performance-Tuning Directives: .maxntid
 
@@ -744,11 +655,6 @@ Supported on all target architectures.
 
 Maximum number of threads in the thread block (CTA).
 
-**Chapter 11. Directives**
-
-**930**
-
-**PTX ISA, Release 9.4**
 
 #### **Syntax**
 
@@ -774,7 +680,7 @@ Supported on all target architectures.
 
 #### **Examples**
 
-.entry foo .maxntid 256 { ... } ∕∕max threads = 256 .entry bar .maxntid 16,16,4 { ... } ∕∕max threads = 1024
+.entry foo .maxntid 256 { ... } //max threads = 256 .entry bar .maxntid 16,16,4 { ... } //max threads = 1024
 
 ### 11.4.3. Performance-Tuning Directives: .reqntid
 
@@ -782,11 +688,6 @@ Supported on all target architectures.
 
 Number of threads in the thread block (CTA).
 
-**11.4. Performance-Tuning Directives**
-
-**931**
-
-**PTX ISA, Release 9.4**
 
 #### **Syntax**
 
@@ -814,7 +715,7 @@ Supported on all target architectures.
 
 #### **Examples**
 
-.entry foo .reqntid 256 { ... } ∕∕num threads = 256 .entry bar .reqntid 16,16,4 { ... } ∕∕num threads = 1024
+.entry foo .reqntid 256 { ... } //num threads = 256 .entry bar .reqntid 16,16,4 { ... } //num threads = 1024
 
 11.4.4. Performance-Tuning Directives: .minnctapersm
 
@@ -822,11 +723,6 @@ Supported on all target architectures.
 
 Minimum number of CTAs per SM.
 
-**Chapter 11. Directives**
-
-**932**
-
-**PTX ISA, Release 9.4**
 
 #### **Syntax**
 
@@ -862,11 +758,6 @@ Supported on all target architectures.
 
 Maximum number of CTAs per SM.
 
-**11.4. Performance-Tuning Directives**
-
-**933**
-
-**PTX ISA, Release 9.4**
 
 #### **Syntax**
 
@@ -898,11 +789,6 @@ Supported on all target architectures.
 
 Indicate that the function does not return to its caller function.
 
-**Chapter 11. Directives**
-
-**934**
-
-**PTX ISA, Release 9.4**
 
 #### **Syntax**
 
@@ -938,11 +824,6 @@ Requires sm_30 or higher.
 
 Pass directives to PTX backend compiler.
 
-**11.4. Performance-Tuning Directives**
-
-**935**
-
-**PTX ISA, Release 9.4**
 
 #### **Syntax**
 
@@ -968,7 +849,7 @@ Supported on all target architectures.
 
 #### **Examples**
 
-.pragma "nounroll"; ∕∕disable unrolling in backend ∕∕disable unrolling for current kernel .entry foo .pragma "nounroll"; { ... }
+.pragma "nounroll"; //disable unrolling in backend //disable unrolling for current kernel .entry foo .pragma "nounroll"; { ... }
 
 11.4.8. Performance-Tuning Directives: .abi_preserve
 
@@ -976,11 +857,6 @@ Supported on all target architectures.
 
 Specify number of general purpose registers that should be preserved by the callers of this function.
 
-**Chapter 11. Directives**
-
-**936**
-
-**PTX ISA, Release 9.4**
 
 #### **Syntax**
 
@@ -1006,7 +882,7 @@ Requires sm_80 or higher.
 
 #### **Examples**
 
-.func bar() .abi_preserve 8 ∕∕Indirect call via call prototype .func (.param .b32 out[30]) foo (.param .b32 in[30]) .abi_preserve 10 { ... } ... mov.b64 lpfoo, foo; prot: .callprototype (.param .b32 out[30]) _ (.param .b32 in[30]) .abi_preserve 10; call (out), lpfoo, (in), prot;
+.func bar() .abi_preserve 8 //Indirect call via call prototype .func (.param .b32 out[30]) foo (.param .b32 in[30]) .abi_preserve 10 { ... } ... mov.b64 lpfoo, foo; prot: .callprototype (.param .b32 out[30]) _ (.param .b32 in[30]) .abi_preserve 10; call (out), lpfoo, (in), prot;
 
 11.4.9. Performance-Tuning Directives: .abi_preserve_control
 
@@ -1014,11 +890,6 @@ Requires sm_80 or higher.
 
 Specify number of control registers that should be preserved by the callers of this function.
 
-**11.4. Performance-Tuning Directives**
-
-**937**
-
-**PTX ISA, Release 9.4**
 
 #### **Syntax**
 
@@ -1044,13 +915,8 @@ Requires sm_80 or higher.
 
 #### **Examples**
 
-.func foo() .abi_preserve_control 14 ∕∕Indirect call via call prototype .func (.param .b32 out[30]) bar (.param .b32 in[30]) .abi_preserve_control 10 { ... } ... mov.b64 lpbar, bar; prot: .callprototype (.param .b32 out[30]) _ (.param .b32 in[30]) .abi_preserve �→_ control 10; call (out), lpbar, (in), prot;
+.func foo() .abi_preserve_control 14 //Indirect call via call prototype .func (.param .b32 out[30]) bar (.param .b32 in[30]) .abi_preserve_control 10 { ... } ... mov.b64 lpbar, bar; prot: .callprototype (.param .b32 out[30]) _ (.param .b32 in[30]) .abi_preserve  control 10; call (out), lpbar, (in), prot;
 
-**Chapter 11. Directives**
-
-**938**
-
-**PTX ISA, Release 9.4**
 
 ### 11.4.10. Performance-Tuning Directives: .minperctamemory
 
@@ -1082,11 +948,6 @@ Requires sm_80 or higher.
 
 .entry foo .minperctamemory 2048 { ... }
 
-**11.4. Performance-Tuning Directives**
-
-**939**
-
-**PTX ISA, Release 9.4**
 
 ## 11.5. Debugging Directives
 
@@ -1116,17 +977,12 @@ DWARF-format information.
 
 #### **Syntax**
 
-@@DWARF dwarf-string dwarf-string may have one of the .byte byte-list ∕∕comma-separated hexadecimal byte values .4byte int32-list ∕∕comma-separated hexadecimal integers in range [0..2^32-1] .quad int64-list ∕∕comma-separated hexadecimal integers in range [0..2^64-1] .4byte label .quad label
+@@DWARF dwarf-string dwarf-string may have one of the .byte byte-list //comma-separated hexadecimal byte values .4byte int32-list //comma-separated hexadecimal integers in range [0..2^32-1] .quad int64-list //comma-separated hexadecimal integers in range [0..2^64-1] .4byte label .quad label
 
 #### **PTX ISA Notes**
 
 Introduced in PTX ISA version 1.2. Deprecated as of PTX ISA version 2.0, replaced by .section directive.
 
-**Chapter 11. Directives**
-
-**940**
-
-**PTX ISA, Release 9.4**
 
 #### **Target ISA Notes**
 
@@ -1147,26 +1003,21 @@ PTX section definition.
 |.section|section_name {|dwarf-lines }|
 |---|---|---|
 |dwarf-li|nes have the fo|llowing formats:|
-|.b8|byte-list|∕∕comma-separated list of integers<br>∕∕in range [-128..255]|
-|.b16|int16-list|∕∕comma-separated list of integers|
-|||∕∕in range [-2^15..2^16-1]|
-|.b32|int32-list|∕∕comma-separated list of integers<br>∕∕in range [-2^31..2^32-1]|
-|label:||∕∕Define label inside the debug section|
-|.b64|int64-list|∕∕comma-separated list of integers<br>∕∕in range [-2^63..2^64-1]|
+|.b8|byte-list|//comma-separated list of integers<br>//in range [-128..255]|
+|.b16|int16-list|//comma-separated list of integers|
+|||//in range [-2^15..2^16-1]|
+|.b32|int32-list|//comma-separated list of integers<br>//in range [-2^31..2^32-1]|
+|label:||//Define label inside the debug section|
+|.b64|int64-list|//comma-separated list of integers<br>//in range [-2^63..2^64-1]|
 |.b32|label||
 |.b64|label||
-|.b32|label+imm|∕∕a sum of label address plus a constant integer byte<br>∕∕offset(signed, 32bit)|
-|.b64|label+imm|∕∕a sum of label address plus a constant integer byte<br>∕∕offset(signed, 64bit)|
-|.b32|label1-label2|∕∕a difference in label addresses between labels in<br>∕∕the same dwarf section (32bit)|
-|.b64|label3-label4|∕∕a difference in label addresses between labels in<br>∕∕the same dwarf section (64bit)|
+|.b32|label+imm|//a sum of label address plus a constant integer byte<br>//offset(signed, 32bit)|
+|.b64|label+imm|//a sum of label address plus a constant integer byte<br>//offset(signed, 64bit)|
+|.b32|label1-label2|//a difference in label addresses between labels in<br>//the same dwarf section (32bit)|
+|.b64|label3-label4|//a difference in label addresses between labels in<br>//the same dwarf section (64bit)|
 
 
 
-**11.5. Debugging Directives**
-
-**941**
-
-**PTX ISA, Release 9.4**
 
 #### **PTX ISA Notes**
 
@@ -1182,11 +1033,6 @@ Supported on all target architectures.
 
 .section .debug_pubnames { .b32 LpubNames_end0-LpubNames_begin0 LpubNames_begin0: .b8 0x2b, 0x00, 0x00, 0x00, 0x02, 0x00 .b32 .debug_info info_label1: .b32 0x000006b5, 0x00000364, 0x61395a5f, 0x5f736f63 .b32 0x6e69616d, 0x63613031, 0x6150736f, 0x736d6172 .b8 0x00, 0x00, 0x00, 0x00, 0x00 LpubNames_end0: } .section .debug_info { .b32 11430 .b8 2, 0 .b32 .debug_abbrev .b8 8, 1, 108, 103, 101, 110, 102, 101, 58, 32, 69, 68, 71, 32, 52, 46, 49 .b8 0 .b32 3, 37, 176, -99 .b32 info_label1 .b32 .debug_loc+0x4 .b8 -11, 11, 112, 97 .b32 info_label1+12 .b64 -1 .b16 -5, -65535 }
 
-**Chapter 11. Directives**
-
-**942**
-
-**PTX ISA, Release 9.4**
 
 ### 11.5.3. Debugging Directives: .file
 
@@ -1228,11 +1074,6 @@ Supported on all target architectures.
 
 .file 1 "example.cu" .file 2 "kernel.cu" .file 1 "kernel.cu", 1339013327, 64118
 
-**11.5. Debugging Directives**
-
-**943**
-
-**PTX ISA, Release 9.4**
 
 ### 11.5.4. Debugging Directives: .loc
 
@@ -1242,7 +1083,7 @@ Source file location.
 
 #### **Syntax**
 
-.loc file_index line_number column_position .loc file_index line_number column_position,function_name label {+ immediate }, _�→_ inlined_at file_index2 line_number2 column_position2
+.loc file_index line_number column_position .loc file_index line_number column_position,function_name label {+ immediate },  inlined_at file_index2 line_number2 column_position2
 
 #### **Description**
 
@@ -1264,21 +1105,11 @@ function_name and inlined_at attributes are introduced in PTX ISA version 7.2.
 
 Supported on all target architectures.
 
-**Chapter 11. Directives**
-
-**944**
-
-**PTX ISA, Release 9.4**
 
 #### **Examples**
 
-.loc 2 4237 0 L1: ∕∕line 4237, col 0 of file #2, ∕∕inherited from mov mov.u32 %r1,%r2; ∕∕line 4237, col 0 of file #2 add.u32 %r2,%r1,%r3; ∕∕line 4237, col 0 of file #2 ... L2: ∕∕line 4239, col 5 of file #2, ∕∕inherited from sub .loc 2 4239 5 sub.u32 %r2,%r1,%r3; ∕∕line 4239, col 5 of file #2 .loc 1 21 3 .loc 1 9 3, function_name info_string0, inlined_at 1 21 3 ld.global.u32 %r1, [gg]; ∕∕Function at line 9 setp.lt.s32 %p1, %r1, 8; ∕∕inlined at line 21 .loc 1 27 3 .loc 1 10 5, function_name info_string1, inlined_at 1 27 3 .loc 1 15 3, function_name .debug_str+16, inlined_at 1 10 5 setp.ne.s32 %p2, %r1, 18; @%p2 bra BB2_3; .section .debug_str { info_string0: .b8 95 ∕∕_ .b8 90 ∕∕z .b8 51 ∕∕3 .b8 102 ∕∕f .b8 111 ∕∕o .b8 111 ∕∕o .b8 118 ∕∕v .b8 0 info_string1: .b8 95 ∕∕_ .b8 90 ∕∕z .b8 51 ∕∕3 .b8 98 ∕∕b .b8 97 ∕∕a .b8 114 ∕∕r .b8 118 ∕∕v .b8 0 .b8 95 ∕∕_ .b8 90 ∕∕z .b8 51 ∕∕3 .b8 99 ∕∕c .b8 97 ∕∕a .b8 114 ∕∕r .b8 118 ∕∕v .b8 0 }
+.loc 2 4237 0 L1: //line 4237, col 0 of file #2, //inherited from mov mov.u32 %r1,%r2; //line 4237, col 0 of file #2 add.u32 %r2,%r1,%r3; //line 4237, col 0 of file #2 ... L2: //line 4239, col 5 of file #2, //inherited from sub .loc 2 4239 5 sub.u32 %r2,%r1,%r3; //line 4239, col 5 of file #2 .loc 1 21 3 .loc 1 9 3, function_name info_string0, inlined_at 1 21 3 ld.global.u32 %r1, [gg]; //Function at line 9 setp.lt.s32 %p1, %r1, 8; //inlined at line 21 .loc 1 27 3 .loc 1 10 5, function_name info_string1, inlined_at 1 27 3 .loc 1 15 3, function_name .debug_str+16, inlined_at 1 10 5 setp.ne.s32 %p2, %r1, 18; @%p2 bra BB2_3; .section .debug_str { info_string0: .b8 95 //_ .b8 90 //z .b8 51 //3 .b8 102 //f .b8 111 //o .b8 111 //o .b8 118 //v .b8 0 info_string1: .b8 95 //_ .b8 90 //z .b8 51 //3 .b8 98 //b .b8 97 //a .b8 114 //r .b8 118 //v .b8 0 .b8 95 //_ .b8 90 //z .b8 51 //3 .b8 99 //c .b8 97 //a .b8 114 //r .b8 118 //v .b8 0 }
 
-**11.5. Debugging Directives**
-
-**945**
-
-**PTX ISA, Release 9.4**
 
 ### 11.5.5. Debugging Directives: .loc_intermediate
 
@@ -1308,19 +1139,14 @@ Supported on all target architectures.
 
 #### **Examples**
 
-.func (.param .b32 func_retval0) _Z17noinline_multiplyii( .param .b32 _Z17noinline_multiplyii_param_0, .param .b32 _Z17noinline_multiplyii_param_1 ) { .reg .b32 %r<4>; .loc 1 71 0 ld.param.b32 %r1, [_Z17noinline_multiplyii_param_0]; ld.param.b32 %r2, [_Z17noinline_multiplyii_param_1]; .loc 1 72 5 .loc_intermediate 2 23 6 ∕∕tileIR_source.ir:23:6 mul.lo.s32 %r3, %r2, %r1; .loc 1 73 5 .loc_intermediate 2 24 0 ∕∕tileIR_source.ir:24:0
+.func (.param .b32 func_retval0) _Z17noinline_multiplyii( .param .b32 _Z17noinline_multiplyii_param_0, .param .b32 _Z17noinline_multiplyii_param_1 ) { .reg .b32 %r<4>; .loc 1 71 0 ld.param.b32 %r1, [_Z17noinline_multiplyii_param_0]; ld.param.b32 %r2, [_Z17noinline_multiplyii_param_1]; .loc 1 72 5 .loc_intermediate 2 23 6 //tileIR_source.ir:23:6 mul.lo.s32 %r3, %r2, %r1; .loc 1 73 5 .loc_intermediate 2 24 0 //tileIR_source.ir:24:0
 
-(continues on next page)
 
-**Chapter 11. Directives**
 
-**946**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
-add.lo.s32 %r3, %r3, %r1; } .file 1 "∕path∕to∕vectorAdd.cu" .file 2 ".∕tileIR_source.ir"
+add.lo.s32 %r3, %r3, %r1; } .file 1 "/path/to/vectorAdd.cu" .file 2 "./tileIR_source.ir"
 
 ### 11.5.6. Debugging Directives: .nv_intermediate_source_section
 
@@ -1340,11 +1166,6 @@ The .sourceFileName field must reference a file_index already declared by a .fil
 
 Each .code_block produces a separate ELF section with name based on the specified ir_name . Currently only "TileIR" is supported for ir-name . The .nv_intermediate_source_section is allowed only at module scope. Multiple .nv_intermediate_source_section blocks may appear in a single PTX module; their .code_block entries are concatenated in order.
 
-**11.5. Debugging Directives**
-
-**947**
-
-**PTX ISA, Release 9.4**
 
 #### **PTX ISA Notes**
 
@@ -1356,7 +1177,7 @@ Supported on all target architectures.
 
 #### **Examples**
 
-.visible .entry _Z9vectorAddPf( .param .u64 .ptr .align 1 _Z9vectorAddPf_param_0 ) { .loc 1 11 15 .loc_intermediate 2 137 23 ld.b64 %rd2, [%SP]; .loc 1 12 15 .loc_intermediate 3 24 23 ld.b64 %rd3, [%SP]; } .file 1 ".∕vectorAdd.cu" .file 2 ".∕tileIR_source_A.ir" .file 3 ".∕tileIR_source_B.ir" .nv_intermediate_source_section { .code_block { .ir_name: "TileIR" .sourceFileName: 2 .source_begin __global__ void vectorAdd(float *v) { float a, b; *v = a + b; } .source_end } .code_block { .ir_name: "TileIR" .sourceFileName: 3 .source_begin __global__ void vectorSub(float *v) { float a, b; *v = a - b; } .source_end } }
+.visible .entry _Z9vectorAddPf( .param .u64 .ptr .align 1 _Z9vectorAddPf_param_0 ) { .loc 1 11 15 .loc_intermediate 2 137 23 ld.b64 %rd2, [%SP]; .loc 1 12 15 .loc_intermediate 3 24 23 ld.b64 %rd3, [%SP]; } .file 1 "./vectorAdd.cu" .file 2 "./tileIR_source_A.ir" .file 3 "./tileIR_source_B.ir" .nv_intermediate_source_section { .code_block { .ir_name: "TileIR" .sourceFileName: 2 .source_begin __global__ void vectorAdd(float *v) { float a, b; *v = a + b; } .source_end } .code_block { .ir_name: "TileIR" .sourceFileName: 3 .source_begin __global__ void vectorSub(float *v) { float a, b; *v = a - b; } .source_end } }
 
 ## 11.6. Linking Directives
 
@@ -1366,11 +1187,6 @@ Supported on all target architectures.
 
 ▶ .weak
 
-**Chapter 11. Directives**
-
-**948**
-
-**PTX ISA, Release 9.4**
 
 ### 11.6.1. Linking Directives: .extern
 
@@ -1396,7 +1212,7 @@ Supported on all target architectures.
 
 #### **Examples**
 
-.extern .global .b32 foo; ∕∕foo is defined in another module
+.extern .global .b32 foo; //foo is defined in another module
 
 ### 11.6.2. Linking Directives: .visible
 
@@ -1406,9 +1222,6 @@ Visible (externally) symbol declaration.
 
 **11.6. Linking Directives**
 
-**949**
-
-**PTX ISA, Release 9.4**
 
 #### **Syntax**
 
@@ -1428,7 +1241,7 @@ Supported on all target architectures.
 
 #### **Examples**
 
-.visible .global .b32 foo; ∕∕foo will be externally visible
+.visible .global .b32 foo; //foo will be externally visible
 
 ### 11.6.3. Linking Directives: .weak
 
@@ -1444,11 +1257,6 @@ Visible (externally) symbol declaration.
 
 Declares identifier to be globally visible but _weak_ . Weak symbols are similar to globally visible symbols, except during linking, weak symbols are only chosen after globally visible symbols during symbol resolution. Unlike globally visible symbols, multiple object files may declare the same weak symbol, and references to a symbol get resolved against a weak symbol only if no global symbols have the same name.
 
-**Chapter 11. Directives**
-
-**950**
-
-**PTX ISA, Release 9.4**
 
 #### **PTX ISA Notes**
 
@@ -1460,7 +1268,7 @@ Supported on all target architectures.
 
 #### **Examples**
 
-.weak .func (.reg .b32 val) foo; ∕∕foo will be externally visible
+.weak .func (.reg .b32 val) foo; //foo will be externally visible
 
 ### 11.6.4. Linking Directives: .common
 
@@ -1488,9 +1296,6 @@ Introduced in PTX ISA version 5.0.
 
 **11.6. Linking Directives**
 
-**951**
-
-**PTX ISA, Release 9.4**
 
 #### **Target ISA Notes**
 
@@ -1524,11 +1329,6 @@ Declare the number of CTAs in the cluster.
 
 .reqnctapercluster nx .reqnctapercluster nx, ny .reqnctapercluster nx, ny, nz
 
-**Chapter 11. Directives**
-
-**952**
-
-**PTX ISA, Release 9.4**
 
 #### **Description**
 
@@ -1562,9 +1362,6 @@ Declare that Kernel must be launched with cluster dimensions explicitly specifie
 
 **11.7. Cluster Dimension Directives**
 
-**953**
-
-**PTX ISA, Release 9.4**
 
 #### **Description**
 
@@ -1600,11 +1397,6 @@ Declare the maximum number of CTAs that can be part of the cluster.
 
 Declare the maximum number of thread blocks (CTAs) allowed to be part of the cluster.
 
-**Chapter 11. Directives**
-
-**954**
-
-**PTX ISA, Release 9.4**
 
 #### **Semantics**
 
@@ -1644,9 +1436,6 @@ Specify that CUDA thread blocks are mapped to clusters.
 
 **11.8. Miscellaneous Directives**
 
-**955**
-
-**PTX ISA, Release 9.4**
 
 #### **Description**
 
@@ -1678,13 +1467,8 @@ Specify the source language(s) used to generate the kernel or function.
 
 #### **Syntax**
 
-.language lang-list ∕∕comma separated list of strings or integers
+.language lang-list //comma separated list of strings or integers
 
-**Chapter 11. Directives**
-
-**956**
-
-**PTX ISA, Release 9.4**
 
 #### **Description**
 
@@ -1724,14 +1508,7 @@ Supported on all target architectures.
 
 **11.8. Miscellaneous Directives**
 
-**957**
-
-**PTX ISA, Release 9.4**
 
 #### **Examples**
 
 .entry foo () .language "ptx" { ... } .func bar () .language "nvvm", "ptx" { ... } .entry baz () .language "ptx", "cuda c++", 0x7 { ... }
-
-**Chapter 11. Directives**
-
-**958**

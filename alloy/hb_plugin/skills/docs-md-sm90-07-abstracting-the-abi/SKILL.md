@@ -1,7 +1,7 @@
 ---
 name: docs-md-sm90-07-abstracting-the-abi
 description: "PTX ISA 9.4: Abstracting the ABI (vendor documentation for NVIDIA sm90 (PTX and CUDA C++))."
-when: "when you need PTX ISA 9.4: Abstracting the ABI while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
+when: "you need PTX ISA 9.4: Abstracting the ABI while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
 ---
 
 # Chapter 7. Abstracting the ABI
@@ -22,9 +22,6 @@ Here, execution of the call instruction transfers control to foo , implicitly sa
 
 Scalar and vector base-type input and return parameters may be represented simply as register variables. At the call, arguments may be register variables or constants, and return values may be placed directly into register variables. The arguments and return variables at the call must have type and size that match the callee’s corresponding formal parameters.
 
-**99**
-
-**PTX ISA, Release 9.4**
 
 #### **Example**
 
@@ -38,17 +35,14 @@ In PTX, this structure will be flattened into a byte array. Since memory accesse
 
 #### **Example**
 
-.func (.reg .s32 out) bar (.reg .s32 x, .param .align 8 .b8 y[12]) { .reg .f64 f1; .reg .b32 c1, c2, c3, c4; ... ld.param.f64 f1, [y+0]; ld.param.b8 c1, [y+8]; ld.param.b8 c2, [y+9]; ld.param.b8 c3, [y+10]; ld.param.b8 c4, [y+11]; ... ... ∕∕computation using x,f1,c1,c2,c3,c4; } { .param .b8 .align 8 py[12]; ... st.param.b64 [py+ 0], %rd; st.param.b8 [py+ 8], %rc1; st.param.b8 [py+ 9], %rc2; st.param.b8 [py+10], %rc1; st.param.b8 [py+11], %rc2; ∕∕scalar args in .reg space, byte array in .param space
+.func (.reg .s32 out) bar (.reg .s32 x, .param .align 8 .b8 y[12]) { .reg .f64 f1; .reg .b32 c1, c2, c3, c4; ... ld.param.f64 f1, [y+0]; ld.param.b8 c1, [y+8]; ld.param.b8 c2, [y+9]; ld.param.b8 c3, [y+10]; ld.param.b8 c4, [y+11]; ... ... //computation using x,f1,c1,c2,c3,c4; } { .param .b8 .align 8 py[12]; ... st.param.b64 [py+ 0], %rd; st.param.b8 [py+ 8], %rc1; st.param.b8 [py+ 9], %rc2; st.param.b8 [py+10], %rc1; st.param.b8 [py+11], %rc2; //scalar args in .reg space, byte array in .param space
 
-(continues on next page)
+
 
 **Chapter 7. Abstracting the ABI**
 
-**100**
 
-**PTX ISA, Release 9.4**
 
-(continued from previous page)
 
 call (%out), bar, (%x, py); ...
 
@@ -92,9 +86,6 @@ For a callee,
 
 **7.1. Function Declarations and Definitions**
 
-**101**
-
-**PTX ISA, Release 9.4**
 
 Note that the choice of .reg or .param state space for parameter passing has no impact on whether the parameter is ultimately passed in physical registers or on the stack. The mapping of parameters to physical registers and stack locations depends on the ABI definition and the order, size, and alignment of parameters.
 
@@ -125,5 +116,3 @@ In order to facilitate deallocation of memory allocated with alloca , PTX provid
 alloca , stacksave , and stackrestore instructions are described in _Stack Manipulation Instructions_ .
 
 **Chapter 7. Abstracting the ABI**
-
-**102**
