@@ -5,9 +5,10 @@
 # docs, tool), REPEATS (default 20) each, with the 2.5M-token budget. From an alloy checkout on the laptop or on ault:
 #   agents/e3.sh softhier|tensix ENDPOINT [TASKS...]
 # ENDPOINT: a vLLM serve job's run folder (holding endpoint.json), or an endpoint .json of a hosted service naming
-# its keys by variable ({"url": ..., "model": ..., "key_env": "SWISSAI_RESEARCH_API_KEY*"}). The job reads the keys
-# from KEYS_FILE (default /scratch/ybudanaz/.e3-keys.env, KEY=value lines), which must be owned by ybudanaz with
-# mode 600, or the job refuses to start; without that file it inherits them from the shell that runs sbatch on ault.
+# its keys by variable ({"url": ..., "model": ..., "key_env": "SWISSAI_RESEARCH_API_KEY*"}). The job sources its keys
+# from KEYS_FILE (default /scratch/ybudanaz/.e3-keys.env, lines such as export KEY="value"), which must be owned by
+# ybudanaz with mode 400 or 600 and no ACL entries, or the job refuses to start; without that file it inherits them
+# from the shell that runs sbatch on ault.
 # Without TASKS, softhier runs the four E3 kernels (agents/softhier/e3/tasks.json).
 # softhier: each submission is graded and timed on GVSoC in the same job (submissions/<name>.verdict). tensix: files
 # only; copy submissions/ into agents/tensix/agents/submissions, export (agents/tensix/export.sh) and push the agents
@@ -48,9 +49,13 @@ cd $RUN
 export UV_CACHE_DIR=/scratch/ybudanaz/.cache/uv
 # ault reaches the hosted endpoint only through ETH's proxy (direct TCP 443 to it times out, 2026-12-01)
 export https_proxy=http://proxy.ethz.ch:3128
-# The keys: an owner-only file, read without echo (set -x stays off); a file others can read is refused.
+# The keys: an owner-only file (mode 400 or 600, no ACL entries: ls marks those with +), read without echo; a file
+# anyone else can read is refused.
 if [ -e $KEYS_FILE ]; then
-  [ "\$(stat -c %a:%U $KEYS_FILE)" = 600:ybudanaz ] || { echo "$KEYS_FILE: must be mode 600, owned by ybudanaz"; exit 4; }
+  case "\$(stat -c %a:%U $KEYS_FILE):\$(ls -ld $KEYS_FILE | cut -c11)" in
+    400:ybudanaz:[!+]|600:ybudanaz:[!+]) ;;
+    *) echo "$KEYS_FILE: must be mode 400 or 600, owned by ybudanaz, without ACL entries"; exit 4 ;;
+  esac
   set -a; . $KEYS_FILE; set +a
 fi
 [ -x venv/bin/python ] || { ~/.local/bin/uv venv -q --python 3.12 venv && ~/.local/bin/uv pip install -q --python venv/bin/python -e alloy; } || exit 3
