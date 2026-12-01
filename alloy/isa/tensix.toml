@@ -1,3 +1,5 @@
+# Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Tenstorrent Tensix (Blackhole) rows of the abstract op set: what a compute kernel calls to apply an op to a tile in
 # DST. Not a SIMD table: a row is a tile call on 32x32 tiles, the SFPU (32 lanes, f32 inside) for unary math and the
 # FPU for binary arithmetic. Verdicts come from running each row (alloy/isa/tensix_harness.py) on ttsim or a device and
@@ -10,7 +12,7 @@
 title = "Tenstorrent Tensix (Blackhole p150)"
 tile = "32x32 elements, a kernel works tile by tile through circular buffers (CBs)"
 dtypes = ["f32", "bf16"]
-note = "No f64 on Tensix. A unary op copies the tile to DST (copy_tile) and runs <op>_tile_init(); <op>_tile(dst) on the SFPU. A binary op either runs <op>_tiles(cb_a, cb_b, i, j, dst) on the FPU, whose SrcA/SrcB registers hold TF32 (about 1e-3 relative on f32), or copies both tiles to DST and runs <op>_binary_tile(d0, d1, dst) on the SFPU, which keeps f32. Full f32 also needs fp32_dest_acc_en, and UnpackToDestFp32 for tiles copied to DST; without them f32 passes DST at bf16 precision (2^-9). Kernel scaffolding differs by version: 0.6x has namespace NAMESPACE { void MAIN }, init_sfpu and binary_op_init_common; 0.8x has kernel_main(), compute_kernel_hw_startup and copy_init."
+note = "No f64 on Tensix. A unary op copies the tile to DST (copy_tile_to_dst_init_short(cb); copy_tile(cb, 0, dst)) and runs <op>_tile_init(); <op>_tile(dst) on the SFPU. A binary op either runs <op>_tiles(cb_a, cb_b, i, j, dst) on the FPU, whose SrcA/SrcB registers hold TF32 (about 1e-3 relative on f32), or copies both tiles to DST and runs <op>_binary_tile(d0, d1, dst) on the SFPU, which keeps f32. Matrix multiply on the FPU uses mm_init(c0, c1, c16) and 6-arg matmul_tiles(c0, c1, i0, i1, dst, false). Full f32 also needs fp32_dest_acc_en, and UnpackToDestFp32 for tiles copied to DST; without them f32 passes DST at bf16 precision (2^-9). Blackhole runs tt-metal 0.63 (not 0.8x api/ paths): compute kernels (TRISC) wrap their body in namespace NAMESPACE { void MAIN { ... } } (not kernel_main()), include compute_kernel_api/common.h and compute_kernel_api/tile_move_copy.h, plus compute_kernel_api/eltwise_unary/eltwise_unary.h for init_sfpu, compute_kernel_api/eltwise_binary.h for binary_op_init_common, and root compute_kernel_api.h for log_tile/abs_tile/tanh_tile (there is no compute_kernel_api/eltwise_unary/log.h); reader/writer dataflow kernels use void kernel_main() { ... } and dataflow_api.h (which already declares TensorAccessor and TensorAccessorArgs; never include tensor_accessor.h)."
 
 [[ops.exp]]
 kind = "unary"
@@ -29,7 +31,7 @@ header = "compute_kernel_api.h"
 init = { v06 = "log_tile_init<false>()", v08 = "log_tile_init()" }
 call = { v06 = "log_tile<false>(0)", v08 = "log_tile(0)" }
 domain = [0.01, 100.0]
-note = "tt-metal 0.6x log is a low-order approximation: on a Blackhole with tt-metal 0.63 its absolute error is 0.012 to 0.0165 over [1e-3, 1e3], so its relative error passes 1 near x = 1; both template arguments give the same output (card probes of 2026-11-16 and 2026-11-18). On 0.63 a log accurate to f32 must be built from the f32-accurate SFPU binary rows (div_binary_tile: max relative error 2.4e-7 on the card) with its own range reduction; the SFPI rung alloy_log_f32_sfpi (rungs.log below) does so on SFPU lanes and holds f32 on the card. 0.8x holds the table's bound on ttsim."
+note = "Declared in root compute_kernel_api.h on tt-metal 0.63 (there is no compute_kernel_api/eltwise_unary/log.h). tt-metal 0.6x log is a low-order approximation: on a Blackhole with tt-metal 0.63 its absolute error is 0.012 to 0.0165 over [1e-3, 1e3], so its relative error passes 1 near x = 1; both template arguments give the same output (card probes of 2026-11-16 and 2026-11-18). On 0.63 a log accurate to f32 must be built from the f32-accurate SFPU binary rows (div_binary_tile: max relative error 2.4e-7 on the card) with its own range reduction; the SFPI rung alloy_log_f32_sfpi (rungs.log below) does so on SFPU lanes and holds f32 on the card. 0.8x holds the table's bound on ttsim."
 
 [[ops.sqrt]]
 kind = "unary"
@@ -63,6 +65,7 @@ header = "compute_kernel_api.h"
 init = "abs_tile_init()"
 call = "abs_tile(0)"
 domain = [-8.0, 8.0]
+note = "Declared in root compute_kernel_api.h on tt-metal 0.63 (there is no compute_kernel_api/eltwise_unary/abs.h)."
 
 [[ops.neg]]
 kind = "unary"
@@ -79,7 +82,7 @@ header = "compute_kernel_api.h"
 init = "tanh_tile_init()"
 call = "tanh_tile(0)"
 domain = [-4.0, 4.0]
-note = "tt-metal 0.6x computes tanh from a lookup table: relative error between 0.1 and 0.3 near tanh's zero on a Blackhole (runs of 2026-11-16, tt-metal 0.63). 0.8x holds the table's bound."
+note = "Declared in root compute_kernel_api.h on tt-metal 0.63 (there is no compute_kernel_api/eltwise_unary/tanh.h). tt-metal 0.6x computes tanh from a lookup table: relative error between 0.1 and 0.3 near tanh's zero on a Blackhole (runs of 2026-11-16, tt-metal 0.63). 0.8x holds the table's bound."
 
 [[ops.sin]]
 kind = "unary"
@@ -171,6 +174,7 @@ header = "eltwise_binary_sfpu.h"
 init = "lt_binary_tile_init()"
 call = "lt_binary_tile(0, 1, 0)"
 domain = [-8.0, 8.0]
+note = "tt-metal 0.8x only: tt-metal 0.63 has no lt_binary_tile in eltwise_binary_sfpu.h; on Blackhole 0.63 subtract with sub_binary_tile and use unary comparison (compute_kernel_api/eltwise_unary/comp.h) or an SFPI loop."
 
 [[ops.gt]]
 kind = "binary_sfpu"
@@ -179,6 +183,7 @@ header = "eltwise_binary_sfpu.h"
 init = "gt_binary_tile_init()"
 call = "gt_binary_tile(0, 1, 0)"
 domain = [-8.0, 8.0]
+note = "tt-metal 0.8x only: tt-metal 0.63 has no gt_binary_tile in eltwise_binary_sfpu.h; on Blackhole 0.63 subtract with sub_binary_tile and use unary comparison (compute_kernel_api/eltwise_unary/comp.h) or an SFPI loop."
 
 [[ops.le]]
 kind = "binary_sfpu"
@@ -187,6 +192,7 @@ header = "eltwise_binary_sfpu.h"
 init = "le_binary_tile_init()"
 call = "le_binary_tile(0, 1, 0)"
 domain = [-8.0, 8.0]
+note = "tt-metal 0.8x only: tt-metal 0.63 has no le_binary_tile in eltwise_binary_sfpu.h; on Blackhole 0.63 subtract with sub_binary_tile and use unary comparison (compute_kernel_api/eltwise_unary/comp.h) or an SFPI loop."
 
 [[ops.ge]]
 kind = "binary_sfpu"
@@ -195,6 +201,7 @@ header = "eltwise_binary_sfpu.h"
 init = "ge_binary_tile_init()"
 call = "ge_binary_tile(0, 1, 0)"
 domain = [-8.0, 8.0]
+note = "tt-metal 0.8x only: tt-metal 0.63 has no ge_binary_tile in eltwise_binary_sfpu.h; on Blackhole 0.63 subtract with sub_binary_tile and use unary comparison (compute_kernel_api/eltwise_unary/comp.h) or an SFPI loop."
 
 # m ? t : f per lane on three DST tiles, the condition a tile of 0.0 and nonzero (a comparison's result).
 [[ops.select]]
@@ -205,7 +212,7 @@ init = "where_tile_init()"
 call = "where_tile<DataFormat::Float32>(0, 1, 2, 0)"
 domain = [-8.0, 8.0]
 dtypes = ["f32"]
-note = "where_tile(cond, t, f, out): out = cond != 0 ? t : f, all four DST tiles; the template names the tiles' format"
+note = "On tt-metal 0.63 call untemplated where_fp32_tile(cond, t, f, out) for f32 (or where_tile(cond, t, f, out) for bf16); where_tile<DataFormat::Float32> is tt-metal 0.8x only. out = cond != 0 ? t : f, all four DST tiles."
 
 # A constant over a whole tile: the scalar operand of a binary op (2.0 * A) filled into a DST tile, which the binary
 # SFPU rows then read like any other operand.
@@ -300,7 +307,7 @@ header = "cumsum.h"
 init = "cumsum_tile_init()"
 call = "cumsum_tile(0, i == 0)"
 domain = [0.5, 2.0]
-note = "the inclusive prefix sum down each column; tiles of one column arrive top to bottom, first = true only for the top one (i == 0 here), and no other SFPU call runs between them; along rows: transpose_tile before and transpose_dest after"
+note = "the inclusive prefix sum down each column; tiles of one column arrive top to bottom, first = true only for the top one (i == 0 here), and no other SFPU call runs between them; along rows: transpose_wh_tile (compute_kernel_api/transpose_wh.h) before and transpose_wh_dest (compute_kernel_api/transpose_wh_dest.h) after"
 
 # SFPI math kernels: written on SFPU lanes for ops whose tile call is less accurate than f32 on a tt-metal version.
 # `code` goes in the compute kernel source above namespace NAMESPACE; `init` and `call` run it on DST tile 0.

@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The Tenstorrent Tensix rows (``tensix.toml``) and their verdicts (``tensix_verified.toml``).
 
 A Tensix row is no intrinsic: it is the compute-kernel call that applies an op to a tile in DST, on the SFPU or the
@@ -21,6 +22,7 @@ import subprocess
 import sys
 import tempfile
 import tomllib
+from typing import Literal
 
 from pydantic import ConfigDict
 from pydantic.dataclasses import dataclass
@@ -29,12 +31,15 @@ from alloy.jsontype import Json
 
 __all__ = [
     "CARD_PATH",
+    "CARD_SPELLING",
+    "CARD_VERSION",
     "IMAGE",
     "ROWS_PATH",
     "Row",
     "Rung",
     "Verdict",
     "card_line",
+    "card_spelled",
     "card_verdicts",
     "digest",
     "rows",
@@ -48,6 +53,12 @@ ROWS_PATH = HERE / "tensix.toml"
 VERDICTS_PATH = HERE / "tensix_verified.toml"
 #: The rows measured on a Blackhole card with tt-metal 0.63 (variant card-0.63), beside ttsim's (variant ttsim-0.8x).
 CARD_PATH = HERE / "tensix_card.toml"
+#: The tt-metal spelling of the Blackhole card the eval runs on (tt-metal 0.63).
+CARD_VERSION = "v06"
+#: tt-metal 0.63 call/init spellings for rows recorded as a single 0.8x string in tensix.toml (keeps ttsim digests).
+CARD_SPELLING: dict[tuple[str, str], str] = {
+    ("select", "call"): "where_fp32_tile(0, 1, 2, 0)",
+}
 HARNESS = HERE / "tensix_harness.py"
 #: The tt-metal release image the simulator runs (tt-metal 0.8x, ttnn wheel), pinned: ``latest-rc`` moves.
 IMAGE = (
@@ -185,6 +196,14 @@ def card_line(row: Row, dtype: str) -> str:
 
 def spelled(value: str | dict[str, str], version: str) -> str:
     return value if isinstance(value, str) else value[version]
+
+
+def card_spelled(row: Row, field: Literal["init", "call"]) -> str:
+    """The tt-metal 0.63 (Blackhole card) spelling of ``row``'s ``init`` or ``call``."""
+    override = CARD_SPELLING.get((row.op, field))
+    if override is not None:
+        return override
+    return spelled(row.init if field == "init" else row.call, CARD_VERSION)
 
 
 def tolerance(row: "Row", dtype: str) -> float:

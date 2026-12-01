@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Runs Tensix table rows on a device ttnn opens (a Blackhole, or ttsim through TT_METAL_SIMULATOR) and prints one JSON
 verdict per row. Standalone: it runs inside a tt-metal image (Python 3.10, ttnn, torch) and never imports alloy; the
 kernel sources below need neither ttnn nor torch, so alloy's tests read them.
@@ -37,6 +38,8 @@ Json = dict[str, Any]
 
 #: Compute API headers 0.8x renamed: the 0.8x name a row gives, the 0.6x one.
 OLD_HEADER = {"transpose.h": "transpose_wh.h"}
+#: tt-metal 0.6x call spellings for rows whose table entry is a single 0.8x string.
+OLD_CALL = {"select": "where_fp32_tile(0, 1, 2, 0)"}
 
 
 def compute_include(header: str, new: bool) -> str:
@@ -147,7 +150,8 @@ def move_body(kind: str, init: str, call: str, new: bool) -> "tuple[str, str, st
 def body(row: Json, new: bool) -> "tuple[str, str, str]":
     """The start-up, the per-tile body and the pops of ``row``'s kind: a unary row copies its tile to DST for the
     SFPU; a binary SFPU row copies both operands to DST; a binary FPU row reads both from their CBs."""
-    init, call = spelled(row["init"], new), spelled(row["call"], new)
+    init = spelled(row["init"], new)
+    call = OLD_CALL[row["op"]] if (not new and row["op"] in OLD_CALL) else spelled(row["call"], new)
     if row["kind"] == "fill":  # no operand: the input tile is read and dropped, DST tile 0 is written
         start = "compute_kernel_hw_startup(c0, c16);" if new else "init_sfpu(c0, c16);"
         return start, f"cb_wait_front(c0, 1);\n        {init};\n        {call};", "cb_pop_front(c0, 1);"

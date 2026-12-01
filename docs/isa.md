@@ -1,3 +1,4 @@
+<!-- Copyright 2026 ETH Zurich and the Alloy authors. SPDX-License-Identifier: GPL-3.0-or-later -->
 # The ISA lookup
 
 `alloy.isa` answers the questions an agent or a person asks while writing vector code by hand. Which intrinsic spells
@@ -114,10 +115,7 @@ know.
 Full f32 needs `fp32_dest_acc_en`, and `UnpackToDestFp32` for tiles copied into DST. Without them f32 data passes
 DST at bf16 precision (2^-9). The FPU error does not improve at the `HiFi4` fidelity, because SrcA and SrcB hold TF32.
 
-tt-metal renamed the kernel scaffolding between 0.6x and 0.8x. In 0.6x a kernel has `namespace NAMESPACE { void MAIN }`
-and starts with `init_sfpu` or `binary_op_init_common`, while 0.8x has `kernel_main()`, `compute_kernel_hw_startup`,
-and `copy_init`. The headers moved from `compute_kernel_api/` to `api/compute/`. A row whose call was renamed holds
-both spellings (`add_tiles_init` in 0.6x, `add_init` in 0.8x), and the harness builds either version.
+tt-metal renamed the kernel scaffolding between 0.6x and 0.8x. In 0.63 (the Blackhole card's SDK, `[v06]`) a compute kernel has `namespace NAMESPACE { void MAIN }`, includes `compute_kernel_api/common.h`, `compute_kernel_api/tile_move_copy.h`, `compute_kernel_api/eltwise_unary/eltwise_unary.h` for `init_sfpu`, and `compute_kernel_api/eltwise_binary.h` for `binary_op_init_common`, uses `mm_init` and 6-arg `matmul_tiles(..., false)`, and a reader/writer kernel uses `void kernel_main()` and `#include "dataflow_api.h"` (which declares `TensorAccessor` without `tensor_accessor.h`); 0.8x (the ttsim image) has `kernel_main()`, `compute_kernel_hw_startup`, `copy_init`, and `api/compute/` paths. A row whose call was renamed holds both spellings (`add_tiles_init` in 0.6x, `add_init` in 0.8x); `lookup`, `ask`, and `ask-all` answer in `0.63` (`[v06]`), while the harness builds either version.
 
 Two limits apply to the simulator. ttsim does not model `SFPLOADMACRO`, so verification runs with
 `TT_METAL_DISABLE_SFPLOADMACRO=1` and tt-metal takes its plain SFPU path. ttsim also speaks only the current

@@ -115,9 +115,11 @@ def test_a_tensix_mma_is_one_matmul_tiles_call_per_k_tile_and_output_tile() -> N
     sut = ask(Request("tensix", "mma", tile), verify=False)
 
     assert isinstance(sut, Feasible) and sut.unit == "fpu"
-    assert [(step.spelling, step.count) for step in sut.steps][1:] == [
-        ("matmul_tiles(c0, c1, 0, 0, 0)", 6), ("pack_tile(0, c16)", 2)
-    ]  # fmt: skip
+    assert [(step.spelling, step.count) for step in sut.steps] == [
+        ("mm_init(c0, c1, c16)", 1),
+        ("matmul_tiles(c0, c1, 0, 0, 0, false)", 6),
+        ("pack_tile(0, c16)", 2),
+    ]
 
 
 def answered(request_: Request) -> Feasible | Infeasible | Invalid:

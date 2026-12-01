@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The Tensix rows: each one recorded as run on ttsim, the lookup answering from those records, and the kernel the
 harness builds spelled for the tt-metal version it targets."""
 
@@ -473,3 +474,146 @@ def test_transpose_is_a_tensix_op_only() -> None:
 
     assert isinstance(ask(Request("tensix", "transpose", {"x": Operand("tile_register", "f32", (32, 32))})), Feasible)
     assert isinstance(ask(Request("avx2", "transpose", {"x": Operand("vector", "f32", (8,))})), Invalid)
+
+
+# Reproducer: Blackhole (tt-metal 0.63) header, scaffolding, and signature traps across lookup and ask (blackhole.csv)
+def test_blackhole_063_lookup_and_ask_give_exact_headers_scaffolding_and_signatures(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    from alloy.isa.ask import Feasible, Operand, Request, ask
+
+    assert main(["lookup", "tensix", "transpose", "f32"]) == 0
+    lookup_out = capsys.readouterr().out
+    assert "header compute_kernel_api/transpose_wh.h" in lookup_out
+    assert "header transpose.h" not in lookup_out and "api/compute/" not in lookup_out
+    assert "namespace NAMESPACE { void MAIN" in lookup_out
+    assert "void kernel_main()" in lookup_out and "never include tensor_accessor.h" in lookup_out
+
+    sin_ans = ask(Request("tensix", "sin", {"x": Operand("tile_register", "f32", (32, 32))}), verify=False)
+    assert isinstance(sin_ans, Feasible)
+    assert '#include "compute_kernel_api/common.h"' in sin_ans.setup["header"]
+    assert '#include "compute_kernel_api/eltwise_unary/eltwise_unary.h"' in sin_ans.setup["header"]
+    assert '#include "compute_kernel_api/eltwise_unary/trigonometry.h"' in sin_ans.setup["header"]
+    assert "namespace NAMESPACE { void MAIN" in sin_ans.setup["scaffolding"]
+
+    rung_ans = ask(Request("tensix", "log", {"x": Operand("tile_register", "f32", (32, 32))}, max_ulp=4), verify=False)
+    assert isinstance(rung_ans, Feasible)
+    assert '#include "compute_kernel_api/common.h"' in rung_ans.setup["header"]
+    assert '#include "compute_kernel_api/eltwise_unary/eltwise_unary.h"' in rung_ans.setup["header"]
+    assert '#include "compute_kernel_api.h"' in rung_ans.setup["header"]
+    assert "namespace NAMESPACE { void MAIN" in rung_ans.setup["scaffolding"]
+
+    mma_ans = ask(
+        Request(
+            "tensix",
+            "mma",
+            {
+                "a": Operand("tile_register", "f32", (64, 64)),
+                "b": Operand("tile_register", "f32", (64, 64)),
+                "c": Operand("tile_register", "f32", (64, 64)),
+            },
+        ),
+        verify=False,
+    )
+    assert isinstance(mma_ans, Feasible)
+    assert mma_ans.steps[0].spelling == "mm_init(c0, c1, c16)"
+    assert mma_ans.steps[1].spelling == "matmul_tiles(c0, c1, 0, 0, 0, false)"
+    assert "matmul_tiles(c0, c1, 0, 0, 0, false)" in mma_ans.code
+    assert '#include "compute_kernel_api/matmul.h"' in mma_ans.setup["header"]
+    assert "namespace NAMESPACE { void MAIN" in mma_ans.setup["scaffolding"]
+    assert '#include "dataflow_api.h"' in mma_ans.setup["reader"]
+
+    load_ans = ask(
+        Request(
+            "tensix",
+            "copy",
+            {"src": Operand("shared", "f32", (32, 32)), "dst": Operand("tile_register", "f32", (32, 32))},
+        ),
+        verify=False,
+    )
+    assert isinstance(load_ans, Feasible)
+    assert load_ans.steps[0].spelling == "copy_tile_to_dst_init_short(cb)"
+    assert "copy_init" not in load_ans.code
+    assert "UnpackToDestFp32" in load_ans.setup["compute config"]
+
+    tr_ans = ask(Request("tensix", "transpose", {"x": Operand("tile_register", "f32", (32, 32))}), verify=False)
+    assert isinstance(tr_ans, Feasible)
+    assert tr_ans.steps[0].spelling == "transpose_wh_init(c0, c16)"
+    assert tr_ans.steps[1].spelling == "transpose_wh_tile(c0, 0, 0)"
+    assert '#include "compute_kernel_api/transpose_wh.h"' in tr_ans.setup["header"]
+
+    noc_ans = ask(
+        Request(
+            "tensix", "copy", {"src": Operand("global", "f32", (32, 32)), "dst": Operand("shared", "f32", (32, 32))}
+        ),
+        verify=False,
+    )
+    assert isinstance(noc_ans, Feasible)
+    assert '#include "dataflow_api.h"' in noc_ans.setup["header"]
+    assert 'never #include "tensor_accessor.h"' in noc_ans.setup["header"]
+    assert "void kernel_main()" in noc_ans.setup["scaffolding"]
+
+
+# Reproducer: Blackhole tt-metal 0.63 reduction, select, log/abs/tanh header, and 0.8x-only comparison traps
+def test_blackhole_063_reduction_select_log_and_comparison_traps(capsys: pytest.CaptureFixture[str]) -> None:
+    from alloy.isa.ask import Feasible, Operand, Request, ask
+
+    red = ask(Request("tensix", "reduce_add", {"x": Operand("tile_register", "f32", (32, 32))}), verify=False)
+    assert isinstance(red, Feasible)
+    scaffolding = red.setup["scaffolding"]
+    assert '#define REDUCE_OP ...; #define REDUCE_DIM ... before #include "compute_kernel_api/reduce.h"' in scaffolding
+    assert scaffolding.index("#define REDUCE_OP") < scaffolding.index("namespace NAMESPACE")
+    assert "compute_kernel_hw_startup(c0, c1, c16); reduce_init<...>(c0, c1, c16)" in scaffolding
+
+    tr = ask(Request("tensix", "transpose", {"x": Operand("tile_register", "f32", (32, 32))}), verify=False)
+    assert isinstance(tr, Feasible)
+    assert "transpose_wh_init(c0, c16)" in tr.setup["scaffolding"]
+
+    sel = ask(Request("tensix", "select", {"x": Operand("tile_register", "f32", (32, 32))}), verify=False)
+    assert isinstance(sel, Feasible)
+    assert sel.steps[1].spelling == "where_fp32_tile(0, 1, 2, 0)"
+    assert "where_fp32_tile(0, 1, 2, 0)" in sel.code and "DataFormat::Float32" not in sel.code
+    select_row = next(r for r in tensix.harness_rows() if r["op"] == "select")
+    assert "where_fp32_tile(0, 1, 2, 0);" in tensix_harness.compute(select_row, new=False)
+    assert "where_tile<DataFormat::Float32>(0, 1, 2, 0);" in tensix_harness.compute(select_row, new=True)
+
+    assert main(["lookup", "tensix", "select", "f32"]) == 0
+    sel_out = capsys.readouterr().out
+    assert "call: where_fp32_tile(0, 1, 2, 0)" in sel_out and "the [v08] spelling only" in sel_out
+
+    for op in ("log", "abs", "tanh"):
+        assert main(["lookup", "tensix", op, "f32"]) == 0
+        out = capsys.readouterr().out
+        assert "header compute_kernel_api.h" in out
+        assert f"no compute_kernel_api/eltwise_unary/{op}.h" in out
+
+    for cmp_op in ("lt", "gt", "le", "ge"):
+        assert main(["lookup", "tensix", cmp_op, "f32"]) == 0
+        out = capsys.readouterr().out
+        assert f"tt-metal 0.63 has no {cmp_op}_binary_tile" in out
+
+
+# Reproducer: every tt-metal 0.63 header and card-spelled call must exist in the pinned v0.63.0 headers on disk
+def test_every_tensix_v06_header_and_card_function_exists_in_pinned_tt_metal_063_headers() -> None:
+    import json
+    import re
+
+    from alloy.hb_plugin.pages import MANIFEST, SKILLS
+
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    v063_headers = {
+        path.removeprefix("tt_metal/include/")
+        for path in manifest["packets"]["tensix"]["pages"]["tt-metal-compute-api"]["sources"]
+    }
+    compute_api = (SKILLS / "tt-metal-compute-api" / "SKILL.md").read_text(encoding="utf-8")
+    v08_only = {"lt", "gt", "le", "ge"}
+
+    for row in tensix.rows():
+        headers = tensix_harness.compute_headers({"kind": row.kind, "header": row.header}, False)
+        assert all(header in v063_headers for header in headers), (row.op, headers)
+        if row.op in v08_only:
+            continue
+        for field in ("init", "call"):
+            spelling = tensix.card_spelled(row, field)
+            fn_name = spelling.split("(")[0].split("<")[0].strip()
+            assert re.search(rf"\bALWI\s+void\s+{re.escape(fn_name)}\s*\(", compute_api), (row.op, field, spelling)

@@ -31,7 +31,7 @@ from typing import Literal, get_args
 from pydantic import ConfigDict
 from pydantic.dataclasses import dataclass
 
-from alloy.isa import OPS, composed, layouts, load, simt, softhier, tensix, tile
+from alloy.isa import OPS, composed, layouts, load, simt, softhier, tensix, tensix_harness, tile
 from alloy.isa.mathkernels import ALIASES as FUNCTION_NAMES
 from alloy.isa.mathkernels import cheapest, functions, kernel, ladder, needs_ieee, render, target_of
 from alloy.isa.table import ALIASES, GATED, Entry, Table, gate
@@ -1120,9 +1120,12 @@ def device_scalar(request: Request, dialect: str) -> Answer:
     form = SCALAR_FORM[request.op] if dtype == "f32" else SCALAR_FORM[request.op].replace("f(", "(")
     compiler = "nvcc" if dialect == "cuda" else "hipcc"
     notes = (
-        f"plain {dialect.upper()} C on one thread; {compiler} emits the instruction, rounded as IEEE 754 requires "
-        "unless the build passes fast-math flags",
-        f"a warp-wide form is a row: ask {request.target} reduce_{request.op}" if request.op in ("add", "max", "min")
+        (
+            f"plain {dialect.upper()} C on one thread; {compiler} emits the instruction, rounded as IEEE 754 requires "
+            "unless the build passes fast-math flags"
+        ),
+        f"a warp-wide form is a row: ask {request.target} reduce_{request.op}"
+        if request.op in ("add", "max", "min")
         else "Alloy's table has no row for it",
     )
     return Feasible(request, "thread", (Step("thread", form),), {"build": gpu_build(request.target)}, f"y = {form};",
@@ -1344,7 +1347,7 @@ def tile_call(request: Request) -> Answer:
     check = ttsim_check(row, dtype)
     if isinstance(check, str):
         return no(request, Why.CHECK_FAILED, check)
-    init, call = tensix.spelled(row.init, "v08"), tensix.spelled(row.call, "v08")
+    init, call = tensix.card_spelled(row, "init"), tensix.card_spelled(row, "call")
     unit = row.unit.lower()
     once = row.kind in ("scan", "reduction", "layout")  # one init: the unit keeps its state from tile to tile
     each = "one init, then one call per tile" if once else "the init before each tile's call, as the checked program"
@@ -1376,16 +1379,41 @@ def untiled(request: Request, shape: tuple[int, ...], dtype: str) -> Infeasible 
     return no(request, Why.SHAPE, reason, *near, fix="pad the data to whole 32x32 tiles", block=(32, 32))
 
 
+def tensix_compute_scaffolding(kind: str) -> str:
+    """The tt-metal 0.63 compute-kernel entry scaffolding and hardware startup for ``kind``."""
+    prefix = ""
+    if kind == "reduction":
+        prefix = '#define REDUCE_OP ...; #define REDUCE_DIM ... before #include "compute_kernel_api/reduce.h"; '
+    starts = {
+        "matmul": "mm_init(c0, c1, c16)",
+        "reduction": "compute_kernel_hw_startup(c0, c1, c16); reduce_init<...>(c0, c1, c16)",
+        "binary": "binary_op_init_common(c0, c1, c16)",
+        "transpose": "transpose_wh_init(c0, c16)",
+    }
+    start = starts.get(kind, "init_sfpu(c0, c16)")
+    return (
+        f"compute kernel (TRISC): {prefix}namespace NAMESPACE {{ void MAIN {{ {start}; ... }} }} "
+        "(not kernel_main(); no api/compute/ prefix on tt-metal 0.63)"
+    )
+
+
 def tensix_setup(row: tensix.Row, dtype: str) -> dict[str, str]:
-    """What the host sets for Tensix ``row`` at ``dtype``: its header, the compute config, and a reduction's scaler."""
-    setup = {"header": row.header}
-    if dtype == "f32":  # without these, f32 data passes DST at bf16 precision (tensix.toml's target note)
-        setup["compute config"] = "fp32_dest_acc_en = true, math_fidelity = HiFi4" + (
-            "; unpack_to_dest_mode UnpackToDestFp32 for the CBs copied into DST" if row.unit.lower() == "sfpu" else ""
+    """What the host sets for Tensix ``row`` at ``dtype``: its tt-metal 0.63 includes, scaffolding, compute config, and
+    a reduction's scaler."""
+    headers = tensix_harness.compute_headers({"kind": row.kind, "header": row.header}, False)
+    setup = {
+        "header": " ".join(f'#include "{header}"' for header in headers),
+        "scaffolding": tensix_compute_scaffolding(row.kind),
+    }
+    if dtype == "f32" or row.kind in ("matmul", "reduction"):  # without these, f32 passes DST at bf16 precision
+        unpack = (
+            "; unpack_to_dest_mode UnpackToDestFp32 for the CBs copied into DST"
+            if dtype == "f32" and row.kind not in ("binary", "matmul", "reduction")
+            else ""
         )
+        setup["compute config"] = f"fp32_dest_acc_en = true, math_fidelity = HiFi4{unpack}"
     if row.kind == "reduction":
-        setup |= {"compute config": "fp32_dest_acc_en = true, math_fidelity = HiFi4",
-                  "scaler": "one tile in CB c1: 1 in the first row of each 16x16 face"}  # fmt: skip
+        setup["scaler"] = "one tile in CB c1: 1 in the first row of each 16x16 face"
     return setup
 
 
@@ -1404,8 +1432,12 @@ def sfpi_rung(request: Request) -> Answer:
                   f"{best.error_ulp:.3g} ulp on the card", f"max_ulp {best.error_ulp:.3g}")  # fmt: skip
     rung = within[-1]  # the loosest within the bound: rungs are sorted most accurate first
     steps = (Step("sfpu", rung.init, 1), Step("sfpu", rung.call, 1))
+    sfpi_headers = ("common.h", "tile_move_copy.h", "eltwise_unary/eltwise_unary.h", "compute_kernel_api.h")
+    includes = " ".join(f'#include "{tensix_harness.compute_include(header, False)}"' for header in sfpi_headers)
     setup = {
-        "header": "compute_kernel_api.h (under TRISC_MATH it brings sfpi and the llk SFPU helpers)",
+        "header": f"{includes} (compute_kernel_api.h under TRISC_MATH brings sfpi and the llk SFPU helpers)",
+        "scaffolding": "compute kernel (TRISC): define the SFPI helper above namespace NAMESPACE { void MAIN { "
+        "init_sfpu(c0, c16); ... } }",
         "compute config": "fp32_dest_acc_en = true, math_fidelity = HiFi4; unpack_to_dest_mode UnpackToDestFp32 "
         "for the CBs copied into DST",
     }
@@ -1619,13 +1651,21 @@ def tensix_mma(request: Request, m: int, n: int, k: int, nearest: tuple[str, ...
     if isinstance(check, str):
         return no(request, Why.CHECK_FAILED, check)
     tiles = (m // 32) * (n // 32)
-    steps = (Step("fpu", tensix.spelled(row.init, "v08")), Step("fpu", tensix.spelled(row.call, "v08"), tiles * (k // 32)),
-             Step("fpu", "pack_tile(0, c16)", tiles))  # fmt: skip
-    setup = {"header": row.header, "compute config": "fp32_dest_acc_en = true, math_fidelity = HiFi4",
-             "reader": "per output tile (mt, nt), for kt: A tile mt*Kt+kt into CB 0, B tile kt*Nt+nt into CB 1"}  # fmt: skip
-    code = f"{tensix.spelled(row.init, 'v08')};\n// per output tile: tile_regs_acquire(); for kt: {tensix.spelled(row.call, 'v08')}; ..."
-    notes = (("f32 operands reach the FPU as TF32 (A 10 mantissa bits, B 9 at HiFi4); 0.6x spells "
-             f"{tensix.spelled(row.init, 'v06')} and {tensix.spelled(row.call, 'v06')}"),)  # fmt: skip
+    init = tensix.card_spelled(row, "init")
+    call = tensix.card_spelled(row, "call")
+    steps = (Step("fpu", init), Step("fpu", call, tiles * (k // 32)), Step("fpu", "pack_tile(0, c16)", tiles))
+    reader = (
+        'dataflow kernel (void kernel_main(), #include "dataflow_api.h"): per output tile (mt, nt), for kt: '
+        "A tile mt*Kt+kt into CB 0, B tile kt*Nt+nt into CB 1"
+    )
+    setup = tensix_setup(row, a.dtype) | {"reader": reader}
+    code = f"{init};\n// per output tile: tile_regs_acquire(); for kt: {call}; ..."
+    notes = (
+        (
+            "f32 operands reach the FPU as TF32 (A 10 mantissa bits, B 9 at HiFi4); tt-metal 0.63 matmul_tiles takes "
+            "6 arguments (including the trailing transpose flag)"
+        ),
+    )
     return Feasible(request, "fpu", steps, setup, code, check, notes)
 
 
@@ -1694,7 +1734,7 @@ def cb_dst_move(request: Request, op: str, tiles: int) -> Answer:
     check = ttsim_check(row, dtype)
     if isinstance(check, str):
         return no(request, Why.CHECK_FAILED, check)
-    init, call = tensix.spelled(row.init, "v08"), tensix.spelled(row.call, "v08")
+    init, call = tensix.card_spelled(row, "init"), tensix.card_spelled(row, "call")
     unit = row.unit.lower()
     steps = (Step(unit, init), Step(unit, call, tiles))
     notes = (row.note, f"{tiles} tile(s): dst counts DST tiles from 0, at most 8 (4 with fp32_dest_acc_en) per acquire")
@@ -1751,7 +1791,12 @@ def tensix_copy(request: Request, src: Operand, dst: Operand) -> Answer:
                   "DRAM (global), a core's circular buffer (shared), and DST (tile_register) only",
                   *nearest)  # fmt: skip
     signature = "// n tiles; accessor = TensorAccessor(TensorAccessorArgs<0>(), addr, tile_bytes), tile_bytes = get_tile_size(cb)"
-    return Feasible(request, "noc", steps, {}, f"{signature}\n{body}\n",
+    setup = {
+        "header": f'#include "{tensix_harness.dataflow_include(False)}" (declares TensorAccessor, TensorAccessorArgs, '
+        'cb_*, noc_async_*; never #include "tensor_accessor.h")',
+        "scaffolding": "reader/writer dataflow kernel: void kernel_main() { ... } (not namespace NAMESPACE / void MAIN)",
+    }
+    return Feasible(request, "noc", steps, setup, f"{signature}\n{body}\n",
                     manual_check("tensix", completion.token),
                     (what, f"{tiles} tile(s) of {TENSIX_TILE} x {TENSIX_TILE}; the NoC moves pages of one tile each",
                      "no handle per transfer: the barrier completes every read (write) the core issued"),

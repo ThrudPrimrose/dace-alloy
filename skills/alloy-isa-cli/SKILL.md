@@ -3,6 +3,7 @@ name: alloy-isa-cli
 description: "Vector intrinsics without manuals, through `python -m alloy.isa` for avx2, avx512, neon, sve and rvv (RISC-V V): an abstract op's intrinsic with its operand-order traps, 19 math functions (sin, exp, log, pow, fmod, ...) as intrinsic C at a chosen error bound, legal loop tail schedules with compiled skeletons, and what a disassembled mnemonic or vector library symbol computes. Answers the host can run are compiled and checked first. Use when writing or reading SIMD intrinsics or vectorized disassembly on x86, AArch64 or RISC-V, replacing a libm call in a hot loop, choosing a tail schedule, or when Alloy's report sends a scope back to you."
 when: "you write or read vector intrinsic code or vectorized loops (source or disassembly) on x86 or AArch64 and need a spelling, an operand order, a loop schedule, a math function as intrinsics, or the math an instruction computes; or an Alloy report says a scope is yours to do by hand"
 ---
+<!-- Copyright 2026 ETH Zurich and the Alloy authors. SPDX-License-Identifier: GPL-3.0-or-later -->
 
 # The Alloy ISA lookup
 
@@ -99,9 +100,7 @@ A `cost:` line gives llvm-mca's latency and cycles per instruction of the row's 
 Neoverse V2 (Arm): on Zen 4 a 512-bit add costs twice a 256-bit one per instruction, so AVX-512 wins there by masking
 and fewer instructions, not by throughput.
 
-- `tensix` (Tenstorrent Blackhole) answers with compute-kernel tile calls, not intrinsics: `lookup tensix add f32`
-  prints each unit's row (the FPU reads TF32 operands, the SFPU keeps f32), the 0.6x and 0.8x spellings where
-  tt-metal renamed a call, and the maximum relative error its run on ttsim recorded. `f32` and `bf16` only.
+- `tensix` (Tenstorrent Blackhole, `tt-metal` 0.63) answers with tile calls, headers, and kernel scaffolding: `lookup tensix add f32` prints each unit's row (the FPU reads TF32 operands, the SFPU keeps f32), the `[v06]` (`0.63`) spelling (`mm_init`, 6-arg `matmul_tiles(..., false)`, `copy_tile_to_dst_init_short`, `where_fp32_tile`), compute (`namespace NAMESPACE { void MAIN }` + `compute_kernel_api/...` including `eltwise_unary/eltwise_unary.h` for `init_sfpu` and root `compute_kernel_api.h` for `log_tile`/`abs_tile`/`tanh_tile`; never `compute_kernel_api/eltwise_unary/log.h`) vs reader/writer (`void kernel_main()` + `dataflow_api.h` for `TensorAccessor`; never `tensor_accessor.h` or `api/compute/`), and the measured ttsim/card errors. `f32` and `bf16` only.
 - `cuda` and `hip` answer with device code for one thread or one warp: `lookup hip reduce_add f32` gives the
   maskless 64-lane shuffle loop, `lookup cuda reduce_add f32` the masked 32-lane one, with the check each row passed.
 - ISAs: `avx2`, `avx512`, `neon`, `sve`, `rvv` (RISC-V V 1.0; every command, `ask` answering a length as a

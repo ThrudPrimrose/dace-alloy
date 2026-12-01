@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The text of the Tensix and SoftHier answers: ``lookup tensix|softhier <op> <dtype>`` prints the lines of the rows
 it picks, and ``ask`` its feasible or refused answers, through the functions here."""
 
@@ -11,7 +12,7 @@ __all__ = ["checked", "feasible_lines", "refusal_lines", "softhier_row_lines", "
 
 
 #: The tt-metal spelling of the card the eval runs on (Daisytuner Blackhole, tt-metal 0.63).
-CARD_VERSION = "v06"
+CARD_VERSION = tensix.CARD_VERSION
 
 
 def tensix_title(dtypes: str, op: str) -> str:
@@ -26,7 +27,13 @@ def tensix_verdict_line(row: tensix.Row, verdict: tensix.Verdict | None, label: 
     if not verdict.ok:
         return f"    {said}FAILED on ttsim: {verdict.error[:200]}"
     # The ttsim run uses tt-metal 0.8x, so a row with per-version spellings is verified in its [v08] one only.
-    which = "" if isinstance(row.init, str) and isinstance(row.call, str) else ", the [v08] spelling only"
+    same = (
+        isinstance(row.init, str)
+        and isinstance(row.call, str)
+        and (row.op, "init") not in tensix.CARD_SPELLING
+        and (row.op, "call") not in tensix.CARD_SPELLING
+    )
+    which = "" if same else ", the [v08] spelling only"
     ttsim = tensix.recorded().get("ttsim", "").split(" ")[0]
     return (
         f"    {said}verified on ttsim {ttsim} (simulated Blackhole) with tt-metal 0.8x{which}: "
@@ -37,15 +44,16 @@ def tensix_verdict_line(row: tensix.Row, verdict: tensix.Verdict | None, label: 
 def tensix_row_lines(row: tensix.Row, runs: Sequence[tuple[str, tensix.Verdict | None]], dtype: str = "") -> list[str]:
     """A row's unit, includes per tt-metal version, init and call, its runs (label, verdict) and its note; a run's
     label is its dtype on a page, and empty in a lookup, which names the ``dtype``."""
-    lines = [f"  {row.unit} ({row.kind}): header {row.header}"]
+    header = tensix_harness.compute_include(row.header, False)
+    lines = [f"  {row.unit} ({row.kind}): header {header}"]
     fields = {"kind": row.kind, "header": row.header}
     # Only the card's tt-metal (0.63, the [v06] spelling): two versions side by side misled agents (owner, 11-19).
     compute = " ".join(f'#include "{h}"' for h in tensix_harness.compute_headers(fields, False))
     lines.append(f'    includes compute: {compute}; reader/writer: #include "{tensix_harness.dataflow_include(False)}"')
-    for name, value in (("init", row.init), ("call", row.call)):
-        lines.append(f"    {name}: {value if isinstance(value, str) else value[CARD_VERSION]}")
+    lines.append(f"    init: {tensix.card_spelled(row, 'init')}")
+    lines.append(f"    call: {tensix.card_spelled(row, 'call')}")
     lines += [tensix_verdict_line(row, verdict, label) for label, verdict in runs]
-    for label, _ in runs:  # the card-0.63 measurement beside the ttsim run, where a probe measured the row
+    for label, verdict_unused in runs:  # the card-0.63 measurement beside the ttsim run, where a probe measured the row
         if card := tensix.card_line(row, label or dtype):
             lines.append(card.replace("    measured", f"    {label}: measured", 1) if label else card)
     if row.note:
