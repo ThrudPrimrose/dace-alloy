@@ -5,8 +5,9 @@
 # docs, tool), REPEATS (default 20) each, with the 2.5M-token budget. From an alloy checkout on the laptop or on ault:
 #   agents/e3.sh softhier|tensix ENDPOINT [TASKS...]
 # ENDPOINT: a vLLM serve job's run folder (holding endpoint.json), or an endpoint .json of a hosted service naming
-# its keys by variable ({"url": ..., "model": ..., "key_env": "SWISSAI_RESEARCH_API_KEY*"}). A hosted run must be
-# started on ault: the job inherits the keys from the shell that submits it, and no file holds them.
+# its keys by variable ({"url": ..., "model": ..., "key_env": "SWISSAI_RESEARCH_API_KEY*"}). The job reads the keys
+# from KEYS_FILE (default /scratch/ybudanaz/.e3-keys.env, KEY=value lines), which must be owned by ybudanaz with
+# mode 600, or the job refuses to start; without that file it inherits them from the shell that runs sbatch on ault.
 # Without TASKS, softhier runs the four E3 kernels (agents/softhier/e3/tasks.json).
 # softhier: each submission is graded and timed on GVSoC in the same job (submissions/<name>.verdict). tensix: files
 # only; copy submissions/ into agents/tensix/agents/submissions, export (agents/tensix/export.sh) and push the agents
@@ -22,6 +23,7 @@ CONFIGS=${CONFIGS:-none docs tool}
 TOKENS=${TOKENS:-2500000}
 REPEATS=${REPEATS:-20}
 MODEL=${MODEL:-oss120b}
+KEYS_FILE=${KEYS_FILE:-/scratch/ybudanaz/.e3-keys.env}
 JOBS=${JOBS:-32}
 # ault's amdrtx limit is one day: the job stops its episodes 30 min before and submits itself again while it made
 # progress or waited on the service, so a throttled service (HTTP 429, waited out without limit) delays the run
@@ -46,6 +48,11 @@ cd $RUN
 export UV_CACHE_DIR=/scratch/ybudanaz/.cache/uv
 # ault reaches the hosted endpoint only through ETH's proxy (direct TCP 443 to it times out, 2026-12-01)
 export https_proxy=http://proxy.ethz.ch:3128
+# The keys: an owner-only file, read without echo (set -x stays off); a file others can read is refused.
+if [ -e $KEYS_FILE ]; then
+  [ "\$(stat -c %a:%U $KEYS_FILE)" = 600:ybudanaz ] || { echo "$KEYS_FILE: must be mode 600, owned by ybudanaz"; exit 4; }
+  set -a; . $KEYS_FILE; set +a
+fi
 [ -x venv/bin/python ] || { ~/.local/bin/uv venv -q --python 3.12 venv && ~/.local/bin/uv pip install -q --python venv/bin/python -e alloy; } || exit 3
 done_files() { ls submissions/*/run.json submissions/*.verdict 2>/dev/null | wc -l; }
 before=\$(done_files); touch .job-start
