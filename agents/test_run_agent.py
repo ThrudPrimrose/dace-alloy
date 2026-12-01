@@ -12,6 +12,7 @@ import socket
 import sys
 import tempfile
 import threading
+import time
 
 import run_agent as r
 
@@ -58,16 +59,16 @@ except SystemExit:
     pass
 
 # A throttled request (429) waits and is sent again; the episode never sees it.
-replies = [429, 200]
+replies: list[int | bytes] = [429, 200]
 
 
 class Throttled(http.server.BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         self.rfile.read(int(self.headers["Content-Length"]))
         status = replies.pop(0)
-        self.send_response(status)
+        self.send_response(200 if isinstance(status, bytes) else status)  # bytes: a 200 with that body
         self.end_headers()
-        self.wfile.write(json.dumps({"ok": status}).encode())
+        self.wfile.write(status if isinstance(status, bytes) else json.dumps({"ok": status}).encode())
 
     def log_message(self, *args: object) -> None:
         pass
@@ -80,7 +81,7 @@ waits: list[float] = []
 stderr = io.StringIO()
 with contextlib.redirect_stderr(stderr):
     assert r.chat(f"http://127.0.0.1:{server.server_port}", "k", {}, waits) == {"ok": 200}
-assert waits == [0.01] and not replies
+assert len(waits) == 1 and 0.01 <= waits[0] <= 0.015 and not replies  # the base wait, up to 1.5x
 # Each wait is logged, so e3.sh tells a throttled job (resubmitted) from a crashed one.
 assert stderr.getvalue() == "retry: HTTP 429, waiting 0 s\n", stderr.getvalue()
 
@@ -91,7 +92,27 @@ r.RETRY_WAITS = (0.01, 1.0)
 waits = [600.0] * 10
 with contextlib.redirect_stderr(io.StringIO()):
     assert r.chat(f"http://127.0.0.1:{server.server_port}", "k", {}, waits) == {"ok": 200}
-assert waits == [600.0] * 10 + [0.01], waits
+assert waits[:10] == [600.0] * 10 and 0.01 <= waits[10] <= 0.015, waits
+
+# A 200 whose body is no JSON (a proxy's error page, a cut reply) is sent again, not the episode's crash.
+replies.extend([b"<html>proxy error</html>", 200])
+stderr = io.StringIO()
+waits = []
+with contextlib.redirect_stderr(stderr):
+    assert r.chat(f"http://127.0.0.1:{server.server_port}", "k", {}, waits) == {"ok": 200}
+assert stderr.getvalue().startswith("retry: JSONDecodeError"), stderr.getvalue()
+
+# Episodes refused in the same second come back spread over up to 1.5x the wait (a per-minute limit refused them).
+r.RETRY_WAITS = (1.0, 1.0)
+r.time.sleep = lambda seconds: None
+spread: list[float] = []
+for _ in range(20):
+    replies.extend([429, 200])
+    with contextlib.redirect_stderr(io.StringIO()):
+        r.chat(f"http://127.0.0.1:{server.server_port}", "k", {}, spread)
+assert min(spread) >= 1.0 and max(spread) <= 1.5 and len(set(spread)) == 20, spread
+r.time.sleep = time.sleep
+r.RETRY_WAITS = (0.01, 1.0)
 
 # A lost connection (here refused: nothing listens yet) logs its reason, so a run's logs tell a refusing proxy from a
 # dropped reply (oss120b on ault, 12-01, logged only "URLError"); once the server is up the request goes through.

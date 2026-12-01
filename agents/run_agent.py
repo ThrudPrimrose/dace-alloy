@@ -19,9 +19,11 @@ waits and is sent again, as often as it takes: it never ends the episode.
 """
 
 import argparse
+import http.client
 import json
 import os
 import pathlib
+import random
 import re
 import shlex
 import subprocess
@@ -165,7 +167,7 @@ def chat(url: str, key: str, body: dict, log: list[float]) -> dict:
     while True:
         try:
             with urllib.request.urlopen(request, timeout=1800) as reply:
-                return json.load(reply)
+                return json.load(reply)  # a cut or non-JSON body (a proxy's page) raises below and is sent again
         except urllib.error.HTTPError as error:
             if error.code not in RETRY_STATUSES:
                 raise
@@ -173,9 +175,10 @@ def chat(url: str, key: str, body: dict, log: list[float]) -> dict:
             cause = f"HTTP {error.code}"
         except urllib.error.URLError as error:  # its reason (refused, reset, a proxy's answer) tells the cause apart
             cause = f"URLError {error.reason}"
-        except (TimeoutError, ConnectionError) as error:
-            cause = f"{type(error).__name__} {error}"
-        wait = min(RETRY_WAITS[1], RETRY_WAITS[0] * 2.0 ** min(failures, 16))
+        except (TimeoutError, ConnectionError, http.client.HTTPException, ValueError) as error:
+            cause = f"{type(error).__name__} {error}"[:200]
+        # Up to 1.5x, so episodes refused together (a per-minute limit) do not all come back in the same second.
+        wait = min(RETRY_WAITS[1], RETRY_WAITS[0] * 2.0 ** min(failures, 16)) * random.uniform(1.0, 1.5)
         failures += 1
         log.append(wait)
         print(f"retry: {cause}, waiting {wait:.0f} s", file=sys.stderr, flush=True)  # e3.sh reads it as a throttled job
