@@ -32,7 +32,8 @@ from pydantic import ConfigDict
 from pydantic.dataclasses import dataclass
 
 from alloy.isa import OPS, composed, layouts, load, simt, softhier, tensix, tile
-from alloy.isa.mathkernels import cheapest, functions, kernel, ladder, render, target_of
+from alloy.isa.mathkernels import ALIASES as FUNCTION_NAMES
+from alloy.isa.mathkernels import cheapest, functions, kernel, ladder, needs_ieee, render, target_of
 from alloy.isa.table import ALIASES, GATED, Entry, Table, gate
 from alloy.isa.validate import HEADERS, c_flags
 
@@ -1014,6 +1015,23 @@ INSTRUCTION_OP = {
 }  # fmt: skip
 
 
+def no_thread_row(request: Request, rows: tuple[simt.Row, ...], dialect: str) -> Answer:
+    """A GPU op with no SIMT row: an instruction names its operation, a math function is the device library call, and
+    anything else is refused with the nearest rows."""
+    if request.op in INSTRUCTION_OP:
+        op = INSTRUCTION_OP[request.op]
+        return no(request, Why.NO_ROW, f"{request.op} is an instruction of the {op} operation: ask {op} with its "
+                  "operands", f"{request.target} {op}")  # fmt: skip
+    if request.op in functions():
+        return device_math(request, dialect)
+    names = list(dict.fromkeys(r.answers() for r in rows))
+    nearest = [op for op in names if request.op in op] or difflib.get_close_matches(request.op, names, n=3)
+    tail = "a GPU loop tail is a per-thread bounds check (if (i < n)); ballot_count counts the lanes of a predicate"
+    fix = tail if request.op == "gen_mask" else ""
+    return no(request, Why.NO_ROW, f"no {dialect} row for {request.op}",
+              *(f"{request.target} {op}" for op in nearest), fix=fix)  # fmt: skip
+
+
 def thread_op(request: Request) -> Answer:
     """A GPU operation of one thread or one warp: its SIMT row at the request's element type, with the recorded check.
     A load or store of N elements in global memory takes the widest row whose elements per thread divide N."""
@@ -1023,16 +1041,7 @@ def thread_op(request: Request) -> Answer:
     if request.op in ("load", "store"):  # the family: scalar, pair, and 16-byte rows
         named = [r for r in rows if moves(r) and r.answers().startswith(request.op)]
     if not named:
-        if request.op in INSTRUCTION_OP:
-            op = INSTRUCTION_OP[request.op]
-            return no(request, Why.NO_ROW, f"{request.op} is an instruction of the {op} operation: ask {op} with its "
-                      "operands", f"{request.target} {op}")  # fmt: skip
-        names = list(dict.fromkeys(r.answers() for r in rows))
-        nearest = [op for op in names if request.op in op] or difflib.get_close_matches(request.op, names, n=3)
-        tail = "a GPU loop tail is a per-thread bounds check (if (i < n)); ballot_count counts the lanes of a predicate"
-        fix = tail if request.op == "gen_mask" else ""
-        return no(request, Why.NO_ROW, f"no {dialect} row for {request.op}",
-                  *(f"{request.target} {op}" for op in nearest), fix=fix)  # fmt: skip
+        return no_thread_row(request, rows, dialect)
     dtype = dtype_of(request) if request.operands else named[0].dtype
     typed = [r for r in named if r.dtype == dtype]
     space: Space = "global" if moves(named[0]) else "register"
@@ -1066,6 +1075,33 @@ def thread_op(request: Request) -> Answer:
     notes = (*((row.note,) if row.note else ()), *spread, simt.bindings(dialect))
     setup = {"build": gpu_build(request.target)}
     return Feasible(request, unit, steps, setup, row_code(row, dialect), check, notes)
+
+
+#: The fast intrinsic each device library function becomes under -use_fast_math / -ffast-math, where the table has
+#: its row.
+FAST_FORM = {"exp": "exp_fast", "log": "log_fast", "sin": "sin_fast", "cos": "cos_fast", "pow": "pow_fast"}
+
+
+def device_math(request: Request, dialect: str) -> Answer:
+    """A math function on a GPU thread: the vendor's device math library call (CUDA's libdevice, ROCm's OCML), which
+    the table does not restate; its accuracy is the vendor's documented one."""
+    dtype = dtype_of(request) if request.operands else "f32"
+    if dtype not in ("f32", "f64"):
+        return no(request, Why.ELEMENT_TYPE, f"the device math library computes {request.op} in f32 or f64; convert "
+                  f"{dtype} to f32 first", spell(x=Operand("register", "f32")))  # fmt: skip
+    name = FUNCTION_NAMES.get(request.op, request.op)
+    call = f"{name}{'f' if dtype == 'f32' else ''}"
+    library = "CUDA Math API (libdevice)" if dialect == "cuda" else "ROCm device math (OCML)"
+    fast = FAST_FORM.get(request.op, "")
+    rows = {r.answers() for r in simt.rows()}
+    notes = (
+        f"{call} is the {library} function, accurate to the vendor's documented ulp bound; Alloy's table has no row for it",
+        "-use_fast_math (nvcc) or -ffast-math (hipcc) replaces it with a faster, less accurate intrinsic"
+        + (f": ask {request.target} {fast} for that row" if fast in rows else ""),
+    )
+    arguments = ", ".join(("x", "y")[: 2 if request.op in ("pow", "atan2", "hypot", "fmod") else 1])
+    return Feasible(request, "thread", (Step("thread", f"{call}({arguments})"),), {"build": gpu_build(request.target)},
+                    f"y = {call}({arguments});", Check("unverified", f"the {library} call, not a table row"), notes)  # fmt: skip
 
 
 #: Lanes of a warp (CUDA) or a wavefront (CDNA, wave64).
@@ -2137,7 +2173,7 @@ SOFTHIER_WAITS = {"idma": ("wait_idma", "the iDMA transfers the cluster's DMA co
                   "redmule": ("wait_redmule", "RedMulE has written the product into c")}  # fmt: skip
 #: The operand names a Spatz row takes, per kind: one operand that names the type and length, or all of them.
 SOFTHIER_OPERANDS = {"move": ({"x"}, {"src", "dst"}), "binary": ({"x"}, {"a", "b"}, {"x", "y"}),
-                     "fma": ({"x"}, {"a", "b", "c"}), "reduction": ({"x"},)}  # fmt: skip
+                     "fma": ({"x"}, {"a", "b", "c"}), "reduction": ({"x"},), "unary": ({"x"},)}  # fmt: skip
 SOFTHIER_INTO_TCDM = ("copy it into the cluster's TCDM first: ask softhier copy --src global:<type>:<shape> --dst "
                       "shared:<type>:<shape> (iDMA), then wait on=idma")  # fmt: skip
 
@@ -2202,6 +2238,56 @@ def softhier_op(request: Request) -> Answer:
     return softhier_vector(request)
 
 
+#: A call of a scalar libm function in a kernel's source (its own name, alloy_<fn>_..., never matches).
+LIBM_CALL = re.compile(r"(?<![\w])(?:" + "|".join(sorted(functions(), key=len, reverse=True)) + r")f?\s*\(")
+
+
+def softhier_math(request: Request) -> Answer:
+    """A math function on the Spatz unit: the RVV kernel of the ladder, restricted to the rungs that build under the
+    SoftHier flags (-ffast-math: no rung that needs IEEE semantics) and make no scalar libm call (a newlib call halts
+    GVSoC); the most accurate of them, or the cheapest within max_ulp / max_abs."""
+    dtype = dtype_of(request) if request.operands else "f32"
+    if why := mixed(request):
+        return bad(request, Why.MIXED_TYPES, why, spell(x=Operand("shared", dtype)))
+    rungs = [
+        k for k in ladder(request.op, dtype) if not needs_ieee(k) and not LIBM_CALL.search(render(k, "rvv").source)
+    ]
+    if not rungs:
+        return no(request, Why.NO_RUNG, f"no {request.op} {dtype} kernel builds under -ffast-math without a libm call, "
+                  "which SoftHier needs")  # fmt: skip
+    holds = [
+        k
+        for k in rungs
+        if (request.max_ulp is None or k.error_ulp <= request.max_ulp)
+        and (request.max_abs is None or k.error_abs <= request.max_abs)
+    ]
+    if not holds:
+        best = min(rungs, key=lambda k: k.error_ulp)
+        return no(request, Why.NO_RUNG, f"{request.op} {dtype}: no libm-free kernel within the bound; the most accurate "
+                  f"is {best.level} at {best.error_ulp:.4g} ulp")  # fmt: skip
+    spelled = (
+        min((render(k, "rvv") for k in holds), key=lambda s: s.intrinsics)
+        if request.bounded
+        else render(min(holds, key=lambda k: k.error_ulp), "rvv")
+    )
+    k = spelled.kernel
+    others = [f"{r.level} {r.error_ulp:.4g} ulp" for r in rungs if r.level != k.level]
+    notes = (
+        f"rung {k.level}: {k.error_ulp:.4g} ulp, {spelled.intrinsics} intrinsics, contract: {k.contract}",
+        (
+            "left out: the rungs that fall back to scalar libm (a newlib call halts a SoftHier core) or need IEEE "
+            "semantics (the SoftHier build passes -ffast-math)"
+        ),
+        f"other libm-free rungs: {', '.join(others) or 'none'}; ask again with --max-ulp to get one",
+        "the kernel works on one register (vsetvl e32m1 per strip); call it per strip of TCDM data",
+    )
+    code = f"#include <riscv_vector.h>\n#include <math.h>\n{spelled.source}"
+    check = Check(
+        "compiled", "RISC-V GCC 14 with the SoftHier flags, no undefined symbols; error checked under qemu (rvv)"
+    )
+    return Feasible(request, "spatz", (Step("spatz", k.name),), softhier_setup(), code, check, notes)
+
+
 def softhier_wait(request: Request) -> Answer:
     if request.on not in SOFTHIER_WAITS:
         reason = f"softhier has no {request.on!r} token" if request.on else "wait names the token it waits on"
@@ -2234,6 +2320,8 @@ def softhier_vector(request: Request) -> Answer:
         if request.op not in OPS and request.op not in functions():
             return bad(request, Why.OPERATION, f"no operation {request.op!r}",
                        "an op of `python -m alloy.isa ops`, mma, copy, wait, or barrier")  # fmt: skip
+        if request.op in functions():
+            return softhier_math(request)
         related = [r.op for r in spatz if r.op.split("_")[0] == request.op.split("_")[0]]
         return no(request, Why.NO_ROW, f"no SoftHier row for {request.op}",
                   *(f"softhier {op}" for op in dict.fromkeys(related or [r.op for r in spatz])))  # fmt: skip

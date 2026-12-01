@@ -905,12 +905,11 @@ def test_a_gpu_name_in_a_cpu_command_is_refused_with_where_it_is_answered(
     assert "did you mean fma" not in printed.err
 
 
-def test_a_missing_device_row_offers_the_related_rows_as_nearest() -> None:
+def test_a_device_math_function_without_a_row_is_the_library_call_and_names_its_fast_row() -> None:
     sut = ask(Request("gfx90a", "exp", {"x": Operand("register", "f32")}))
 
-    assert isinstance(sut, Infeasible)
-    assert sut.why == Why.NO_ROW
-    assert sut.nearest == ("gfx90a exp_fast",)
+    assert isinstance(sut, Feasible) and [s.spelling for s in sut.steps] == ["expf(x)"]
+    assert any("ask gfx90a exp_fast" in note for note in sut.notes)
 
 
 def test_a_wavefront_row_on_memory_is_refused_as_a_wavefront_row() -> None:
@@ -1648,3 +1647,21 @@ def test_ask_accepts_max_abs_bound_for_cpu_math_rungs(capsys: pytest.CaptureFixt
 
     assert main(["ask", "avx2", "sin", "--x", "vector:f32:8", "--max-abs", "1e-4", "--no-verify"]) == 0
     assert "avx2 sin: feasible" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(("target", "op", "call"), [("sm90", "exp", "expf(x)"), ("gfx942", "pow", "powf(x, y)"),
+                                                     ("sm90", "log", "logf(x)")])  # fmt: skip
+def test_a_math_function_on_a_gpu_thread_is_the_vendor_device_library_call(target: str, op: str, call: str) -> None:
+    # reproducer: a GPU math request had no row and was refused with unrelated nearest ops
+    answer = ask(Request(target, op, {"x": Operand("register", "f32")}), verify=False)
+
+    assert isinstance(answer, Feasible) and answer.unit == "thread", answer
+    assert [s.spelling for s in answer.steps] == [call]
+    assert answer.check.status == "unverified"
+
+
+def test_a_half_precision_math_function_on_a_gpu_thread_is_refused_with_the_f32_conversion() -> None:
+    answer = ask(Request("sm90", "exp", {"x": Operand("register", "f16")}), verify=False)
+
+    assert isinstance(answer, Infeasible) and answer.why is Why.ELEMENT_TYPE
+    assert answer.nearest == ("x register:f32",) and "convert f16 to f32" in answer.reason

@@ -494,3 +494,30 @@ def test_a_reduction_of_no_elements_is_invalid() -> None:
     answer = ask(Request("softhier", "reduce_max", {"x": shared("f32", 0)}), verify=False)
 
     assert isinstance(answer, Invalid) and answer.why is Why.MALFORMED
+
+
+@pytest.mark.parametrize("op", ["sqrt", "abs", "neg"])
+def test_a_unary_vector_op_with_its_operand_is_answered_on_spatz(op: str) -> None:
+    # reproducer: the unary rows had no operand names, so a request with x raised KeyError: 'unary'
+    answer = ask(Request("softhier", op, {"x": shared("f32", 300)}), verify=False)
+
+    assert isinstance(answer, Feasible) and answer.unit == "spatz", answer
+
+
+@pytest.mark.parametrize("op", ["exp", "log", "pow", "tanh", "sin"])
+def test_a_math_function_is_a_libm_free_rung_that_builds_under_fast_math(op: str) -> None:
+    # reproducer: SoftHier had no math answer; a newlib call halts GVSoC and the build passes -ffast-math
+    answer = ask(Request("softhier", op, {"x": shared("f32", 300)}), verify=False)
+
+    assert isinstance(answer, Feasible) and answer.unit == "spatz", answer
+    (step,) = answer.steps
+    assert step.spelling.startswith(f"alloy_{op}_f32_")
+    assert not re.search(rf"(?<![\w]){op}f?\s*\(", answer.code), "the kernel calls scalar libm"
+    assert not step.spelling.endswith("_strict"), "a strict rung needs IEEE semantics or libm"
+
+
+def test_a_math_function_with_no_libm_free_rung_is_refused_with_the_reason() -> None:
+    answer = ask(Request("softhier", "log1p", {"x": shared("f32", 300)}), verify=False)
+
+    assert isinstance(answer, Infeasible) and answer.why is Why.NO_RUNG
+    assert "libm" in answer.reason

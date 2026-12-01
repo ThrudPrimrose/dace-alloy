@@ -3,6 +3,7 @@
 ## Unreleased
 
 - isa time: every repetition kept (21 per point, `Timed.samples`) and the median reported, for confidence intervals; SLEEF's vector calls timed at u1.0 and u3.5 beside libm and libmvec (`ALLOY_SLEEF_PREFIX`)
+- isa ask: SoftHier math functions answer the most accurate libm-free RVV rung that builds under -ffast-math (log1p has none and is refused); GPU math functions without a row answer the vendor device-library call (f32/f64; f16 refused with the conversion); SoftHier sqrt/abs/neg with an operand no longer raise KeyError
 
 ## 0.1.5 (2026-11-27)
 
