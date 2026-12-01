@@ -521,3 +521,15 @@ def test_a_math_function_with_no_libm_free_rung_is_refused_with_the_reason() -> 
 
     assert isinstance(answer, Infeasible) and answer.why is Why.NO_RUNG
     assert "libm" in answer.reason
+
+
+def test_the_image_build_adds_the_whole_register_moves_gvsoc_lacks_with_their_rvv_encodings() -> None:
+    # reproducer: GCC emits vmv1r.v for vector register copies, and GVSoC halted silently on it (2026-12-01)
+    root = pathlib.Path(softhier.__file__).parents[2]
+    patch = (root / "helpers" / "softhier_gvsoc_vmvnr.patch").read_text()
+    added = dict(re.findall(r"^\+\s+Instr\('(vmv\dr\.v)'\s*,\s*Format_OPIVI,\s*'([01 -]+)'\)", patch, re.MULTILINE))
+
+    # RVV 1.0: funct6 100111, vm 1, simm5 = nr - 1 in the vs1 field, funct3 OPIVI (011), opcode OP-V
+    assert added == {f"vmv{n}r.v": f"100111 1 ----- {n - 1:05b} 011 ----- 1010111" for n in (1, 2, 4, 8)}
+    assert all(f"vmv{n}r_v_exec" in patch for n in (1, 2, 4, 8))
+    assert "softhier_gvsoc_vmvnr.patch" in (root / "helpers" / "build_softhier.sh").read_text()

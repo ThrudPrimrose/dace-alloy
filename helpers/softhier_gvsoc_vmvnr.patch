@@ -1,0 +1,52 @@
+# Copyright 2026 ETH Zurich and the Alloy authors. SPDX-License-Identifier: GPL-3.0-or-later
+# GVSoC's RVV model (gvsoc-core 4be5293a) lacks the RVV 1.0 whole-register moves vmv<nr>r.v, which GCC emits for
+# every vector register copy; a Spatz program holding one halts silently. Applied by helpers/build_softhier.sh.
+
+diff --git a/models/cpu/iss/include/isa/rv32v.hpp b/models/cpu/iss/include/isa/rv32v.hpp
+index 188f287..d53ecfb 100644
+--- a/models/cpu/iss/include/isa/rv32v.hpp
++++ b/models/cpu/iss/include/isa/rv32v.hpp
+@@ -181,6 +181,28 @@ static inline iss_reg_t vmv_v_v_exec(Iss *iss, iss_insn_t *insn, iss_reg_t pc){
+     return iss_insn_next(iss, insn, pc);
+ }
+
++// Whole-register move (RVV 1.0 vmv<nr>r.v): copies nr registers whole, independent of vl and vtype.
++static inline iss_reg_t vmvnr_exec(Iss *iss, iss_insn_t *insn, iss_reg_t pc, int nr){
++    for (int r = 0; r < nr; r++){
++        for (int b = 0; b < (int)NB_VEL; b++){
++            iss->spatz.vregfile.vregs[REG_OUT(0) + r][b] = iss->spatz.vregfile.vregs[REG_IN(0) + r][b];
++        }
++    }
++    return iss_insn_next(iss, insn, pc);
++}
++static inline iss_reg_t vmv1r_v_exec(Iss *iss, iss_insn_t *insn, iss_reg_t pc){
++    return vmvnr_exec(iss, insn, pc, 1);
++}
++static inline iss_reg_t vmv2r_v_exec(Iss *iss, iss_insn_t *insn, iss_reg_t pc){
++    return vmvnr_exec(iss, insn, pc, 2);
++}
++static inline iss_reg_t vmv4r_v_exec(Iss *iss, iss_insn_t *insn, iss_reg_t pc){
++    return vmvnr_exec(iss, insn, pc, 4);
++}
++static inline iss_reg_t vmv8r_v_exec(Iss *iss, iss_insn_t *insn, iss_reg_t pc){
++    return vmvnr_exec(iss, insn, pc, 8);
++}
++
+ static inline iss_reg_t vmv_v_x_exec(Iss *iss, iss_insn_t *insn, iss_reg_t pc){
+     LIB_CALL4(lib_MVVX , REG_IN(1), REG_GET(0), REG_OUT(0), UIM_GET(0));
+     return iss_insn_next(iss, insn, pc);
+diff --git a/models/cpu/iss/isa_gen/isa_rvv.py b/models/cpu/iss/isa_gen/isa_rvv.py
+index 3c39da9..108d76c 100644
+--- a/models/cpu/iss/isa_gen/isa_rvv.py
++++ b/models/cpu/iss/isa_gen/isa_rvv.py
+@@ -132,6 +132,10 @@ class Rv32v(IsaSubset):
+             Instr('vmv.v.x'       ,   Format_OPV  ,    '010111 - ----- ----- 100 ----- 1010111'),
+             Instr('vmv.s.x'       ,   Format_OPV  ,    '010000 - 00000 ----- 110 ----- 1010111'),
+             Instr('vmv.x.s'       ,   Format_OPV  ,    '010000 - ----- 00000 010 ----- 1010111'),
++            Instr('vmv1r.v'       ,   Format_OPIVI,    '100111 1 ----- 00000 011 ----- 1010111'),# whole-register move (RVV 1.0)
++            Instr('vmv2r.v'       ,   Format_OPIVI,    '100111 1 ----- 00001 011 ----- 1010111'),# whole-register move (RVV 1.0)
++            Instr('vmv4r.v'       ,   Format_OPIVI,    '100111 1 ----- 00011 011 ----- 1010111'),# whole-register move (RVV 1.0)
++            Instr('vmv8r.v'       ,   Format_OPIVI,    '100111 1 ----- 00111 011 ----- 1010111'),# whole-register move (RVV 1.0)
+
+
+             Instr('vwmul.vv'      ,   Format_OPV  ,    '111011 - ----- ----- 010 ----- 1010111'),#inst[25] = VM , VM = 0 mask enable

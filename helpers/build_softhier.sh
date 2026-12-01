@@ -1,4 +1,5 @@
 #!/bin/bash
+# Copyright 2026 ETH Zurich and the Alloy authors. SPDX-License-Identifier: GPL-3.0-or-later
 # Build the SoftHier v1 stack the rows of alloy/isa/softhier.toml run on, from alloy/isa/softhier_pins.toml, into one
 # prefix: GVSoC with the target pulp.chips.soft_hier_old.flex_cluster, SystemC, DRAMSys, the softhier-sdk, the GCC 14
 # RISC-V toolchain, and a Python venv for GVSoC's launcher. Run it inside the pinned base image with the prefix at the
@@ -54,6 +55,9 @@ for name, commit in expected.items():
     if found != commit:
         sys.exit(f"gvsoc/{name} is at {found}, the pins say {commit}")
 EOF
+# GVSoC's RVV model lacks the whole-register moves GCC emits for vector copies (a program with one halts silently)
+PATCH=$ALLOY/helpers/softhier_gvsoc_vmvnr.patch
+git -C gvsoc/core apply -R --check "$PATCH" 2> /dev/null || git -C gvsoc/core apply "$PATCH"
 fetch softhier-sdk "$(pin sdk url)" "$(pin sdk commit)"
 [ -L gvsoc/soft_hier_sdk ] || ln -s ../softhier-sdk gvsoc/soft_hier_sdk
 grep -q softhier_old.mk gvsoc/Makefile || echo "include soft_hier_sdk/softhier_old.mk" >> gvsoc/Makefile
