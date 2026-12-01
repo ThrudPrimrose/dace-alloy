@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
+# Copyright 2026 ETH Zurich and the Alloy authors. SPDX-License-Identifier: GPL-3.0-or-later
 # The E3 episodes of one study inside an allocation, shared by the ault launcher (agents/e3.sh) and the beverin fused
 # run (agents/e3_fused.sh):
 #   agents/e3_episodes.sh softhier|tensix RUN ENDPOINT_JSON
 # RUN/episodes.txt lists "<task> <config> [rep]" lines; without it every task of the study's tasks.json runs under each
-# of CONFIGS (default "none docs tool") across REPEATS (default 3) repetitions. Each episode: run_agent.py with TOKENS
+# of CONFIGS (default "none docs tool") across REPEATS (default 20, the E3 design: 20 independent episodes per kernel) repetitions. Each episode: run_agent.py with TOKENS
 # (default 2500000) into RUN/submissions/<task>-<model>-<config>-r<rep>. GRADE=1 also grades a SoftHier submission on
 # GVSoC in SOFTHIER_IMAGE (singularity); GRADE=0 leaves grading for later. PYTHON is the interpreter with alloy
 # installed; JOBS episodes run at once (default SLURM_CPUS_PER_TASK, else 16). Tensix needs TT_DOCS_TREE (the pinned
@@ -13,7 +14,7 @@ ALLOY=$(cd "$(dirname "$0")/.." && pwd)
 STUDY=${1:?softhier or tensix}; RUN=${2:?run folder}; ENDPOINT=${3:?endpoint.json}
 PYTHON=${PYTHON:-python3}
 CONFIGS=${CONFIGS:-none docs tool}
-REPEATS=${REPEATS:-3}
+REPEATS=${REPEATS:-20}
 TOKENS=${TOKENS:-2500000}
 GRADE=${GRADE:-0}
 JOBS=${JOBS:-${SLURM_CPUS_PER_TASK:-16}}
