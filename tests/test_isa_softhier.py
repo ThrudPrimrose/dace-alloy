@@ -3,6 +3,7 @@
 answering from those records with code that builds alone, and the programs the harness runs."""
 
 import dataclasses
+import json
 import os
 import pathlib
 import re
@@ -13,6 +14,7 @@ import pytest
 from alloy.isa import softhier, softhier_harness
 from alloy.isa.__main__ import main
 from alloy.isa.ask import Check, Completion, Feasible, Infeasible, Invalid, Operand, Request, Why, ask
+from alloy.isa.mathkernels import kernel as math_kernel
 from alloy.jsontype import Json
 
 
@@ -541,3 +543,121 @@ def test_the_image_build_adds_the_whole_register_moves_gvsoc_lacks_with_their_rv
 def test_the_harness_runs_one_worker_per_allocated_core_by_default() -> None:
     # reproducer: the default of 8 workers left most of a Slurm allocation idle (2026-12-01)
     assert softhier.spec()["jobs"] == len(os.sched_getaffinity(0))
+
+
+def test_the_image_build_reads_a_vector_instructions_source_at_its_operand_slot() -> None:
+    # reproducer: GVSoC's vector unit read a .vi/.vx source at in_regs[i], the immediate's or scalar's slot, so a
+    # shift chained to a load read stale elements and log, log2, log10, pow and atan came out wrong (2026-12-01)
+    root = pathlib.Path(softhier.__file__).parents[2]
+    patch = (root / "helpers" / "softhier_gvsoc_chaining.patch").read_text()
+    fixed = re.findall(r"^\+\s+int in_reg = insn->in_regs\[insn->decoder_item->u\.insn\.args\[insn->nb_out_reg \+ i\]"
+                       r"\.u\.reg\.id\];$", patch, re.MULTILINE)  # fmt: skip
+
+    assert len(fixed) == 2
+    assert "src/ara/ara_vcompute.cpp" in patch and "src/snitch_fast/snitch.cpp" in patch
+    assert not re.search(r"^\+.*in_regs\[i\]\]", patch, re.MULTILINE)
+    assert "softhier_gvsoc_chaining.patch" in (root / "helpers" / "build_softhier.sh").read_text()
+
+
+#: The math functions the SoftHier harness has a reference for, binary ones taking (x, y).
+MATH_FUNCTIONS = sorted(softhier_harness.MATH_UNARY) + sorted(softhier_harness.MATH_BINARY)
+
+
+def strip_loop(kernel: str, binary: bool, call: str = "") -> str:
+    """``fn(d, x[, y], n)`` over vl-strips, applying ``kernel`` (or the expression ``call`` of ``xv``) to each strip."""
+    params = "float* d, const float* x, const float* y, int n" if binary else "float* d, const float* x, int n"
+    args = "xv, __riscv_vle32_v_f32m1(y + i, vl)" if binary else "xv"
+    return (f"void alloy_vec_{kernel}({params}) {{\n    for (int i = 0; i < n;) {{\n"
+            "        size_t vl = __riscv_vsetvl_e32m1(n - i);\n"
+            "        vfloat32m1_t xv = __riscv_vle32_v_f32m1(x + i, vl);\n"
+            f"        __riscv_vse32_v_f32m1(d + i, {call or f'{kernel}({args})'}, vl);\n        i += vl;\n    }}\n}}\n")  # fmt: skip
+
+
+def math_rows() -> list[Json]:
+    """Every SoftHier math answer, at the default bound and at 1000 ulp (the fast rungs), as harness rows. A row holds
+    its kernel to the kernel's own record: error_ulp ulp of a float32 result y is at most error_ulp * 2^-23 * |y|."""
+    found: dict[str, Json] = {}
+    for op in MATH_FUNCTIONS:
+        binary = op in softhier_harness.MATH_BINARY
+        operands = {"x": shared("f32", 300), "y": shared("f32", 300)} if binary else {"x": shared("f32", 300)}
+        for bound in (None, 1000.0):
+            answer = ask(Request("softhier", op, operands, max_ulp=bound), verify=False)
+            if not isinstance(answer, Feasible):
+                continue
+            kernel = answer.steps[0].spelling
+            found[kernel] = {"name": kernel, "op": op, "dtype": "f32", "kind": "binary" if binary else "unary",
+                             "fn": f"alloy_vec_{kernel}", "code": f"{answer.code}\n{strip_loop(kernel, binary)}",
+                             "tol": math_kernel(op, "f32", kernel.rsplit("_", 1)[1]).error_ulp * 2.0**-23}  # fmt: skip
+    return list(found.values())
+
+
+#: Probes of operand-slot hazards, each -x for a loaded x: a load chained into .vi and .vx shifts by 16 and 23 (the
+#: bits split at the shift and joined again), and a .vf product with a float just loaded by the scalar core.
+SLOT_PROBES = {
+    f"slot_{form}{k}": f"__riscv_vfneg_v_f32m1(__riscv_vreinterpret_v_i32m1_f32m1(__riscv_vadd_vv_i32m1("
+    f"__riscv_vsll_vx_i32m1(__riscv_vreinterpret_v_u32m1_i32m1(__riscv_vsrl_vx_u32m1(__riscv_vreinterpret_v_i32m1_u32m1("
+    f"__riscv_vreinterpret_v_f32m1_i32m1(xv)), {amount}, vl)), {amount}, vl), __riscv_vand_vv_i32m1("
+    f"__riscv_vreinterpret_v_f32m1_i32m1(xv), __riscv_vmv_v_x_i32m1({(1 << k) - 1}, vl), vl), vl)), vl)"
+    for form, amount_of in (("vi", str), ("vx", lambda k: "*(volatile int*)&SHIFT_" + str(k)))
+    for k in (16, 23)
+    for amount in (amount_of(k),)
+} | {"slot_vf": "__riscv_vfmul_vf_f32m1(xv, *(volatile float*)&MINUS_ONE, vl)"}
+
+
+def slot_rows() -> list[Json]:
+    globals_ = "static int SHIFT_16 = 16, SHIFT_23 = 23;\nstatic float MINUS_ONE = -1.0f;\n"
+    return [{"name": name, "op": "neg", "dtype": "f32", "kind": "unary", "fn": f"alloy_vec_{name}",
+             "code": f"#include <riscv_vector.h>\n{globals_}{strip_loop(name, False, call)}", "tol": 1e-5}
+            for name, call in SLOT_PROBES.items()]  # fmt: skip
+
+
+#: One instruction sequence per GVSoC vector bug, each -x for a loaded x in v1, written in assembly so no compiler
+#: choice hides it: a splat of a scalar register the core reuses at once (vmv.v.x read it when it ended), a load
+#: chained into .vi shifts (they read the wrong operand slot), and a whole-register move (not decoded).
+ASM_PROBES = {
+    "gvsoc_splat_of_a_reused_register": "li t0, 0x80000000\nvmv.v.x v4, t0\nli t0, 0\nvxor.vv v2, v1, v4\n",
+    "gvsoc_load_chained_into_vi_shifts": "vsrl.vi v2, v1, 16\nvsll.vi v2, v2, 16\nvsll.vi v3, v1, 16\n"
+    "vsrl.vi v3, v3, 16\nvor.vv v2, v2, v3\nvfsgnjn.vv v2, v2, v2\n",
+    "gvsoc_whole_register_move": "vmv1r.v v2, v1\nvfsgnjn.vv v2, v2, v2\n",
+}
+
+
+def asm_rows() -> list[Json]:
+    def code(name: str, body: str) -> str:
+        lines = "".join(
+            f'            "{line}\\n"\n' for line in ("vle32.v v1, (%[x])", *body.splitlines(), "vse32.v v2, (%[d])")
+        )
+        return (
+            "#include <stddef.h>\n"
+            f"void alloy_vec_{name}(float* d, const float* x, int n) {{\n"
+            "    for (int i = 0; i < n;) {\n        size_t vl;\n"
+            '        __asm__ volatile("vsetvli %[vl], %[left], e32, m1, ta, ma\\n"\n'
+            f"{lines}"
+            '            : [vl] "=&r"(vl) : [left] "r"(n - i), [x] "r"(x + i), [d] "r"(d + i)\n'
+            '            : "t0", "v1", "v2", "v3", "v4", "memory");\n'
+            "        i += vl;\n    }\n}\n"
+        )
+
+    return [{"name": name, "op": "neg", "dtype": "f32", "kind": "unary", "fn": f"alloy_vec_{name}",
+             "code": code(name, body), "tol": 0.0} for name, body in ASM_PROBES.items()]  # fmt: skip
+
+
+def test_every_math_function_with_a_softhier_answer_has_a_harness_row() -> None:
+    names = {row["op"] for row in math_rows()}
+
+    assert names == set(MATH_FUNCTIONS) - {"log1p"}, names
+
+
+@pytest.mark.softhier
+def test_every_softhier_math_answer_and_operand_slot_probe_runs_correct_on_gvsoc() -> None:
+    # reproducer: 10 of 35 math answers were wrong (2026-12-01): atan (gcc folded its -0.0 sign mask to 0), log, log2,
+    # log10 and pow (GVSoC's vmv.v.x read its scalar after the core reused the register); the assembly probes fail on
+    # an unpatched GVSoC (the splat and the whole-register move)
+    image = os.environ.get("SOFTHIER_IMAGE")
+    rows = math_rows() + slot_rows() + asm_rows()
+
+    output = softhier.run_harness(image=pathlib.Path(image) if image else None, rows=rows)
+
+    found = [json.loads(line.split(" ", 1)[1]) for line in output.splitlines() if line.startswith("SOFTHIER-VERDICT ")]
+    assert sorted(v["name"] for v in found) == sorted(r["name"] for r in rows)
+    assert all(v["ok"] for v in found), [v for v in found if not v["ok"]]

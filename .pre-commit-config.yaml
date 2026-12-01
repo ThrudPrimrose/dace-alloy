@@ -22,6 +22,7 @@ repos:
       - id: end-of-file-fixer
         exclude: ^complexipy-snapshot\.json$  # complexipy writes it without a final newline
       - id: trailing-whitespace
+        exclude: \.patch$  # a blank context line of a diff is one space
   - repo: local
     hooks:
       # Cognitive complexity at most 15 (cyclomatic: ruff C901); complexipy-snapshot.json holds the functions over it on

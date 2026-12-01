@@ -22,6 +22,7 @@ from alloy.isa.mathkernels import (
     Kernel,
     Renderer,
     cheapest,
+    contracted,
     functions,
     kernel,
     kernels_for,
@@ -562,6 +563,20 @@ def test_a_rendered_kernel_leaves_no_product_for_a_compiler_to_contract(fn: str,
     for target, root in rendered.items():
         uses = [c for c in calls for arg in c.args if isinstance(arg, ast.Name) and arg.id == target]
         assert not (product(root) and uses and all(c in summing for c in uses)), target
+
+
+@pytest.mark.parametrize("dtype", ["f32", "f64"])
+def test_a_sign_mask_is_an_integer_splat_that_fast_math_cannot_fold_to_zero(dtype: str) -> None:
+    # reproducer: under -ffast-math SoftHier's gcc merged atan's -0.0 splat with its 0.0 one, so every atan of a
+    # negative input came out positive (2026-12-01); the GVSoC run of test_isa_softhier checks the built kernel
+    rvv = Spelling("rvv", dtype)
+    for level in ("strict", "relaxed", "fast"):
+        k = kernel("atan", dtype, level)
+
+        body = " ".join(rvv.expr(node) for _, node in contracted(k.body, frozenset({k.result, *k.guard.split()})))
+
+        assert not re.search(r"set\(-0\.0f?\)", body), level
+        assert f"seti({'0x8000000000000000LL' if dtype == 'f64' else '0x80000000'})" in body, level
 
 
 def test_the_gate_holds_a_kernel_to_its_record_without_slack() -> None:

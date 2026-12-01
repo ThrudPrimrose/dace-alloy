@@ -16,6 +16,7 @@ import functools
 import math
 import pathlib
 import re
+import struct
 import tomllib
 
 from alloy.jsontype import Json
@@ -255,6 +256,13 @@ class Renderer:
             return self.call("seti", f"{value}LL" if self.dtype == "f64" else str(value))
         return self.call("set", literal(value, self.dtype))
 
+    def pattern(self, node: ast.Constant | ast.UnaryOp) -> str:
+        """The bit pattern of a float literal as an integer literal: a float splat of -0.0 is no sign mask under
+        -ffast-math (gcc merges it with a 0.0 splat, so atan lost its sign on SoftHier)."""
+        value = float(ast.literal_eval(node))
+        code, word, suffix = ("<d", "<Q", "LL") if self.dtype == "f64" else ("<f", "<I", "")
+        return f"0x{struct.unpack(word, struct.pack(code, value))[0]:x}{suffix}"
+
     def expr(self, node: ast.expr) -> str:
         if isinstance(node, ast.Name):
             return node.id
@@ -265,6 +273,8 @@ class Renderer:
         name = ast.unparse(node.func)
         if name == "set":
             return self.expr(node.args[0])
+        if name == "bits" and isinstance(node.args[0], ast.Constant | ast.UnaryOp):
+            return self.call("seti", self.pattern(node.args[0]))
         if name == "horner":  # horner(t, c0, c1, ..., cn) = c0 + t*(c1 + t*(... + t*cn))
             point, *coefficients = node.args
             at = self.expr(point)

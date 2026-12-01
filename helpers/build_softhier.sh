@@ -56,8 +56,12 @@ for name, commit in expected.items():
         sys.exit(f"gvsoc/{name} is at {found}, the pins say {commit}")
 EOF
 # GVSoC's RVV model lacks the whole-register moves GCC emits for vector copies (a program with one halts silently)
-PATCH=$ALLOY/helpers/softhier_gvsoc_vmvnr.patch
-git -C gvsoc/core apply -R --check "$PATCH" 2> /dev/null || git -C gvsoc/core apply "$PATCH"
+# and its vector unit checks a chained OPIVI/OPIVX/OPFVF source at the wrong operand slot
+# and reads the scalar of vmv.v.x and the widening .vx adds when they end, not when they are offloaded
+for PATCH in "$ALLOY"/helpers/softhier_gvsoc_vmvnr.patch "$ALLOY"/helpers/softhier_gvsoc_chaining.patch \
+        "$ALLOY"/helpers/softhier_gvsoc_vx_scalar.patch; do
+    git -C gvsoc/core apply -R --check "$PATCH" 2> /dev/null || git -C gvsoc/core apply "$PATCH"
+done
 fetch softhier-sdk "$(pin sdk url)" "$(pin sdk commit)"
 [ -L gvsoc/soft_hier_sdk ] || ln -s ../softhier-sdk gvsoc/soft_hier_sdk
 grep -q softhier_old.mk gvsoc/Makefile || echo "include soft_hier_sdk/softhier_old.mk" >> gvsoc/Makefile

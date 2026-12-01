@@ -257,15 +257,17 @@ def harness_rows(with_planted: bool = True) -> list[Json]:
     ]  # fmt: skip
 
 
-def spec(jobs: int = CORES, scratch: str | None = None) -> Json:
-    """The harness's input: the configuration, the build, link, and run lines as argument lists, and the rows."""
+def spec(jobs: int = CORES, scratch: str | None = None, rows: list[Json] | None = None) -> Json:
+    """The harness's input: the configuration, the build, link, and run lines as argument lists, and the rows (default:
+    :func:`harness_rows`)."""
     compile_ = ["riscv32-unknown-elf-gcc", *FLAGS, "-I", "{sdk}/runtime/runtime/include", "-c", "alloy.c", "-o",
                 "alloy.o"]  # fmt: skip
     link = ["riscv32-unknown-elf-gcc", "-I", "{sdk}/runtime/runtime/include", "-T",
             "{sdk}/runtime/runtime/flex_memory.ld", "-nostartfiles", *FLAGS, "-Wl,--gc-sections", "-o", "softhier.elf",
             "{sdk}/runtime/runtime/flex_start.s"]  # fmt: skip
     run = [f"--target={TARGET}", "--binary", "softhier.elf", "run"]
-    return {"arch": arch(), "compile": compile_, "link": link, "run": run, "rows": harness_rows(), "jobs": jobs,
+    return {"arch": arch(), "compile": compile_, "link": link, "run": run,
+            "rows": harness_rows() if rows is None else rows, "jobs": jobs,
             "scratch": scratch}  # fmt: skip
 
 
@@ -315,8 +317,8 @@ def image_digest(image: pathlib.Path) -> str:
         return "sha256:" + hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def run_harness(jobs: int = CORES, image: pathlib.Path | None = None) -> str:
-    """The harness over every row: inside ``image`` (the SoftHier v1 Apptainer image, which sets SOFTHIER_SDK and
+def run_harness(jobs: int = CORES, image: pathlib.Path | None = None, rows: list[Json] | None = None) -> str:
+    """The harness over ``rows`` (default: every row): inside ``image`` (the SoftHier v1 Apptainer image, which sets SOFTHIER_SDK and
     SOFTHIER_GVSOC), or on the GVSoC those variables name here. Its printed output."""
     if image is None:
         for name in ("SOFTHIER_SDK", "SOFTHIER_GVSOC"):
@@ -324,7 +326,7 @@ def run_harness(jobs: int = CORES, image: pathlib.Path | None = None) -> str:
                 raise RuntimeError(f"{name} is not set: the harness builds with the SDK and runs on GVSoC")
     with tempfile.TemporaryDirectory(prefix="alloy_softhier_") as tmp:
         work = pathlib.Path(tmp)
-        (work / "rows.json").write_text(json.dumps(spec(jobs, tmp)))
+        (work / "rows.json").write_text(json.dumps(spec(jobs, tmp, rows)))
         shutil.copy(HARNESS, work / "softhier_harness.py")
         command = [sys.executable, str(work / "softhier_harness.py"), str(work / "rows.json")]
         if image is not None:

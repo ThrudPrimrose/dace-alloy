@@ -1,0 +1,57 @@
+# Copyright 2026 ETH Zurich and the Alloy authors. SPDX-License-Identifier: GPL-3.0-or-later
+# GVSoC's Spatz vector unit (gvsoc-core 4be5293a) keeps an OPIVI/OPIVX/OPFVF instruction's vector source at
+# in_regs[arg.id], with the immediate or scalar in the lower slot (ara.cpp resolves it so), but ara_vcompute.cpp checks a
+# chained instruction's producer at in_regs[i], and snitch.cpp checks the readiness of the vector register in place of
+# the scalar or float operand. Found by reading the code: no program here shows a wrong result without it (a chained
+# instruction can only end early behind a load slower than its own duration). Applied by helpers/build_softhier.sh.
+
+diff --git a/models/cpu/iss/src/ara/ara_vcompute.cpp b/models/cpu/iss/src/ara/ara_vcompute.cpp
+index 8f34f53f..2e9f7f83 100644
+--- a/models/cpu/iss/src/ara/ara_vcompute.cpp
++++ b/models/cpu/iss/src/ara/ara_vcompute.cpp
+@@ -74,7 +74,10 @@ void AraVcompute::fsm_handler(vp::Block *__this, vp::ClockEvent *event)
+             {
+                 if ((insn->decoder_item->u.insn.args[insn->nb_out_reg + i].u.reg.flags & ISS_DECODER_ARG_FLAG_VREG) != 0)
+                 {
+-                    if (_this->ara.scoreboard_committed[insn->in_regs[i]] != 0)
++                    // The register index lives at in_regs[arg.id], not in_regs[i]: a scalar or immediate
++                    // operand (OPIVX, OPIVI) takes a lower input slot (as ara.cpp resolves it).
++                    int in_reg = insn->in_regs[insn->decoder_item->u.insn.args[insn->nb_out_reg + i].u.reg.id];
++                    if (_this->ara.scoreboard_committed[in_reg] != 0)
+                     {
+                         done = false;
+                         break;
+diff --git a/models/cpu/iss/src/snitch_fast/snitch.cpp b/models/cpu/iss/src/snitch_fast/snitch.cpp
+index 2e6a57f6..e1d4236e 100644
+--- a/models/cpu/iss/src/snitch_fast/snitch.cpp
++++ b/models/cpu/iss/src/snitch_fast/snitch.cpp
+@@ -282,22 +282,25 @@ iss_reg_t IssWrapper::vector_insn_stub_handler(Iss *iss, iss_insn_t *insn, iss_r
+     {
+         if ((insn->decoder_item->u.insn.args[insn->nb_out_reg + i].u.reg.flags & ISS_DECODER_ARG_FLAG_VREG) == 0)
+         {
++            // The register index lives at in_regs[arg.id], not in_regs[i]: the vector source of an OPIVX or
++            // OPFVF instruction takes the lower input slot (as ara.cpp resolves it).
++            int in_reg = insn->in_regs[insn->decoder_item->u.insn.args[insn->nb_out_reg + i].u.reg.id];
+             if ((insn->decoder_item->u.insn.args[insn->nb_out_reg + i].u.reg.flags & ISS_DECODER_ARG_FLAG_FREG) == 0)
+             {
+-                if (iss->regfile.scoreboard_reg_timestamp[insn->in_regs[i]] == -1)
++                if (iss->regfile.scoreboard_reg_timestamp[in_reg] == -1)
+                 {
+                     iss->exec.trace.msg(vp::Trace::LEVEL_TRACE, "Blocked due to int reg dependency (pc: 0x%lx, reg: %d)\n",
+-                        pc, insn->in_regs[i]);
++                        pc, in_reg);
+                     return pc;
+                 }
+             }
+             else
+             {
+                 int64_t cycles = iss->top.clock.get_cycles();
+-                if (iss->sequencer.scoreboard_freg_timestamp[insn->in_regs[i]] > cycles)
++                if (iss->sequencer.scoreboard_freg_timestamp[in_reg] > cycles)
+                 {
+                     iss->exec.trace.msg(vp::Trace::LEVEL_TRACE, "Blocked due to float reg dependency (pc: 0x%lx, reg: %d)\n",
+-                        pc, insn->in_regs[i]);
++                        pc, in_reg);
+                     return pc;
+                 }
+             }

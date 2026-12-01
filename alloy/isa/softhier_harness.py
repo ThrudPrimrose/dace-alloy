@@ -37,7 +37,21 @@ TCDM = (0x1000, 0x20000, 0x40000, 0x60000)
 #: HBM offsets on west node 0.
 HBM = (0x1000, 0x100000)
 #: Inputs per op: the interval values are drawn from.
-DOMAIN = {"mma": (-1.0, 1.0), "sqrt": (0.0, 16.0), "div": (0.5, 4.0)}
+DOMAIN = {
+    "mma": (-1.0, 1.0),
+    "sqrt": (0.0, 16.0),
+    "div": (0.5, 4.0),
+    **dict.fromkeys(("log", "log2", "log10", "pow", "fmod"), (0.0625, 4.0)),
+    **dict.fromkeys(("acos", "asin"), (-1.0, 1.0)),
+    "log1p": (-0.5, 4.0),
+}
+#: Math functions of one and two operands (Alloy's math kernels), by name: the references of their rows.
+MATH_UNARY = {
+    "acos": math.acos, "asin": math.asin, "atan": math.atan, "cos": math.cos, "cosh": math.cosh, "exp": math.exp,
+    "exp10": lambda x: 10.0**x, "exp2": math.exp2, "expm1": math.expm1, "log": math.log, "log10": math.log10,
+    "log1p": math.log1p, "log2": math.log2, "sin": math.sin, "sinh": math.sinh, "tan": math.tan, "tanh": math.tanh,
+}  # fmt: skip
+MATH_BINARY = {"pow": math.pow, "fmod": math.fmod}
 #: A reduction's input: the last TAIL elements (the tail strip at e32m8 and at e16m8: 300 = 4 x 64 + 44 = 2 x 128 + 44)
 #: are the largest, so a loop that drops the tail strip, or a few terms, is outside the bound.
 TAIL, BODY_DOMAIN, TAIL_DOMAIN = 44, (0.5, 1.0), (8.0, 16.0)
@@ -261,16 +275,19 @@ def reference(row: dict) -> list[float]:
     if kind == "fma":
         return [a * b + c for a, b, c in zip(*xs, strict=True)]
     if kind == "unary":
-        apply = {"neg": lambda x: -x, "abs": abs, "sqrt": math.sqrt}[op]
+        apply = ({"neg": lambda x: -x, "abs": abs, "sqrt": math.sqrt} | MATH_UNARY)[op]
         return [apply(x) for x in xs[0]]
-    combine = {
-        "add": lambda x, y: x + y,
-        "sub": lambda x, y: x - y,
-        "mul": lambda x, y: x * y,
-        "div": lambda x, y: x / y,
-        "min": min,
-        "max": max,
-    }[op]
+    combine = (
+        {
+            "add": lambda x, y: x + y,
+            "sub": lambda x, y: x - y,
+            "mul": lambda x, y: x * y,
+            "div": lambda x, y: x / y,
+            "min": min,
+            "max": max,
+        }
+        | MATH_BINARY
+    )[op]
     return [combine(x, y) for x, y in zip(*xs, strict=True)]
 
 

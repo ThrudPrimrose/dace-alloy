@@ -1,0 +1,55 @@
+# Copyright 2026 ETH Zurich and the Alloy authors. SPDX-License-Identifier: GPL-3.0-or-later
+# GVSoC's Spatz vector unit (gvsoc-core 4be5293a) runs a vector instruction's functional handler when Ara ends it, and
+# copies its scalar operand when the core offloads it (RVV_REG_GET). vmv.v.x and the widening vwadd(u).vx and
+# vwsub(u).vx read the register itself (REG_GET) instead, so a core that reused the register in between splatted its
+# new value (SoftHier log, log2, log10 and pow splatted 0 for 0x4afb0d; the integer sign mask of sinh, tanh, asin and
+# atan came out 0). The five read the copied value. Applied by helpers/build_softhier.sh after the other patches.
+
+diff --git a/models/cpu/iss/include/isa/rv32v_timed.hpp b/models/cpu/iss/include/isa/rv32v_timed.hpp
+--- a/models/cpu/iss/include/isa/rv32v_timed.hpp
++++ b/models/cpu/iss/include/isa/rv32v_timed.hpp
+@@ -979,7 +979,7 @@
+ static inline iss_reg_t vmv_v_x_exec(Iss *iss, iss_insn_t *insn, iss_reg_t pc)
+ {
+     unsigned int sewb = iss->vector.sewb;
+-    uint64_t in = convert_scalar_to_vector(REG_GET(0), sewb * 8);
++    uint64_t in = convert_scalar_to_vector(RVV_REG_GET(0), sewb * 8);
+     for (unsigned int i=VSTART; i<VEND; i++)
+     {
+         if (velem_is_active(iss, i, UIM_GET(0)))
+@@ -4001,7 +4001,7 @@
+ {
+     unsigned int sewb = iss->vector.sewb;
+     unsigned int lmul = iss->vector.lmul;
+-    int64_t in0 = get_signed_value(REG_GET(0), sewb * 8);
++    int64_t in0 = get_signed_value(RVV_REG_GET(0), sewb * 8);
+     for (unsigned int i=VSTART; i<VEND; i++)
+     {
+         if (velem_is_active(iss, i, UIM_GET(0)))
+@@ -4035,7 +4035,7 @@
+ {
+     unsigned int sewb = iss->vector.sewb;
+     unsigned int lmul = iss->vector.lmul;
+-    int64_t in0 = get_signed_value(REG_GET(0), sewb * 8);
++    int64_t in0 = get_signed_value(RVV_REG_GET(0), sewb * 8);
+     for (unsigned int i=VSTART; i<VEND; i++)
+     {
+         if (velem_is_active(iss, i, UIM_GET(0)))
+@@ -4069,7 +4069,7 @@
+ {
+     unsigned int sewb = iss->vector.sewb;
+     unsigned int lmul = iss->vector.lmul;
+-    uint64_t in0 = REG_GET(0);
++    uint64_t in0 = RVV_REG_GET(0);
+     for (unsigned int i=VSTART; i<VEND; i++)
+     {
+         if (velem_is_active(iss, i, UIM_GET(0)))
+@@ -4104,7 +4104,7 @@
+ {
+     unsigned int sewb = iss->vector.sewb;
+     unsigned int lmul = iss->vector.lmul;
+-    uint64_t in0 = REG_GET(0);
++    uint64_t in0 = RVV_REG_GET(0);
+     for (unsigned int i=VSTART; i<VEND; i++)
+     {
+         if (velem_is_active(iss, i, UIM_GET(0)))
