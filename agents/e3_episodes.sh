@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 ETH Zurich and the Alloy authors. SPDX-License-Identifier: GPL-3.0-or-later
-# The E3 episodes of one study inside an allocation, shared by the ault launcher (agents/e3.sh) and the beverin fused
-# run (agents/e3_fused.sh):
+# The E3 episodes of one study inside an allocation, called by the ault launcher (agents/e3.sh):
 #   agents/e3_episodes.sh softhier|tensix RUN ENDPOINT_JSON
 # RUN/episodes.txt lists "<task> <config> [rep]" lines; without it every task of the study (softhier: the four E3 kernels of softhier/e3/tasks.json; tensix: tensix/agents/tasks.json) runs under each
 # of CONFIGS (default "none docs tool") across REPEATS (default 20, the E3 design: 20 independent episodes per kernel) repetitions. Each episode: run_agent.py with TOKENS
@@ -55,8 +54,9 @@ episode() {
   # Only a finished episode is graded: a verdict of a crashed one would count as progress and resubmit e3.sh's job forever.
   if [ "$STUDY" = softhier ] && [ "$GRADE" = 1 ] && [ -s "$out/run.json" ] && [ ! -s "$out.verdict" ]; then
     singularity exec -B "$RUN" -B /scratch/ybudanaz "$SOFTHIER_IMAGE" python3 "$ALLOY/agents/softhier/host.py" grade \
-      "$1" "$out" > "$out.verdict.part" 2>&1
-    mv "$out.verdict.part" "$out.verdict"  # only a grade that ran to its end counts
+      "$1" "$out" > "$out.verdict.part" 2>&1 || true
+    # Move only when host.py wrote verdict.json so a killed/OOM container is retried rather than marked graded.
+    [ -s "$out/verdict.json" ] && mv "$out.verdict.part" "$out.verdict"
   fi
 }
 export -f episode; export RUN STUDY ENDPOINT PYTHON TOKENS GRADE MODEL ALLOY SOFTHIER_IMAGE="${SOFTHIER_IMAGE:-}"

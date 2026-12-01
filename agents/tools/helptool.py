@@ -1,3 +1,5 @@
+# Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The two help tools of the agent study, behind one request form (fairness audit F4, F5): every request is a
 command line, its answer is text capped at the same length, and both are logged to the submission folder.
 
@@ -49,19 +51,33 @@ def ask(args: list[str]) -> tuple[str, int]:
     return done.stdout + done.stderr, done.returncode
 
 
+def run_git(*args: str, cwd: pathlib.Path | None = None) -> subprocess.CompletedProcess[bytes]:
+    """Run one git subcommand during pinned docs-tree checkout."""
+    return subprocess.run(list(args), cwd=cwd, check=True, capture_output=True)
+
+
 def fetch() -> str:
     """The pinned tree: tt-metal at the tag and tt-llk at its commit, sparse and without history."""
     if (TREE / "tt_metal").exists():
         return f"{TREE} exists"
-    run = lambda *a, cwd=None: subprocess.run(list(a), cwd=cwd, check=True, capture_output=True)
-    run("git", "clone", "--depth", "1", "--filter=blob:none", "--sparse", "--branch", TT_METAL_TAG,
-        "https://github.com/tenstorrent/tt-metal", str(TREE))  # fmt: skip
-    run("git", "sparse-checkout", "set", "--no-cone", *SPARSE, cwd=TREE)
+    run_git(
+        "git",
+        "clone",
+        "--depth",
+        "1",
+        "--filter=blob:none",
+        "--sparse",
+        "--branch",
+        TT_METAL_TAG,
+        "https://github.com/tenstorrent/tt-metal",
+        str(TREE),
+    )
+    run_git("git", "sparse-checkout", "set", "--no-cone", *SPARSE, cwd=TREE)
     llk = TREE / "tt_metal/third_party/tt_llk"
-    run("git", "init", "-q", str(llk))
-    run("git", "remote", "add", "origin", "https://github.com/tenstorrent/tt-llk", cwd=llk)
-    run("git", "fetch", "--depth", "1", "origin", TT_LLK_COMMIT, cwd=llk)
-    run("git", "checkout", "-q", "FETCH_HEAD", cwd=llk)
+    run_git("git", "init", "-q", str(llk))
+    run_git("git", "remote", "add", "origin", "https://github.com/tenstorrent/tt-llk", cwd=llk)
+    run_git("git", "fetch", "--depth", "1", "origin", TT_LLK_COMMIT, cwd=llk)
+    run_git("git", "checkout", "-q", "FETCH_HEAD", cwd=llk)
     return f"{TREE}: tt-metal {TT_METAL_TAG}, tt-llk {TT_LLK_COMMIT[:7]}"
 
 
