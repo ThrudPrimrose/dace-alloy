@@ -15,12 +15,14 @@ CONFIG: none | tool (ask) | docs | facts (FACTS.md = python -m alloy.isa page <s
 (tool, facts); DOCS_TREE: the vendor tree of `docs` (tensix: the tt-metal tree; softhier: the docs-md-softhier pages).
 endpoint.json names its key by file (``key_file``, a vLLM job of ours) or by environment variable (``key_env``, a
 hosted service): ``NAME*`` takes every set NAME and NAME_<n>, dropping one whose key an earlier one holds, and the
-episode uses key KEY_SLOT modulo their count. A throttled or failed request (HTTP 429, 5xx, a lost connection)
-waits and is sent again, as often as it takes: it never ends the episode.
+episode starts on key KEY_SLOT modulo their count; a key the service throttles (429) hands the request to the next
+key at once. A request every key refused, or a failed one (5xx, a lost connection), waits and is sent again, as often
+as it takes: it never ends the episode. Requests share one kept-alive connection (one proxy tunnel per episode).
 """
 
 import argparse
 import http.client
+import io
 import json
 import os
 import pathlib
@@ -31,6 +33,7 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 HERE = pathlib.Path(__file__).parent
@@ -163,26 +166,80 @@ def keys(names: str, environ: dict[str, str]) -> list[str]:
     return found
 
 
-def chat(url: str, key: str, body: dict, log: list[float]) -> dict:
-    """One chat completion; a refused or lost request waits and is sent again, each wait appended to ``log``. The wait
-    doubles over this request's failures only: counted over the episode, one bad hour made every later 429 wait 600 s
-    (oss120b on ault, 12-01, 15 requests per minute per key)."""
-    request = urllib.request.Request(f"{url}/chat/completions", json.dumps(body).encode(),
-                                     {"Content-Type": "application/json", "Authorization": f"Bearer {key}"})  # fmt: skip
-    failures = 0
+#: Each endpoint's kept-alive connection: an episode opens one proxy tunnel, not one per request (12-02: 40 episodes
+#: opened a tunnel per request, and the ETH proxy refused tunnels in bursts, 503).
+CONNECTIONS: dict[str, http.client.HTTPConnection] = {}
+
+
+def address(url: str) -> tuple[str, int]:
+    """``url``'s host and port, the scheme's default port when it names none."""
+    parts = urllib.parse.urlsplit(url)
+    return parts.hostname or "", parts.port or (443 if parts.scheme == "https" else 80)
+
+
+def connection(url: str) -> http.client.HTTPConnection:
+    """``url``'s connection, through the scheme's proxy (https_proxy, no_proxy) when one is set."""
+    if url not in CONNECTIONS:
+        scheme, (host, port) = urllib.parse.urlsplit(url).scheme, address(url)
+        proxy = None if urllib.request.proxy_bypass(host) else urllib.request.getproxies().get(scheme)
+        kind = http.client.HTTPSConnection if scheme == "https" else http.client.HTTPConnection
+        CONNECTIONS[url] = kind(*(address(proxy) if proxy else (host, port)), timeout=1800)  # getproxies: URLs
+        if proxy:
+            CONNECTIONS[url].set_tunnel(host, port)
+    return CONNECTIONS[url]
+
+
+def post(url: str, path: str, body: bytes, headers: dict[str, str]) -> tuple[int, bytes]:
+    """One POST on ``url``'s kept-alive connection; a connection the far end closed while idle is opened again once."""
+    for attempt in (0, 1):
+        conn = connection(url)
+        reused = conn.sock is not None
+        try:
+            conn.request("POST", path, body, headers)
+            reply = conn.getresponse()
+            return reply.status, reply.read()
+        except (http.client.RemoteDisconnected, BrokenPipeError, ConnectionResetError):
+            CONNECTIONS.pop(url).close()
+            if not reused or attempt:
+                raise
+        except BaseException:
+            CONNECTIONS.pop(url).close()
+            raise
+    raise AssertionError("unreachable")
+
+
+def chat(url: str, pool: list[str], body: dict, log: list[float]) -> dict:
+    """One chat completion; a refused or lost request waits and is sent again, each wait appended to ``log``. A key the
+    service throttles (429) hands the request to the next key at once; ``pool`` keeps that order, so the episode stays
+    on the key that answered. Only when every key refused does it wait. The wait doubles over this request's failures
+    only: counted over the episode, one bad hour made every later 429 wait 600 s (oss120b on ault, 12-01, 15 requests
+    per minute per key)."""
+    path = urllib.parse.urlsplit(url).path + "/chat/completions"
+    data = json.dumps(body).encode()
+    failures, refused = 0, 0
     while True:
         try:
-            with urllib.request.urlopen(request, timeout=1800) as reply:
-                return json.load(reply)  # a cut or non-JSON body (a proxy's page) raises below and is sent again
-        except urllib.error.HTTPError as error:
-            if error.code not in RETRY_STATUSES:
+            status, reply = post(url, path, data, {"Content-Type": "application/json",
+                                                   "Authorization": f"Bearer {pool[0]}"})  # fmt: skip
+            if status == 200:
+                return json.loads(reply)  # a cut or non-JSON body (a proxy's page) raises below and is sent again
+            if status not in RETRY_STATUSES:
+                raise urllib.error.HTTPError(url, status, reply[:200].decode(errors="replace"), None, io.BytesIO(reply))  # type: ignore[arg-type]
+            cause = f"HTTP {status}"
+            if status == 429 and refused < len(pool) - 1:
+                refused += 1
+                pool.append(pool.pop(0))
+                print(f"retry: {cause}, next key", file=sys.stderr, flush=True)
+                continue
+        except (
+            OSError,
+            http.client.HTTPException,
+            ValueError,
+        ) as error:  # refused, reset, a proxy's answer, a cut body
+            if isinstance(error, urllib.error.HTTPError):
                 raise
-            error.close()  # its response, or every retry leaks a socket
-            cause = f"HTTP {error.code}"
-        except urllib.error.URLError as error:  # its reason (refused, reset, a proxy's answer) tells the cause apart
-            cause = f"URLError {error.reason}"
-        except (TimeoutError, ConnectionError, http.client.HTTPException, ValueError) as error:
             cause = f"{type(error).__name__} {error}"[:200]
+        refused = 0
         # Up to 1.5x, so episodes refused together (a per-minute limit) do not all come back in the same second.
         wait = min(RETRY_WAITS[1], RETRY_WAITS[0] * 2.0 ** min(failures, 16)) * random.uniform(1.0, 1.5)
         failures += 1
@@ -209,12 +266,14 @@ def answer_calls(calls: list[dict], messages: list[dict], out: pathlib.Path, tas
     return done
 
 
-def endpoint_key(endpoint: dict) -> str:
-    """The episode's key: KEY_SLOT's of the keys ``key_env`` names, else the content of ``key_file``."""
+def endpoint_keys(endpoint: dict) -> list[str]:
+    """The episode's keys, first the one it starts on: every key ``key_env`` names, from KEY_SLOT modulo their count,
+    else the content of ``key_file``."""
     if "key_env" in endpoint:
         pool = keys(endpoint["key_env"], dict(os.environ))
-        return pool[int(os.environ.get("KEY_SLOT", "0")) % len(pool)]
-    return pathlib.Path(endpoint["key_file"]).expanduser().read_text().strip()
+        start = int(os.environ.get("KEY_SLOT", "0")) % len(pool)
+        return pool[start:] + pool[:start]
+    return [pathlib.Path(endpoint["key_file"]).expanduser().read_text().strip()]
 
 
 def cached_tokens(usage: dict) -> int:
@@ -245,7 +304,7 @@ def main() -> int:
     global STUDY
     STUDY = STUDIES[args.study]
     endpoint = json.loads(args.endpoint.read_text())
-    key = endpoint_key(endpoint)
+    pool = endpoint_keys(endpoint)
     args.out.mkdir(parents=True, exist_ok=True)
     os.environ["AGENT_SUBMISSION"] = str(args.out)
     if args.config == "facts":
@@ -258,7 +317,7 @@ def main() -> int:
         while True:
             try:
                 reply = chat(
-                    endpoint["url"], key, {"model": endpoint["model"], "messages": messages, "tools": tools}, waits
+                    endpoint["url"], pool, {"model": endpoint["model"], "messages": messages, "tools": tools}, waits
                 )
             except urllib.error.HTTPError as error:  # a refusal no wait cures (a context overflow): the episode ends
                 if error.code in (401, 403):  # a bad key: no run.json, so the episode runs again, not counted

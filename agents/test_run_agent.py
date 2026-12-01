@@ -73,25 +73,33 @@ except SystemExit:
 replies: list[int | bytes] = [429, 200]
 
 
+seen: list[tuple[str, int]] = []  # (key, client port) of every request
+
+
 class Throttled(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"  # keep-alive, as the hosted service
+
     def do_POST(self) -> None:
         self.rfile.read(int(self.headers["Content-Length"]))
+        seen.append((self.headers["Authorization"].removeprefix("Bearer "), self.client_address[1]))
         status = replies.pop(0)
+        body = status if isinstance(status, bytes) else json.dumps({"ok": status}).encode()
         self.send_response(200 if isinstance(status, bytes) else status)  # bytes: a 200 with that body
+        self.send_header("Content-Length", str(len(body)))
         self.end_headers()
-        self.wfile.write(status if isinstance(status, bytes) else json.dumps({"ok": status}).encode())
+        self.wfile.write(body)
 
     def log_message(self, *args: object) -> None:
         pass
 
 
-server = http.server.HTTPServer(("127.0.0.1", 0), Throttled)
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Throttled)  # a kept-alive client holds one thread
 threading.Thread(target=server.serve_forever, daemon=True).start()
 r.RETRY_WAITS = (0.01, 0.01)
 waits: list[float] = []
 stderr = io.StringIO()
 with contextlib.redirect_stderr(stderr):
-    assert r.chat(f"http://127.0.0.1:{server.server_port}", "k", {}, waits) == {"ok": 200}
+    assert r.chat(f"http://127.0.0.1:{server.server_port}", ["k"], {}, waits) == {"ok": 200}
 assert len(waits) == 1 and 0.01 <= waits[0] <= 0.015 and not replies  # the base wait, up to 1.5x
 # Each wait is logged, so e3.sh tells a throttled job (resubmitted) from a crashed one.
 assert stderr.getvalue() == "retry: HTTP 429, waiting 0 s\n", stderr.getvalue()
@@ -102,7 +110,7 @@ replies.extend([429, 200])
 r.RETRY_WAITS = (0.01, 1.0)
 waits = [600.0] * 10
 with contextlib.redirect_stderr(io.StringIO()):
-    assert r.chat(f"http://127.0.0.1:{server.server_port}", "k", {}, waits) == {"ok": 200}
+    assert r.chat(f"http://127.0.0.1:{server.server_port}", ["k"], {}, waits) == {"ok": 200}
 assert waits[:10] == [600.0] * 10 and 0.01 <= waits[10] <= 0.015, waits
 
 # A 200 whose body is no JSON (a proxy's error page, a cut reply) is sent again, not the episode's crash.
@@ -110,7 +118,7 @@ replies.extend([b"<html>proxy error</html>", 200])
 stderr = io.StringIO()
 waits = []
 with contextlib.redirect_stderr(stderr):
-    assert r.chat(f"http://127.0.0.1:{server.server_port}", "k", {}, waits) == {"ok": 200}
+    assert r.chat(f"http://127.0.0.1:{server.server_port}", ["k"], {}, waits) == {"ok": 200}
 assert stderr.getvalue().startswith("retry: JSONDecodeError"), stderr.getvalue()
 
 # Episodes refused in the same second come back spread over up to 1.5x the wait (a per-minute limit refused them).
@@ -120,7 +128,7 @@ spread: list[float] = []
 for _ in range(20):
     replies.extend([429, 200])
     with contextlib.redirect_stderr(io.StringIO()):
-        r.chat(f"http://127.0.0.1:{server.server_port}", "k", {}, spread)
+        r.chat(f"http://127.0.0.1:{server.server_port}", ["k"], {}, spread)
 assert min(spread) >= 1.0 and max(spread) <= 1.5 and len(set(spread)) == 20, spread
 r.time.sleep = time.sleep
 r.RETRY_WAITS = (0.01, 1.0)
@@ -136,7 +144,7 @@ replies.append(200)
 
 
 def serve_late() -> None:
-    late.append(http.server.HTTPServer(("127.0.0.1", late_port), Throttled))
+    late.append(http.server.ThreadingHTTPServer(("127.0.0.1", late_port), Throttled))
     late[0].serve_forever()
 
 
@@ -145,10 +153,80 @@ waits = []
 stderr = io.StringIO()
 threading.Timer(0.3, serve_late).start()  # after the first request, within its 1 s wait
 with contextlib.redirect_stderr(stderr):
-    assert r.chat(f"http://127.0.0.1:{late_port}", "k", {}, waits) == {"ok": 200}
+    assert r.chat(f"http://127.0.0.1:{late_port}", ["k"], {}, waits) == {"ok": 200}
 late[0].shutdown()
 late[0].server_close()
-assert stderr.getvalue().startswith("retry: URLError [Errno 111] Connection refused, waiting"), stderr.getvalue()
+assert stderr.getvalue().startswith("retry: ConnectionRefusedError [Errno 111] Connection refused, waiting"), (
+    stderr.getvalue()
+)
+
+# A key the service throttles hands the request to the next key at once, without a wait; the episode stays on the key
+# that answered (12-02: an episode pinned to a throttled key waited while another key had room).
+r.RETRY_WAITS = (1.0, 1.0)
+replies.extend([429, 200, 200])
+seen.clear()
+pool = ["a", "b", "c"]
+waits = []
+with contextlib.redirect_stderr(io.StringIO()):
+    assert r.chat(f"http://127.0.0.1:{server.server_port}", pool, {}, waits) == {"ok": 200}
+    assert r.chat(f"http://127.0.0.1:{server.server_port}", pool, {}, waits) == {"ok": 200}
+assert [key for key, _ in seen] == ["a", "b", "b"] and not waits, (seen, waits)
+# Only when every key refused does the request wait, once per round of keys.
+replies.extend([429, 429, 429, 200])
+seen.clear()
+r.RETRY_WAITS = (0.01, 0.01)
+with contextlib.redirect_stderr(io.StringIO()):
+    assert r.chat(f"http://127.0.0.1:{server.server_port}", pool, {}, waits) == {"ok": 200}
+assert [key for key, _ in seen] == ["b", "c", "a", "a"] and len(waits) == 1, (seen, waits)
+# Requests share one connection: one tunnel per episode, not one per request (12-02: the proxy refused tunnels, 503).
+assert len({port for _, port in seen}) == 1, seen
+# A connection the far end closed while idle (a proxy's idle tunnel) is opened again without a wait.
+idle, far = socket.socketpair()
+far.close()
+r.CONNECTIONS[f"http://127.0.0.1:{server.server_port}"].sock.close()
+r.CONNECTIONS[f"http://127.0.0.1:{server.server_port}"].sock = idle
+replies.append(200)
+waits = []
+with contextlib.redirect_stderr(io.StringIO()):
+    assert r.chat(f"http://127.0.0.1:{server.server_port}", ["k"], {}, waits) == {"ok": 200}
+assert not waits, waits
+
+# Through https_proxy: requests share one CONNECT tunnel; a tunnel the proxy refuses (503, the ETH proxy on 12-01/02)
+# waits and is asked for again.
+tunnels: list[int] = []  # the status of every CONNECT, in order
+refuse_tunnels = [503]
+
+
+def tunnel(client: socket.socket) -> None:
+    request = client.recv(4096).decode()
+    if refuse_tunnels:
+        tunnels.append(refuse_tunnels.pop(0))
+        client.sendall(b"HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\n\r\n")
+        client.close()
+        return
+    tunnels.append(200)
+    host, port = request.split()[1].rsplit(":", 1)
+    upstream = socket.create_connection((host, int(port)))
+    client.sendall(b"HTTP/1.1 200 Connection established\r\n\r\n")
+    for a, b in ((client, upstream), (upstream, client)):
+        threading.Thread(
+            target=lambda a=a, b=b: [b.sendall(d) for d in iter(lambda: a.recv(65536), b"")], daemon=True
+        ).start()
+
+
+proxy = socket.create_server(("127.0.0.1", 0))
+threading.Thread(target=lambda: [tunnel(proxy.accept()[0]) for _ in iter(int, 1)], daemon=True).start()
+os.environ["http_proxy"] = f"http://127.0.0.1:{proxy.getsockname()[1]}"
+os.environ["no_proxy"] = ""
+via = f"http://localhost:{server.server_port}"  # a host name the proxy map applies to
+replies.extend([200, 200, 200])
+waits = []
+with contextlib.redirect_stderr(io.StringIO()) as stderr:
+    for _ in range(3):
+        assert r.chat(via, ["k"], {}, waits) == {"ok": 200}
+assert tunnels == [503, 200] and len(waits) == 1, (tunnels, waits)
+assert "Tunnel connection failed: 503" in stderr.getvalue(), stderr.getvalue()
+del os.environ["http_proxy"], os.environ["no_proxy"]
 
 # A refusal no wait cures (400: a context overflow) ends the episode with its run.json, so a rerun keeps it.
 replies.append(400)
