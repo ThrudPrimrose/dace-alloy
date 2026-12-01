@@ -1,3 +1,5 @@
+<!-- Copyright 2026 ETH Zurich and the Alloy authors. SPDX-License-Identifier: GPL-3.0-or-later -->
+
 # SoftHier v1 kernels: task spec
 
 You write one C kernel for SoftHier v1, simulated by GVSoC (model `pulp.chips.soft_hier_old.flex_cluster`) and built
@@ -60,3 +62,23 @@ Each task is one bench kernel as a program over whole arrays (`name = expression
 the task does not output is a per-element temporary; `sum(e)` adds every element of `e` into one value), the same
 tasks as the Tenstorrent study, plus `gemm64`, the paper's running example (the 64 x 64 x 64 tile, on RedMulE or
 otherwise).
+
+## E3 tasks (e3/tasks.json)
+
+The paper's E3 kernels, HPCAgent-Bench's `cypress_gemm`, `cypress_dual_gemm`, `cypress_flash_attention` and
+`icon_graupel_rates` at their S size. The f16 tasks draw every input uniformly from [-1, 1] (seeded) and accumulate in
+f32 as you choose; their bound is max |got - ref| / max |ref| <= 1e-3 (attention: 2e-3), ref the float64 result on the
+f16 inputs.
+
+- `e3_gemm`: D = 1.5 A B + 1.2 C, A, B, C, D 64 x 64 row-major f16; `in0` = A, `in1` = B, `in2` = C, `out` = D,
+  `n` = 64.
+- `e3_dual_gemm`: C = A B and E = A D, all 64 x 64 row-major f16; `in0` = A, `in1` = B, `in2` = D; `out` holds C
+  (4,096 values), then E (4,096 values); `n` = 64.
+- `e3_attention`: O = softmax(Q K^T / 8) V over the keys (non-causal, one head), Q, K, V, O 128 x 64 row-major f16;
+  `in0` = Q, `in1` = K, `in2` = V, `out` = O, `n` = 128 (the sequence length; the head dimension is 64).
+- `e3_graupel`: ICON's graupel conversion rates (`exp`, fractional powers, `sqrt` in f32) for `n` = 1,024 cells, an
+  atmosphere of the bench's initializer. `in0` holds 9 float32 arrays of `n` cells, one after the other: `p` (Pa),
+  `rho` (kg/m3), `t` (K), `qv`, `qc`, `qi`, `qr`, `qs`, `qg` (kg/kg); `out` holds 36 arrays of `n` float32 rates,
+  array 6a + b the rate (mg per kg of air per second) from category a to b, with rain 0, ice 1, snow 2, graupel 3,
+  cloud 4, vapour 5; dt = 30 s, nc = 1e8 m-3. The program is the bench's numpy reference, `icon_graupel_rates_numpy.py`
+  (`python3 host.py reference e3_graupel DIR` writes the same formulas as scalar C). Bound: the map bound per rate.

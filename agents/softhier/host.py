@@ -1,3 +1,5 @@
+# Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The judge of the SoftHier agent study (SPEC.md): puts a task's inputs in HBM, builds a submission's kernel.c into the
 fixed host program with the SDK, runs it on GVSoC, compares the output with the float64 program, and prints one JSON
 verdict: ok, the error, and the simulated time of the kernel call. Standalone: python3 inside the SoftHier v1 image
@@ -6,6 +8,10 @@ verdict: ok, the error, and the simulated time of the kernel call. Standalone: p
     python3 host.py grade TASK FOLDER          # FOLDER/kernel.c; the verdict on stdout and in FOLDER/verdict.json
     python3 host.py reference TASK FOLDER      # writes the scalar reference kernel.c of TASK (the baseline)
     python3 host.py tasks                      # the task names
+
+The E3 tasks (e3/tasks.json, SPEC.md "E3 tasks") are HPCAgent-Bench's cypress_gemm, cypress_dual_gemm,
+cypress_flash_attention (f16 in and out) and icon_graupel_rates (f32; its state and float64 rates in e3/, written by
+e3_data.py); their scalar references are e3/<kind>.c.
 
 Timing: GVSoC's performance counter (flex_timer_start/end around the call, after a global barrier on both sides),
 in simulated ns. A run is deterministic, so one run per program.
@@ -23,14 +29,23 @@ import sys
 import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
-TASKS = {t["name"]: t for t in json.loads((HERE / "tasks.json").read_text())}
+TASKS = {
+    t["name"]: t for path in (HERE / "tasks.json", HERE / "e3" / "tasks.json") for t in json.loads(path.read_text())
+}
 #: Elements of every input of a map or reduce task; the GEMM task is GEMM x GEMM x GEMM.
 N, GEMM = 65536, 64
+#: The E3 attention: SEQ queries and keys of one head of HEAD_DIM; the graupel task: CELLS cells of 9 state values.
+SEQ, HEAD_DIM, CELLS = 128, 64, 1024
+#: Per E3 kind: elements of each input, elements of the output, the kernel's n. The f16 kinds are graded like the
+#: GEMM, max |got - ref| / max |ref| <= MMA (attention: 2 MMA, for the f16 output after an f32 softmax).
+HALF = {"gemm": (GEMM * GEMM, GEMM * GEMM, GEMM), "gemm_epilogue": (GEMM * GEMM, GEMM * GEMM, GEMM),
+        "dual_gemm": (GEMM * GEMM, 2 * GEMM * GEMM, GEMM), "attention": (SEQ * HEAD_DIM, SEQ * HEAD_DIM, SEQ)}  # fmt: skip
 CLUSTERS = 4
 SEED = 2026
 #: |got - ref| <= ABS + REL |ref| per element (map, the Tensix study's bound); a sum may also drift by
 #: 2^-23 sqrt(N) |ref| (fp32 reassociation); the f16 GEMM: max |got - ref| / max |ref| <= MMA (softhier.toml mma_f16).
 ABS, REL, MMA = 1e-5, 1e-3, 1e-3
+MMA_OF = {"attention": 2 * MMA}
 FLAGS = ["-mabi=ilp32d", "-mcmodel=medlow", "-march=rv32imafdv_zfh_zvfh", "-O3", "-ffast-math", "-fno-builtin",
          "-fno-tree-vectorize", "-fno-common", "-ffunction-sections"]  # fmt: skip
 TARGET = "pulp.chips.soft_hier_old.flex_cluster"
@@ -67,6 +82,18 @@ static inline float alloy_ref_logf(float x) {  // x > 0: x = m 2^e, m in [sqrt(1
     const float s = (m - 1.0f) / (m + 1.0f), s2 = s * s;
     return (float)e * 0.69314718f + 2.0f * s * (1.0f + s2 * (3.3333333e-1f + s2 * (0.2f + s2 * (1.4285714e-1f + s2 * 1.1111111e-1f))));
 }
+static inline float alloy_ref_expf(float x) {  // x = k ln2 + r, |r| <= ln2 / 2: Taylor to r^7, times 2^k
+    if (x < -87.0f) return 0.0f;
+    if (x > 88.0f) x = 88.0f;
+    const int k = (int)(x * 1.4426950f + (x >= 0.0f ? 0.5f : -0.5f));
+    const float r = (x - (float)k * 0.69314575f) - (float)k * 1.4286068e-6f;
+    const float e = 1.0f + r * (1.0f + r * (0.5f + r * (1.6666667e-1f + r * (4.1666667e-2f + r * (8.3333333e-3f
+                    + r * (1.3888889e-3f + r * 1.9841270e-4f))))));
+    union { float f; uint32_t u; } v = {e};
+    v.u += (uint32_t)k << 23;
+    return v.f;
+}
+static inline float alloy_ref_powf(float x, float y) { return x > 0.0f ? alloy_ref_expf(y * alloy_ref_logf(x)) : 0.0f; }
 """
 
 
@@ -84,9 +111,12 @@ def words32(xs: list[float]) -> list[int]:
 
 def inputs(task: dict) -> dict[str, list[float]]:
     """The task's inputs by name: float32 (f16 for the GEMM) drawn uniformly from each input's range, seeded by name."""
+    if task["kind"] == "graupel":
+        raw = (HERE / "e3" / "graupel_state.f32").read_bytes()
+        return {"state": list(struct.unpack(f"<{len(raw) // 4}f", raw))}
     draw = random.Random(f"{task['name']}-{SEED}")
-    count = GEMM * GEMM if task["kind"] == "gemm" else N
-    cast = f16 if task["kind"] == "gemm" else f32
+    count = HALF[task["kind"]][0] if task["kind"] in HALF else N
+    cast = f16 if task["kind"] in HALF else f32
     return {name: [cast(draw.uniform(lo, hi)) for _ in range(count)] for name, lo, hi in task["inputs"]}
 
 
@@ -97,11 +127,21 @@ def evaluate(expression: str, values: dict[str, float]) -> float:
 
 
 def reference(task: dict, data: dict[str, list[float]]) -> list[float]:
-    """The float64 result: a map's output array, a reduce's sum (one value), the GEMM's C + A x B."""
-    if task["kind"] == "gemm":
+    """The float64 result: a map's output array, a reduce's sum (one value), the GEMM's C + A x B, an E3 task's
+    output (the dual GEMM's C then E; graupel's 36 rate rows from e3/graupel_ref.f32)."""
+    kind = task["kind"]
+    if kind in ("gemm", "gemm_epilogue"):
         a, b, c = data["A"], data["B"], data["C"]
-        return [c[i * GEMM + j] + sum(a[i * GEMM + p] * b[p * GEMM + j] for p in range(GEMM))
-                for i in range(GEMM) for j in range(GEMM)]  # fmt: skip
+        alpha, beta = (1.0, 1.0) if kind == "gemm" else (1.5, 1.2)
+        return [beta * c[i * GEMM + j] + alpha * product(a, b, i, j) for i in range(GEMM) for j in range(GEMM)]
+    if kind == "dual_gemm":
+        a = data["A"]
+        return [product(a, data[m], i, j) for m in ("B", "D") for i in range(GEMM) for j in range(GEMM)]
+    if kind == "attention":
+        return attention(data["Q"], data["K"], data["V"])
+    if kind == "graupel":
+        raw = (HERE / "e3" / "graupel_ref.f32").read_bytes()
+        return list(struct.unpack(f"<{len(raw) // 4}f", raw))
     names = [name for name, _, _ in task["inputs"]]
     lines = [tuple(part.strip() for part in line.split("=", 1)) for line in task["program"]]
     if task["kind"] == "reduce":
@@ -117,30 +157,60 @@ def reference(task: dict, data: dict[str, list[float]]) -> list[float]:
     return results
 
 
+def product(a: list[float], b: list[float], i: int, j: int) -> float:
+    """Row i of the GEMM x GEMM ``a`` times column j of ``b``."""
+    return math.fsum(a[i * GEMM + p] * b[p * GEMM + j] for p in range(GEMM))
+
+
+def attention(q: list[float], k: list[float], v: list[float]) -> list[float]:
+    """softmax(Q K^T / sqrt(HEAD_DIM)) V over the keys, SEQ x HEAD_DIM row-major."""
+    out = []
+    for i in range(SEQ):
+        row = q[i * HEAD_DIM : (i + 1) * HEAD_DIM]
+        scores = [math.fsum(x * y for x, y in zip(row, k[j * HEAD_DIM : (j + 1) * HEAD_DIM], strict=True))
+                  / math.sqrt(HEAD_DIM) for j in range(SEQ)]  # fmt: skip
+        top = max(scores)
+        weights = [math.exp(s - top) for s in scores]
+        total = math.fsum(weights)
+        out += [math.fsum(w * v[j * HEAD_DIM + d] for j, w in enumerate(weights)) / total for d in range(HEAD_DIM)]
+    return out
+
+
 def operands(task: dict) -> list[str]:
     """The kernel's arguments in0..in2, out, by the task's names: inputs in order, then the output (for the GEMM and an
     in-place map, the output is also an input)."""
     names = [name for name, _, _ in task["inputs"]]
-    return names + [""] * (3 - len(names)) if task["kind"] != "gemm" else ["A", "B", "", ""]
+    return ["A", "B", "", ""] if task["kind"] == "gemm" else names + [""] * (3 - len(names))
+
+
+def outputs(task: dict) -> int:
+    """How many values the kernel writes at ``out``."""
+    kind = task["kind"]
+    return HALF[kind][1] if kind in HALF else 36 * CELLS if kind == "graupel" else N if kind == "map" else CLUSTERS
+
+
+def size(task: dict) -> int:
+    """The kernel's ``n``."""
+    return HALF[task["kind"]][2] if task["kind"] in HALF else CELLS if task["kind"] == "graupel" else N
 
 
 def program(task: dict, kernel: str, data: dict[str, list[float]]) -> str:
     """The fixed host around ``kernel``: the inputs in HBM (initialized data links there), the call on every core,
     the timer around it, and cluster 0 printing the output words."""
-    gemm = task["kind"] == "gemm"
-    width = 16 if gemm else 32
+    half = task["kind"] in HALF
+    width = 16 if half else 32
     lines, args = [], []
     for name in operands(task)[:3]:
         if not name:
             args.append("0")
             continue
-        bits = [struct.unpack("<H", struct.pack("<e", x))[0] for x in data[name]] if gemm else words32(data[name])
+        bits = [struct.unpack("<H", struct.pack("<e", x))[0] for x in data[name]] if half else words32(data[name])
         lines.append(f"uint{width}_t alloy_in_{name}[{len(bits)}] = {{{', '.join(map(hex, bits))}}};")
         args.append(f"(uint64_t)(uintptr_t)alloy_in_{name}")
-    output, count = task["output"], (GEMM * GEMM if gemm else N if task["kind"] == "map" else CLUSTERS)
+    output, count = task["output"], outputs(task)
     if output in data:  # C += A x B, an in-place map: the output starts as that input
         out = f"alloy_in_{output}"
-        if gemm:
+        if half:
             bits = [struct.unpack("<H", struct.pack("<e", x))[0] for x in data[output]]
             lines.append(f"uint16_t alloy_in_{output}[{count}] = {{{', '.join(map(hex, bits))}}};")
     else:
@@ -162,7 +232,7 @@ int main() {{
     flex_barrier_xy_init();
     flex_global_barrier_xy();
     if (flex_get_cluster_id() == 0 && flex_is_first_core()) flex_timer_start();
-    alloy_kernel({", ".join(args)}, (uint64_t)(uintptr_t){out}, {GEMM if gemm else N});
+    alloy_kernel({", ".join(args)}, (uint64_t)(uintptr_t){out}, {size(task)});
     flex_global_barrier_xy();
     if (flex_get_cluster_id() == 0 && flex_is_first_core()) flex_timer_end();
     flex_global_barrier_xy();
@@ -190,7 +260,8 @@ int main() {{
 def compare(task: dict, words: list[int], ref: list[float]) -> tuple[bool, float, str]:
     """Whether the printed output words hold the bound, the error (map: worst |got-ref| / (ABS + REL |ref|); reduce:
     |got-ref| / allowance; GEMM: max |got-ref| / max |ref|), and why not."""
-    if task["kind"] == "gemm":
+    half = task["kind"] in HALF
+    if half:
         got = [struct.unpack("<e", struct.pack("<H", w & 0xFFFF))[0] for w in words]
     else:
         got = [struct.unpack("<f", struct.pack("<I", w))[0] for w in words]
@@ -199,9 +270,10 @@ def compare(task: dict, words: list[int], ref: list[float]) -> tuple[bool, float
         return False, math.inf, f"printed {len(got)} output values, not {want}"
     if not all(math.isfinite(g) for g in got):
         return False, math.inf, "the output holds inf or nan"
-    if task["kind"] == "gemm":
+    if half:
+        bound = MMA_OF.get(task["kind"], MMA)
         rel = max(abs(g - r) for g, r in zip(got, ref, strict=True)) / max(max(abs(r) for r in ref), 1e-30)
-        return rel <= MMA, rel, "" if rel <= MMA else f"max error {rel:.3g} of max |C| above {MMA}"
+        return rel <= bound, rel, "" if rel <= bound else f"max error {rel:.3g} of max |ref| above {bound}"
     if task["kind"] == "reduce":
         total, want_sum = math.fsum(got), ref[0]
         allowance = ABS + REL * abs(want_sum) + 2**-23 * math.sqrt(N) * abs(want_sum)
@@ -270,6 +342,8 @@ def c_expression(expression: str, arrays: list[str]) -> str:
 
 def reference_kernel(task: dict) -> str:
     """The baseline: plain scalar C on the two compute cores of every cluster (the DM core moves the data)."""
+    if task["kind"] in ("gemm_epilogue", "dual_gemm", "attention", "graupel"):
+        return REFERENCE_MATH + (HERE / "e3" / f"{task['kind']}.c").read_text()
     if task["kind"] == "gemm":
         return f"""// Scalar reference: cluster c computes rows [16c, 16c + 16) of C += A x B, f32 sums rounded to f16 once.
 void alloy_kernel(uint64_t a, uint64_t b, uint64_t in2, uint64_t c, uint32_t n) {{

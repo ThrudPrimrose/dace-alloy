@@ -1,3 +1,5 @@
+# Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The agent studies' runner and the SoftHier judge (agents/): what they read, and how the judge decides."""
 
 import importlib.util
@@ -62,7 +64,13 @@ def test_a_reduce_is_graded_on_the_sum_of_the_cluster_partials(host: ModuleType)
     assert math.isclose(sum(parts), total)
 
 
-@pytest.mark.parametrize("name", json.loads((AGENTS / "softhier" / "tasks.json").read_text()), ids=lambda t: t["name"])
+SOFTHIER_TASKS = [
+    *json.loads((AGENTS / "softhier" / "tasks.json").read_text()),
+    *json.loads((AGENTS / "softhier" / "e3" / "tasks.json").read_text()),
+]
+
+
+@pytest.mark.parametrize("name", SOFTHIER_TASKS, ids=lambda t: t["name"])
 def test_every_task_has_a_scalar_reference_kernel(host: ModuleType, name: dict[str, object]) -> None:
     kernel = host.reference_kernel(name)
 
@@ -98,3 +106,68 @@ def test_the_runner_reads_each_studys_spec_and_tasks(tmp_path: pathlib.Path, mon
     monkeypatch.setattr(run_agent, "STUDY", run_agent.STUDIES["softhier"])
     assert "alloy_kernel" in run_agent.call("read_file", {"path": "SPEC.md"}, tmp_path)[0]
     assert run_agent.call("write_file", {"path": "../escape", "content": "x"}, tmp_path)[0].startswith("error")
+
+
+def half_words(values: list[float]) -> list[int]:
+    return [struct.unpack("<H", struct.pack("<e", x))[0] for x in values]
+
+
+def test_the_dual_gemm_is_graded_on_both_products(host: ModuleType) -> None:
+    task = host.TASKS["e3_dual_gemm"]
+    ref = host.reference(task, host.inputs(task))
+    words = half_words(ref)
+    only_c = words[:4096] + half_words([0.0] * 4096)
+
+    assert len(ref) == 2 * 64 * 64 and host.compare(task, words, ref)[0]
+    assert not host.compare(task, only_c, ref)[0]
+
+
+def test_the_gemm_epilogue_scales_the_product_and_c(host: ModuleType) -> None:
+    task = host.TASKS["e3_gemm"]
+    data = host.inputs(task)
+    ref = host.reference(task, data)
+    ab = host.product(data["A"], data["B"], 0, 0)
+
+    assert math.isclose(ref[0], 1.5 * ab + 1.2 * data["C"][0])
+    assert not math.isclose(ref[0], ab + data["C"][0])
+
+
+def test_the_attention_rows_are_convex_combinations_of_v(host: ModuleType) -> None:
+    task = host.TASKS["e3_attention"]
+    data = host.inputs(task)
+    out = host.reference(task, data)
+    column = [data["V"][j * 64] for j in range(128)]
+
+    assert len(out) == 128 * 64 and all(min(column) <= out[i * 64] <= max(column) for i in range(128))
+
+
+def test_graupel_is_graded_per_rate_against_the_bench_reference(host: ModuleType) -> None:
+    task = host.TASKS["e3_graupel"]
+    data = host.inputs(task)
+    ref = host.reference(task, data)
+    words = [struct.unpack("<I", struct.pack("<f", r))[0] for r in ref]
+    worst = max(range(len(ref)), key=lambda i: abs(ref[i]))
+    wrong = words[:worst] + [0] + words[worst + 1 :]
+
+    assert len(data["state"]) == 9 * 1024 and len(ref) == 36 * 1024
+    assert host.compare(task, words, ref)[0]
+    ok, _, why = host.compare(task, wrong, ref)
+    assert not ok and why.startswith(f"element {worst}")
+
+
+@pytest.mark.parametrize(
+    ("name", "n"), [("e3_gemm", 64), ("e3_dual_gemm", 64), ("e3_attention", 128), ("e3_graupel", 1024)]
+)
+def test_an_e3_kernel_is_called_with_its_size_and_a_zeroed_output(host: ModuleType, name: str, n: int) -> None:
+    task = host.TASKS[name]
+    program = host.program(task, "", host.inputs(task))
+
+    assert f"(uint64_t)(uintptr_t)alloy_out, {n});" in program
+    assert f"alloy_out[{host.outputs(task)}] = {{0}};" in program
+
+
+def test_the_graupel_reference_carries_exp_and_pow(host: ModuleType) -> None:
+    kernel = host.reference_kernel(host.TASKS["e3_graupel"])
+
+    assert "static inline float alloy_ref_expf(" in kernel and "alloy_ref_powf(qs * rho, 0.8f)" in kernel
+    assert "#include <math.h>" not in kernel

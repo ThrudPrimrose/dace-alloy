@@ -1,4 +1,8 @@
 {
+ "e3_attention": 2997904,
+ "e3_dual_gemm": 646657,
+ "e3_gemm": 493243,
+ "e3_graupel": 250366,
  "gemm64": 477473,
  "mat_scaled_add": 91034,
  "neg_stride_rev": 101527,
