@@ -1024,6 +1024,8 @@ def no_thread_row(request: Request, rows: tuple[simt.Row, ...], dialect: str) ->
                   "operands", f"{request.target} {op}")  # fmt: skip
     if request.op in functions():
         return device_math(request, dialect)
+    if request.op in SCALAR_FORM:
+        return device_scalar(request, dialect)
     names = list(dict.fromkeys(r.answers() for r in rows))
     nearest = [op for op in names if request.op in op] or difflib.get_close_matches(request.op, names, n=3)
     tail = "a GPU loop tail is a per-thread bounds check (if (i < n)); ballot_count counts the lanes of a predicate"
@@ -1102,6 +1104,29 @@ def device_math(request: Request, dialect: str) -> Answer:
     arguments = ", ".join(("x", "y")[: 2 if request.op in ("pow", "atan2", "hypot", "fmod") else 1])
     return Feasible(request, "thread", (Step("thread", f"{call}({arguments})"),), {"build": gpu_build(request.target)},
                     f"y = {call}({arguments});", Check("unverified", f"the {library} call, not a table row"), notes)  # fmt: skip
+
+
+#: Elementwise ops a GPU thread writes as plain C, in their f32 form (f64 drops the f of sqrtf, fabsf, fmaxf, fminf).
+SCALAR_FORM = {"add": "x + y", "sub": "x - y", "mul": "x * y", "div": "x / y", "neg": "-x", "abs": "fabsf(x)",
+               "sqrt": "sqrtf(x)", "max": "fmaxf(x, y)", "min": "fminf(x, y)"}  # fmt: skip
+
+
+def device_scalar(request: Request, dialect: str) -> Answer:
+    """An elementwise op on one GPU thread: plain C, which the compiler turns into the instruction itself."""
+    dtype = dtype_of(request) if request.operands else "f32"
+    if dtype not in ("f32", "f64"):
+        return no(request, Why.ELEMENT_TYPE, f"plain C computes {request.op} in f32 or f64; convert {dtype} to f32 "
+                  "first (the half2 rows, such as add_half2, work on pairs)", spell(x=Operand("register", "f32")))  # fmt: skip
+    form = SCALAR_FORM[request.op] if dtype == "f32" else SCALAR_FORM[request.op].replace("f(", "(")
+    compiler = "nvcc" if dialect == "cuda" else "hipcc"
+    notes = (
+        f"plain {dialect.upper()} C on one thread; {compiler} emits the instruction, rounded as IEEE 754 requires "
+        "unless the build passes fast-math flags",
+        f"a warp-wide form is a row: ask {request.target} reduce_{request.op}" if request.op in ("add", "max", "min")
+        else "Alloy's table has no row for it",
+    )
+    return Feasible(request, "thread", (Step("thread", form),), {"build": gpu_build(request.target)}, f"y = {form};",
+                    Check("unverified", "plain C, not a table row"), notes)  # fmt: skip
 
 
 #: Lanes of a warp (CUDA) or a wavefront (CDNA, wave64).
