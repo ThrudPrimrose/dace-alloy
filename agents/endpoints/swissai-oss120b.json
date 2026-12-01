@@ -1,0 +1,1 @@
+{"url": "https://api.swissai.svc.cscs.ch/v1", "model": "RCP-AIaaS/openai/gpt-oss-120b", "key_env": "SWISSAI_RESEARCH_API_KEY*"}

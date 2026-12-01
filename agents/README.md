@@ -15,7 +15,9 @@ tokens per run for every configuration (owner, 11-23). `python agents/test_run_a
 
 `agents/e3.sh softhier|tensix ENDPOINT [TASKS...]` runs the whole E3 grid of one model (`MODEL`) for one study as one
 ault job, against a vLLM serve job's run folder or a hosted endpoint .json that names its keys by variable
-(`"key_env": "SWISSAI_RESEARCH_API_KEY*"`); its header says where the outputs go.
+(`"key_env": "SWISSAI_RESEARCH_API_KEY*"`); its header says where the outputs go. `ENDPOINT=swissai` takes
+`endpoints/swissai-$MODEL.json` (`oss120b`, `qwen38`, `kimik31`, `glm53`), e.g.
+`MODEL=kimik31 agents/e3.sh softhier swissai`; the keys come from an owner-only file on ault (`KEYS_FILE`).
 
 `softhier/baseline_ns.json`: the scalar reference's simulated time per task (ns), every reference passing the judge
 on GVSoC (ault jobs 921970, 922070, 922085, 11-23).

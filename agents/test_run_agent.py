@@ -8,6 +8,7 @@ import io
 import json
 import os
 import pathlib
+import socket
 import sys
 import tempfile
 import threading
@@ -82,6 +83,31 @@ with contextlib.redirect_stderr(stderr):
 assert waits == [0.01] and not replies
 # Each wait is logged, so e3.sh tells a throttled job (resubmitted) from a crashed one.
 assert stderr.getvalue() == "retry: HTTP 429, waiting 0 s\n", stderr.getvalue()
+
+# A lost connection (here refused: nothing listens yet) logs its reason, so a run's logs tell a refusing proxy from a
+# dropped reply (oss120b on ault, 12-01, logged only "URLError"); once the server is up the request goes through.
+probe = socket.socket()
+probe.bind(("127.0.0.1", 0))
+late_port = probe.getsockname()[1]
+probe.close()
+late: list[http.server.HTTPServer] = []
+replies.append(200)
+
+
+def serve_late() -> None:
+    late.append(http.server.HTTPServer(("127.0.0.1", late_port), Throttled))
+    late[0].serve_forever()
+
+
+r.RETRY_WAITS = (1.0, 1.0)
+waits = []
+stderr = io.StringIO()
+threading.Timer(0.3, serve_late).start()  # after the first request, within its 1 s wait
+with contextlib.redirect_stderr(stderr):
+    assert r.chat(f"http://127.0.0.1:{late_port}", "k", {}, waits) == {"ok": 200}
+late[0].shutdown()
+late[0].server_close()
+assert stderr.getvalue().startswith("retry: URLError [Errno 111] Connection refused, waiting"), stderr.getvalue()
 
 # A refusal no wait cures (400: a context overflow) ends the episode with its run.json, so a rerun keeps it.
 replies.append(400)

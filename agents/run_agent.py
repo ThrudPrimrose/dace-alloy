@@ -168,8 +168,10 @@ def chat(url: str, key: str, body: dict, log: list[float]) -> dict:
                 raise
             error.close()  # its response, or every retry leaks a socket
             cause = f"HTTP {error.code}"
-        except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
-            cause = type(error).__name__
+        except urllib.error.URLError as error:  # its reason (refused, reset, a proxy's answer) tells the cause apart
+            cause = f"URLError {error.reason}"
+        except (TimeoutError, ConnectionError) as error:
+            cause = f"{type(error).__name__} {error}"
         wait = min(RETRY_WAITS[1], RETRY_WAITS[0] * 2.0 ** min(len(log), 16))
         log.append(wait)
         print(f"retry: {cause}, waiting {wait:.0f} s", file=sys.stderr, flush=True)  # e3.sh reads it as a throttled job
@@ -256,6 +258,7 @@ def main() -> int:
             cached += cached_tokens(reply["usage"])
             message = reply["choices"][0]["message"]
             log.write(json.dumps({"turn": turn, "usage": reply["usage"], "message": message}) + "\n")
+            log.flush()  # a turn is on disk once it ends, so a watcher sees the episode move
             messages.append({k: message[k] for k in ("role", "content", "tool_calls") if message.get(k) is not None})
             calls = message.get("tool_calls") or []
             if not calls:
