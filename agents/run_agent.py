@@ -127,9 +127,7 @@ def call(name: str, args: dict, out: pathlib.Path, task: str = "") -> tuple[str,
         return f"wrote {path}", False
     if name in ("ask", "docs"):
         request = shlex.split(args.get("args", ""))
-        answer, status = helptool.ask(request) if name == "ask" else helptool.docs(request)
-        del status
-        answer = helptool.capped(answer)
+        answer = helptool.capped((helptool.ask(request) if name == "ask" else helptool.docs(request))[0])
         helptool.log("asks.log" if name == "ask" else "docs.log", request, answer)
         return answer, False
     return f"error: no tool {name}", False
