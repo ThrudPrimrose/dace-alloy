@@ -27,9 +27,18 @@ r.STUDY = r.STUDIES["softhier"]
 assert "gemm64" in r.call("read_file", {"path": "tasks.json"}, out)[0]
 assert "alloy_kernel" in r.call("read_file", {"path": "SPEC.md"}, out)[0]
 prior_image = os.environ.pop("SOFTHIER_IMAGE", None)
-assert "run" not in {t["function"]["name"] for t in r.tools_for("softhier", "tool")}
+assert "build_check" not in {t["function"]["name"] for t in r.tools_for("softhier", "tool")}
 os.environ["SOFTHIER_IMAGE"] = "/tmp/softhier-v1.sif"
-assert "run" in {t["function"]["name"] for t in r.tools_for("softhier", "tool")}
+# Reproducer: blind episodes (frozen E3 protocol 12-01). Every configuration had a `run` tool answering correctness and
+# simulated time; docs and tool now get build_check (compile only), none no tool beyond the files.
+names = {
+    config: {t["function"]["name"] for t in r.tools_for("softhier", config)} for config in ("none", "docs", "tool")
+}
+assert names == {"none": {"list_files", "read_file", "write_file", "finish"},
+                 "docs": {"list_files", "read_file", "write_file", "finish", "docs", "build_check"},
+                 "tool": {"list_files", "read_file", "write_file", "finish", "ask", "build_check"}}, names  # fmt: skip
+assert not any("run" in r.STUDIES["softhier"].joinpath("briefs", f).read_text().split("`")
+               for f in ("brief.md", "help-none.md", "help-docs.md", "help-tool.md")), "no brief offers a run tool"  # fmt: skip
 if prior_image is None:
     os.environ.pop("SOFTHIER_IMAGE", None)
 else:

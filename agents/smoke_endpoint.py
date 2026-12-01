@@ -5,8 +5,8 @@ the tools and the judge are tested end to end before a hosted run spends tokens.
 
     python3 agents/smoke_endpoint.py PORT LOG        # serves http://<host>:PORT/v1/chat/completions
 
-Every episode writes the scalar reference kernel of its SoftHier task (host.py reference), calls `run` when the
-configuration has it, then `finish`, so a correct pipeline grades every episode ok. The first request of the
+Every episode writes the scalar reference kernel of its SoftHier task (host.py reference), calls `build_check` when
+the configuration has it, then `finish`, so a correct pipeline grades every episode ok. The first request of the
 process is answered 429 to exercise the runner's throttle wait. LOG gets one JSON line per request: the bearer key
 and the episode's task.
 """
@@ -37,7 +37,7 @@ def reply(body: dict) -> dict:
     turns = sum(message["role"] == "assistant" for message in body["messages"])
     tools = {tool["function"]["name"] for tool in body.get("tools", [])}
     steps = [call("write_file", {"path": "kernel.c", "content": host.reference_kernel(host.TASKS[task])})]
-    steps += [call("run", {})] if "run" in tools else []
+    steps += [call("build_check", {})] if "build_check" in tools else []
     message = steps[turns] if turns < len(steps) else call("finish", {"summary": "reference kernel"})
     usage = {"prompt_tokens": 1000, "completion_tokens": 100, "total_tokens": 1100,
              "prompt_tokens_details": {"cached_tokens": 800 if turns else 0}}  # fmt: skip

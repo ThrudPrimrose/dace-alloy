@@ -6,6 +6,7 @@ verdict: ok, the error, and the simulated time of the kernel call. Standalone: p
 (SOFTHIER_SDK and SOFTHIER_GVSOC set, the GCC 14 RISC-V toolchain on PATH), the standard library only.
 
     python3 host.py grade TASK FOLDER          # FOLDER/kernel.c; the verdict on stdout and in FOLDER/verdict.json
+    python3 host.py check TASK FOLDER          # the agents' build_check: builds FOLDER/kernel.c, no run, no verdict
     python3 host.py reference TASK FOLDER      # writes the scalar reference kernel.c of TASK (the baseline)
     python3 host.py tasks                      # the task names
 
@@ -223,9 +224,9 @@ def program(task: dict, kernel: str, data: dict[str, list[float]]) -> str:
 #include "flex_runtime.h"
 #include "flex_printf.h"
 #include "flex_dma_pattern.h"
-
+#line 1 "kernel.c"
 {kernel}
-
+#line 1 "host.c"
 {chr(10).join(lines)}
 
 int main() {{
@@ -305,6 +306,18 @@ def simulate(folder: pathlib.Path) -> tuple[str, int]:
     argv = [str(gvsoc), f"--target={TARGET}", "--binary", "softhier.elf", "run", "--work-dir", str(folder)]
     done = subprocess.run(argv, cwd=folder, env=env, capture_output=True, text=True, check=False, timeout=RUN_TIMEOUT)
     return done.stdout + done.stderr, done.returncode
+
+
+def check(name: str, folder: pathlib.Path) -> str:
+    """The agents' build_check: kernel.c built into the task's host program, its compiler errors or "build ok". It never
+    simulates, so it tells nothing of correctness or time (blind episodes, frozen E3 protocol 12-01)."""
+    kernel = folder / "kernel.c"
+    if not kernel.is_file():
+        return "build: no kernel.c"
+    task = TASKS[name]
+    with tempfile.TemporaryDirectory(prefix="softhier_check_") as tmp:
+        problem = toolchain(pathlib.Path(tmp), program(task, kernel.read_text(), inputs(task)))
+    return f"build: {problem}" if problem else "build ok"
 
 
 def grade(name: str, folder: pathlib.Path) -> dict:
@@ -429,7 +442,7 @@ def main(argv: list[str]) -> int:
     if argv[:1] == ["tasks"]:
         print("\n".join(TASKS))
         return 0
-    if len(argv) != 3 or argv[0] not in ("grade", "reference") or argv[1] not in TASKS:
+    if len(argv) != 3 or argv[0] not in ("grade", "check", "reference") or argv[1] not in TASKS:
         print(__doc__, file=sys.stderr)
         return 64
     folder = pathlib.Path(argv[2])
@@ -437,6 +450,10 @@ def main(argv: list[str]) -> int:
     if argv[0] == "reference":
         (folder / "kernel.c").write_text(reference_kernel(TASKS[argv[1]]))
         return 0
+    if argv[0] == "check":
+        answer = check(argv[1], folder)
+        print(answer)
+        return 0 if answer == "build ok" else 1
     verdict = grade(argv[1], folder)
     (folder / "verdict.json").write_text(json.dumps(verdict, indent=1))
     print(json.dumps(verdict))

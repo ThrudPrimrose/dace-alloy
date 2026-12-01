@@ -8,8 +8,9 @@ submission.
                                [--tokens 50000000] [--output 12000000]
 
 Studies: tensix (agents/tensix/agents: files only, no judge or compiler here; agents/job.py grades the folder on the
-card) and softhier (agents/softhier: the `run` tool builds the folder's kernel.c and runs it on GVSoC with the judge's
-own host, in every configuration; the episode runs where the SoftHier v1 image is, SOFTHIER_IMAGE).
+card) and softhier (agents/softhier: in the docs and tool configurations the `build_check` tool builds the folder's
+kernel.c with the SDK in the SoftHier v1 image, SOFTHIER_IMAGE). Episodes are blind (frozen E3 protocol, 12-01): no
+tool runs the kernel or tells its correctness or time; the folder is graded after every episode is in.
 CONFIG: none | tool (ask) | docs | facts (FACTS.md = python -m alloy.isa page <study>). ALLOY_REPO: the Alloy checkout
 (tool, facts); DOCS_TREE: the vendor tree of `docs` (tensix: the tt-metal tree; softhier: the docs-md-softhier pages).
 endpoint.json names its key by file (``key_file``, a vLLM job of ours) or by environment variable (``key_env``, a
@@ -71,24 +72,25 @@ HELP_TOOLS = {
 #: SoftHier's `docs` reads the docs-md-softhier pages, not a tt-metal tree.
 SOFTHIER_DOCS = tool("docs", "The SoftHier vendor documentation (softhier-sdk README and runtime headers, RVV 1.0): the "
                      "arguments of `docs` (see the Help section).", args="arguments")  # fmt: skip
-#: SoftHier's build-and-run tool, in every configuration (owner, 11-23).
-RUN = tool("run", "Build kernel.c of your folder with the SoftHier SDK and run it on GVSoC with the judge's host and "
-           "inputs: whether it is correct, its error, and the simulated time of your kernel.")  # fmt: skip
-#: The judge's longest build plus simulation.
-RUN_TIMEOUT = 4000
+#: SoftHier's compile-only check of the docs and tool configurations (the bench's build_check, frozen E3 protocol 12-01):
+#: never a run, a correctness or a time, so the episode stays blind.
+BUILD_CHECK = tool("build_check", "Build kernel.c of your folder with the SoftHier SDK: the compiler's errors, or "
+                   '"build ok". It does not run the kernel.')  # fmt: skip
+#: The judge's longest build, with the image's start.
+CHECK_TIMEOUT = 600
 
 
-def run_softhier(task: str, out: pathlib.Path) -> str:
-    """The judge on the folder, inside the SoftHier image: its verdict, or the build or run error."""
+def check_softhier(task: str, out: pathlib.Path) -> str:
+    """host.py check on the folder, inside the SoftHier image: "build ok" or the compiler's errors."""
     image = os.environ.get("SOFTHIER_IMAGE", "")
     if not image:
         return "error: SOFTHIER_IMAGE is not set in this environment (files-only run)"
     argv = ["singularity", "exec", "-B", f"{out}:{out}", "-B", f"{STUDY}:{STUDY}", image, "python3",
-            str(STUDY / "host.py"), "grade", task, str(out)]  # fmt: skip
+            str(STUDY / "host.py"), "check", task, str(out)]  # fmt: skip
     try:
-        done = subprocess.run(argv, capture_output=True, text=True, check=False, timeout=RUN_TIMEOUT)
+        done = subprocess.run(argv, capture_output=True, text=True, check=False, timeout=CHECK_TIMEOUT)
     except subprocess.TimeoutExpired:
-        return f"error: the build and simulation ran past {RUN_TIMEOUT} s"
+        return f"error: the build ran past {CHECK_TIMEOUT} s"
     return (done.stdout + done.stderr).strip()
 
 
@@ -97,8 +99,8 @@ def tools_for(study: str, config: str) -> list[dict]:
     tools = FILE_TOOLS + HELP_TOOLS.get(config, [])
     if study == "softhier":
         tools = [SOFTHIER_DOCS if t is HELP_TOOLS["docs"][0] else t for t in tools]
-        if os.environ.get("SOFTHIER_IMAGE"):
-            tools = tools + [RUN]
+        if config in ("docs", "tool") and os.environ.get("SOFTHIER_IMAGE"):
+            tools = tools + [BUILD_CHECK]
     return tools
 
 
@@ -106,9 +108,9 @@ def call(name: str, args: dict, out: pathlib.Path, task: str = "") -> tuple[str,
     """A tool call's answer and whether the run ends."""
     if name == "finish":
         return "done", True
-    if name == "run" and STUDY == STUDIES["softhier"]:
-        answer = helptool.capped(run_softhier(task, out))
-        helptool.log("runs.log", [task], answer)
+    if name == "build_check" and STUDY == STUDIES["softhier"]:
+        answer = helptool.capped(check_softhier(task, out))
+        helptool.log("checks.log", [task], answer)
         return answer, False
     if name == "list_files":
         return "\n".join(sorted(p.name for p in out.iterdir() if p.is_file())), False

@@ -11,9 +11,11 @@
 # ybudanaz with mode 400 or 600 and no ACL entries, or the job refuses to start; without that file it inherits them
 # from the shell that runs sbatch on ault.
 # Without TASKS, softhier runs the four E3 kernels (agents/softhier/e3/tasks.json).
-# softhier: each submission is graded and timed on GVSoC in the same job (submissions/<name>.verdict). tensix: files
-# only; copy submissions/ into agents/tensix/agents/submissions, export (agents/tensix/export.sh) and push the agents
-# branch of alloy-tenstorrent, which grades and times them on the card.
+# Episodes are blind (frozen E3 protocol, 12-01): the job only generates; nothing runs a kernel while agents work.
+# softhier: once every episode is in, GRADE_RUN=<run folder> agents/e3.sh softhier - submits that run's grading job,
+# which grades and times each submission on GVSoC (submissions/<name>.verdict). tensix: files only; copy submissions/
+# into agents/tensix/agents/submissions, export (agents/tensix/export.sh) and push the agents branch of
+# alloy-tenstorrent, which grades and times them on the card.
 # CONFIGS="none docs tool" and TOKENS=2500000 by default. Ships alloy at HEAD (committed files only), builds its
 # environment in the job, and prints the job id and the run folder. The serve job must be running. RESUME=<run folder>
 # submits that run's job again (finished episodes kept).
@@ -36,6 +38,11 @@ JOBS=${JOBS:-20}
 SBATCH="sbatch --parsable -A g34 -p amdrtx -c 64 --mem=128G -t 1-00:00:00 -J e3-$STUDY-$MODEL"
 # On ault itself the commands run here, so sbatch passes this shell's keys to the job; elsewhere through ssh.
 on_ault() { if [[ $(hostname) == ault* ]]; then bash -c "$1"; else ssh ault "$1"; fi; }
+if [[ -n ${GRADE_RUN:-} ]]; then  # GRADE_RUN=<run folder>: its grading job, after every episode is in
+  on_ault "$SBATCH -o $GRADE_RUN/grade-%j.out $GRADE_RUN/grade.sh"
+  echo "$GRADE_RUN"
+  exit
+fi
 if [[ -n ${RESUME:-} ]]; then  # RESUME=<run folder>: submit its job again, keeping every finished episode
   on_ault "$SBATCH -o $RESUME/e3-%j.out $RESUME/job.sh"
   echo "$RESUME"
@@ -67,7 +74,7 @@ fi
 export https_proxy=http://proxy.ethz.ch:3128
 done_files() { ls submissions/*/run.json submissions/*.verdict 2>/dev/null | wc -l; }
 before=\$(done_files); touch .job-start
-PYTHON=$RUN/venv/bin/python GRADE=1 SOFTHIER_IMAGE=${SOFTHIER_IMAGE:-/scratch/ybudanaz/softhier/image-p5/softhier-v1.sif} \\
+PYTHON=$RUN/venv/bin/python GRADE=0 SOFTHIER_IMAGE=${SOFTHIER_IMAGE:-/scratch/ybudanaz/softhier/image-p5/softhier-v1.sif} \\
   TT_DOCS_TREE=/scratch/ybudanaz/.cache/tt-metal-v0.63.0 CONFIGS="$CONFIGS" TOKENS=$TOKENS REPEATS=$REPEATS \\
   MODEL=$MODEL JOBS=$JOBS timeout 23.5h bash alloy/agents/e3_episodes.sh $STUDY $RUN $ENDPOINT
 left=0; while read -r task config rep; do [ -s submissions/\$task-$MODEL-\$config-r\${rep:-1}/run.json ] || left=\$((left + 1)); done < episodes.txt
@@ -75,6 +82,18 @@ waited=\$(find submissions -name '*.log' -newer .job-start -exec grep -l '^retry
 echo "episodes left: \$left, finished or graded this job: \$((\$(done_files) - before)), episodes that waited on the service: \$waited"
 # Again while episodes are left and the job finished one or only waited on the service; a job that did neither crashed.
 (( left == 0 || (\$(done_files) == before && waited == 0) )) || $SBATCH -o $RUN/e3-%j.out $RUN/job.sh
+EOF
+# The grading job: no keys, no service; every finished episode's kernel.c on GVSoC, one per core. A rerun grades only
+# what is still ungraded.
+on_ault "cat > $RUN/grade.sh" <<EOF
+#!/bin/bash -l
+set -uo pipefail
+cd $RUN
+left=0; while read -r task config rep; do [ -s submissions/\$task-$MODEL-\$config-r\${rep:-1}/run.json ] || left=\$((left + 1)); done < episodes.txt
+echo "episodes not finished (left ungraded): \$left"
+PYTHON=$RUN/venv/bin/python GRADE=only SOFTHIER_IMAGE=${SOFTHIER_IMAGE:-/scratch/ybudanaz/softhier/image-p5/softhier-v1.sif} \\
+  MODEL=$MODEL JOBS=\${SLURM_CPUS_PER_TASK:-64} bash alloy/agents/e3_episodes.sh $STUDY $RUN none
+echo "graded: \$(ls submissions/*.verdict 2>/dev/null | wc -l)"
 EOF
 on_ault "$SBATCH -o $RUN/e3-%j.out $RUN/job.sh"
 echo "$RUN"
