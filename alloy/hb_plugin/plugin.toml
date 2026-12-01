@@ -142,7 +142,7 @@ skills = [
 ]
 
 [packets.docs-md-sm90]
-name = "Docs (NVIDIA sm90 (PTX))"
+name = "Docs (NVIDIA sm90 (PTX and CUDA C++))"
 skills = [
     "docs-md-sm90-01-introduction",
     "docs-md-sm90-02-programming-model",
@@ -158,6 +158,49 @@ skills = [
     "docs-md-sm90-12-descriptions-of-pragma-strings",
     "docs-md-sm90-13-release-notes",
     "docs-md-sm90-14-notices",
+    "docs-md-sm90-15-overview",
+    "docs-md-sm90-16-what-is-the-cuda-c-programming-guide",
+    "docs-md-sm90-17-introduction",
+    "docs-md-sm90-18-changelog",
+    "docs-md-sm90-19-programming-model",
+    "docs-md-sm90-20-programming-interface",
+    "docs-md-sm90-21-hardware-implementation",
+    "docs-md-sm90-22-performance-guidelines",
+    "docs-md-sm90-23-cuda-enabled-gpus",
+    "docs-md-sm90-24-c-language-extensions",
+    "docs-md-sm90-25-cooperative-groups",
+    "docs-md-sm90-26-cluster-launch-control",
+    "docs-md-sm90-27-cuda-dynamic-parallelism",
+    "docs-md-sm90-28-virtual-memory-management",
+    "docs-md-sm90-29-stream-ordered-memory-allocator",
+    "docs-md-sm90-30-graph-memory-nodes",
+    "docs-md-sm90-31-mathematical-functions",
+    "docs-md-sm90-32-c-language-support",
+    "docs-md-sm90-33-texture-fetching",
+    "docs-md-sm90-34-compute-capabilities",
+    "docs-md-sm90-35-driver-api",
+    "docs-md-sm90-36-cuda-environment-variables",
+    "docs-md-sm90-37-error-log-management",
+    "docs-md-sm90-38-unified-memory-programming",
+    "docs-md-sm90-39-lazy-loading",
+    "docs-md-sm90-40-extended-gpu-memory",
+    "docs-md-sm90-41-notices",
+    "docs-md-sm90-42-fp4-intrinsics",
+    "docs-md-sm90-43-fp6-intrinsics",
+    "docs-md-sm90-44-fp8-intrinsics",
+    "docs-md-sm90-45-half-precision-intrinsics",
+    "docs-md-sm90-46-bfloat16-precision-intrinsics",
+    "docs-md-sm90-47-single-precision-mathematical-functions",
+    "docs-md-sm90-48-single-precision-intrinsics",
+    "docs-md-sm90-49-double-precision-mathematical-functions",
+    "docs-md-sm90-50-double-precision-intrinsics",
+    "docs-md-sm90-51-fp128-quad-precision-mathematical-functi",
+    "docs-md-sm90-52-type-casting-intrinsics",
+    "docs-md-sm90-53-integer-mathematical-functions",
+    "docs-md-sm90-54-integer-intrinsics",
+    "docs-md-sm90-55-simd-intrinsics",
+    "docs-md-sm90-56-structs",
+    "docs-md-sm90-57-notices",
 ]
 
 [packets.docs-md-gfx942]
@@ -179,6 +222,13 @@ skills = [
     "docs-md-gfx942-14-chapter-11-data-share-operations",
     "docs-md-gfx942-15-chapter-12-instructions",
     "docs-md-gfx942-16-chapter-13-microcode-formats",
+    "docs-md-gfx942-17-matrix-cores",
+    "docs-md-gfx942-18-low-precision-floating-point-types",
+    "docs-md-gfx942-19-matrix-fused-multiply-add-mfma-instructi",
+    "docs-md-gfx942-20-compiler-intrinsics",
+    "docs-md-gfx942-21-examples",
+    "docs-md-gfx942-22-summary",
+    "docs-md-gfx942-23-disclaimers",
 ]
 
 [packets.docs-md-gfx90a]

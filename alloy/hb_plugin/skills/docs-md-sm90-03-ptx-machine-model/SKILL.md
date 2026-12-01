@@ -1,7 +1,7 @@
 ---
 name: docs-md-sm90-03-ptx-machine-model
-description: "PTX ISA 9.4: PTX Machine Model (vendor documentation for NVIDIA sm90 (PTX))."
-when: "when you need PTX ISA 9.4: PTX Machine Model while writing a kernel for NVIDIA sm90 (PTX)."
+description: "PTX ISA 9.4: PTX Machine Model (vendor documentation for NVIDIA sm90 (PTX and CUDA C++))."
+when: "when you need PTX ISA 9.4: PTX Machine Model while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
 ---
 
 # Chapter 3. PTX Machine Model

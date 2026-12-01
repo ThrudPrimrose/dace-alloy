@@ -53,8 +53,10 @@ docs-md is the vendor's own reference for the task's target, converted to markdo
     doxygen directives;
   * x86 (avx2, avx512, avx512_fp16): the Intel 64 and IA-32 Architectures Software Developer's Manual, Volume 2;
   * arm (neon, sve, sme): the Arm C Language Extensions (acle.md and neon_intrinsics/advsimd.md) at a pinned commit;
-  * sm90: the PTX ISA of the CUDA version the bench image ships (13.4: PTX ISA 9.4);
-  * gfx942: the AMD Instinct MI300 CDNA3 ISA reference; gfx90a: the AMD Instinct MI200 CDNA2 ISA reference;
+  * sm90: the PTX ISA of the CUDA version the bench image ships (13.4: PTX ISA 9.4), the CUDA C++ Programming Guide,
+    and the CUDA Math API reference (the half, bf16 and FP8 types and intrinsics, the device math functions);
+  * gfx942: the AMD Instinct MI300 CDNA3 ISA reference and AMD's "Matrix Core Programming on CDNA3" (the HIP
+    __builtin_amdgcn_mfma_* intrinsics, at a pinned commit); gfx90a: the AMD Instinct MI200 CDNA2 ISA reference;
   * softhier: the RISC-V V extension 1.0 spec (Spatz runs RVV) and softhier-sdk's README.md and
     runtime/runtime/include/*.h, verbatim, at the commit isa/softhier_pins.toml pins.
 A PDF becomes one page per entry of its outline at the shallowest level with more than one entry (one page when it
@@ -92,6 +94,7 @@ TT_PAGES = {
 }
 
 ACLE = "https://raw.githubusercontent.com/ARM-software/acle/74fa229b09d1c5af533a88e387e470c26494953f"
+ROCM_BLOGS = "https://raw.githubusercontent.com/ROCm/rocm-blogs/05d38f145881a4372b8122247037c265b20f3314/blogs"
 
 
 @dataclass(frozen=True)
@@ -111,11 +114,21 @@ ISA: dict[str, tuple[str, tuple[Source, ...]]] = {
         Source("Arm ACLE", f"{ACLE}/main/acle.md"),
         Source("Arm ACLE Advanced SIMD intrinsics", f"{ACLE}/neon_intrinsics/advsimd.md"),
     )),
-    "sm90": ("NVIDIA sm90 (PTX)", (Source("PTX ISA 9.4", "https://docs.nvidia.com/cuda/pdf/ptx_isa_9.4.pdf"),)),
-    "gfx942": ("AMD gfx942 (CDNA3)", (Source("AMD CDNA3 ISA", (
-        "https://www.amd.com/content/dam/amd/en/documents/instinct-tech-docs/instruction-set-architectures/"
-        "amd-instinct-mi300-cdna3-instruction-set-architecture.pdf"
-    )),)),
+    "sm90": ("NVIDIA sm90 (PTX and CUDA C++)", (
+        Source("PTX ISA 9.4", "https://docs.nvidia.com/cuda/pdf/ptx_isa_9.4.pdf"),
+        Source("CUDA C++ Programming Guide", "https://docs.nvidia.com/cuda/pdf/CUDA_C_Programming_Guide.pdf"),
+        Source("CUDA Math API", "https://docs.nvidia.com/cuda/pdf/CUDA_Math_API.pdf"),
+    )),
+    "gfx942": ("AMD gfx942 (CDNA3)", (
+        Source("AMD CDNA3 ISA", (
+            "https://www.amd.com/content/dam/amd/en/documents/instinct-tech-docs/instruction-set-architectures/"
+            "amd-instinct-mi300-cdna3-instruction-set-architecture.pdf"
+        )),
+        # the HIP compiler intrinsics of the MFMA instructions (__builtin_amdgcn_mfma_*), which the ISA reference
+        # leaves to AMD's matrix-core notes
+        Source("AMD Matrix Core Programming on CDNA3",
+               f"{ROCM_BLOGS}/software-tools-optimization/matrix-cores-cdna/README.md"),
+    )),
     "gfx90a": ("AMD gfx90a (CDNA2)", (Source("AMD CDNA2 ISA", (
         "https://www.amd.com/content/dam/amd/en/documents/instinct-tech-docs/instruction-set-architectures/"
         "instinct-mi200-cdna2-instruction-set-architecture.pdf"

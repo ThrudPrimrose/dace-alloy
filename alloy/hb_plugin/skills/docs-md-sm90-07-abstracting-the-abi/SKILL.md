@@ -1,7 +1,7 @@
 ---
 name: docs-md-sm90-07-abstracting-the-abi
-description: "PTX ISA 9.4: Abstracting the ABI (vendor documentation for NVIDIA sm90 (PTX))."
-when: "when you need PTX ISA 9.4: Abstracting the ABI while writing a kernel for NVIDIA sm90 (PTX)."
+description: "PTX ISA 9.4: Abstracting the ABI (vendor documentation for NVIDIA sm90 (PTX and CUDA C++))."
+when: "when you need PTX ISA 9.4: Abstracting the ABI while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
 ---
 
 # Chapter 7. Abstracting the ABI

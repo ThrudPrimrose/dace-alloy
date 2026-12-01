@@ -1,7 +1,7 @@
 ---
 name: docs-md-sm90-05-state-spaces-types-and-variables
-description: "PTX ISA 9.4: State Spaces, Types, and Variables (vendor documentation for NVIDIA sm90 (PTX))."
-when: "when you need PTX ISA 9.4: State Spaces, Types, and Variables while writing a kernel for NVIDIA sm90 (PTX)."
+description: "PTX ISA 9.4: State Spaces, Types, and Variables (vendor documentation for NVIDIA sm90 (PTX and CUDA C++))."
+when: "when you need PTX ISA 9.4: State Spaces, Types, and Variables while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
 ---
 
 # Chapter 5. State Spaces, Types, and Variables

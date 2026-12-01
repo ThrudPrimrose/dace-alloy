@@ -1,7 +1,7 @@
 ---
 name: docs-md-sm90-01-introduction
-description: "PTX ISA 9.4: Introduction (vendor documentation for NVIDIA sm90 (PTX))."
-when: "when you need PTX ISA 9.4: Introduction while writing a kernel for NVIDIA sm90 (PTX)."
+description: "PTX ISA 9.4: Introduction (vendor documentation for NVIDIA sm90 (PTX and CUDA C++))."
+when: "when you need PTX ISA 9.4: Introduction while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
 ---
 
 # Chapter 1. Introduction

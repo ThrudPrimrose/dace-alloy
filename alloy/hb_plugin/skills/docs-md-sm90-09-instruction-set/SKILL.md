@@ -1,7 +1,7 @@
 ---
 name: docs-md-sm90-09-instruction-set
-description: "PTX ISA 9.4: Instruction Set (vendor documentation for NVIDIA sm90 (PTX))."
-when: "when you need PTX ISA 9.4: Instruction Set while writing a kernel for NVIDIA sm90 (PTX)."
+description: "PTX ISA 9.4: Instruction Set (vendor documentation for NVIDIA sm90 (PTX and CUDA C++))."
+when: "when you need PTX ISA 9.4: Instruction Set while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
 ---
 
 # Chapter 9. Instruction Set

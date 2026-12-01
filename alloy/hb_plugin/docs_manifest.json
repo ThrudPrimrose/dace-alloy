@@ -1,5 +1,5 @@
 {
- "rule": "docs-md is the vendor's own reference for the task's target, converted to markdown and nothing added:\n  * tensix: tt-metal v0.63.0 (tt-llk at the commit it pins): tt_metal/include/compute_kernel_api.h and every file under\n    tt_metal/include/compute_kernel_api/, verbatim; tt_metal/hw/inc/dataflow_api.h, verbatim; METALIUM_GUIDE.md, then\n    every page of docs/source/tt-metalium/tt_metal/ under programming_model/, advanced_topics/, examples/ and\n    apis/kernel_apis/, in path order, converted from reStructuredText by pandoc (gfm), leaving out a page that is only\n    doxygen directives;\n  * x86 (avx2, avx512, avx512_fp16): the Intel 64 and IA-32 Architectures Software Developer's Manual, Volume 2;\n  * arm (neon, sve, sme): the Arm C Language Extensions (acle.md and neon_intrinsics/advsimd.md) at a pinned commit;\n  * sm90: the PTX ISA of the CUDA version the bench image ships (13.4: PTX ISA 9.4);\n  * gfx942: the AMD Instinct MI300 CDNA3 ISA reference; gfx90a: the AMD Instinct MI200 CDNA2 ISA reference;\n  * softhier: the RISC-V V extension 1.0 spec (Spatz runs RVV) and softhier-sdk's README.md and\n    runtime/runtime/include/*.h, verbatim, at the commit isa/softhier_pins.toml pins.\nA PDF becomes one page per entry of its outline at the shallowest level with more than one entry (one page when it\nhas no outline), converted by pymupdf4llm; a markdown source one page per heading at that level.\n",
+ "rule": "docs-md is the vendor's own reference for the task's target, converted to markdown and nothing added:\n  * tensix: tt-metal v0.63.0 (tt-llk at the commit it pins): tt_metal/include/compute_kernel_api.h and every file under\n    tt_metal/include/compute_kernel_api/, verbatim; tt_metal/hw/inc/dataflow_api.h, verbatim; METALIUM_GUIDE.md, then\n    every page of docs/source/tt-metalium/tt_metal/ under programming_model/, advanced_topics/, examples/ and\n    apis/kernel_apis/, in path order, converted from reStructuredText by pandoc (gfm), leaving out a page that is only\n    doxygen directives;\n  * x86 (avx2, avx512, avx512_fp16): the Intel 64 and IA-32 Architectures Software Developer's Manual, Volume 2;\n  * arm (neon, sve, sme): the Arm C Language Extensions (acle.md and neon_intrinsics/advsimd.md) at a pinned commit;\n  * sm90: the PTX ISA of the CUDA version the bench image ships (13.4: PTX ISA 9.4), the CUDA C++ Programming Guide,\n    and the CUDA Math API reference (the half, bf16 and FP8 types and intrinsics, the device math functions);\n  * gfx942: the AMD Instinct MI300 CDNA3 ISA reference and AMD's \"Matrix Core Programming on CDNA3\" (the HIP\n    __builtin_amdgcn_mfma_* intrinsics, at a pinned commit); gfx90a: the AMD Instinct MI200 CDNA2 ISA reference;\n  * softhier: the RISC-V V extension 1.0 spec (Spatz runs RVV) and softhier-sdk's README.md and\n    runtime/runtime/include/*.h, verbatim, at the commit isa/softhier_pins.toml pins.\nA PDF becomes one page per entry of its outline at the shallowest level with more than one entry (one page when it\nhas no outline), converted by pymupdf4llm; a markdown source one page per heading at that level.\n",
  "packets": {
   "tensix": {
    "tree_commit": "5143b856ebeecd8562933b8c744b78f313203efe",
@@ -152,7 +152,8 @@
   },
   "gfx942": {
    "sources": {
-    "https://www.amd.com/content/dam/amd/en/documents/instinct-tech-docs/instruction-set-architectures/amd-instinct-mi300-cdna3-instruction-set-architecture.pdf": "0cec4237cd93ce7dd76ee8502771429eb2308ab47dfa389f5bcc34f5903a6e2a"
+    "https://www.amd.com/content/dam/amd/en/documents/instinct-tech-docs/instruction-set-architectures/amd-instinct-mi300-cdna3-instruction-set-architecture.pdf": "0cec4237cd93ce7dd76ee8502771429eb2308ab47dfa389f5bcc34f5903a6e2a",
+    "https://raw.githubusercontent.com/ROCm/rocm-blogs/05d38f145881a4372b8122247037c265b20f3314/blogs/software-tools-optimization/matrix-cores-cdna/README.md": "3c4e7444ae6ec46132d7b15603677084b6e48b1597d9c67e9120913d9c33905e"
    },
    "pages": {
     "docs-md-gfx942-01-amd-instinct-mi300-instruction-set-archi": 9758,
@@ -170,7 +171,14 @@
     "docs-md-gfx942-13-chapter-10-flat-memory-instructions": 11651,
     "docs-md-gfx942-14-chapter-11-data-share-operations": 7663,
     "docs-md-gfx942-15-chapter-12-instructions": 600045,
-    "docs-md-gfx942-16-chapter-13-microcode-formats": 70618
+    "docs-md-gfx942-16-chapter-13-microcode-formats": 70618,
+    "docs-md-gfx942-17-matrix-cores": 2660,
+    "docs-md-gfx942-18-low-precision-floating-point-types": 6353,
+    "docs-md-gfx942-19-matrix-fused-multiply-add-mfma-instructi": 3692,
+    "docs-md-gfx942-20-compiler-intrinsics": 2651,
+    "docs-md-gfx942-21-examples": 17663,
+    "docs-md-gfx942-22-summary": 1894,
+    "docs-md-gfx942-23-disclaimers": 765
    }
   },
   "arm": {
@@ -201,23 +209,68 @@
   },
   "sm90": {
    "sources": {
-    "https://docs.nvidia.com/cuda/pdf/ptx_isa_9.4.pdf": "3851871026ca5bc81d85189cd3a70a2f9a9a4bb32208d927b3f0cd03c7b16e4e"
+    "https://docs.nvidia.com/cuda/pdf/ptx_isa_9.4.pdf": "3851871026ca5bc81d85189cd3a70a2f9a9a4bb32208d927b3f0cd03c7b16e4e",
+    "https://docs.nvidia.com/cuda/pdf/CUDA_C_Programming_Guide.pdf": "d1e2b16bc6ed17df22e0fe0043fea6b095d982e7f7471d89121706ec5b10e71e",
+    "https://docs.nvidia.com/cuda/pdf/CUDA_Math_API.pdf": "bfedaf50f474e8235dc117d9c89dc48fdfa042c82fb89cc28632b5ae783b61d3"
    },
    "pages": {
-    "docs-md-sm90-01-introduction": 9224,
-    "docs-md-sm90-02-programming-model": 9148,
-    "docs-md-sm90-03-ptx-machine-model": 7492,
-    "docs-md-sm90-04-syntax": 15725,
-    "docs-md-sm90-05-state-spaces-types-and-variables": 78195,
-    "docs-md-sm90-06-instruction-operands": 14465,
-    "docs-md-sm90-07-abstracting-the-abi": 9837,
-    "docs-md-sm90-08-memory-consistency-model": 37461,
-    "docs-md-sm90-09-instruction-set": 1136008,
-    "docs-md-sm90-10-special-registers": 31508,
-    "docs-md-sm90-11-directives": 64037,
-    "docs-md-sm90-12-descriptions-of-pragma-strings": 7387,
-    "docs-md-sm90-13-release-notes": 69239,
-    "docs-md-sm90-14-notices": 5667
+    "docs-md-sm90-01-introduction": 9250,
+    "docs-md-sm90-02-programming-model": 9174,
+    "docs-md-sm90-03-ptx-machine-model": 7518,
+    "docs-md-sm90-04-syntax": 15751,
+    "docs-md-sm90-05-state-spaces-types-and-variables": 78221,
+    "docs-md-sm90-06-instruction-operands": 14491,
+    "docs-md-sm90-07-abstracting-the-abi": 9863,
+    "docs-md-sm90-08-memory-consistency-model": 37487,
+    "docs-md-sm90-09-instruction-set": 1136034,
+    "docs-md-sm90-10-special-registers": 31534,
+    "docs-md-sm90-11-directives": 64063,
+    "docs-md-sm90-12-descriptions-of-pragma-strings": 7413,
+    "docs-md-sm90-13-release-notes": 69265,
+    "docs-md-sm90-14-notices": 5693,
+    "docs-md-sm90-15-overview": 1073,
+    "docs-md-sm90-16-what-is-the-cuda-c-programming-guide": 937,
+    "docs-md-sm90-17-introduction": 6383,
+    "docs-md-sm90-18-changelog": 874,
+    "docs-md-sm90-19-programming-model": 21480,
+    "docs-md-sm90-20-programming-interface": 275116,
+    "docs-md-sm90-21-hardware-implementation": 9729,
+    "docs-md-sm90-22-performance-guidelines": 33218,
+    "docs-md-sm90-23-cuda-enabled-gpus": 979,
+    "docs-md-sm90-24-c-language-extensions": 271627,
+    "docs-md-sm90-25-cooperative-groups": 63850,
+    "docs-md-sm90-26-cluster-launch-control": 16111,
+    "docs-md-sm90-27-cuda-dynamic-parallelism": 103127,
+    "docs-md-sm90-28-virtual-memory-management": 26246,
+    "docs-md-sm90-29-stream-ordered-memory-allocator": 31802,
+    "docs-md-sm90-30-graph-memory-nodes": 30439,
+    "docs-md-sm90-31-mathematical-functions": 20249,
+    "docs-md-sm90-32-c-language-support": 116977,
+    "docs-md-sm90-33-texture-fetching": 4199,
+    "docs-md-sm90-34-compute-capabilities": 50090,
+    "docs-md-sm90-35-driver-api": 29855,
+    "docs-md-sm90-36-cuda-environment-variables": 13400,
+    "docs-md-sm90-37-error-log-management": 5469,
+    "docs-md-sm90-38-unified-memory-programming": 82288,
+    "docs-md-sm90-39-lazy-loading": 8700,
+    "docs-md-sm90-40-extended-gpu-memory": 11947,
+    "docs-md-sm90-41-notices": 5733,
+    "docs-md-sm90-42-fp4-intrinsics": 20270,
+    "docs-md-sm90-43-fp6-intrinsics": 25355,
+    "docs-md-sm90-44-fp8-intrinsics": 61452,
+    "docs-md-sm90-45-half-precision-intrinsics": 196652,
+    "docs-md-sm90-46-bfloat16-precision-intrinsics": 206562,
+    "docs-md-sm90-47-single-precision-mathematical-functions": 68421,
+    "docs-md-sm90-48-single-precision-intrinsics": 46976,
+    "docs-md-sm90-49-double-precision-mathematical-functions": 66725,
+    "docs-md-sm90-50-double-precision-intrinsics": 26884,
+    "docs-md-sm90-51-fp128-quad-precision-mathematical-functi": 41150,
+    "docs-md-sm90-52-type-casting-intrinsics": 34844,
+    "docs-md-sm90-53-integer-mathematical-functions": 14819,
+    "docs-md-sm90-54-integer-intrinsics": 25231,
+    "docs-md-sm90-55-simd-intrinsics": 70464,
+    "docs-md-sm90-56-structs": 90086,
+    "docs-md-sm90-57-notices": 5719
    }
   },
   "x86": {

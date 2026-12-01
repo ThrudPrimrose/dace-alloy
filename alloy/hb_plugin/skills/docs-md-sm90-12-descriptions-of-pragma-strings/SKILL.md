@@ -1,7 +1,7 @@
 ---
 name: docs-md-sm90-12-descriptions-of-pragma-strings
-description: "PTX ISA 9.4: Descriptions of .pragma Strings (vendor documentation for NVIDIA sm90 (PTX))."
-when: "when you need PTX ISA 9.4: Descriptions of .pragma Strings while writing a kernel for NVIDIA sm90 (PTX)."
+description: "PTX ISA 9.4: Descriptions of .pragma Strings (vendor documentation for NVIDIA sm90 (PTX and CUDA C++))."
+when: "when you need PTX ISA 9.4: Descriptions of .pragma Strings while writing a kernel for NVIDIA sm90 (PTX and CUDA C++)."
 ---
 
 # Chapter 12. Descriptions of .pragma Strings
