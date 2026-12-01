@@ -164,11 +164,23 @@ def chat(url: str, key: str, body: dict, log: list[float]) -> dict:
         except urllib.error.HTTPError as error:
             if error.code not in RETRY_STATUSES:
                 raise
-        except (urllib.error.URLError, TimeoutError, ConnectionError):
-            pass
+            cause = f"HTTP {error.code}"
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
+            cause = type(error).__name__
         wait = min(RETRY_WAITS[1], RETRY_WAITS[0] * 2.0 ** min(len(log), 16))
         log.append(wait)
+        print(f"retry: {cause}, waiting {wait:.0f} s", file=sys.stderr, flush=True)  # e3.sh reads it as a throttled job
         time.sleep(wait)
+
+
+def answer_calls(calls: list[dict], messages: list[dict], out: pathlib.Path, task: str) -> bool:
+    """Runs every tool call of one reply, appending each answer to ``messages``; whether one of them finished."""
+    done = False
+    for c in calls:
+        answer, stop = call(c["function"]["name"], json.loads(c["function"]["arguments"] or "{}"), out, task)
+        messages.append({"role": "tool", "tool_call_id": c["id"], "content": answer})
+        done = done or stop
+    return done
 
 
 def endpoint_key(endpoint: dict) -> str:
@@ -218,9 +230,13 @@ def main() -> int:
     waits: list[float] = []
     with (args.out / "transcript.jsonl").open("w") as log:
         while True:
-            reply = chat(
-                endpoint["url"], key, {"model": endpoint["model"], "messages": messages, "tools": tools}, waits
-            )
+            try:
+                reply = chat(
+                    endpoint["url"], key, {"model": endpoint["model"], "messages": messages, "tools": tools}, waits
+                )
+            except urllib.error.HTTPError as error:  # a refusal no wait cures (a context overflow): the episode ends
+                ended = f"http {error.code}"
+                break
             used += reply["usage"]["total_tokens"]
             out_used += reply["usage"]["completion_tokens"]
             cached += cached_tokens(reply["usage"])
@@ -231,14 +247,7 @@ def main() -> int:
             if not calls:
                 ended = "no tool call"
                 break
-            done = False
-            for c in calls:
-                answer, stop = call(
-                    c["function"]["name"], json.loads(c["function"]["arguments"] or "{}"), args.out, args.task
-                )
-                messages.append({"role": "tool", "tool_call_id": c["id"], "content": answer})
-                done = done or stop
-            if done:
+            if answer_calls(calls, messages, args.out, args.task):
                 ended = "finish"
                 break
             if used >= args.tokens or out_used >= args.output:

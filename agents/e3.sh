@@ -12,7 +12,8 @@
 # only; copy submissions/ into agents/tensix/agents/submissions, export (agents/tensix/export.sh) and push the agents
 # branch of alloy-tenstorrent, which grades and times them on the card.
 # CONFIGS="none docs tool" and TOKENS=2500000 by default. Ships alloy at HEAD (committed files only), builds its
-# environment in the job, and prints the job id and the run folder. The serve job must be running.
+# environment in the job, and prints the job id and the run folder. The serve job must be running. RESUME=<run folder>
+# submits that run's job again (finished episodes kept).
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 STUDY=${1:?softhier or tensix}; ENDPOINT=${2:?a serve job run folder, or an endpoint .json}; shift 2
@@ -22,9 +23,18 @@ TOKENS=${TOKENS:-2500000}
 REPEATS=${REPEATS:-20}
 MODEL=${MODEL:-oss120b}
 JOBS=${JOBS:-32}
-RUN=/scratch/ybudanaz/agents/e3-$STUDY/$MODEL-$(date +%Y%m%d-%H%M%S)-$(git -C "$HERE" rev-parse --short HEAD)
+# ault's amdrtx limit is one day: the job stops its episodes 30 min before and submits itself again while it made
+# progress or waited on the service, so a throttled service (HTTP 429, waited out without limit) delays the run
+# but never ends it.
+SBATCH="sbatch --parsable -A g34 -p amdrtx -c 64 --mem=128G -t 1-00:00:00 -J e3-$STUDY-$MODEL"
 # On ault itself the commands run here, so sbatch passes this shell's keys to the job; elsewhere through ssh.
 on_ault() { if [[ $(hostname) == ault* ]]; then bash -c "$1"; else ssh ault "$1"; fi; }
+if [[ -n ${RESUME:-} ]]; then  # RESUME=<run folder>: submit its job again, keeping every finished episode
+  on_ault "$SBATCH -o $RESUME/e3-%j.out $RESUME/job.sh"
+  echo "$RESUME"
+  exit
+fi
+RUN=/scratch/ybudanaz/agents/e3-$STUDY/$MODEL-$(date +%Y%m%d-%H%M%S)-$(git -C "$HERE" rev-parse --short HEAD)
 on_ault "mkdir -p $RUN"
 git -C "$HERE" archive --prefix=alloy/ HEAD | on_ault "tar xf - -C $RUN"
 [ $# -eq 0 ] || for task in "$@"; do for config in $CONFIGS; do for rep in $(seq 1 "$REPEATS"); do
@@ -34,10 +44,19 @@ on_ault "cat > $RUN/job.sh" <<EOF
 set -uo pipefail
 cd $RUN
 export UV_CACHE_DIR=/scratch/ybudanaz/.cache/uv
-~/.local/bin/uv venv -q --python 3.12 venv && ~/.local/bin/uv pip install -q --python venv/bin/python -e alloy || exit 3
-PYTHON=$RUN/venv/bin/python GRADE=1 SOFTHIER_IMAGE=${SOFTHIER_IMAGE:-/scratch/ybudanaz/softhier/image-p/softhier-v1.sif} \\
+# ault reaches the hosted endpoint only through ETH's proxy (direct TCP 443 to it times out, 2026-12-01)
+export https_proxy=http://proxy.ethz.ch:3128
+[ -x venv/bin/python ] || { ~/.local/bin/uv venv -q --python 3.12 venv && ~/.local/bin/uv pip install -q --python venv/bin/python -e alloy; } || exit 3
+done_files() { ls submissions/*/run.json submissions/*.verdict 2>/dev/null | wc -l; }
+before=\$(done_files); touch .job-start
+PYTHON=$RUN/venv/bin/python GRADE=1 SOFTHIER_IMAGE=${SOFTHIER_IMAGE:-/scratch/ybudanaz/softhier/image-p3/softhier-v1.sif} \\
   TT_DOCS_TREE=/scratch/ybudanaz/.cache/tt-metal-v0.63.0 CONFIGS="$CONFIGS" TOKENS=$TOKENS REPEATS=$REPEATS \\
-  MODEL=$MODEL JOBS=$JOBS bash alloy/agents/e3_episodes.sh $STUDY $RUN $ENDPOINT
+  MODEL=$MODEL JOBS=$JOBS timeout 23.5h bash alloy/agents/e3_episodes.sh $STUDY $RUN $ENDPOINT
+left=0; while read -r task config rep; do [ -s submissions/\$task-$MODEL-\$config-r\${rep:-1}/run.json ] || left=\$((left + 1)); done < episodes.txt
+waited=\$(find submissions -name '*.log' -newer .job-start -exec grep -l '^retry:' {} + | wc -l)
+echo "episodes left: \$left, finished or graded this job: \$((\$(done_files) - before)), episodes that waited on the service: \$waited"
+# Again while episodes are left and the job finished one or only waited on the service; a job that did neither crashed.
+(( left == 0 || (\$(done_files) == before && waited == 0) )) || $SBATCH -o $RUN/e3-%j.out $RUN/job.sh
 EOF
-on_ault "sbatch --parsable -A g34 -p amdrtx -c 64 --mem=128G -t 1-00:00:00 -J e3-$STUDY-$MODEL -o $RUN/e3.out $RUN/job.sh"
+on_ault "$SBATCH -o $RUN/e3-%j.out $RUN/job.sh"
 echo "$RUN"

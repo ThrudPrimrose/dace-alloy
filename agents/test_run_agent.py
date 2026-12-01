@@ -2,10 +2,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Self-check of run_agent.call: shared reads, folder writes, refusals, per study (python agents/test_run_agent.py)."""
 
+import contextlib
 import http.server
+import io
 import json
 import os
 import pathlib
+import sys
 import tempfile
 import threading
 
@@ -63,7 +66,22 @@ server = http.server.HTTPServer(("127.0.0.1", 0), Throttled)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 r.RETRY_WAITS = (0.01, 0.01)
 waits: list[float] = []
-assert r.chat(f"http://127.0.0.1:{server.server_port}", "k", {}, waits) == {"ok": 200}
+stderr = io.StringIO()
+with contextlib.redirect_stderr(stderr):
+    assert r.chat(f"http://127.0.0.1:{server.server_port}", "k", {}, waits) == {"ok": 200}
 assert waits == [0.01] and not replies
+# Each wait is logged, so e3.sh tells a throttled job (resubmitted) from a crashed one.
+assert stderr.getvalue() == "retry: HTTP 429, waiting 0 s\n"
+
+# A refusal no wait cures (400: a context overflow) ends the episode with its run.json, so a rerun keeps it.
+replies.append(400)
+endpoint = out / "endpoint.json"
+endpoint.write_text(json.dumps({"url": f"http://127.0.0.1:{server.server_port}", "model": "m", "key_env": "K*"}))
+os.environ["K"] = "a"
+episode = out / "episode"
+sys.argv = ["run_agent.py", "e3_gemm", "none", str(episode), "--study", "softhier", "--endpoint", str(endpoint)]
+with contextlib.redirect_stdout(io.StringIO()):
+    assert r.main() == 0
+assert json.loads((episode / "run.json").read_text())["ended"] == "http 400"
 server.shutdown()
 print("ok")

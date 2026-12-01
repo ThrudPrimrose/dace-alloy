@@ -5,7 +5,8 @@
 #   agents/e3_episodes.sh softhier|tensix RUN ENDPOINT_JSON
 # RUN/episodes.txt lists "<task> <config> [rep]" lines; without it every task of the study (softhier: the four E3 kernels of softhier/e3/tasks.json; tensix: tensix/agents/tasks.json) runs under each
 # of CONFIGS (default "none docs tool") across REPEATS (default 20, the E3 design: 20 independent episodes per kernel) repetitions. Each episode: run_agent.py with TOKENS
-# (default 2500000) into RUN/submissions/<task>-<model>-<config>-r<rep>. GRADE=1 also grades a SoftHier submission on
+# (default 2500000) into RUN/submissions/<task>-<model>-<config>-r<rep>. A rerun on the same RUN skips finished episodes
+# (run.json, and the verdict when grading) and restarts the cut-short ones. GRADE=1 also grades a SoftHier submission on
 # GVSoC in SOFTHIER_IMAGE (singularity); GRADE=0 leaves grading for later. PYTHON is the interpreter with alloy
 # installed; JOBS episodes run at once (default SLURM_CPUS_PER_TASK, else 16). Tensix needs TT_DOCS_TREE (the pinned
 # tt-metal docs tree).
@@ -45,11 +46,16 @@ episode() {
   export KEY_SLOT=$1; shift
   local rep=${3:-1}
   local out=$RUN/submissions/$1-$MODEL-$2-r$rep
-  "$PYTHON" "$ALLOY/agents/run_agent.py" "$1" "$2" "$out" --study "$STUDY" --endpoint "$ENDPOINT" --tokens "$TOKENS" \
-    > "$out.log" 2>&1 || true
-  if [ "$STUDY" = softhier ] && [ "$GRADE" = 1 ]; then
+  # A finished episode (run.json written) is kept and only graded if ungraded; one cut short starts from scratch.
+  if [ ! -s "$out/run.json" ]; then
+    rm -rf "$out" "$out.verdict"
+    "$PYTHON" "$ALLOY/agents/run_agent.py" "$1" "$2" "$out" --study "$STUDY" --endpoint "$ENDPOINT" --tokens "$TOKENS" \
+      > "$out.log" 2>&1 || true
+  fi
+  if [ "$STUDY" = softhier ] && [ "$GRADE" = 1 ] && [ ! -s "$out.verdict" ]; then
     singularity exec -B "$RUN" -B /scratch/ybudanaz "$SOFTHIER_IMAGE" python3 "$ALLOY/agents/softhier/host.py" grade \
-      "$1" "$out" > "$out.verdict" 2>&1 || true
+      "$1" "$out" > "$out.verdict.part" 2>&1
+    mv "$out.verdict.part" "$out.verdict"  # only a grade that ran to its end counts
   fi
 }
 export -f episode; export RUN STUDY ENDPOINT PYTHON TOKENS GRADE MODEL ALLOY SOFTHIER_IMAGE="${SOFTHIER_IMAGE:-}"
