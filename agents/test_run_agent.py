@@ -174,4 +174,48 @@ except r.urllib.error.HTTPError as error:
 assert not (key_refused / "run.json").exists()
 server.shutdown()
 server.server_close()
+
+# Reproducer: SoftHier host.py extract_errors must keep ld's 'undefined reference' lines (no 'error' substring).
+sys.path.insert(0, str(r.HERE / "softhier"))
+import host as softhier_host
+
+ld_stderr = (
+    "/tmp/cc123.o: in function `alloy_kernel':\n"
+    "kernel.c:18: undefined reference to `expf'\n"
+    "collect2: error: ld returned 1 exit status\n"
+)
+extracted = softhier_host.extract_errors(ld_stderr)
+assert "undefined reference to `expf'" in extracted and "collect2: error:" in extracted, extracted
+
+# Reproducer: helptool.docs_tree resolves DOCS_TREE dynamically after module import.
+prior_docs = os.environ.get("DOCS_TREE")
+dyn_dir = out / "dyn-docs"
+dyn_dir.mkdir()
+(dyn_dir / "index.md").write_text("hello-dyn\n")
+os.environ["DOCS_TREE"] = str(dyn_dir)
+try:
+    text, rc = r.helptool.docs(["read", "index.md"])
+    assert rc == 0 and "hello-dyn" in text, (rc, text)
+finally:
+    if prior_docs is None:
+        os.environ.pop("DOCS_TREE", None)
+    else:
+        os.environ["DOCS_TREE"] = prior_docs
+
+# Reproducer: Blackhole E3 stages the 4 frozen E3 kernels and grades them via tensix/agents/host.py.
+tensix_e3 = json.loads((r.STUDIES["tensix"] / "e3" / "tasks.json").read_text())
+assert [t["name"] for t in tensix_e3] == ["e3_gemm", "e3_dual_gemm", "e3_attention", "e3_graupel"], tensix_e3
+r.STUDY = r.STUDIES["tensix"]
+assert "Eval tasks, task e3_gemm" in r.brief("e3_gemm", "none", 2_500_000, 1_000_000)
+sys.path.insert(0, str(r.STUDIES["tensix"]))
+import importlib.util
+
+spec = importlib.util.spec_from_file_location("tensix_host", r.STUDIES["tensix"] / "host.py")
+assert spec is not None and spec.loader is not None
+tensix_host = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(tensix_host)
+assert {"e3_gemm", "e3_dual_gemm", "e3_attention", "e3_graupel"} <= set(tensix_host.TASKS)
+state_vals, ref_vals = tensix_host.e3_graupel_data()
+assert len(state_vals) == 9 * 1024 and len(ref_vals) == 36 * 1024
+
 print("ok")

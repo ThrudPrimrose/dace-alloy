@@ -286,6 +286,13 @@ def compare(task: dict, words: list[int], ref: list[float]) -> tuple[bool, float
     return ok, errors[worst], "" if ok else f"element {worst}: {got[worst]!r}, want {ref[worst]!r}"
 
 
+def extract_errors(stderr: str) -> str:
+    """Keep compiler and linker diagnostic lines (including undefined references, which ld prints without 'error')."""
+    markers = ("error", "undefined reference", "multiple definition", "cannot find")
+    found = [line for line in stderr.splitlines() if any(tok in line.lower() for tok in markers)]
+    return "\n".join(found[:20]) if found else stderr[-2000:]
+
+
 def toolchain(folder: pathlib.Path, source: str) -> str:
     """Builds program.c in ``folder`` into softhier.elf; the compiler's errors, or ''."""
     sdk = pathlib.Path(os.environ["SOFTHIER_SDK"], "runtime", "runtime")
@@ -295,8 +302,7 @@ def toolchain(folder: pathlib.Path, source: str) -> str:
     done = subprocess.run(argv, cwd=folder, capture_output=True, text=True, check=False, timeout=BUILD_TIMEOUT)
     if done.returncode == 0:
         return ""
-    found = [line for line in done.stderr.splitlines() if "error" in line]
-    return "\n".join(found[:20]) if found else done.stderr[-2000:]
+    return extract_errors(done.stderr)
 
 
 def simulate(folder: pathlib.Path) -> tuple[str, int]:

@@ -1,9 +1,12 @@
+# Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Runs agent-written Tensix kernels (agents/submissions/<name>/{reader,compute,writer}.cpp, config.json) under the
 fixed host contract of agents/SPEC.md on one core of the card, and prints one AGENT-VERDICT line per submission."""
 
 import json
 import math
 import pathlib
+import struct
 import sys
 import time
 import traceback
@@ -13,11 +16,19 @@ sys.path.insert(0, str(HERE.parent / "rows"))
 from tensix_harness import runtime_args, source_code, unpack_mode
 
 ELEM_TILES, MM_TILES = 1024, 16  # 1,048,576 f32 elements; 512 x 512 matmul
+ATTN_SEQ_TILES, ATTN_HEAD_TILES = 16, 2  # 512 x 64 attention
+GRAUPEL_CELLS = 1024
 OUT_CB = 16
+E3_KINDS = frozenset({"gemm_epilogue", "dual_gemm", "attention", "graupel"})
 
 
-#: The eval tasks (alloy/hb_plugin/eval_set.py): name -> kind, inputs [(name, low, high)], output, program.
-TASKS = {t["name"]: t for t in json.loads((HERE / "tasks.json").read_text())} if (HERE / "tasks.json").exists() else {}
+#: The eval tasks (tasks.json + e3/tasks.json): name -> kind, inputs, output, program.
+TASKS = {
+    t["name"]: t
+    for path in (HERE / "tasks.json", HERE / "e3" / "tasks.json")
+    if path.exists()
+    for t in json.loads(path.read_text())
+}
 #: What a task program's calls mean in the float64 reference and in ttnn's stock ops.
 TORCH_CALLS = ("exp", "log", "sqrt", "sin", "cos", "tanh", "abs")
 
@@ -293,9 +304,131 @@ def timed(call, dev) -> float:
     return sorted(times)[2] * 1e3
 
 
+def e3_graupel_data() -> tuple[list[float], list[float]]:
+    """Load the frozen 1,024-cell ICON graupel state (9 x 1024) and float64 reference rates (36 x 1024)."""
+    e3_dir = HERE.parents[1] / "softhier" / "e3"
+    raw_state = (e3_dir / "graupel_state.f32").read_bytes()
+    raw_ref = (e3_dir / "graupel_ref.f32").read_bytes()
+    return (
+        list(struct.unpack(f"<{len(raw_state) // 4}f", raw_state)),
+        list(struct.unpack(f"<{len(raw_ref) // 4}f", raw_ref)),
+    )
+
+
+def e3_operands(kind: str):
+    """Build inputs and float64 reference tensor for the four frozen Blackhole E3 tasks."""
+    import torch
+
+    g = torch.Generator().manual_seed(1234)
+    n = MM_TILES * 32
+    if kind == "gemm_epilogue":
+        a = (torch.rand((n, n), generator=g) * 2 - 1).to(torch.bfloat16)
+        b = (torch.rand((n, n), generator=g) * 2 - 1).to(torch.bfloat16)
+        c = (torch.rand((n, n), generator=g) * 2 - 1).to(torch.float32)
+        return [a, b, c], 1.5 * (a.double() @ b.double()) + 1.2 * c.double()
+    if kind == "dual_gemm":
+        a = (torch.rand((n, n), generator=g) * 2 - 1).to(torch.bfloat16)
+        b = (torch.rand((n, n), generator=g) * 2 - 1).to(torch.bfloat16)
+        d = (torch.rand((n, n), generator=g) * 2 - 1).to(torch.bfloat16)
+        return [a, b, d], torch.cat([a.double() @ b.double(), a.double() @ d.double()], dim=0)
+    if kind == "attention":
+        seq, head = ATTN_SEQ_TILES * 32, ATTN_HEAD_TILES * 32
+        q = (torch.rand((seq, head), generator=g) * 2 - 1).to(torch.bfloat16)
+        k = (torch.rand((seq, head), generator=g) * 2 - 1).to(torch.bfloat16)
+        v = (torch.rand((seq, head), generator=g) * 2 - 1).to(torch.bfloat16)
+        scores = (q.double() @ k.double().T) / math.sqrt(head)
+        weights = torch.softmax(scores, dim=-1)
+        return [q, k, v], weights @ v.double()
+    if kind == "graupel":
+        state_vals, ref_vals = e3_graupel_data()
+        state = torch.tensor(state_vals, dtype=torch.float32).reshape(9 * 32, 32)
+        ref = torch.tensor(ref_vals, dtype=torch.float64).reshape(36 * 32, 32)
+        return [state], ref
+    raise ValueError(f"unsupported Blackhole E3 kind {kind!r}")
+
+
+def e3_verdict(kind: str, got, want) -> dict:
+    """Grade one Blackhole E3 task output against its float64 reference."""
+    import torch
+
+    got_d = torch.as_tensor(got, dtype=torch.float64)
+    want_d = torch.as_tensor(want, dtype=torch.float64)
+    if kind == "graupel":
+        diff = (got_d.flatten() - want_d.flatten()).abs()
+        excess = (diff - (1e-5 + 1e-3 * want_d.flatten().abs())).max().item()
+        err = (diff / want_d.flatten().abs().clamp_min(1e-30)).max().item()
+        return {"ok": bool(math.isfinite(excess) and excess <= 0), "err": err, "abs": diff.max().item()}
+    bound = 2e-2 if kind == "attention" else 1e-2
+    denom = max(want_d.norm().item(), 1e-30)
+    err = ((got_d - want_d).norm() / denom).item()
+    return {"ok": bool(math.isfinite(err) and err <= bound), "err": err}
+
+
+def e3_task_run(dev, folder: pathlib.Path, task: dict) -> dict:
+    """Run one of the four frozen Blackhole E3 tasks (SPEC.md 'E3 tasks') on one Tensix core."""
+    import ttnn  # pyright: ignore[reportMissingImports]
+
+    kind = task["kind"]
+    xs, want = e3_operands(kind)
+    core = ttnn.CoreRangeSet([ttnn.CoreRange(ttnn.CoreCoord(0, 0), ttnn.CoreCoord(0, 0))])
+    mem = ttnn.DRAM_MEMORY_CONFIG
+    cfg = json.loads((folder / "config.json").read_text())
+    if kind == "gemm_epilogue":
+        dtypes = (ttnn.bfloat16, ttnn.bfloat16, ttnn.float32)
+        cb_plan = {0: (2, "bfloat16"), 1: (2, "bfloat16"), 2: (2, "float32"), OUT_CB: (2, "float32")}
+        out_shape = list(xs[2].shape)
+        t = MM_TILES
+        tensors = [
+            ttnn.from_torch(x, dtype=dt, layout=ttnn.TILE_LAYOUT, device=dev, memory_config=mem)
+            for x, dt in zip(xs, dtypes)
+        ]
+        out = ttnn.allocate_tensor_on_device(ttnn.Shape(out_shape), ttnn.float32, ttnn.TILE_LAYOUT, dev, mem)
+        reader_rt = [t, t, t, *(x.buffer_address() for x in tensors)]
+        writer_rt = [t * t, out.buffer_address()]
+        compute_rt = [t, t, t]
+    elif kind == "dual_gemm":
+        cb_plan = {0: (2, "bfloat16"), 1: (2, "bfloat16"), 2: (2, "bfloat16"), OUT_CB: (2, "float32")}
+        t = MM_TILES
+        tensors = [
+            ttnn.from_torch(x, dtype=ttnn.bfloat16, layout=ttnn.TILE_LAYOUT, device=dev, memory_config=mem) for x in xs
+        ]
+        out = ttnn.allocate_tensor_on_device(ttnn.Shape([2 * t * 32, t * 32]), ttnn.float32, ttnn.TILE_LAYOUT, dev, mem)
+        reader_rt = [t, t, t, *(x.buffer_address() for x in tensors)]
+        writer_rt = [2 * t * t, out.buffer_address()]
+        compute_rt = [t, t, t]
+    elif kind == "attention":
+        cb_plan = {0: (2, "bfloat16"), 1: (2, "bfloat16"), 2: (2, "bfloat16"), OUT_CB: (2, "float32")}
+        sq, hd = ATTN_SEQ_TILES, ATTN_HEAD_TILES
+        tensors = [
+            ttnn.from_torch(x, dtype=ttnn.bfloat16, layout=ttnn.TILE_LAYOUT, device=dev, memory_config=mem) for x in xs
+        ]
+        out = ttnn.allocate_tensor_on_device(ttnn.Shape([sq * 32, hd * 32]), ttnn.float32, ttnn.TILE_LAYOUT, dev, mem)
+        reader_rt = [sq, hd, *(x.buffer_address() for x in tensors)]
+        writer_rt = [sq * hd, out.buffer_address()]
+        compute_rt = [sq, hd]
+    else:  # graupel
+        cb_plan = {0: (2, "float32"), OUT_CB: (2, "float32")}
+        tensors = [ttnn.from_torch(xs[0], dtype=ttnn.float32, layout=ttnn.TILE_LAYOUT, device=dev, memory_config=mem)]
+        out = ttnn.allocate_tensor_on_device(ttnn.Shape([36 * 32, 32]), ttnn.float32, ttnn.TILE_LAYOUT, dev, mem)
+        reader_rt = [9, tensors[0].buffer_address()]
+        writer_rt = [36, out.buffer_address()]
+        compute_rt = [1]
+    for extra in cfg.get("extra_cbs", []):
+        cb_plan[int(extra["index"])] = (int(extra["tiles"]), extra["format"])
+    program = descriptor(ttnn, folder, cfg, core, cb_plan, tensors, out, reader_rt, writer_rt, compute_rt)
+    got = ttnn.to_torch(ttnn.generic_op([*tensors, out], program))
+    return {
+        **e3_verdict(kind, got, want),
+        "ms": timed(lambda: ttnn.generic_op([*tensors, out], program), dev),
+        **stamps(folder),
+    }
+
+
 def task_run(dev, folder: pathlib.Path, task: dict) -> dict:
     """An eval task: the agent's kernels under the contract of SPEC.md, or (a folder under stock/) the program in
     ttnn's stock ops, the baseline and the reference solution every eval task must have before the freeze."""
+    if task["kind"] in E3_KINDS:
+        return e3_task_run(dev, folder, task)
     import ttnn  # pyright: ignore[reportMissingImports]
 
     xs, want = task_operands(task)

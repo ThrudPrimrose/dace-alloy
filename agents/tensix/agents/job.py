@@ -1,3 +1,5 @@
+# Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Turns AGENT-VERDICT lines into exit codes, since the check run shows only those (the full log is behind a login).
 
 job.py run [DIR..]  # each folder of submissions, probes and stock (or of the DIRs named) in its own host.py
@@ -84,7 +86,7 @@ def run(dirs: tuple[str, ...] = FOLDERS) -> int:
                     "error": "timeout after 300 s (device hang?)",
                 }
             )
-        if not found[-1]["ok"] and "crash" in found[-1].get("error", "") + "timeout":
+        if not found[-1]["ok"] and any(tok in found[-1].get("error", "") for tok in ("crash", "timeout")):
             subprocess.run(
                 ["bash", "-c", "command -v tt-smi && tt-smi -r 0"], check=False, capture_output=True, timeout=120
             )

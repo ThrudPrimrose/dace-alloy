@@ -170,6 +170,22 @@ def test_the_isa_packet_offers_the_lookup_with_build_check_and_leaves_the_input_
     assert "JUDGE_INPUT_MODE" not in dict(sut.env)
 
 
+@pytest.mark.parametrize(
+    ("packet", "language", "target"),
+    [
+        ("alloy-isa-sm90", "cuda", "sm90"),
+        ("alloy-isa-gfx942", "hip", "gfx942"),
+        ("alloy-isa-tensix", "c", "tensix"),
+        ("alloy-isa-softhier", "c", "softhier"),
+    ],
+)
+def test_target_scoped_e3_isa_packets_pin_alloy_isa_targets(packet: str, language: str, target: str) -> None:
+    plugins.load()
+    sut = packets.resolve(packet, language)
+    assert sut.tools == ("alloy_isa", "build_check")
+    assert dict(sut.env).get("ALLOY_ISA_TARGETS") == target
+
+
 def test_alloy_declares_the_openmp_runtime_its_candidates_link() -> None:
     alloy = next(plugin for plugin in plugins.register() if plugin.name == "alloy")
 

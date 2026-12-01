@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Operand layouts as index maps in relayout's algebra (dace-relayout, ``docs/layout.md``): which storage position
 holds each element of a 2-D operand. ``ask`` compares two operands by their index maps, so two spellings of one map
 are one layout (``row_major:b128`` and ``row_major:xor:8`` on 128-byte rows), and a caller may give any layout as
@@ -40,7 +41,12 @@ def named(shape: tuple[int, int], dtype: str, layout: str, swizzle: str) -> list
         return operations
     width = shape[1] if layout == "row_major" else shape[0]
     size = BYTES[dtype]
-    bits = SPAN_BITS.get(swizzle, 3)
+    if swizzle == "xor:8":
+        bits = 3
+    elif swizzle in SPAN_BITS:
+        bits = SPAN_BITS[swizzle]
+    else:
+        raise ValueError(f"unknown swizzle {swizzle!r}; expected none, xor:8, or {', '.join(SPAN_BITS)}")
     chunks, rest = divmod(width * size, CHUNK)
     if rest or chunks % (1 << bits):
         raise ValueError(

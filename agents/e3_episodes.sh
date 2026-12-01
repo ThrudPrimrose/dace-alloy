@@ -2,7 +2,7 @@
 # Copyright 2026 ETH Zurich and the Alloy authors. SPDX-License-Identifier: GPL-3.0-or-later
 # The E3 episodes of one study inside an allocation, called by the ault launcher (agents/e3.sh):
 #   agents/e3_episodes.sh softhier|tensix RUN ENDPOINT_JSON
-# RUN/episodes.txt lists "<task> <config> [rep]" lines; without it every task of the study (softhier: the four E3 kernels of softhier/e3/tasks.json; tensix: tensix/agents/tasks.json) runs under each
+# RUN/episodes.txt lists "<task> <config> [rep]" lines; without it every task of the study (softhier: the four E3 kernels of softhier/e3/tasks.json; tensix: the four E3 kernels of tensix/agents/e3/tasks.json) runs under each
 # of CONFIGS (default "none docs tool") across REPEATS (default 20, the E3 design: 20 independent episodes per kernel) repetitions. Each episode: run_agent.py with TOKENS
 # (default 2500000) into RUN/submissions/<task>-<model>-<config>-r<rep>. A rerun on the same RUN skips finished episodes
 # (run.json, and the verdict when grading) and restarts the cut-short ones. GRADE=1 also grades a SoftHier submission on
@@ -24,7 +24,7 @@ mkdir -p "$RUN/submissions"
 cd "$RUN"
 if [ ! -s episodes.txt ]; then
   tasks=$("$PYTHON" -c "import json,sys; print(' '.join(t['name'] for t in json.load(open(sys.argv[1]))))" \
-    "$ALLOY/agents/$([ "$STUDY" = tensix ] && echo tensix/agents/tasks.json || echo softhier/e3/tasks.json)")
+    "$ALLOY/agents/$([ "$STUDY" = tensix ] && echo tensix/agents/e3/tasks.json || echo softhier/e3/tasks.json)")
   for task in $tasks; do
     for config in $CONFIGS; do
       for rep in $(seq 1 "$REPEATS"); do
@@ -34,11 +34,14 @@ if [ ! -s episodes.txt ]; then
   done > episodes.txt
 fi
 export ALLOY_REPO=$ALLOY
-if [ "$STUDY" = softhier ]; then  # docs: the bench's docs-md-softhier pages; tensix: the pinned tt-metal tree
+if [ "$STUDY" = softhier ]; then  # docs: the bench's docs-md-softhier pages
   mkdir -p docs && cp -r "$ALLOY"/alloy/hb_plugin/skills/docs-md-softhier-* docs/ && export DOCS_TREE=$RUN/docs
-else
-  export TT_DOCS_TREE=${TT_DOCS_TREE:?the pinned tt-metal docs tree}
+elif [ -n "${TT_DOCS_TREE:-}" ]; then  # explicit legacy raw tt-metal tree override
+  export TT_DOCS_TREE
   "$PYTHON" "$ALLOY/agents/tools/helptool.py" docs fetch
+else  # docs: section-indexed docs-md-tensix pages matching the frozen E3 protocol
+  mkdir -p docs && cp -r "$ALLOY"/alloy/hb_plugin/skills/docs-md-tensix-* "$ALLOY"/alloy/hb_plugin/skills/tt-metal-* docs/ \
+    && export DOCS_TREE=$RUN/docs
 fi
 episode() {
   # "<slot> <task> <config> [rep]": the slot picks the episode's key (KEY_SLOT modulo the endpoint's keys).

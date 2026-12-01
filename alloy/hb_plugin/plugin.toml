@@ -269,6 +269,16 @@ tools = ["build_check"]
 # END docs-md packets
 
 # `tool` per target: alloy_isa answers only for the task's target (tools/alloy.py TARGETS_ENV).
+[packets.alloy-isa-sm90]
+extends = "alloy-isa"
+name = "Alloy (ISA lookup, NVIDIA sm90)"
+env = { ALLOY_ISA_TARGETS = "sm90" }
+
+[packets.alloy-isa-gfx942]
+extends = "alloy-isa"
+name = "Alloy (ISA lookup, AMD gfx942)"
+env = { ALLOY_ISA_TARGETS = "gfx942" }
+
 [packets.alloy-isa-tensix]
 extends = "alloy-isa"
 name = "Alloy (ISA lookup, Tensix)"

@@ -1,0 +1,6 @@
+[
+ {"name": "e3_gemm", "kind": "gemm_epilogue", "inputs": [["A", -1.0, 1.0], ["B", -1.0, 1.0], ["C", -1.0, 1.0]], "output": "D"},
+ {"name": "e3_dual_gemm", "kind": "dual_gemm", "inputs": [["A", -1.0, 1.0], ["B", -1.0, 1.0], ["D", -1.0, 1.0]], "output": "CE"},
+ {"name": "e3_attention", "kind": "attention", "inputs": [["Q", -1.0, 1.0], ["K", -1.0, 1.0], ["V", -1.0, 1.0]], "output": "O"},
+ {"name": "e3_graupel", "kind": "graupel", "inputs": [["state", 0.0, 0.0]], "output": "sx2x"}
+]

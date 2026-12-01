@@ -66,7 +66,11 @@ FILE_TOOLS = [
 HELP_TOOLS = {
     "tool": [tool("ask", "The Alloy ISA lookup: the arguments of `ask` (see the Help section).", args="arguments")],
     "docs": [
-        tool("docs", "The tt-metal v0.63.0 tree: the arguments of `docs` (see the Help section).", args="arguments")
+        tool(
+            "docs",
+            "The tt-metal v0.63.0 documentation pages (docs-md-tensix): the arguments of `docs` (see the Help section).",
+            args="arguments",
+        )
     ],
 }
 #: SoftHier's `docs` reads the docs-md-softhier pages, not a tt-metal tree.

@@ -82,3 +82,26 @@ possible, one per core (every core gets at least one tile). Core index = y * gri
 
 Correct first (within tolerance), then device time per run (median of 5 runs, measured by the host). A kernel that
 fails to compile or is wrong scores zero.
+
+### E3 tasks (`e3/tasks.json`)
+
+The four frozen E3 tasks run on one Tensix core (interleaved DRAM, TILE layout, 32x32 tiles) and match the GPU and
+SoftHier E3 suite:
+
+- `e3_gemm`: `D = 1.5 * (A @ B) + 1.2 * C`, A and B 512 x 512 bfloat16 (16 x 16 tiles), C and D 512 x 512 float32.
+  CB 0 = A (bf16), CB 1 = B (bf16), CB 2 = C (f32), CB 16 = D (f32). Reader runtime args
+  `[Mt, Kt, Nt, a_addr, b_addr, c_addr]`; writer `[Mt * Nt, d_addr]`; compute `[Mt, Kt, Nt]`.
+  Tolerance: relative Frobenius error <= 1e-2 against float64 reference.
+- `e3_dual_gemm`: `C = A @ B` and `E = A @ D`, A, B, D 512 x 512 bfloat16 (16 x 16 tiles), stacked output `CE`
+  1024 x 512 float32 (C in the first 256 tiles, E in the next 256 tiles). CB 0 = A (bf16), CB 1 = B (bf16),
+  CB 2 = D (bf16), CB 16 = CE (f32). Reader `[Mt, Kt, Nt, a_addr, b_addr, d_addr]`; writer `[2 * Mt * Nt, ce_addr]`;
+  compute `[Mt, Kt, Nt]`. Tolerance: relative Frobenius error <= 1e-2.
+- `e3_attention`: `O = softmax(Q @ K^T / 8) @ V` (non-causal, one head), Q, K, V 512 x 64 bfloat16 (16 x 2 tiles),
+  O 512 x 64 float32 (16 x 2 tiles). CB 0 = Q (bf16), CB 1 = K (bf16), CB 2 = V (bf16), CB 16 = O (f32).
+  Reader `[Sq_t, D_t, q_addr, k_addr, v_addr]` (`Sq_t = 16`, `D_t = 2`); writer `[Sq_t * D_t, o_addr]`;
+  compute `[Sq_t, D_t]`. Tolerance: relative Frobenius error <= 2e-2.
+- `e3_graupel`: ICON graupel conversion rates (`exp`, fractional `pow`, `sqrt` in float32) over 1,024 cells (1 tile per
+  field). Input `state` is 9 tiles (288 x 32 float32: `p, rho, t, qv, qc, qi, qr, qs, qg`), output `sx2x` is 36 tiles
+  (1,152 x 32 float32: rate `6*a + b` from hydrometeor `a` to `b`). CB 0 = state (f32), CB 16 = sx2x (f32).
+  Reader `[9, state_addr]`; writer `[36, out_addr]`; compute `[1]`.
+  Tolerance: `|got - ref| <= 1e-5 + 1e-3 |ref|` per element.

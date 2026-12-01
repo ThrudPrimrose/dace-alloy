@@ -333,8 +333,15 @@ LAST_LANE = {
 REGISTERS = ("register", "vector", "tile_register")
 #: How a caller finishes the elements past the last whole register on a CPU without masks.
 REMAINDER = "finish them in a scalar remainder loop, or pad the data to the multiple above"
-#: What a masked-off lane must hold so a reduction's lane-wise combine ignores it.
+#: What a masked-off or padded lane must hold so a reduction's lane-wise combine ignores it.
 IDENTITY = {"reduce_add": "0", "reduce_min": "INFINITY", "reduce_max": "-INFINITY"}
+
+
+def pad_hint(op: str, target_phrase: str) -> str:
+    """Operator-neutral padding advice: neutral element for reductions, discard-on-store for elementwise ops."""
+    if op in IDENTITY:
+        return f"pad {target_phrase} with {IDENTITY[op]} (neutral for {op})"
+    return f"pad {target_phrase} (and mask or discard padded lanes on store)"
 
 
 def tail_fix(isa: str, op: str, dtype: str, table: Table) -> str:
@@ -344,7 +351,7 @@ def tail_fix(isa: str, op: str, dtype: str, table: Table) -> str:
     if isa == "sve":
         return "run every block under the svwhilelt predicate (ask gen_mask); ask with the whole extent for the loop"
     if isa != "avx512":
-        return REMAINDER
+        return f"finish them in a scalar remainder loop, or {pad_hint(op, 'the data to the multiple above')}"
     rows = table.isa(isa).entries(dtype)
     entry, load, store = (rows.get(name, Entry()).masked for name in (op, "load", "store"))
     if op in REDUCTIONS:
@@ -526,11 +533,12 @@ NO_FENCE = {
 #: Why a CPU (SME included) needs no proxy fence: it has no shared memory and no asynchronous copy engine.
 NO_PROXY = "issues no asynchronous copies into another memory proxy: its loads and stores are ordered by program order"
 #: The completion of each asynchronous unit's work, per target.
+#: CDNA alloy_copy_lds unrolls 2 chunks per thread (2 x ds_write_b128 -> lgkmcnt weight 2).
 COMPLETIONS = {
     ("sm90", "tma"): Completion("mbarrier", "wait on=mbarrier", ("fence kind=proxy",)),
     ("sm90", "tma_store"): Completion("bulk_group", "wait on=bulk_group", ("fence kind=proxy",)),
     ("sm90", "warpgroup"): Completion("wgmma_group", "wait on=wgmma_group", ("fence kind=operand",)),
-} | {(arch, "lds"): Completion("lgkmcnt", "wait on=lgkmcnt") for arch in tile.CDNA}
+} | {(arch, "lds"): Completion("lgkmcnt", "wait on=lgkmcnt", count=2) for arch in tile.CDNA}
 
 
 #: The waits and fences a tile program that ran on its hardware issues (alloy_tile_sm90.cuh, tensix_harness.py); every
@@ -588,7 +596,8 @@ def wait_answer(request: Request) -> Answer:
             return no(request, Why.NO_ROW, f"{request.on} completes all at once (a barrier phase or a count of one): "
                       "it has no depth; give each pipeline stage its own", f"wait on={request.on}")  # fmt: skip
         spelling = DEPTH.sub(lambda m: f"{m.group(1)}{request.depth}{m.group(2)}", spelling)
-        what = f"{what}; up to {request.depth} newer groups stay in flight (a {request.depth + 1}-stage pipeline)"
+        unit_kind = "hardware ops" if request.on in ("vmcnt", "lgkmcnt") else "groups"
+        what = f"{what}; up to {request.depth} newer {unit_kind} stay in flight (a {request.depth + 1}-stage pipeline)"
     code, setup = spelling, {}
     if request.target in DIALECT:
         mbarrier = "uint64_t& bar, uint32_t& phase" if "&bar" in spelling else ""
@@ -1135,10 +1144,18 @@ def device_scalar(request: Request, dialect: str) -> Answer:
 
 #: Lanes of a warp (CUDA) or a wavefront (CDNA, wave64).
 WARP_LANES = {"cuda": 32, "hip": 64}
-#: How a reduction or scan longer than one warp finishes: per warp, then across the warps of a block, then blocks.
-BLOCK_REDUCTION = ("reduce each warp with this row, write lane 0's result to shared memory, __syncthreads, and reduce "
-                   "those partials with the row again in the first warp; across blocks, atomicAdd the block results "
-                   "or launch a second pass")  # fmt: skip
+
+
+def block_reduction_fix(op: str) -> str:
+    """Operator-aware multi-warp / multi-block reduction advice with neutral-element tail initialization."""
+    neutral = IDENTITY.get(op, "0")
+    across = "atomicAdd the block results or launch a second pass" if op == "reduce_add" else "launch a second pass"
+    return (
+        f"reduce each warp with this row (initialize inactive tail lanes with {neutral}), write lane 0's result to "
+        f"shared memory, __syncthreads, and reduce those partials with the row again in the first warp; across blocks, "
+        f"{across}"
+    )
+
 
 #: How a scan longer than one warp finishes: each warp scans its values, then carries its last lane into the next.
 WARP_SCAN_CARRY = ("scan each warp's values with this row, then add the previous warps' totals: broadcast each warp's "
@@ -1160,7 +1177,8 @@ def warp_shape(request: Request, row: simt.Row, dialect: str) -> Infeasible | No
     taken = " or a whole multiple" if reduction else ""
     return no(request, Why.SHAPE, f"the {request.op} row combines one register per lane of a {group}: {lanes} values "
               f"on {request.target}{taken}, not {n}", *(spell(x=Operand("register", row.dtype, (m,))) for m in multiples),
-              spell(x=Operand("register", row.dtype)), fix=BLOCK_REDUCTION if reduction else WARP_SCAN_CARRY,
+              spell(x=Operand("register", row.dtype)),
+              fix=block_reduction_fix(row.answers()) if reduction else WARP_SCAN_CARRY,
               block=(lanes,) if reduction else ())  # fmt: skip
 
 
@@ -1227,7 +1245,7 @@ def over_warp(
         return no(request, Why.SHAPE, f"{n} {row.dtype} elements are not a whole multiple of the {lanes} lanes of a "
                   f"{group} on {request.target}",
                   *(spell(x=Operand("register", row.dtype, (m,))) for m in around(n, lanes)), block=(lanes,),
-                  fix=f"guard the last {group}'s lanes with a bounds check (if (i < n)), or pad the data")  # fmt: skip
+                  fix=f"guard the last {group}'s lanes with a bounds check (if (i < n)), or {pad_hint(request.op, 'the data')}")  # fmt: skip
     k = n // lanes
     spread = f"lane l takes i = l + j * {lanes} for j < {k}, so each {group} access coalesces"
     if row.kind == "warp":
@@ -1298,7 +1316,9 @@ def tensix_rows(request: Request, dtype: str) -> list[tensix.Row] | Infeasible:
     rows = [r for r in tensix.rows() if r.op == op]
     if not rows and request.op == "reduce_min":
         return no(request, Why.NO_ROW, "Tensix reduce_tile pools SUM, AVG, and MAX; it has no MIN", "tensix neg",
-                  "tensix reduce_max", fix="negate the tiles (negative_tile), reduce_max, and negate the result")  # fmt: skip
+                  "tensix reduce_max",
+                  fix="negate the tiles (negative_tile), reduce_max, and negate the result "
+                  "(finite normal domain; Tensix flushes subnormals and -max(-x) may flip -0.0)")  # fmt: skip
     if not rows:
         return no(
             request, Why.NO_ROW, f"no Tensix row for {request.op}", *sorted({f"tensix {r.op}" for r in tensix.rows()})
@@ -1377,7 +1397,8 @@ def untiled(request: Request, shape: tuple[int, ...], dtype: str) -> Infeasible 
     reason = (
         f"a Tensix tile call computes one 32x32 tile at a time; {'x'.join(map(str, shape))} is no whole number of tiles"
     )
-    return no(request, Why.SHAPE, reason, *near, fix="pad the data to whole 32x32 tiles", block=(32, 32))
+    return no(request, Why.SHAPE, reason, *near, fix=pad_hint(request.op, "the data to whole 32x32 tiles"),
+              block=(32, 32))  # fmt: skip
 
 
 def tensix_compute_scaffolding(kind: str) -> str:
@@ -2201,9 +2222,10 @@ def feeds(requests: Sequence[Request], j: int) -> dict[int, str] | Infeasible:
     m, k, n = a.shape[0], a.shape[1], b.shape[1]
     bm, bn = tile.gpu_block(target, m, n, k, a.dtype)
     kb = tile.k_block(a.dtype)
+    swizzle = MMA_OPERANDS[target][1]
     blocks = {
-        "a": (Operand("global", a.dtype, (m, k)), Operand("shared", a.dtype, (bm, kb), "row_major", a.swizzle)),
-        "b": (Operand("global", b.dtype, (n, k)), Operand("shared", b.dtype, (bn, kb), "row_major", b.swizzle)),
+        "a": (Operand("global", a.dtype, (m, k)), Operand("shared", a.dtype, (bm, kb), "row_major", swizzle)),
+        "b": (Operand("global", b.dtype, (n, k)), Operand("shared", b.dtype, (bn, kb), "row_major", swizzle)),
     }
     nearest = tuple(dict.fromkeys(f"copy {spell(src=src, dst=dst)}" for src, dst in blocks.values()))
     fed: dict[int, str] = {}

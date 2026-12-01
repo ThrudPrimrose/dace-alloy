@@ -1626,8 +1626,12 @@ def test_retired_by_weights_younger_counter_increments() -> None:
     req = Request("gfx942", "copy")
     wait_d2 = Request("gfx942", "wait", on="lgkmcnt", depth=2)
     wait_d3 = Request("gfx942", "wait", on="lgkmcnt", depth=3)
-    prod0 = Feasible(req, "lds", (), {}, "", Check("unverified"), completion=Completion("lgkmcnt", "wait on=lgkmcnt", count=1))
-    prod1 = Feasible(req, "lds", (), {}, "", Check("unverified"), completion=Completion("lgkmcnt", "wait on=lgkmcnt", count=2))
+    prod0 = Feasible(
+        req, "lds", (), {}, "", Check("unverified"), completion=Completion("lgkmcnt", "wait on=lgkmcnt", count=1)
+    )
+    prod1 = Feasible(
+        req, "lds", (), {}, "", Check("unverified"), completion=Completion("lgkmcnt", "wait on=lgkmcnt", count=2)
+    )
     wait_ans = Feasible(wait_d2, "thread", (), {}, "", Check("unverified"))
 
     assert retired_by((prod0, prod1, wait_ans), (req, req, wait_d2), 0, 2, "lgkmcnt") is True
@@ -1681,3 +1685,83 @@ def test_a_half_precision_math_function_on_a_gpu_thread_is_refused_with_the_f32_
 
     assert isinstance(answer, Infeasible) and answer.why is Why.ELEMENT_TYPE
     assert answer.nearest == ("x register:f32",) and "convert f16 to f32" in answer.reason
+
+
+def test_cdna_lds_copy_wait_counter_weights_two_ds_writes_per_copy() -> None:
+    # Reproducer: alloy_copy_lds unrolls 2 x ds_write_b128 per thread (lgkmcnt weight 2), so 2 stage-1 copies keep 4
+    # younger ops in flight: lgkmcnt(4) retires stage 0 while lgkmcnt(5) leaves stage 0 B in flight.
+    lds = "copy src=global:f16:64x256 dst=shared:f16:64x64:row_major:xor:8"
+    mfma = "mma a=shared:f16:64x256:row_major:xor:8 b=shared:f16:256x64:col_major:xor:8 c=register:f32:64x64"
+    exact = ask_all(
+        requests(
+            "gfx942",
+            lds,
+            lds,
+            f"{lds} stage=1",
+            f"{lds} stage=1",
+            "wait on=lgkmcnt depth=4",
+            mfma,
+            "wait on=lgkmcnt depth=0",
+        ),
+        verify=False,
+    )
+    under = ask_all(
+        requests(
+            "gfx942",
+            lds,
+            lds,
+            f"{lds} stage=1",
+            f"{lds} stage=1",
+            "wait on=lgkmcnt depth=5",
+            mfma,
+            "wait on=lgkmcnt depth=0",
+        ),
+        verify=False,
+    )
+    assert isinstance(exact, Combined), exact
+    assert isinstance(under, Infeasible) and under.why is Why.ORDER
+
+
+def test_ask_all_feeds_accepts_explicit_relayout_json_on_mma_operand() -> None:
+    # Reproducer: feeds() previously checked a.swizzle ('none' when --a-layout is passed), rejecting a valid b128 copy.
+    from alloy.isa import layouts
+
+    b128_json = json.dumps(layouts.named((64, 256), "f16", "row_major", "b128"))
+    copy_req = Request(
+        "sm90",
+        "copy",
+        {"src": Operand("global", "f16", (64, 256)), "dst": Operand("shared", "f16", (64, 64), "row_major", "b128")},
+    )
+    mma_req = Request(
+        "sm90",
+        "mma",
+        {
+            "a": Operand("shared", "f16", (64, 256), "row_major", "none", b128_json),
+            "b": Operand("shared", "f16", (256, 64), "col_major", "b128"),
+            "c": Operand("register", "f32", (64, 64)),
+        },
+    )
+    sut = ask_all((copy_req, mma_req), verify=False)
+    assert isinstance(sut, Combined), sut
+    assert sut.feeds == ("copy 0 fills a of mma 1",)
+
+
+def test_unknown_swizzle_name_raises_value_error_in_layouts() -> None:
+    # Reproducer: layouts.named previously fell back to bits=3 (b128) on unrecognized swizzle names.
+    from alloy.isa import layouts
+
+    with pytest.raises(ValueError, match="unknown swizzle"):
+        layouts.named((64, 64), "f16", "row_major", "xor:4")
+    assert layouts.index_map((64, 64), "f16", "row_major", "xor:4") is None
+
+
+def test_operator_neutral_padding_hints_and_tensix_reduce_min_contract() -> None:
+    # Reproducer: padding hints for extremal reductions must name +-INFINITY rather than generic zero-padding.
+    avx_min = ask(Request("avx2", "reduce_min", {"x": Operand("vector", "f32", (100,))}), verify=False)
+    gpu_min = ask(Request("gfx942", "reduce_min", {"x": Operand("register", "f32", (100,))}), verify=False)
+    tt_max = ask(Request("tensix", "reduce_max", {"x": Operand("tile_register", "f32", (40, 40))}), verify=False)
+    tt_min = ask(Request("tensix", "reduce_min", {"x": Operand("tile_register", "f32", (32, 32))}), verify=False)
+    assert isinstance(avx_min, Infeasible) and "INFINITY" in avx_min.fix
+    assert isinstance(gpu_min, Infeasible) and "INFINITY" in gpu_min.fix and "atomicAdd" not in gpu_min.fix
+    assert isinstance(tt_max, Infeasible) and "-INFINITY" in tt_max.fix
+    assert isinstance(tt_min, Infeasible) and "subnormals" in tt_min.fix

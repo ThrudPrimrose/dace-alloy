@@ -25,10 +25,16 @@ TT_METAL_TAG = "v0.63.0"
 TT_LLK_COMMIT = "da2f082eba309404a2c00ca9761c11438bff5f1f"
 SPARSE = ["tt_metal/include", "tt_metal/api", "tt_metal/hw", "tt_metal/programming_examples", "tt_metal/kernels",
           "docs", "METALIUM_GUIDE.md", "tech_reports"]  # fmt: skip
-#: The docs tree: DOCS_TREE (the SoftHier study: the docs-md-softhier pages), else the pinned tt-metal tree.
+#: Default tree snapshot for callers inspecting or overriding the module constant when env vars are unset.
 TREE = pathlib.Path(
     os.environ.get("DOCS_TREE") or os.environ.get("TT_DOCS_TREE", pathlib.Path.home() / ".cache/tt-metal-v0.63.0")
 )
+
+
+def docs_tree() -> pathlib.Path:
+    """Resolve the active vendor documentation tree dynamically from DOCS_TREE or TT_DOCS_TREE, else TREE."""
+    env_tree = os.environ.get("DOCS_TREE") or os.environ.get("TT_DOCS_TREE")
+    return pathlib.Path(env_tree) if env_tree else TREE
 
 
 def capped(text: str) -> str:
@@ -58,8 +64,9 @@ def run_git(*args: str, cwd: pathlib.Path | None = None) -> subprocess.Completed
 
 def fetch() -> str:
     """The pinned tree: tt-metal at the tag and tt-llk at its commit, sparse and without history."""
-    if (TREE / "tt_metal").exists():
-        return f"{TREE} exists"
+    tree = docs_tree()
+    if (tree / "tt_metal").exists():
+        return f"{tree} exists"
     run_git(
         "git",
         "clone",
@@ -70,20 +77,21 @@ def fetch() -> str:
         "--branch",
         TT_METAL_TAG,
         "https://github.com/tenstorrent/tt-metal",
-        str(TREE),
+        str(tree),
     )
-    run_git("git", "sparse-checkout", "set", "--no-cone", *SPARSE, cwd=TREE)
-    llk = TREE / "tt_metal/third_party/tt_llk"
+    run_git("git", "sparse-checkout", "set", "--no-cone", *SPARSE, cwd=tree)
+    llk = tree / "tt_metal/third_party/tt_llk"
     run_git("git", "init", "-q", str(llk))
     run_git("git", "remote", "add", "origin", "https://github.com/tenstorrent/tt-llk", cwd=llk)
     run_git("git", "fetch", "--depth", "1", "origin", TT_LLK_COMMIT, cwd=llk)
     run_git("git", "checkout", "-q", "FETCH_HEAD", cwd=llk)
-    return f"{TREE}: tt-metal {TT_METAL_TAG}, tt-llk {TT_LLK_COMMIT[:7]}"
+    return f"{tree}: tt-metal {TT_METAL_TAG}, tt-llk {TT_LLK_COMMIT[:7]}"
 
 
 def inside(path: str) -> pathlib.Path:
-    target = (TREE / path).resolve()
-    if TREE.resolve() not in (target, *target.parents):
+    tree = docs_tree()
+    target = (tree / path).resolve()
+    if tree.resolve() not in (target, *target.parents):
         raise ValueError(f"{path}: outside the documentation tree")
     return target
 
@@ -95,7 +103,7 @@ def docs(args: list[str]) -> tuple[str, int]:
         where = inside(args[2] if len(args) == 3 else ".")
         done = subprocess.run(["grep", "-rnI", "--exclude-dir=.git", "-E", "--", args[1], str(where)], capture_output=True, text=True,
                               check=False)  # fmt: skip
-        return done.stdout.replace(str(TREE.resolve()) + "/", "") or "no match", 0
+        return done.stdout.replace(str(docs_tree().resolve()) + "/", "") or "no match", 0
     if args[0] == "read" and 2 <= len(args) <= 4:
         lines = inside(args[1]).read_text(errors="replace").splitlines()
         first = int(args[2]) if len(args) > 2 else 1
