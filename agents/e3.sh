@@ -47,8 +47,6 @@ on_ault "cat > $RUN/job.sh" <<EOF
 set -uo pipefail
 cd $RUN
 export UV_CACHE_DIR=/scratch/ybudanaz/.cache/uv
-# ault reaches the hosted endpoint only through ETH's proxy (direct TCP 443 to it times out, 2026-12-01)
-export https_proxy=http://proxy.ethz.ch:3128
 # The keys: an owner-only file (mode 400 or 600, no ACL entries: ls marks those with +), read without echo; a file
 # anyone else can read is refused.
 if [ -e $KEYS_FILE ]; then
@@ -58,7 +56,10 @@ if [ -e $KEYS_FILE ]; then
   esac
   set -a; . $KEYS_FILE; set +a
 fi
+# PyPI answers directly but not through the proxy: the venv comes first (2026-12-01)
 [ -x venv/bin/python ] || { ~/.local/bin/uv venv -q --python 3.12 venv && ~/.local/bin/uv pip install -q --python venv/bin/python -e alloy; } || exit 3
+# ault reaches the hosted endpoint only through ETH's proxy (direct TCP 443 to it times out, 2026-12-01)
+export https_proxy=http://proxy.ethz.ch:3128
 done_files() { ls submissions/*/run.json submissions/*.verdict 2>/dev/null | wc -l; }
 before=\$(done_files); touch .job-start
 PYTHON=$RUN/venv/bin/python GRADE=1 SOFTHIER_IMAGE=${SOFTHIER_IMAGE:-/scratch/ybudanaz/softhier/image-p5/softhier-v1.sif} \\
