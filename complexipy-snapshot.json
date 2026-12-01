@@ -35,7 +35,7 @@
     "functions": [
       {
         "name": "docs",
-        "complexity": 20
+        "complexity": 19
       }
     ]
   },
