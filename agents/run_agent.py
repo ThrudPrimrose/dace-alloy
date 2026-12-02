@@ -163,7 +163,10 @@ def file_tool(name: str, args: dict, out: pathlib.Path) -> str:
     if name == "read_file":
         target = out / path
         return helptool.capped(target.read_text(errors="replace")) if target.is_file() else f"error: no file {path}"
-    (out / path).write_text(args.get("content", ""))
+    content = args.get("content")
+    if not isinstance(content, str):  # a patch or line range in place of the file (oss120b, 12-02) wiped it
+        return "error: write_file takes content, the whole new file as a string; the file is unchanged"
+    (out / path).write_text(content)
     return f"wrote {path}"
 
 

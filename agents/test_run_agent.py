@@ -296,6 +296,17 @@ assert {"e3_gemm", "e3_dual_gemm", "e3_attention", "e3_graupel"} <= set(tensix_h
 state_vals, ref_vals = tensix_host.e3_graupel_data()
 assert len(state_vals) == 9 * 1024 and len(ref_vals) == 36 * 1024
 
+# A write_file without content (a patch or line range in its place, oss120b on 12-02) is refused and leaves the file:
+# it wrote "" and wiped kernel.c in 4 SoftHier episodes.
+kept = out / "kept"
+kept.mkdir()
+(kept / "kernel.c").write_text("int x;\n")
+answer, _ = r.call("write_file", {"path": "kernel.c", "patch": "@@ -1 +1 @@"}, kept)
+assert answer.startswith("error: write_file takes content") and (kept / "kernel.c").read_text() == "int x;\n", answer
+assert (
+    r.call("write_file", {"path": "kernel.c", "content": ""}, kept)[0] == "wrote kernel.c"
+)  # an empty file, asked for
+
 # Reproducer: Blackhole offline build_check exposes identical build_check tool to docs and tool (never none), and
 # builds the three kernels as tt-metal 0.63's JIT does: genfiles' generated sources, the firmware wrappers
 # (brisck.cc, ncrisck.cc, trisck.cc) with -Werror. Hand-written include rules rejected transc_log_wide-sonnet-none,
