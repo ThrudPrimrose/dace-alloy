@@ -17,11 +17,11 @@ the output back, and compares it with a float64 reference. Nothing runs your ker
 
 ## Deliverables (in your folder)
 
-- `kernel.c`: the kernel, with any includes and helpers it needs, defining
+- `kernel.c`: the kernel (C17), with any includes and helpers it needs, defining
 
-      extern "C" void alloy_kernel(const void* in0, const void* in1, const void* in2, void* out, int n);
+      void alloy_kernel(const void* in0, const void* in1, const void* in2, void* out, int n);
 
-  (in C, without `extern "C"`). Do not define `main`.
+  (plain C, without `extern "C"`). Do not define `main`.
 - `NOTES.md`: your design in a few lines.
 
 ## The fixed host contract
@@ -51,5 +51,6 @@ inputs. All arrays are row-major.
   (8,192 columns x 90 levels of the bench's initializer). `in0` holds 9 float32 arrays of `n` cells, one after the
   other: `p` (Pa), `rho` (kg/m3), `t` (K), `qv`, `qc`, `qi`, `qr`, `qs`, `qg` (kg/kg); `out` holds 36 arrays of `n`
   float32 rates, array 6a + b the rate (mg per kg of air per second) from category a to b, with rain 0, ice 1, snow 2,
-  graupel 3, cloud 4, vapour 5; dt = 30 s, nc = 1e8 m-3. The program is the bench's numpy reference,
-  `icon_graupel_rates_numpy.py`. Bound: |got - ref| <= 1e-5 + 1e-3 |ref| for every rate of every cell.
+  graupel 3, cloud 4, vapour 5; dt = 30 s, nc = 1e8 m-3. The exact per-cell formulas and constants are in
+  `graupel_ref.h` (read it with `read_file`; equivalent to `icon_graupel_rates_numpy.py`). Bound:
+  |got - ref| <= 1e-5 + 1e-3 |ref| for every rate of every cell.

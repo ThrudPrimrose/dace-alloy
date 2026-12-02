@@ -60,13 +60,32 @@ episode() {
       > "$out.log" 2>&1 || true
   fi
   # Only a finished episode is graded: a verdict of a crashed one would count as progress and resubmit e3.sh's job forever.
-  if [ "$STUDY" = softhier ] && [ "$GRADE" != 0 ] && [ -s "$out/run.json" ] && [ ! -s "$out.verdict" ]; then
-    rm -f "$out/verdict.json"  # runs before 12-01 gave agents a `run` tool that left one: only this grade's counts
-    singularity exec -B "$RUN" -B /scratch/ybudanaz "$SOFTHIER_IMAGE" python3 "$ALLOY/agents/softhier/host.py" grade \
-      "$1" "$out" > "$out.verdict.part" 2>&1 || true
-    # Move only when host.py wrote verdict.json so a killed/OOM container is retried rather than marked graded.
-    [ -s "$out/verdict.json" ] && mv "$out.verdict.part" "$out.verdict"
+  if [ "$GRADE" != 0 ] && [ -s "$out/run.json" ] && [ ! -s "$out.verdict" ]; then
+    if [ "$STUDY" = softhier ]; then
+      rm -f "$out/verdict.json"  # runs before 12-01 gave agents a `run` tool that left one: only this grade's counts
+      singularity exec -B "$RUN" -B /scratch/ybudanaz "$SOFTHIER_IMAGE" python3 "$ALLOY/agents/softhier/host.py" grade \
+        "$1" "$out" > "$out.verdict.part" 2>&1 || true
+      # Move only when host.py wrote verdict.json so a killed/OOM container is retried rather than marked graded.
+      [ -s "$out/verdict.json" ] && mv "$out.verdict.part" "$out.verdict"
+    elif [ "$STUDY" = gh200 ] || [ "$STUDY" = mi300a ] || [ "$STUDY" = avx512 ]; then
+      rm -f "$out/verdict.json"
+      if [ "${GRADE_NATIVE:-0}" = 1 ]; then
+        "$PYTHON" "$ALLOY/agents/accel/host.py" grade "$STUDY" "$1" "$out" > "$out.verdict.part" 2>&1 || true
+      else
+        local img="$NVIDIA_IMAGE"
+        local gpu_flag="--nv"
+        if [ "$STUDY" = mi300a ]; then
+          img="$ROCM_IMAGE"
+          gpu_flag="--rocm"
+        elif [ "$STUDY" = avx512 ]; then
+          gpu_flag=""
+        fi
+        singularity exec $gpu_flag -B "$RUN" -B "$ALLOY" -B /scratch/ybudanaz "$img" \
+          python3 "$ALLOY/agents/accel/host.py" grade "$STUDY" "$1" "$out" > "$out.verdict.part" 2>&1 || true
+      fi
+      [ -s "$out/verdict.json" ] && mv "$out.verdict.part" "$out.verdict"
+    fi
   fi
 }
-export -f episode; export RUN STUDY ENDPOINT PYTHON TOKENS GRADE MODEL ALLOY SOFTHIER_IMAGE="${SOFTHIER_IMAGE:-}" TENSIX_IMAGE="${TENSIX_IMAGE:-}" TT_METAL_HOME="${TT_METAL_HOME:-}" TT_RISCV_CXX="${TT_RISCV_CXX:-}" NVIDIA_IMAGE="${NVIDIA_IMAGE:-}" ROCM_IMAGE="${ROCM_IMAGE:-}"
+export -f episode; export RUN STUDY ENDPOINT PYTHON TOKENS GRADE GRADE_NATIVE="${GRADE_NATIVE:-0}" MODEL ALLOY SOFTHIER_IMAGE="${SOFTHIER_IMAGE:-}" TENSIX_IMAGE="${TENSIX_IMAGE:-}" TT_METAL_HOME="${TT_METAL_HOME:-}" TT_RISCV_CXX="${TT_RISCV_CXX:-}" NVIDIA_IMAGE="${NVIDIA_IMAGE:-}" ROCM_IMAGE="${ROCM_IMAGE:-}"
 awk '{print NR - 1, $0}' episodes.txt | xargs -P "$JOBS" -I{} bash -c 'episode "{}"'

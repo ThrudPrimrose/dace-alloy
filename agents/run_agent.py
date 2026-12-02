@@ -55,11 +55,15 @@ STUDY = STUDIES["tensix"]
 
 def shared() -> dict[str, pathlib.Path]:
     """Files the agent may read besides its own folder (read-only)."""
-    return {
+    files = {
         name: STUDY / name.removeprefix("agents/")
         for name in ("SPEC.md", "tasks.json", "e3/tasks.json", "agents/SPEC.md", "agents/tasks.json")
         if (STUDY / name.removeprefix("agents/")).is_file()
     }
+    graupel = HERE / "accel" / "ref" / "graupel_cell.h"
+    if graupel.is_file():
+        files["graupel_ref.h"] = graupel
+    return files
 
 
 def tool(name: str, description: str, **params: str) -> dict:
@@ -70,7 +74,7 @@ def tool(name: str, description: str, **params: str) -> dict:
 
 FILE_TOOLS = [
     tool("list_files", "The files in your folder."),
-    tool("read_file", "A file of your folder, or SPEC.md / tasks.json.", path="file name"),
+    tool("read_file", "A file of your folder, or SPEC.md / tasks.json / graupel_ref.h.", path="file name"),
     tool("write_file", "Create or replace a file in your folder.", path="file name, no folders", content="full text"),
     tool("finish", "End the run: your folder is the submission.", summary="one line"),
 ]
@@ -302,48 +306,89 @@ def post(url: str, path: str, body: bytes, headers: dict[str, str]) -> tuple[int
 #: Sends per key per minute the pacer allows: the service's limit is 15 and counts refused requests too, so
 #: episodes retrying a full key keep it full (12-02 01:19-01:34: no model got a turn through).
 PER_MINUTE = 14
+#: Concurrent in-flight requests per key the pacer allows (service limit is 10; 9 leaves 1 slot headroom).
+MAX_PARALLEL = 9
+#: Consecutive text-only replies tolerated before ending an episode with "no tool call".
+MAX_NO_TOOL_NUDGES = 2
+NO_TOOL_NUDGE = (
+    "No tool call was made. Use write_file to save your submission file(s) in this folder, then call finish when done."
+)
 
 
-def take_send(pool: list[str], folder: pathlib.Path) -> tuple[str | None, float]:
-    """Under the lock: the first key of ``pool`` with fewer than PER_MINUTE sends in the last minute and no Retry-After
-    hold, its send recorded; else None and the seconds until one has room. Keys are stored as hashes."""
+def max_parallel_limit() -> int:
+    """In-flight request cap per key (KEY_MAX_PARALLEL env override, default MAX_PARALLEL)."""
+    raw = os.environ.get("KEY_MAX_PARALLEL", "").strip()
+    return max(1, int(raw)) if raw else MAX_PARALLEL
+
+
+def acquire_slot(folder: pathlib.Path, key_hash: str, limit: int) -> io.TextIOBase | None:
+    """Try to acquire one non-blocking OS flock slot for ``key_hash``; auto-released by kernel on process death."""
+    for idx in range(limit):
+        handle = (folder / f"slot-{key_hash}-{idx}.lock").open("a")
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return handle
+        except BlockingIOError:
+            handle.close()
+    return None
+
+
+def release_slot(handle: io.TextIOBase | None) -> None:
+    """Release an in-flight concurrency slot lock if held."""
+    if handle is None:
+        return
+    try:
+        fcntl.flock(handle, fcntl.LOCK_UN)
+    finally:
+        handle.close()
+
+
+def take_send(pool: list[str], folder: pathlib.Path) -> tuple[str | None, float, io.TextIOBase | None]:
+    """Under the lock: the first key of ``pool`` with < PER_MINUTE sends in the last minute, no Retry-After hold,
+    and a free in-flight concurrency slot; else None and the wait seconds. Keys are stored as hashes."""
     folder.mkdir(parents=True, exist_ok=True)
+    limit = max_parallel_limit()
     with (folder / "sends.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         state_path = folder / "sends.json"
         state = json.loads(state_path.read_text()) if state_path.is_file() and state_path.stat().st_size else {}
         now = time.time()
-        waits = []
+        waits: list[float] = []
         for key in pool:
             name = hashlib.sha256(key.encode()).hexdigest()[:16]
             sends = [t for t in state.get(name, []) if t > now - 60]
             held = state.get(name + ":held", 0.0)
             if len(sends) < PER_MINUTE and held <= now:
-                state[name] = [*sends, now]
-                state_path.write_text(json.dumps(state))
-                return key, 0.0
+                slot = acquire_slot(folder, name, limit)
+                if slot is not None:
+                    state[name] = [*sends, now]
+                    state_path.write_text(json.dumps(state))
+                    return key, 0.0, slot
+                waits.append(2.0)
+                continue
             waits.append(max(held, sends[0] + 60 if len(sends) >= PER_MINUTE else 0.0) - now)
-    return None, min(waits)
+    return None, min(waits) if waits else 2.0, None
 
 
-def pace(pool: list[str], folder: pathlib.Path) -> str:
-    """The key for the next send, once one has room (take_send); the lock on ``folder`` is shared by every episode on
-    these keys (KEY_PACER), so together they stay under the service's per-minute limit."""
+def pace(pool: list[str], folder: pathlib.Path) -> tuple[str, io.TextIOBase]:
+    """The key and concurrency-slot lock for the next send, once one has room (take_send); the lock on ``folder`` is
+    shared by every episode on these keys (KEY_PACER), keeping them under both per-minute and parallel caps."""
     while True:
-        key, wait = take_send(pool, folder)
-        if key is not None:
-            return key
+        key, wait, slot = take_send(pool, folder)
+        if key is not None and slot is not None:
+            return key, slot
         time.sleep(max(0.5, wait) + random.uniform(0.0, 1.0))
 
 
 def hold(key: str, folder: pathlib.Path, reply: str) -> None:
-    """A key the service refused (429) gets no sends until its Retry-After (default 15 s)."""
+    """A key the service refused (429) gets no sends until its Retry-After (default 15 s; 4 s for parallel cap)."""
     match = re.search(r"[Rr]etry after (\d+)", reply)
+    seconds = int(match[1]) if match else (4 if "max_parallel_requests" in reply else 15)
     with (folder / "sends.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         state_path = folder / "sends.json"
         state = json.loads(state_path.read_text()) if state_path.is_file() and state_path.stat().st_size else {}
-        state[hashlib.sha256(key.encode()).hexdigest()[:16] + ":held"] = time.time() + (int(match[1]) if match else 15)
+        state[hashlib.sha256(key.encode()).hexdigest()[:16] + ":held"] = time.time() + seconds
         state_path.write_text(json.dumps(state))
 
 
@@ -375,8 +420,15 @@ def chat(url: str, pool: list[str], body: dict, log: list[float]) -> dict:
     folder = pathlib.Path(os.environ["KEY_PACER"]) if os.environ.get("KEY_PACER") else None
     failures, refused = 0, 0
     while True:
-        key = pace(pool, folder) if folder else pool[0]
-        reply, status, cause = attempt(url, path, data, key)
+        slot: io.TextIOBase | None = None
+        if folder:
+            key, slot = pace(pool, folder)
+        else:
+            key = pool[0]
+        try:
+            reply, status, cause = attempt(url, path, data, key)
+        finally:
+            release_slot(slot)
         if reply is not None:
             return reply
         if status == 429 and folder:  # another client used the key: hold it; the pacer finds the next free one
@@ -454,6 +506,18 @@ def brief(task: str, config: str, tokens: int, output: int) -> str:
             .replace("{LIMITS}", f"{tokens:,} tokens in total and {output:,} output tokens, no turn limit").replace("{HELP}", help_text))  # fmt: skip
 
 
+def no_tool_outcome(
+    messages: list[dict], streak: int, used: int, out_used: int, max_tokens: int, max_output: int
+) -> str:
+    """Handle a reply with no tool call: return an end reason, or append a nudge and return '' to continue."""
+    if used >= max_tokens or out_used >= max_output:
+        return "tokens"
+    if streak > MAX_NO_TOOL_NUDGES:
+        return "no tool call"
+    messages.append({"role": "user", "content": NO_TOOL_NUDGE})
+    return ""
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("task")
@@ -475,7 +539,7 @@ def main() -> int:
         (args.out / "FACTS.md").write_text(helptool.ask(["page", args.study])[0])
     messages: list[dict] = [{"role": "user", "content": brief(args.task, args.config, args.tokens, args.output)}]
     tools = tools_for(args.study, args.config)
-    used, out_used, cached, turn, ended = 0, 0, 0, 0, ""
+    used, out_used, cached, turn, no_tool_streak, ended = 0, 0, 0, 0, 0, ""
     waits: list[float] = []
     with (args.out / "transcript.jsonl").open("w") as log:
         while True:
@@ -498,8 +562,13 @@ def main() -> int:
             messages.append({k: message[k] for k in ("role", "content", "tool_calls") if message.get(k) is not None})
             calls = message.get("tool_calls") or []
             if not calls:
-                ended = "no tool call"
-                break
+                no_tool_streak += 1
+                ended = no_tool_outcome(messages, no_tool_streak, used, out_used, args.tokens, args.output)
+                if ended:
+                    break
+                turn += 1
+                continue
+            no_tool_streak = 0
             if answer_calls(calls, messages, args.out, args.task):
                 ended = "finish"
                 break

@@ -23,12 +23,12 @@
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 STUDY=${1:?softhier, tensix, gh200, mi300a or avx512}; ENDPOINT=${2:?a serve job run folder, or an endpoint .json}; shift 2
+MODEL=${MODEL:-oss120b}
 [[ $ENDPOINT == swissai ]] && ENDPOINT=swissai-$MODEL  # swissai-<name>: agents/endpoints/swissai-<name>.json
 [[ $ENDPOINT == *.json || $ENDPOINT == swissai-* ]] || ENDPOINT=$ENDPOINT/endpoint.json
 CONFIGS=${CONFIGS:-none docs tool}
 TOKENS=${TOKENS:-2500000}
 REPEATS=${REPEATS:-20}
-MODEL=${MODEL:-oss120b}
 KEYS_FILE=${KEYS_FILE:-/scratch/ybudanaz/.e3-keys.env}
 # The service admits 10 parallel requests per key (HTTP 429 max_parallel_requests, 12-01) and episode i uses key
 # i mod 4: 20 episodes at once leave room for two runs on the same 4 keys.
@@ -78,7 +78,7 @@ fi
 [ -x venv/bin/python ] || { ~/.local/bin/uv venv -q --python 3.12 venv && ~/.local/bin/uv pip install -q --python venv/bin/python -e alloy; } || exit 3
 # ault reaches the hosted endpoint only through ETH's proxy (direct TCP 443 to it times out, 2026-12-01)
 export https_proxy=http://proxy.ethz.ch:3128
-done_files() { ls submissions/*/run.json submissions/*.verdict 2>/dev/null | wc -l; }
+done_files() { find submissions -maxdepth 2 \( -name run.json -o -name '*.verdict' \) 2>/dev/null | wc -l; }
 before=\$(done_files); touch .job-start
 PYTHON=$RUN/venv/bin/python GRADE=0 SOFTHIER_IMAGE=${SOFTHIER_IMAGE:-/scratch/ybudanaz/softhier/image-p5/softhier-v1.sif} \\
   TENSIX_IMAGE=${TENSIX_IMAGE:-/scratch/ybudanaz/tensix/image/tt-metalium-v0.63.0.sif} \\
@@ -100,7 +100,9 @@ cd $RUN
 left=0; while read -r task config rep; do [ -s submissions/\$task-$MODEL-\$config-r\${rep:-1}/run.json ] || left=\$((left + 1)); done < episodes.txt
 echo "episodes not finished (left ungraded): \$left"
 PYTHON=$RUN/venv/bin/python GRADE=only SOFTHIER_IMAGE=${SOFTHIER_IMAGE:-/scratch/ybudanaz/softhier/image-p5/softhier-v1.sif} \\
-  MODEL=$MODEL JOBS=\${SLURM_CPUS_PER_TASK:-64} bash alloy/agents/e3_episodes.sh $STUDY $RUN none
+  NVIDIA_IMAGE=${NVIDIA_IMAGE:-/scratch/ybudanaz/ce-images/hpcagent_bench-judge-nvidia-x86_64-latest.sif} \\
+  ROCM_IMAGE=${ROCM_IMAGE:-/scratch/ybudanaz/rocm72/rocm72.sif} \\
+  MODEL=$MODEL JOBS=\${GRADE_JOBS:-\${SLURM_CPUS_PER_TASK:-64}} bash alloy/agents/e3_episodes.sh $STUDY $RUN none
 echo "graded: \$(ls submissions/*.verdict 2>/dev/null | wc -l)"
 EOF
 on_ault "$AGENT_SBATCH -o $RUN/e3-%j.out $RUN/job.sh"

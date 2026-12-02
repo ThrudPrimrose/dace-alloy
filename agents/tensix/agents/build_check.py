@@ -154,11 +154,21 @@ PROCESSORS: tuple[tuple[str, str, str, str, tuple[str, ...], tuple[str, ...]], .
 FORMAT_CODE = {"float32": 0, "bfloat16": 5}
 
 
+#: Default per-task circular-buffer data formats matching host.py's CB plans on the card.
+TASK_CB_FORMATS: dict[str, dict[int, str]] = {
+    "matmul": {0: "bfloat16", 1: "bfloat16", 16: "float32"},
+    "e3_gemm": {0: "bfloat16", 1: "bfloat16", 2: "float32", 16: "float32"},
+    "e3_dual_gemm": {0: "bfloat16", 1: "bfloat16", 2: "bfloat16", 16: "float32"},
+    "e3_attention": {0: "bfloat16", 1: "bfloat16", 2: "bfloat16", 16: "float32"},
+    "e3_graupel": {0: "float32", 16: "float32"},
+}
+
+
 def formats_array(kind: str, name: str, values: list[int]) -> str:
     return f"constexpr {kind} {name}[32] = {{{', '.join(map(str, values))}}};\n"
 
 
-def genfiles(gen: pathlib.Path, folder: pathlib.Path, cfg: dict[str, object]) -> None:
+def genfiles(gen: pathlib.Path, folder: pathlib.Path, cfg: dict[str, object], task: str = "") -> None:
     """What tt-metal 0.63's jit_build/genfiles.cpp writes for the folder's kernels: kernel_includes.hpp (reader,
     writer), chlkc_{unpack,math,pack}.cpp with their prologs, and the compute descriptors from config.json."""
     for name in ("reader", "writer"):
@@ -172,8 +182,9 @@ def genfiles(gen: pathlib.Path, folder: pathlib.Path, cfg: dict[str, object]) ->
         )
     (compute / "defines_generated.h").write_text("")
     fmt = [255] * 32  # Invalid: no circular buffer
-    for cb in (0, 1, 2, 16):  # host.py's default plan: inputs 0..2 and the output 16, float32
-        fmt[cb] = FORMAT_CODE["float32"]
+    plan = TASK_CB_FORMATS.get(task, {0: "float32", 1: "float32", 2: "float32", 16: "float32"})
+    for cb, cb_fmt in plan.items():
+        fmt[cb] = FORMAT_CODE[cb_fmt]
     extra = cfg.get("extra_cbs", [])
     for item in extra if isinstance(extra, list) else []:
         fmt[int(item["index"])] = FORMAT_CODE[str(item["format"])]
@@ -200,11 +211,16 @@ def genfiles(gen: pathlib.Path, folder: pathlib.Path, cfg: dict[str, object]) ->
 
 
 def compile_commands(
-    folder: pathlib.Path, cfg: dict[str, object], compiler: str, metal_root: pathlib.Path, work: pathlib.Path
+    folder: pathlib.Path,
+    cfg: dict[str, object],
+    compiler: str,
+    metal_root: pathlib.Path,
+    work: pathlib.Path,
+    task: str = "",
 ) -> list[tuple[str, pathlib.Path, list[str]]]:
     """tt-metal 0.63's kernel compile lines for BRISC, NCRISC and TRISC0/1/2 (no link, no device, no run): label, the
     directory it runs in, argv."""
-    genfiles(work, folder, cfg)
+    genfiles(work, folder, cfg, task=task)
     firmware = metal_root / "tt_metal/hw/firmware/src/tt-1xx"
     units = []
     for label, source, wrapper, opt, defines, extra in PROCESSORS:
@@ -228,7 +244,6 @@ def compile_commands(
 
 def check(task: str, folder: pathlib.Path) -> str:
     """Validate and statically cross-compile a Blackhole submission (blind: no link, no device, no run)."""
-    del task
     cfg, cfg_errors = validate_config(folder)
     contract_errors = check_contract(folder)
     preflight = cfg_errors + contract_errors
@@ -247,7 +262,7 @@ def check(task: str, folder: pathlib.Path) -> str:
     failures: list[str] = []
     with tempfile.TemporaryDirectory(prefix="tensix_build_check_") as tmp:
         work = pathlib.Path(tmp)
-        for label, cwd, argv in compile_commands(folder, cfg, compiler, metal_root, work):
+        for label, cwd, argv in compile_commands(folder, cfg, compiler, metal_root, work, task=task):
             try:
                 done = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, check=False, timeout=BUILD_TIMEOUT)
             except subprocess.TimeoutExpired:

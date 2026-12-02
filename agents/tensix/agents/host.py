@@ -306,7 +306,8 @@ def timed(call, dev) -> float:
 
 def e3_graupel_data() -> tuple[list[float], list[float]]:
     """Load the frozen 1,024-cell ICON graupel state (9 x 1024) and float64 reference rates (36 x 1024)."""
-    e3_dir = HERE.parents[1] / "softhier" / "e3"
+    local_dir = HERE / "e3"
+    e3_dir = local_dir if (local_dir / "graupel_state.f32").is_file() else HERE.parents[1] / "softhier" / "e3"
     raw_state = (e3_dir / "graupel_state.f32").read_bytes()
     raw_ref = (e3_dir / "graupel_ref.f32").read_bytes()
     return (

@@ -171,3 +171,141 @@ def test_the_graupel_reference_carries_exp_and_pow(host: ModuleType) -> None:
 
     assert "static inline float alloy_ref_expf(" in kernel and "alloy_ref_powf(qs * rho, 0.8f)" in kernel
     assert "#include <math.h>" not in kernel
+
+
+def test_every_study_exposes_graupel_ref_and_mentions_it_in_spec(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Reproducer: e3_graupel omitted its microphysics formulas from shared files, causing 0/60 on SoftHier.
+    sys.path.insert(0, str(AGENTS))
+    run_agent = loaded(AGENTS / "run_agent.py")
+    for study_name, study_dir in run_agent.STUDIES.items():
+        monkeypatch.setattr(run_agent, "STUDY", study_dir)
+        text, stop = run_agent.call("read_file", {"path": "graupel_ref.h"}, tmp_path)
+        assert not stop and "graupel_cell(" in text and "G_TMELT" in text, study_name
+        spec_text = (study_dir / "SPEC.md").read_text()
+        assert "graupel_ref.h" in spec_text, study_name
+
+
+def test_pacer_enforces_max_parallel_concurrency_slots(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Reproducer: without in-flight slot tracking, concurrent jobs exceeded max_parallel_requests (10/key).
+    sys.path.insert(0, str(AGENTS))
+    run_agent = loaded(AGENTS / "run_agent.py")
+    monkeypatch.setenv("KEY_MAX_PARALLEL", "2")
+    pacer = tmp_path / "pacer"
+
+    key1, wait1, slot1 = run_agent.take_send(["k-alpha"], pacer)
+    key2, wait2, slot2 = run_agent.take_send(["k-alpha"], pacer)
+    key3, wait3, slot3 = run_agent.take_send(["k-alpha"], pacer)
+    assert (key1, wait1) == ("k-alpha", 0.0) and slot1 is not None
+    assert (key2, wait2) == ("k-alpha", 0.0) and slot2 is not None
+    assert key3 is None and wait3 > 0.0 and slot3 is None
+
+    run_agent.release_slot(slot1)
+    key4, wait4, slot4 = run_agent.take_send(["k-alpha"], pacer)
+    assert (key4, wait4) == ("k-alpha", 0.0) and slot4 is not None
+    run_agent.release_slot(slot2)
+    run_agent.release_slot(slot4)
+
+
+def test_run_agent_nudges_text_only_reply_before_ending(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Reproducer: a single text-only turn previously aborted episodes with no kernel written.
+    sys.path.insert(0, str(AGENTS))
+    run_agent = loaded(AGENTS / "run_agent.py")
+    out_dir = tmp_path / "sub"
+    key_file = tmp_path / "key.txt"
+    key_file.write_text("test-key\n")
+    ep_file = tmp_path / "endpoint.json"
+    ep_file.write_text(json.dumps({"url": "http://127.0.0.1:9999/v1", "model": "mock", "key_file": str(key_file)}))
+
+    replies = iter(
+        [
+            {
+                "usage": {"total_tokens": 100, "completion_tokens": 20},
+                "choices": [{"message": {"role": "assistant", "content": "Here is kernel.c in text"}}],
+            },
+            {
+                "usage": {"total_tokens": 120, "completion_tokens": 30},
+                "choices": [
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": "",
+                            "tool_calls": [
+                                {
+                                    "id": "call-1",
+                                    "function": {
+                                        "name": "write_file",
+                                        "arguments": json.dumps(
+                                            {"path": "kernel.c", "content": "void alloy_kernel(){}\n"}
+                                        ),
+                                    },
+                                }
+                            ],
+                        }
+                    }
+                ],
+            },
+            {
+                "usage": {"total_tokens": 140, "completion_tokens": 10},
+                "choices": [
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": "",
+                            "tool_calls": [
+                                {
+                                    "id": "call-2",
+                                    "function": {"name": "finish", "arguments": json.dumps({"summary": "done"})},
+                                }
+                            ],
+                        }
+                    }
+                ],
+            },
+        ]
+    )
+    monkeypatch.setattr(run_agent, "chat", lambda url, pool, body, log: next(replies))
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["run_agent.py", "e3_gemm", "none", str(out_dir), "--endpoint", str(ep_file), "--study", "softhier"],
+    )
+
+    assert run_agent.main() == 0
+    summary = json.loads((out_dir / "run.json").read_text())
+    assert summary["ended"] == "finish"
+    assert (out_dir / "kernel.c").read_text() == "void alloy_kernel(){}\n"
+
+
+def test_tensix_build_check_matches_per_task_bf16_cb_formats(tmp_path: pathlib.Path) -> None:
+    # Reproducer: build_check.py previously hardcoded float32 for CB 0/1/2 even on bf16 E3 tasks.
+    build_check = loaded(AGENTS / "tensix" / "agents" / "build_check.py")
+    sub = tmp_path / "sub"
+    sub.mkdir()
+    for name in ("reader.cpp", "writer.cpp", "compute.cpp"):
+        (sub / name).write_text("// stub\n")
+    gen = tmp_path / "gen"
+    gen.mkdir()
+
+    build_check.genfiles(gen, sub, {"fp32_dest_acc_en": True, "math_fidelity": "HiFi4"}, task="e3_gemm")
+    unpack_hdr = (gen / "compute" / "chlkc_unpack_data_format.h").read_text()
+    assert "unpack_src_format[32] = {5, 5, 0," in unpack_hdr
+
+
+def test_tensix_host_loads_graupel_data_from_local_e3_folder_when_exported(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Reproducer: exported alloy-tenstorrent tree has no sibling softhier/e3 folder; host.py must check HERE/e3 first.
+    tensix_host = loaded(AGENTS / "tensix" / "agents" / "host.py")
+    fake_here = tmp_path / "isolated_agents"
+    e3_dir = fake_here / "e3"
+    e3_dir.mkdir(parents=True)
+    (e3_dir / "graupel_state.f32").write_bytes(struct.pack("<2f", 1.5, 2.5))
+    (e3_dir / "graupel_ref.f32").write_bytes(struct.pack("<2f", 3.5, 4.5))
+    monkeypatch.setattr(tensix_host, "HERE", fake_here)
+
+    state, ref = tensix_host.e3_graupel_data()
+    assert state == [1.5, 2.5] and ref == [3.5, 4.5]

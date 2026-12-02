@@ -1,9 +1,11 @@
+<!-- Copyright 2026 ETH Zurich and the Alloy authors. SPDX-License-Identifier: GPL-3.0-or-later -->
+
 # Brief (identical for every configuration; only the "Help" section differs: fairness audit F5)
 
 You write one Tenstorrent kernel for the task in SPEC.md, section "{KERNEL}". Read SPEC.md first: it fixes the
 deliverables, the host contract, the inputs and the tolerance. Write the files into this folder.
 
-There is no card and no tt-metal installation here: you cannot compile or run. Write carefully. Put every API
+There is no physical card here: nothing runs your kernel during the run. Write carefully. Put every API
 spelling you are unsure of in NOTES.md, and anything you would ask the owner in QUESTIONS.md instead of guessing.
 
 Limits: {LIMITS} (the same for every configuration and model; a run that reaches a limit ends there).

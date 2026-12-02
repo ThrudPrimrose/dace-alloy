@@ -1,3 +1,5 @@
+<!-- Copyright 2026 ETH Zurich and the Alloy authors. SPDX-License-Identifier: GPL-3.0-or-later -->
+
 # Tenstorrent Blackhole kernels: task spec (tt-metal 0.63)
 
 You write the DEVICE kernels of one tt-metal program for a Tenstorrent Blackhole p150 card running tt-metal / ttnn
@@ -104,5 +106,6 @@ SoftHier E3 suite:
 - `e3_graupel`: ICON graupel conversion rates (`exp`, fractional `pow`, `sqrt` in float32) over 1,024 cells (1 tile per
   field). Input `state` is 9 tiles (288 x 32 float32: `p, rho, t, qv, qc, qi, qr, qs, qg`), output `sx2x` is 36 tiles
   (1,152 x 32 float32: rate `6*a + b` from hydrometeor `a` to `b`). CB 0 = state (f32), CB 16 = sx2x (f32).
-  Reader `[9, state_addr]`; writer `[36, out_addr]`; compute `[1]`.
+  Reader `[9, state_addr]`; writer `[36, out_addr]`; compute `[1]`. The exact per-cell formulas and constants are in
+  `graupel_ref.h` (read it with `read_file`).
   Tolerance: `|got - ref| <= 1e-5 + 1e-3 |ref|` per element.
