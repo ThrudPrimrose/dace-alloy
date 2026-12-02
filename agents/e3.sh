@@ -78,7 +78,7 @@ export https_proxy=http://proxy.ethz.ch:3128
 done_files() { ls submissions/*/run.json submissions/*.verdict 2>/dev/null | wc -l; }
 before=\$(done_files); touch .job-start
 PYTHON=$RUN/venv/bin/python GRADE=0 SOFTHIER_IMAGE=${SOFTHIER_IMAGE:-/scratch/ybudanaz/softhier/image-p5/softhier-v1.sif} \\
-  ${TENSIX_IMAGE:+TENSIX_IMAGE="$TENSIX_IMAGE"} ${TT_DOCS_TREE:+TT_DOCS_TREE="$TT_DOCS_TREE"} CONFIGS="$CONFIGS" TOKENS=$TOKENS REPEATS=$REPEATS \\
+  TENSIX_IMAGE=${TENSIX_IMAGE:-/scratch/ybudanaz/tensix/image/tt-metalium-v0.63.0.sif} ${TT_DOCS_TREE:+TT_DOCS_TREE="$TT_DOCS_TREE"} CONFIGS="$CONFIGS" TOKENS=$TOKENS REPEATS=$REPEATS \\
   MODEL=$MODEL JOBS=$JOBS timeout 23.5h bash alloy/agents/e3_episodes.sh $STUDY $RUN $ENDPOINT
 left=0; while read -r task config rep; do [ -s submissions/\$task-$MODEL-\$config-r\${rep:-1}/run.json ] || left=\$((left + 1)); done < episodes.txt
 waited=\$(find submissions -name '*.log' -newer .job-start -exec grep -l '^retry:' {} + | wc -l)

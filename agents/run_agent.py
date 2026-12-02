@@ -153,33 +153,32 @@ def tools_for(study: str, config: str) -> list[dict]:
     return tools
 
 
+def file_tool(name: str, args: dict, out: pathlib.Path) -> str:
+    """read_file (a shared file or one of the folder's) or write_file (into the folder): a plain file name only."""
+    path = args.get("path", "")
+    if name == "read_file" and path in shared():
+        return helptool.capped(shared()[path].read_text())
+    if "/" in path or path.startswith(".") or not path:
+        return f"error: {path!r}: a plain file name in your folder"
+    if name == "read_file":
+        target = out / path
+        return helptool.capped(target.read_text(errors="replace")) if target.is_file() else f"error: no file {path}"
+    (out / path).write_text(args.get("content", ""))
+    return f"wrote {path}"
+
+
 def call(name: str, args: dict, out: pathlib.Path, task: str = "") -> tuple[str, bool]:
     """A tool call's answer and whether the run ends."""
     if name == "finish":
         return "done", True
-    if name == "build_check" and STUDY == STUDIES["softhier"]:
-        answer = helptool.capped(check_softhier(task, out))
-        helptool.log("checks.log", [task], answer)
-        return answer, False
-    if name == "build_check" and STUDY == STUDIES["tensix"]:
-        answer = helptool.capped(check_tensix(task, out))
+    if name == "build_check":
+        answer = helptool.capped((check_tensix if STUDY == STUDIES["tensix"] else check_softhier)(task, out))
         helptool.log("checks.log", [task], answer)
         return answer, False
     if name == "list_files":
         return "\n".join(sorted(p.name for p in out.iterdir() if p.is_file())), False
-    path = args.get("path", "")
-    if name == "read_file" and path in shared():
-        return helptool.capped(shared()[path].read_text()), False
-    if name in ("read_file", "write_file") and ("/" in path or path.startswith(".") or not path):
-        return f"error: {path!r}: a plain file name in your folder", False
-    if name == "read_file":
-        target = out / path
-        return (
-            helptool.capped(target.read_text(errors="replace")) if target.is_file() else f"error: no file {path}"
-        ), False
-    if name == "write_file":
-        (out / path).write_text(args.get("content", ""))
-        return f"wrote {path}", False
+    if name in ("read_file", "write_file"):
+        return file_tool(name, args, out), False
     if name in ("ask", "docs"):
         request = shlex.split(args.get("args", ""))
         answer = helptool.capped((helptool.ask(request) if name == "ask" else helptool.docs(request))[0])

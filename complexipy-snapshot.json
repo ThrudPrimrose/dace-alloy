@@ -1,15 +1,5 @@
 [
   {
-    "path": "agents/run_agent.py",
-    "file_name": "run_agent.py",
-    "functions": [
-      {
-        "name": "call",
-        "complexity": 18
-      }
-    ]
-  },
-  {
     "path": "agents/tensix/agents/host.py",
     "file_name": "host.py",
     "functions": [

@@ -1,12 +1,14 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Offline static build_check for Tenstorrent Blackhole (tt-metal v0.63.0 / tt-llk) agent submissions.
+"""Offline build_check for Tenstorrent Blackhole (tt-metal v0.63.0) agent submissions: compile-only, no device.
 
     python3 build_check.py check TASK FOLDER
 
-Validates ``config.json`` and the tt-metal 0.63 entry-point/header contract across ``reader.cpp`` (BRISC),
-``writer.cpp`` (NCRISC), and ``compute.cpp`` (TRISC0/1/2), then cross-compiles all five RISC-V device translation
-units against the pinned tt-metal v0.63.0 + tt-llk Blackhole headers (``-c``, no link, no device, no execution).
+Validates ``config.json``, then builds ``reader.cpp`` (BRISC), ``writer.cpp`` (NCRISC) and ``compute.cpp``
+(TRISC0/1/2) as tt-metal 0.63's JIT build does on the card: genfiles' generated sources and descriptors, the
+firmware wrappers (brisck.cc, ncrisck.cc, trisck.cc), its flags (-Werror included), the Blackhole HAL's includes and
+defines; ``-c`` only, no link, no run. Runs in the tt-metal release image (SFPI compiler, ttnn wheel headers) or
+with TT_RISCV_CXX and TT_METAL_HOME. On 31 pilot submissions it agrees with the card's own build (12-02).
 """
 
 from __future__ import annotations
@@ -14,7 +16,6 @@ from __future__ import annotations
 import json
 import os
 import pathlib
-import re
 import shutil
 import subprocess
 import sys
@@ -24,21 +25,6 @@ BUILD_TIMEOUT = 180
 VALID_FIDELITIES = frozenset({"HiFi4", "HiFi3", "HiFi2", "LoFi"})
 FIDELITY_CODE = {"LoFi": 0, "HiFi2": 2, "HiFi3": 3, "HiFi4": 4}
 VALID_CB_FORMATS = frozenset({"float32", "bfloat16"})
-FORBIDDEN_INCLUDES: tuple[tuple[re.Pattern[str], str], ...] = (
-    (
-        re.compile(r'#\s*include\s*[<"]tt_metal/tt_metal\.hpp[>"]'),
-        "host header tt_metal/tt_metal.hpp cannot be included in device kernels",
-    ),
-    (
-        re.compile(r'#\s*include\s*[<"]tensor_accessor\.h[>"]'),
-        'use #include "dataflow_api.h", never "tensor_accessor.h"',
-    ),
-    (
-        re.compile(r'#\s*include\s*[<"]api/compute/'),
-        'tt-metal 0.63 uses "compute_kernel_api/...", not "api/compute/..."',
-    ),
-    (re.compile(r'#\s*include\s*[<"]api/dataflow/'), 'tt-metal 0.63 uses "dataflow_api.h", not "api/dataflow/..."'),
-)
 ERROR_MARKERS = (
     "error:",
     "fatal error:",
@@ -47,17 +33,31 @@ ERROR_MARKERS = (
     "was not declared",
     "not declared",
 )
-TRISC_ROLES: tuple[tuple[str, int, str, str], ...] = (
-    ("trisc_unpack", 0, "TRISC_UNPACK", "unpack"),
-    ("trisc_math", 1, "TRISC_MATH", "math"),
-    ("trisc_pack", 2, "TRISC_PACK", "pack"),
-)
 
 
 def extract_errors(stderr: str) -> str:
     """Keep concise compiler diagnostic lines for Blackhole kernel builds."""
     found = [line for line in stderr.splitlines() if any(tok in line.lower() for tok in ERROR_MARKERS)]
     return "\n".join(found[:20]) if found else stderr[-2000:]
+
+
+def extra_cb_errors(extra_cbs: object) -> list[str]:
+    """``extra_cbs``: a list of {index 0..31, tiles > 0, format} objects."""
+    if not isinstance(extra_cbs, list):
+        return ["config.json: extra_cbs must be a list of {index, tiles, format} objects"]
+    errors: list[str] = []
+    for idx, item in enumerate(extra_cbs):
+        if not isinstance(item, dict):
+            errors.append(f"config.json: extra_cbs[{idx}] must be an object")
+            continue
+        cb_idx, tiles, fmt = item.get("index"), item.get("tiles"), item.get("format")
+        if not isinstance(cb_idx, int) or not (0 <= cb_idx < 32):
+            errors.append(f"config.json: extra_cbs[{idx}].index must be int in 0..31")
+        if not isinstance(tiles, int) or tiles <= 0:
+            errors.append(f"config.json: extra_cbs[{idx}].tiles must be a positive int")
+        if fmt not in VALID_CB_FORMATS:
+            errors.append(f"config.json: extra_cbs[{idx}].format must be one of {sorted(VALID_CB_FORMATS)}")
+    return errors
 
 
 def validate_config(folder: pathlib.Path) -> tuple[dict[str, object] | None, list[str]]:
@@ -78,59 +78,24 @@ def validate_config(folder: pathlib.Path) -> tuple[dict[str, object] | None, lis
     unpack_list = raw.get("unpack_to_dest_fp32", [])
     if not isinstance(unpack_list, list) or not all(isinstance(i, int) and 0 <= i < 32 for i in unpack_list):
         errors.append("config.json: unpack_to_dest_fp32 must be a list of CB indices in 0..31")
-    extra_cbs = raw.get("extra_cbs", [])
-    if not isinstance(extra_cbs, list):
-        errors.append("config.json: extra_cbs must be a list of {index, tiles, format} objects")
-    else:
-        for idx, item in enumerate(extra_cbs):
-            if not isinstance(item, dict):
-                errors.append(f"config.json: extra_cbs[{idx}] must be an object")
-                continue
-            cb_idx, tiles, fmt = item.get("index"), item.get("tiles"), item.get("format")
-            if not isinstance(cb_idx, int) or not (0 <= cb_idx < 32):
-                errors.append(f"config.json: extra_cbs[{idx}].index must be int in 0..31")
-            if not isinstance(tiles, int) or tiles <= 0:
-                errors.append(f"config.json: extra_cbs[{idx}].tiles must be a positive int")
-            if fmt not in VALID_CB_FORMATS:
-                errors.append(f"config.json: extra_cbs[{idx}].format must be one of {sorted(VALID_CB_FORMATS)}")
+    errors += extra_cb_errors(raw.get("extra_cbs", []))
     return (raw, errors) if not errors else (None, errors)
 
 
 def check_contract(folder: pathlib.Path) -> list[str]:
-    """Check required kernel files, forbidden tt-metal 0.8x/host includes, and entry points."""
-    errors: list[str] = []
-    for name in ("reader.cpp", "writer.cpp", "compute.cpp"):
-        path = folder / name
-        if not path.is_file():
-            errors.append(f"missing {name}")
-            continue
-        text = path.read_text(errors="replace")
-        for pattern, message in FORBIDDEN_INCLUDES:
-            if pattern.search(text):
-                errors.append(f"{name}: {message}")
-        if name in ("reader.cpp", "writer.cpp"):
-            if "kernel_main" not in text:
-                errors.append(f"{name}: dataflow kernel must define void kernel_main()")
-        elif "MAIN" not in text or "NAMESPACE" not in text:
-            errors.append(f"{name}: compute kernel must define namespace NAMESPACE {{ void MAIN {{ ... }} }}")
-    return errors
+    """The three kernel files the card's host program builds; everything else is the compiler's to judge."""
+    return [f"missing {name}" for name in ("reader.cpp", "writer.cpp", "compute.cpp") if not (folder / name).is_file()]
 
 
 def find_compiler() -> str | None:
-    """Locate the Tensix RISC-V SFPI C++ cross-compiler (no device required)."""
+    """Locate the Tensix RISC-V SFPI C++ cross-compiler (no device required): TT_RISCV_CXX, else the tt-metal image's."""
     explicit = os.environ.get("TT_RISCV_CXX", "").strip()
     if explicit and pathlib.Path(explicit).is_file():
         return explicit
-    candidates = (
-        "/opt/tenstorrent/sfpi/compiler/bin/riscv-tt-elf-g++",
-        "/opt/tenstorrent/sfpi/compiler/bin/riscv32-unknown-elf-g++",
-        "/tenstorrent/tt-metalium/runtime/sfpi/compiler/bin/riscv-tt-elf-g++",
-        "/tenstorrent/tt-metalium/runtime/sfpi/compiler/bin/riscv32-unknown-elf-g++",
-    )
-    for cand in candidates:
-        if pathlib.Path(cand).is_file():
-            return cand
-    for name in ("riscv-tt-elf-g++", "riscv32-unknown-elf-g++"):
+    for name in ("riscv32-tt-elf-g++", "riscv-tt-elf-g++"):  # SFPI 6.x (tt-metal 0.63), then later releases
+        cand = pathlib.Path("/opt/tenstorrent/sfpi/compiler/bin") / name
+        if cand.is_file():
+            return str(cand)
         found = shutil.which(name)
         if found:
             return found
@@ -138,130 +103,126 @@ def find_compiler() -> str | None:
 
 
 def find_metal_root() -> pathlib.Path | None:
-    """Locate the pinned tt-metal v0.63.0 + tt-llk header tree."""
-    roots = [
-        os.environ.get("TT_METAL_HOME", "").strip(),
-        "/tenstorrent/tt-metalium",
-        os.environ.get("TT_DOCS_TREE", "").strip(),
-    ]
+    """The tt-metal v0.63.0 root the JIT build compiles against (TT_METAL_HOME, else the image's ttnn wheel)."""
+    roots = [os.environ.get("TT_METAL_HOME", "").strip(), *(str(p) for p in WHEEL_ROOTS)]
     for raw in roots:
-        if not raw:
-            continue
-        root = pathlib.Path(raw)
-        if (root / "tt_metal" / "hw" / "inc").is_dir():
-            return root
+        if raw and (pathlib.Path(raw) / "tt_metal" / "hw" / "firmware" / "src" / "tt-1xx").is_dir():
+            return pathlib.Path(raw)
     return None
 
 
-def include_dirs(metal_root: pathlib.Path, compiler: str) -> list[pathlib.Path]:
-    """Collect existing tt-metal v0.63.0, tt-llk Blackhole, and SFPI include directories."""
-    rel_paths = (
-        "tt_metal/hw/inc",
-        "tt_metal/hw/inc/blackhole",
-        "tt_metal/hw/inc/blackhole/blackhole_defines",
-        "tt_metal/hw/inc/dataflow_api",
-        "tt_metal/hw/ckernels/blackhole/metal/llk_api",
-        "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_sfpu",
-        "tt_metal/hw/ckernels/blackhole/metal/common",
-        "tt_metal/hw/ckernels/blackhole/metal/llk_io",
-        "tt_metal/include",
-        "tt_metal/api",
-        "tt_metal/third_party/tt_llk/tt_llk_blackhole/common/inc",
-        "tt_metal/third_party/tt_llk/tt_llk_blackhole/llk_lib",
-    )
-    dirs = [metal_root / rel for rel in rel_paths if (metal_root / rel).is_dir()]
-    sfpi_inc = pathlib.Path(compiler).resolve().parents[1] / "include"
-    if sfpi_inc.is_dir():
-        dirs.append(sfpi_inc)
-    return dirs
+#: Where the tt-metal image's ttnn wheel keeps the device tree (tt_metal/hw, tt_llk) the JIT build reads.
+WHEEL_ROOTS = (pathlib.Path("/opt/venv/lib/python3.10/site-packages/ttnn"),)
+#: tt-metal 0.63's JIT flags (jit_build/build.cpp JitBuildEnv::init, Blackhole HAL common_flags): -Werror included,
+#: so a warning the card's build rejects is rejected here too.
+JIT_FLAGS = (
+    "-std=c++17", "-flto=auto", "-ffast-math", "-fno-exceptions", "-fno-use-cxa-atexit", "-Wall", "-Werror",
+    "-Wno-unknown-pragmas", "-Wno-deprecated-declarations", "-Wno-error=multistatement-macros",
+    "-Wno-error=parentheses", "-Wno-error=unused-but-set-variable", "-Wno-unused-variable", "-Wno-unused-function",
+    "-mcpu=tt-bh", "-fno-rvtt-sfpu-replay",
+)  # fmt: skip
+#: JitBuildEnv's include list, then the Blackhole HAL's (llrt/hal/tt-1xx/blackhole/bh_hal.cpp); compute adds llk_api.
+ENV_INCLUDES = ("", "ttnn", "ttnn/cpp", "tt_metal", "tt_metal/include", "tt_metal/hw/inc", "tt_metal/hostdevcommon/api",
+                "tt_metal/hw/inc/debug", "tt_metal/api/", "tt_metal/api/tt-metalium/")  # fmt: skip
+HAL_INCLUDES = ("tt_metal/hw/ckernels/blackhole/metal/common", "tt_metal/hw/ckernels/blackhole/metal/llk_io",
+                "tt_metal/hw/inc/blackhole", "tt_metal/hw/inc/blackhole/blackhole_defines", "tt_metal/hw/inc/blackhole/noc",
+                "tt_metal/third_party/tt_llk/tt_llk_blackhole/common/inc",
+                "tt_metal/third_party/tt_llk/tt_llk_blackhole/llk_lib")  # fmt: skip
+COMPUTE_INCLUDES = (
+    "tt_metal/hw/ckernels/blackhole/metal/llk_api",
+    "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_sfpu",
+)
+#: The device's defines on a Blackhole p150 (jit_build/build_env_manager.cpp: 8 DRAM banks, 140 L1 banks), the
+#: environment's, and a kernel build's.
+DEVICE_DEFINES = ("NUM_DRAM_BANKS=8", "LOG_BASE_2_OF_NUM_DRAM_BANKS=3", "NUM_L1_BANKS=140", "IS_NOT_POW2_NUM_L1_BANKS=1",
+                  "PCIE_NOC_X=19", "PCIE_NOC_Y=24", "TENSIX_FIRMWARE", "LOCAL_MEM_EN=0", "ARCH_BLACKHOLE",
+                  "DISPATCH_MESSAGE_ADDR=0", "KERNEL_BUILD")  # fmt: skip
+#: Compile-time arguments: host.py gives the reader and writer TensorAccessorArgs (one interleaved-DRAM word per tensor,
+#: ArgConfig IsDram = 2) and the compute kernel none.
+ACCESSOR_ARGS = ",".join(["2"] * 8)
+#: Per processor: label, source, firmware wrapper, opt level, defines, extra includes.
+PROCESSORS: tuple[tuple[str, str, str, str, tuple[str, ...], tuple[str, ...]], ...] = (
+    ("reader.cpp (BRISC)", "reader.cpp", "brisck.cc", "-O2",
+     ("PROCESSOR_INDEX=0", "COMPILE_FOR_BRISC", "NOC_INDEX=0", "NOC_MODE=0", f"KERNEL_COMPILE_TIME_ARGS={ACCESSOR_ARGS}"), ()),
+    ("writer.cpp (NCRISC)", "writer.cpp", "ncrisck.cc", "-O2",
+     ("PROCESSOR_INDEX=1", "COMPILE_FOR_NCRISC", "NOC_INDEX=1", "NOC_MODE=0", f"KERNEL_COMPILE_TIME_ARGS={ACCESSOR_ARGS}"), ()),
+    *((f"compute.cpp ({role})", "compute.cpp", "trisck.cc", "-O3",
+       (f"PROCESSOR_INDEX={2 + i}", f"UCK_CHLKC_{role.upper()}", f"NAMESPACE=chlkc_{role}", f"COMPILE_FOR_TRISC={i}"),
+       COMPUTE_INCLUDES) for i, role in enumerate(("unpack", "math", "pack"))),
+)  # fmt: skip
+#: DataFormat codes (tt_backend_api_types.hpp): Float32 0, Float16_b 5.
+FORMAT_CODE = {"float32": 0, "bfloat16": 5}
 
 
-def write_compile_time_args_header(work: pathlib.Path) -> pathlib.Path:
-    """Write a minimal generated compile_time_args.h matching tt-metal JIT prologue for offline compilation."""
-    header = work / "compile_time_args.h"
-    header.write_text(
-        "#pragma once\n"
-        "#include <cstdint>\n"
-        "#ifndef KERNEL_COMPILE_TIME_ARG_0\n"
-        "#define KERNEL_COMPILE_TIME_ARG_0 1u\n"
-        "#define KERNEL_COMPILE_TIME_ARG_1 1u\n"
-        "#define KERNEL_COMPILE_TIME_ARG_2 1u\n"
-        "#define KERNEL_COMPILE_TIME_ARG_3 1u\n"
-        "#define KERNEL_COMPILE_TIME_ARG_4 1u\n"
-        "#define KERNEL_COMPILE_TIME_ARG_5 1u\n"
-        "#endif\n"
-    )
-    return header
+def formats_array(kind: str, name: str, values: list[int]) -> str:
+    return f"constexpr {kind} {name}[32] = {{{', '.join(map(str, values))}}};\n"
+
+
+def genfiles(gen: pathlib.Path, folder: pathlib.Path, cfg: dict[str, object]) -> None:
+    """What tt-metal 0.63's jit_build/genfiles.cpp writes for the folder's kernels: kernel_includes.hpp (reader,
+    writer), chlkc_{unpack,math,pack}.cpp with their prologs, and the compute descriptors from config.json."""
+    for name in ("reader", "writer"):
+        (gen / name).mkdir()
+        (gen / name / "kernel_includes.hpp").write_text(f'#include "{(folder / f"{name}.cpp").resolve()}"\n')
+    compute = gen / "compute"
+    compute.mkdir()
+    for role in ("unpack", "math", "pack"):
+        (compute / f"chlkc_{role}.cpp").write_text(
+            f'#define TRISC_{role.upper()}\n#include "defines_generated.h"\n#include "{(folder / "compute.cpp").resolve()}"\n'
+        )
+    (compute / "defines_generated.h").write_text("")
+    fmt = [255] * 32  # Invalid: no circular buffer
+    for cb in (0, 1, 2, 16):  # host.py's default plan: inputs 0..2 and the output 16, float32
+        fmt[cb] = FORMAT_CODE["float32"]
+    extra = cfg.get("extra_cbs", [])
+    for item in extra if isinstance(extra, list) else []:
+        fmt[int(item["index"])] = FORMAT_CODE[str(item["format"])]
+    fp32 = bool(cfg.get("fp32_dest_acc_en", True))
+    files = {
+        "chlkc_dst_accum_mode.h": f"constexpr bool DST_ACCUM_MODE = {str(fp32).lower()};\n",
+        "chlkc_dst_sync_mode.h": "#define DST_SYNC_MODE DstSync::SyncHalf\n",
+        "chlkc_math_fidelity.h": f"constexpr std::int32_t MATH_FIDELITY = {FIDELITY_CODE[str(cfg.get('math_fidelity', 'HiFi4'))]};\n",
+        "chlkc_math_approx_mode.h": f"constexpr bool APPROX = {str(bool(cfg.get('math_approx_mode', False))).lower()};\n",
+        "chlkc_unpack_data_format.h": formats_array("std::int32_t", "unpack_src_format", fmt)
+        + formats_array("std::int32_t", "unpack_dst_format", fmt),
+        "chlkc_pack_data_format.h": formats_array("unsigned char", "pack_src_format", fmt)
+        + formats_array("unsigned char", "pack_dst_format", fmt),
+    }
+    for role in ("unpack", "pack"):
+        files[f"chlkc_{role}_tile_dims.h"] = "".join(
+            formats_array("uint8_t", f"{role}_{name}", [value] * 32)
+            for name, value in (("tile_num_faces", 4), ("partial_face", 0), ("tile_face_r_dim", 16),
+                                ("narrow_tile", 0), ("tile_r_dim", 32), ("tile_c_dim", 32))
+        ) + formats_array("uint16_t", f"{role}_tile_size", [4096 if v == 0 else 2048 for v in fmt])  # fmt: skip
+    for name, text in files.items():  # the kernel's generated folder, which every processor's build reads (..)
+        for target in ("reader", "writer", "compute"):
+            (gen / target / name).write_text("#pragma once\n#include <cstdint>\n" + text)
 
 
 def compile_commands(
-    folder: pathlib.Path,
-    cfg: dict[str, object],
-    compiler: str,
-    metal_root: pathlib.Path,
-    work: pathlib.Path,
-) -> list[tuple[str, list[str]]]:
-    """Build offline static cross-compilation commands for BRISC, NCRISC, and TRISC0/1/2."""
-    write_compile_time_args_header(work)
-    inc_flags = [f"-I{work}", *(f"-isystem{path}" for path in include_dirs(metal_root, compiler))]
-    arch_flags = ["-mcpu=tt-bh"] if "riscv-tt-elf" in pathlib.Path(compiler).name else ["-march=rv32im", "-mabi=ilp32"]
-    dst_accum = 1 if bool(cfg.get("fp32_dest_acc_en", True)) else 0
-    approx = "true" if bool(cfg.get("math_approx_mode", False)) else "false"
-    fidelity = FIDELITY_CODE.get(str(cfg.get("math_fidelity", "HiFi4")), 4)
-    common = [
-        compiler,
-        "-std=c++17",
-        "-O3",
-        "-fno-exceptions",
-        "-fno-rtti",
-        *arch_flags,
-        "-DARCH_BLACKHOLE",
-        f"-DDST_ACCUM_MODE={dst_accum}",
-        f"-DAPPROX={approx}",
-        f"-DMATH_FIDELITY={fidelity}",
-        *inc_flags,
-        "-c",
-    ]
-    units: list[tuple[str, list[str]]] = [
-        (
-            "reader.cpp (BRISC)",
-            [
-                *common,
-                "-DCOMPILE_FOR_BRISC",
-                "-DPROCESSOR_INDEX=0",
-                str(folder / "reader.cpp"),
-                "-o",
-                str(work / "brisc.o"),
-            ],
-        ),
-        (
-            "writer.cpp (NCRISC)",
-            [
-                *common,
-                "-DCOMPILE_FOR_NCRISC",
-                "-DPROCESSOR_INDEX=1",
-                str(folder / "writer.cpp"),
-                "-o",
-                str(work / "ncrisc.o"),
-            ],
-        ),
-    ]
-    for role, trisc_id, macro, ns_name in TRISC_ROLES:
-        units.append(
-            (
-                f"compute.cpp ({role})",
-                [
-                    *common,
-                    f"-DCOMPILE_FOR_TRISC={trisc_id}",
-                    f"-D{macro}",
-                    f"-DNAMESPACE={ns_name}",
-                    f"-DMAIN={ns_name}_main()",
-                    str(folder / "compute.cpp"),
-                    "-o",
-                    str(work / f"{role}.o"),
-                ],
-            )
-        )
+    folder: pathlib.Path, cfg: dict[str, object], compiler: str, metal_root: pathlib.Path, work: pathlib.Path
+) -> list[tuple[str, pathlib.Path, list[str]]]:
+    """tt-metal 0.63's kernel compile lines for BRISC, NCRISC and TRISC0/1/2 (no link, no device, no run): label, the
+    directory it runs in, argv."""
+    genfiles(work, folder, cfg)
+    firmware = metal_root / "tt_metal/hw/firmware/src/tt-1xx"
+    units = []
+    for label, source, wrapper, opt, defines, extra in PROCESSORS:
+        gen = work / ("compute" if source == "compute.cpp" else source.removesuffix(".cpp"))
+        cwd = gen / label.split("(")[1].rstrip(")").lower()
+        cwd.mkdir()
+        includes = [
+            ".",
+            "..",
+            *(f"{metal_root}/{rel}" for rel in (*ENV_INCLUDES, *HAL_INCLUDES, *extra)),
+            str(firmware),
+        ]
+        if source == "compute.cpp":  # the SFPI compiler's own headers (lltt.h, sfpi.h), as the JIT adds for compute
+            includes.append(str(pathlib.Path(compiler).resolve().parents[2] / "include"))  # <sfpi>/compiler/bin/g++
+        flags = [*JIT_FLAGS, *([] if source == "compute.cpp" else ["-fno-tree-loop-distribute-patterns"])]
+        argv = [compiler, opt, *flags, *(f"-I{i}" for i in includes), "-c", "-o", "kernel.o", str(firmware / wrapper),
+                *(f"-D{d}" for d in (*DEVICE_DEFINES, *defines))]  # fmt: skip
+        units.append((label, cwd, argv))
     return units
 
 
@@ -286,9 +247,9 @@ def check(task: str, folder: pathlib.Path) -> str:
     failures: list[str] = []
     with tempfile.TemporaryDirectory(prefix="tensix_build_check_") as tmp:
         work = pathlib.Path(tmp)
-        for label, argv in compile_commands(folder, cfg, compiler, metal_root, work):
+        for label, cwd, argv in compile_commands(folder, cfg, compiler, metal_root, work):
             try:
-                done = subprocess.run(argv, capture_output=True, text=True, check=False, timeout=BUILD_TIMEOUT)
+                done = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, check=False, timeout=BUILD_TIMEOUT)
             except subprocess.TimeoutExpired:
                 failures.append(f"{label}: compiler timed out after {BUILD_TIMEOUT} s")
                 continue

@@ -296,8 +296,10 @@ assert {"e3_gemm", "e3_dual_gemm", "e3_attention", "e3_graupel"} <= set(tensix_h
 state_vals, ref_vals = tensix_host.e3_graupel_data()
 assert len(state_vals) == 9 * 1024 and len(ref_vals) == 36 * 1024
 
-# Reproducer: Blackhole offline build_check exposes identical build_check tool to docs and tool (never none),
-# checks config.json + tt-metal 0.63 contract, and cross-compiles all 5 RISC-V cores (BRISC/NCRISC/TRISC0-2).
+# Reproducer: Blackhole offline build_check exposes identical build_check tool to docs and tool (never none), and
+# builds the three kernels as tt-metal 0.63's JIT does: genfiles' generated sources, the firmware wrappers
+# (brisck.cc, ncrisck.cc, trisck.cc) with -Werror. Hand-written include rules rejected transc_log_wide-sonnet-none,
+# which compiled on the card (12-02); agents/tensix/agents/test_build_check.sh checks the real image against the card.
 prior_tt_img = os.environ.pop("TENSIX_IMAGE", None)
 prior_tt_home = os.environ.pop("TT_METAL_HOME", None)
 prior_tt_cxx = os.environ.pop("TT_RISCV_CXX", None)
@@ -319,33 +321,36 @@ try:
     sub = out / "tt-sub"
     sub.mkdir()
     (sub / "config.json").write_text(json.dumps({"fp32_dest_acc_en": True, "math_fidelity": "HiFi4"}))
-    (sub / "reader.cpp").write_text('#include "api/dataflow/bad.h"\nvoid kernel_main() {}\n')
+    (sub / "reader.cpp").write_text('#include "api/dataflow/dataflow_api.h"\nvoid kernel_main() {}\n')
     (sub / "writer.cpp").write_text('#include "dataflow_api.h"\nvoid kernel_main() {}\n')
+    assert tt_bc.check("e3_gemm", sub) == "build: missing compute.cpp"
     (sub / "compute.cpp").write_text("namespace NAMESPACE { void MAIN {} }\n")
-    bad_msg = tt_bc.check("e3_gemm", sub)
-    assert "api/dataflow/" in bad_msg, bad_msg
 
-    # Stub RISC-V cross-compiler + tt-metal header tree: verify all 5 cores compile with -DARCH_BLACKHOLE -mcpu=tt-bh.
-    (sub / "reader.cpp").write_text('#include "dataflow_api.h"\nvoid kernel_main() {}\n')
+    # Stub compiler and tt-metal tree: each of the 5 cores builds its firmware wrapper against the generated files.
     fake_metal = out / "tt-metal-0.63"
-    (fake_metal / "tt_metal" / "hw" / "inc").mkdir(parents=True)
-    (fake_metal / "tt_metal" / "third_party" / "tt_llk" / "tt_llk_blackhole" / "llk_lib").mkdir(parents=True)
+    (fake_metal / "tt_metal" / "hw" / "firmware" / "src" / "tt-1xx").mkdir(parents=True)
     invocations = out / "tt-cxx-invocations.log"
-    fake_cxx = out / "riscv-tt-elf-g++"
-    fake_cxx.write_text(f'#!/bin/sh\necho "$*" >> "{invocations}"\nexit 0\n')
+    fake_cxx = out / "riscv32-tt-elf-g++"
+    fake_cxx.write_text(f'#!/bin/sh\necho "$*" >> "{invocations}"\ncat ../chlkc_math.cpp ../kernel_includes.hpp '
+                        f'>> "{invocations}" 2>/dev/null\nexit 0\n')  # fmt: skip
     fake_cxx.chmod(0o755)
     os.environ["TT_METAL_HOME"] = str(fake_metal)
     os.environ["TT_RISCV_CXX"] = str(fake_cxx)
     os.environ.pop("TENSIX_IMAGE", None)
-    ok_msg = tt_bc.check("e3_gemm", sub)
-    assert ok_msg == "build ok", ok_msg
-    logged = invocations.read_text().splitlines()
-    assert len(logged) == 5, logged
-    assert any("-DCOMPILE_FOR_BRISC" in ln and "-DARCH_BLACKHOLE" in ln and "-mcpu=tt-bh" in ln for ln in logged)
-    assert any("-DCOMPILE_FOR_NCRISC" in ln for ln in logged)
-    assert any("-DTRISC_UNPACK" in ln for ln in logged)
-    assert any("-DTRISC_MATH" in ln for ln in logged)
-    assert any("-DTRISC_PACK" in ln for ln in logged)
+    assert tt_bc.check("e3_gemm", sub) == "build ok"
+    logged = invocations.read_text()
+    lines = [ln for ln in logged.splitlines() if ln.startswith("-O")]
+    assert len(lines) == 5 and all("-Werror" in ln and "-mcpu=tt-bh" in ln and "-DARCH_BLACKHOLE" in ln for ln in lines)
+    for wrapper, define in (("brisck.cc", "-DCOMPILE_FOR_BRISC"), ("ncrisck.cc", "-DCOMPILE_FOR_NCRISC"),
+                            ("trisck.cc", "-DUCK_CHLKC_UNPACK"), ("trisck.cc", "-DUCK_CHLKC_MATH"),
+                            ("trisck.cc", "-DUCK_CHLKC_PACK")):  # fmt: skip
+        assert any(wrapper in ln and define in ln for ln in lines), (wrapper, define)
+    assert f'#define TRISC_MATH\n#include "defines_generated.h"\n#include "{(sub / "compute.cpp").resolve()}"' in logged
+    assert f'#include "{(sub / "reader.cpp").resolve()}"' in logged
+    # A failing core's compiler error reaches the agent.
+    fake_cxx.write_text("#!/bin/sh\necho \"compute.cpp:3:5: error: 'cb_wait_frontt' was not declared\" >&2\nexit 1\n")
+    assert "error: 'cb_wait_frontt' was not declared" in tt_bc.check("e3_gemm", sub)
+    fake_cxx.write_text("#!/bin/sh\nexit 0\n")
     # Via run_agent.call directly:
     assert r.call("build_check", {}, sub, "e3_gemm") == ("build ok", False)
 finally:
