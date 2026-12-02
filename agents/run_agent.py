@@ -109,13 +109,20 @@ ACCEL_DOCS = {"gh200": "CUDA 13.4 / PTX ISA (Hopper sm_90a)", "mi300a": "HIP 7.2
 CHECK_TIMEOUT = 600
 
 
+def in_image(image: str, binds: list[pathlib.Path], argv: list[str]) -> list[str]:
+    """The command line running argv in image: a singularity .sif (ault), or a Container Engine EDF .toml (Alps:
+    beverin, one job step beside the agents) whose own mounts hold the binds."""
+    if image.endswith(".toml"):
+        return ["srun", "--overlap", "--ntasks=1", "--cpus-per-task=1", f"--environment={image}", *argv]
+    return ["singularity", "exec", *[arg for path in binds for arg in ("-B", f"{path}:{path}")], image, *argv]
+
+
 def check_softhier(task: str, out: pathlib.Path) -> str:
     """host.py check on the folder, inside the SoftHier image: "build ok" or the compiler's errors."""
     image = os.environ.get("SOFTHIER_IMAGE", "")
     if not image:
         return "error: SOFTHIER_IMAGE is not set in this environment (files-only run)"
-    argv = ["singularity", "exec", "-B", f"{out}:{out}", "-B", f"{STUDY}:{STUDY}", image, "python3",
-            str(STUDY / "host.py"), "check", task, str(out)]  # fmt: skip
+    argv = in_image(image, [out, STUDY], ["python3", str(STUDY / "host.py"), "check", task, str(out)])
     try:
         done = subprocess.run(argv, capture_output=True, text=True, check=False, timeout=CHECK_TIMEOUT)
     except subprocess.TimeoutExpired:
@@ -128,20 +135,7 @@ def check_tensix(task: str, out: pathlib.Path) -> str:
     image = os.environ.get("TENSIX_IMAGE", "")
     script = str(STUDY / "build_check.py")
     if image:
-        argv = [
-            "singularity",
-            "exec",
-            "-B",
-            f"{out}:{out}",
-            "-B",
-            f"{STUDY}:{STUDY}",
-            image,
-            "python3",
-            script,
-            "check",
-            task,
-            str(out),
-        ]
+        argv = in_image(image, [out, STUDY], ["python3", script, "check", task, str(out)])
     elif os.environ.get("TT_METAL_HOME") or os.environ.get("TT_RISCV_CXX"):
         argv = [sys.executable, script, "check", task, str(out)]
     else:
@@ -158,8 +152,9 @@ def check_accel(task: str, out: pathlib.Path) -> str:
     image = os.environ.get(ACCEL[STUDY.name][1], "")
     if not image:
         return f"error: {ACCEL[STUDY.name][1]} is not set in this environment (files-only run)"
-    argv = ["singularity", "exec", "-B", f"{out}:{out}", "-B", f"{HERE}:{HERE}", image, "python3",
-            str(HERE / "accel" / "host.py"), "check", STUDY.name, task, str(out)]  # fmt: skip
+    argv = in_image(
+        image, [out, HERE], ["python3", str(HERE / "accel" / "host.py"), "check", STUDY.name, task, str(out)]
+    )
     try:
         done = subprocess.run(argv, capture_output=True, text=True, check=False, timeout=CHECK_TIMEOUT)
     except subprocess.TimeoutExpired:

@@ -4,7 +4,7 @@
 # E3 on a study outside the training data: MODEL's episodes (default oss120b) for every task x configuration (none,
 # docs, tool), REPEATS (default 20) each, with the 2.5M-token budget. From an alloy checkout on the laptop or on ault:
 #   agents/e3.sh softhier|tensix|gh200|mi300a|avx512 ENDPOINT [TASKS...]
-# ENDPOINT: swissai (the Swiss AI service, agents/endpoints/swissai-$MODEL.json: MODEL oss120b, qwen38, kimik31 or
+# ENDPOINT: swissai (the Swiss AI service, agents/endpoints/swissai-$MODEL.json: MODEL oss120b, qwen38, kimik31, glm53flash or
 # glm53; swissai-<name>: agents/endpoints/swissai-<name>.json, e.g. a key subset), a vLLM serve job's run folder
 # (holding endpoint.json), or an endpoint .json on ault of a hosted service
 # naming its keys by variable ({"url": ..., "model": ..., "key_env": "SWISSAI_RESEARCH_API_KEY*"}). The job sources its keys

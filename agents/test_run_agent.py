@@ -456,4 +456,12 @@ assert accel_host.check("mi300a", "e3_gemm", empty) == "build: no kernel.hip"
 assert accel_host.check("avx512", "e3_nope", empty) == "build: unknown task e3_nope"
 assert accel_host.sizes("dual_gemm") == ([2 * 2048 * 2048] * 3, 4 * 2048 * 2048, 2048)
 
+# build_check runs in the same image on ault (singularity, bound paths) and on beverin (a CE EDF step, its own mounts).
+ault_argv = r.in_image("/x/rocm72.sif", [pathlib.Path("/s/out"), pathlib.Path("/s/alloy")], ["python3", "host.py"])
+assert ault_argv == ["singularity", "exec", "-B", "/s/out:/s/out", "-B", "/s/alloy:/s/alloy", "/x/rocm72.sif",
+                     "python3", "host.py"], ault_argv  # fmt: skip
+beverin_argv = r.in_image("/c/edf/rocm72.toml", [pathlib.Path("/c/out")], ["python3", "host.py"])
+assert beverin_argv == ["srun", "--overlap", "--ntasks=1", "--cpus-per-task=1", "--environment=/c/edf/rocm72.toml",
+                        "python3", "host.py"], beverin_argv  # fmt: skip
+
 print("ok")
