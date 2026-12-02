@@ -103,7 +103,7 @@ with contextlib.redirect_stderr(stderr):
     assert r.chat(f"http://127.0.0.1:{server.server_port}", ["k"], {}, waits) == {"ok": 200}
 assert len(waits) == 1 and 0.01 <= waits[0] <= 0.015 and not replies  # THROTTLE_WAITS
 # Each wait is logged, so e3.sh tells a throttled job (resubmitted) from a crashed one.
-assert stderr.getvalue() == "retry: HTTP 429, waiting 0 s\n", stderr.getvalue()
+assert stderr.getvalue() == 'retry: HTTP 429 {"ok": 429}, waiting 0 s\n', stderr.getvalue()  # with the reason
 
 # A failure's wait doubles over one request's failures, not the episode's: after 10 earlier retries a new 503 waits
 # the base wait again (counted over the episode, every later wait was the cap and oss120b stalled, 12-01).
@@ -248,6 +248,7 @@ replies.append(400)
 endpoint = out / "endpoint.json"
 endpoint.write_text(json.dumps({"url": f"http://127.0.0.1:{server.server_port}", "model": "m", "key_env": "K*"}))
 os.environ["K"] = "a"
+os.environ["KEY_PACER"] = str(out / "pacer-episode")  # hosted keys pace; never the real home
 episode = out / "episode"
 sys.argv = ["run_agent.py", "e3_gemm", "none", str(episode), "--study", "softhier", "--endpoint", str(endpoint)]
 with contextlib.redirect_stdout(io.StringIO()):
@@ -310,6 +311,29 @@ spec.loader.exec_module(tensix_host)
 assert {"e3_gemm", "e3_dual_gemm", "e3_attention", "e3_graupel"} <= set(tensix_host.TASKS)
 state_vals, ref_vals = tensix_host.e3_graupel_data()
 assert len(state_vals) == 9 * 1024 and len(ref_vals) == 36 * 1024
+
+# The pacer: every episode on the keys takes a send slot under one lock, at most PER_MINUTE per key per minute, and
+# sleeps when every key is full. The service counts refused requests too, so episodes retrying full keys kept them
+# full and no model got a turn through for 15 min (12-02); keys are stored only as hashes.
+pacer = out / "pacer"
+r.PER_MINUTE = 2
+assert [r.pace(["a", "b"], pacer) for _ in range(4)] == ["a", "a", "b", "b"]
+assert "a" not in (pacer / "sends.json").read_text().replace('"a', "").split('"')  # no key in clear
+
+
+key, wait = r.take_send(["a", "b"], pacer)
+assert key is None and 59.0 <= wait <= 60.0, (key, wait)  # a fifth send in the minute waits for the oldest to leave
+# A 429 holds its key for the Retry-After; the request goes to a key with room, without a wait in the log.
+r.PER_MINUTE = 14
+os.environ["KEY_PACER"] = str(out / "pacer2")
+replies.extend([b"", 200])
+replies[-2] = 429
+seen.clear()
+waits = []
+with contextlib.redirect_stderr(io.StringIO()):
+    assert r.chat(f"http://127.0.0.1:{server.server_port}", ["a", "b"], {}, waits) == {"ok": 200}
+assert [key for key, _ in seen] == ["a", "b"] and not waits, (seen, waits)
+del os.environ["KEY_PACER"]
 
 # A write_file without content (a patch or line range in its place, oss120b on 12-02) is refused and leaves the file:
 # it wrote "" and wiped kernel.c in 4 SoftHier episodes.

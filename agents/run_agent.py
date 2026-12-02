@@ -18,9 +18,13 @@ hosted service): ``NAME*`` takes every set NAME and NAME_<n>, dropping one whose
 episode starts on key KEY_SLOT modulo their count; a key the service throttles (429) hands the request to the next
 key at once. A request every key refused, or a failed one (5xx, a lost connection), waits and is sent again, as often
 as it takes: it never ends the episode. Requests share one kept-alive connection (one proxy tunnel per episode).
+Hosted keys are paced: every episode takes a send slot under one lock (KEY_PACER, default ~/.cache/alloy/key-pacer),
+at most 14 per key per minute, since the service counts refused requests against its limit of 15.
 """
 
 import argparse
+import fcntl
+import hashlib
 import http.client
 import io
 import json
@@ -258,6 +262,54 @@ def post(url: str, path: str, body: bytes, headers: dict[str, str]) -> tuple[int
     raise AssertionError("unreachable")
 
 
+#: Sends per key per minute the pacer allows: the service's limit is 15 and counts refused requests too, so
+#: episodes retrying a full key keep it full (12-02 01:19-01:34: no model got a turn through).
+PER_MINUTE = 14
+
+
+def take_send(pool: list[str], folder: pathlib.Path) -> tuple[str | None, float]:
+    """Under the lock: the first key of ``pool`` with fewer than PER_MINUTE sends in the last minute and no Retry-After
+    hold, its send recorded; else None and the seconds until one has room. Keys are stored as hashes."""
+    folder.mkdir(parents=True, exist_ok=True)
+    with (folder / "sends.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        state_path = folder / "sends.json"
+        state = json.loads(state_path.read_text()) if state_path.is_file() and state_path.stat().st_size else {}
+        now = time.time()
+        waits = []
+        for key in pool:
+            name = hashlib.sha256(key.encode()).hexdigest()[:16]
+            sends = [t for t in state.get(name, []) if t > now - 60]
+            held = state.get(name + ":held", 0.0)
+            if len(sends) < PER_MINUTE and held <= now:
+                state[name] = [*sends, now]
+                state_path.write_text(json.dumps(state))
+                return key, 0.0
+            waits.append(max(held, sends[0] + 60 if len(sends) >= PER_MINUTE else 0.0) - now)
+    return None, min(waits)
+
+
+def pace(pool: list[str], folder: pathlib.Path) -> str:
+    """The key for the next send, once one has room (take_send); the lock on ``folder`` is shared by every episode on
+    these keys (KEY_PACER), so together they stay under the service's per-minute limit."""
+    while True:
+        key, wait = take_send(pool, folder)
+        if key is not None:
+            return key
+        time.sleep(max(0.5, wait) + random.uniform(0.0, 1.0))
+
+
+def hold(key: str, folder: pathlib.Path, reply: str) -> None:
+    """A key the service refused (429) gets no sends until its Retry-After (default 15 s)."""
+    match = re.search(r"[Rr]etry after (\d+)", reply)
+    with (folder / "sends.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        state_path = folder / "sends.json"
+        state = json.loads(state_path.read_text()) if state_path.is_file() and state_path.stat().st_size else {}
+        state[hashlib.sha256(key.encode()).hexdigest()[:16] + ":held"] = time.time() + (int(match[1]) if match else 15)
+        state_path.write_text(json.dumps(state))
+
+
 def attempt(url: str, path: str, data: bytes, key: str) -> tuple[dict | None, int, str]:
     """One send: the reply, else the status (0: no answer) and the cause to log. A refusal no wait cures raises."""
     try:
@@ -266,7 +318,8 @@ def attempt(url: str, path: str, data: bytes, key: str) -> tuple[dict | None, in
             return json.loads(reply), 200, ""  # a cut or non-JSON body (a proxy's page) raises below and is sent again
         if status not in RETRY_STATUSES:
             raise urllib.error.HTTPError(url, status, reply[:200].decode(errors="replace"), None, io.BytesIO(reply))  # type: ignore[arg-type]
-        return None, status, f"HTTP {status}"
+        # The service's reason (which limit: per-minute, parallel requests, a key's budget) goes to the log.
+        return None, status, f"HTTP {status} {reply[:160].decode(errors='replace')}".replace("\n", " ").strip()
     except urllib.error.HTTPError:
         raise
     except (OSError, http.client.HTTPException, ValueError) as error:  # refused, reset, a proxy's answer, a cut body
@@ -282,26 +335,37 @@ def chat(url: str, pool: list[str], body: dict, log: list[float]) -> dict:
     episode, one bad hour made every later wait 600 s (oss120b on ault, 12-01)."""
     path = urllib.parse.urlsplit(url).path + "/chat/completions"
     data = json.dumps(body).encode()
+    folder = pathlib.Path(os.environ["KEY_PACER"]) if os.environ.get("KEY_PACER") else None
     failures, refused = 0, 0
     while True:
-        reply, status, cause = attempt(url, path, data, pool[0])
+        key = pace(pool, folder) if folder else pool[0]
+        reply, status, cause = attempt(url, path, data, key)
         if reply is not None:
             return reply
+        if status == 429 and folder:  # another client used the key: hold it; the pacer finds the next free one
+            hold(key, folder, cause)
+            print(f"retry: {cause}, paced", file=sys.stderr, flush=True)
+            continue
         if status == 429:
             refused += 1
             pool.append(pool.pop(0))
             if refused < len(pool):
                 print(f"retry: {cause}, next key", file=sys.stderr, flush=True)
                 continue
-        if refused:  # every key throttled: a per-minute slot frees within seconds, so a short wait that never grows
-            wait = random.uniform(*THROTTLE_WAITS)
-        else:  # failing: up to 1.5x, so episodes refused together do not all come back in the same second
-            wait = min(RETRY_WAITS[1], RETRY_WAITS[0] * 2.0 ** min(failures, 16)) * random.uniform(1.0, 1.5)
-            failures += 1
+        wait, failures = backoff(refused, failures)
         refused = 0
         log.append(wait)
         print(f"retry: {cause}, waiting {wait:.0f} s", file=sys.stderr, flush=True)  # e3.sh reads it as a throttled job
         time.sleep(wait)
+
+
+def backoff(refused: int, failures: int) -> tuple[float, int]:
+    """The wait and the request's failure count after it: every key throttled waits THROTTLE_WAITS, never growing (a
+    per-minute slot frees within seconds); a failure waits RETRY_WAITS doubling, up to 1.5x so episodes refused
+    together do not come back in the same second."""
+    if refused:
+        return random.uniform(*THROTTLE_WAITS), failures
+    return min(RETRY_WAITS[1], RETRY_WAITS[0] * 2.0 ** min(failures, 16)) * random.uniform(1.0, 1.5), failures + 1
 
 
 def answer_calls(calls: list[dict], messages: list[dict], out: pathlib.Path, task: str) -> bool:
@@ -326,6 +390,8 @@ def endpoint_keys(endpoint: dict) -> list[str]:
     """The episode's keys, first the one it starts on: every key ``key_env`` names, from KEY_SLOT modulo their count,
     else the content of ``key_file``."""
     if "key_env" in endpoint:
+        # Hosted keys: every episode of every run paces through one shared folder (NFS home), unless KEY_PACER says.
+        os.environ.setdefault("KEY_PACER", str(pathlib.Path.home() / ".cache" / "alloy" / "key-pacer"))
         pool = keys(endpoint["key_env"], dict(os.environ))
         start = int(os.environ.get("KEY_SLOT", "0")) % len(pool)
         return pool[start:] + pool[:start]
