@@ -17,7 +17,10 @@ declare -A SIF=(
   [judge-nvidia-x86_64]=/scratch/ybudanaz/ce-images/hpcagent_bench-judge-nvidia-x86_64-latest.sif
   [rocm72]=/scratch/ybudanaz/rocm72/rocm72.sif
 )
-ssh beverin "mkdir -p $IMAGES $ROOT/.key && chmod 700 $ROOT/.key && setfacl -b -k $ROOT/.key
+# A build_check container sees only the study folders (the run's alloy tree and submissions): not the serve key in
+# ROOT/.key, not the rest of /capstor or /iopsstor.
+MOUNTS=$(for study in softhier tensix mi300a gh200 avx512; do printf '%s ' "$ROOT/e3-$study"; done)
+ssh beverin "mkdir -p $IMAGES $ROOT/.key $MOUNTS && chmod 700 $ROOT/.key && setfacl -b -k $ROOT/.key
   [ -s $ROOT/.key/e3-serve.key ] || (umask 077; openssl rand -hex 32 > $ROOT/.key/e3-serve.key)"
 for name in "${!SIF[@]}"; do
   sif=${SIF[$name]}
@@ -33,11 +36,11 @@ env = dict(kv.split("=", 1) for kv in sys.stdin.read().split("\0") if "=" in kv)
 keep = {k: v for k, v in env.items() if k not in host and not k.startswith(("SINGULARITY", "APPTAINER"))}
 print(f"# Copyright 2026 ETH Zurich and the Alloy authors. ault {sys.argv[2]}, by agents/e3_beverin_images.sh")
 print(f"image = \"{sys.argv[1]}\"")
-print("mounts = [\"/capstor/:/capstor/\", \"/iopsstor/:/iopsstor/\"]")
+print("mounts = [" + ", ".join(f"\"{d}:{d}\"" for d in sys.argv[3:]) + "]")
 print("writable = true")
 print("[env]")
 for k, v in sorted(keep.items()):
     print(f"{k} = {json.dumps(v)}")
-' "$IMAGES/$name.sqsh" "$sif" | ssh beverin "cat > $IMAGES/$name.toml"
+' "$IMAGES/$name.sqsh" "$sif" $MOUNTS | ssh beverin "cat > $IMAGES/$name.toml"
   echo "$name: $IMAGES/$name.sqsh, $IMAGES/$name.toml"
 done

@@ -357,3 +357,38 @@ def test_softhier_flatattention_reference_scales_scores_by_one_over_sqrt_d() -> 
     assert "flex_timer" not in source
     times = json.loads((AGENTS / "softhier" / "baseline_fast_ns.json").read_text())
     assert sorted(times) == ["e3_attention", "e3_dual_gemm", "e3_gemm", "e3_graupel"]
+
+
+def fake_srun(tmp_path: pathlib.Path, stdout: str, stderr: str) -> str:
+    """A PATH holding an `srun` that prints the given streams and exits 1, as a beverin step would."""
+    (tmp_path / "bin").mkdir()
+    srun = tmp_path / "bin" / "srun"
+    srun.write_text(f"#!/bin/sh\nprintf '%s' '{stdout}'\nprintf '%s' '{stderr}' >&2\nexit 1\n")
+    srun.chmod(0o755)
+    return f"{tmp_path / 'bin'}:/usr/bin:/bin"
+
+
+def test_a_build_check_step_slurm_refuses_stops_the_episode_instead_of_reaching_the_model(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Reproducer: on beverin a refused Container Engine step came back to the model as if it were the compiler's output.
+    run_agent = loaded(AGENTS / "run_agent.py")
+    monkeypatch.setenv("PATH", fake_srun(tmp_path, "", "srun: error: Unable to create step for job 1: Busy"))
+    monkeypatch.setenv("SOFTHIER_IMAGE", "softhier-v1.toml")
+    monkeypatch.setenv("AGENT_SUBMISSION", str(tmp_path))
+    monkeypatch.setattr(run_agent, "STUDY", run_agent.STUDIES["softhier"])
+    monkeypatch.setattr(run_agent, "STEP_WAITS", (0,))
+    with pytest.raises(run_agent.StepError, match="Unable to create step"):
+        run_agent.call("build_check", {}, tmp_path, "e3_gemm")
+
+
+def test_a_failed_build_inside_a_step_reaches_the_model(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run_agent = loaded(AGENTS / "run_agent.py")
+    monkeypatch.setenv("PATH", fake_srun(tmp_path, "kernel.c:3: error: x undeclared", "srun: error: task 0: Exited"))
+    monkeypatch.setenv("SOFTHIER_IMAGE", "softhier-v1.toml")
+    monkeypatch.setenv("AGENT_SUBMISSION", str(tmp_path))
+    monkeypatch.setattr(run_agent, "STUDY", run_agent.STUDIES["softhier"])
+    answer, stop = run_agent.call("build_check", {}, tmp_path, "e3_gemm")
+    assert "x undeclared" in answer and stop is False

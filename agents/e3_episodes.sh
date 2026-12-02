@@ -53,9 +53,16 @@ episode() {
   export KEY_SLOT=$1; shift
   local rep=${3:-1}
   local out=$RUN/submissions/$1-$MODEL-$2-r$rep
-  # A finished episode (run.json written) is kept and only graded if ungraded; one cut short starts from scratch.
+  # A finished episode (run.json written) is kept and only graded if ungraded; one cut short starts from scratch, its
+  # folder and log kept in RUN/superseded (tokens it spent, the cause of the cut) and out of the analysis.
   if [ "$GRADE" != only ] && [ ! -s "$out/run.json" ]; then
-    rm -rf "$out" "$out.verdict"
+    if [ -e "$out" ] || [ -e "$out.log" ]; then
+      local old=$RUN/superseded/$(basename "$out")-$(date +%Y%m%d-%H%M%S)
+      mkdir -p "$old"
+      [ ! -e "$out" ] || mv "$out" "$old/episode"
+      [ ! -e "$out.log" ] || mv "$out.log" "$old/episode.log"
+    fi
+    rm -f "$out.verdict"
     "$PYTHON" "$ALLOY/agents/run_agent.py" "$1" "$2" "$out" --study "$STUDY" --endpoint "$ENDPOINT" --tokens "$TOKENS" \
       > "$out.log" 2>&1 || true
   fi

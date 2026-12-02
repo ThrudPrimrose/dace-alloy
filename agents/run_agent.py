@@ -117,17 +117,43 @@ def in_image(image: str, binds: list[pathlib.Path], argv: list[str]) -> list[str
     return ["singularity", "exec", *[arg for path in binds for arg in ("-B", f"{path}:{path}")], image, *argv]
 
 
+#: Waits before a Slurm step that failed to start is tried again; after the last the episode stops.
+STEP_WAITS = (30, 120, 600)
+
+
+class StepError(RuntimeError):
+    """A build_check step Slurm or the Container Engine refused: the machine's fault, never shown to the model."""
+
+
+def run_check(argv: list[str]) -> str:
+    """The build's output for the model. A Container Engine step (srun) that Slurm refused (srun's own error lines
+    and none of the build's) is tried again, then stops the episode without run.json, so it is rerun, never scored as
+    the model's failure."""
+    for wait in (*STEP_WAITS, None):
+        try:
+            done = subprocess.run(argv, capture_output=True, text=True, check=False, timeout=CHECK_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            return f"error: the build ran past {CHECK_TIMEOUT} s"
+        text = (done.stdout + done.stderr).strip()
+        refused = (
+            argv[0] == "srun" and done.returncode != 0 and not done.stdout.strip() and "srun: error" in done.stderr
+        )
+        if not refused:
+            return text
+        if wait is None:
+            raise StepError(text[-2000:])
+        print(f"build_check step refused, again in {wait} s: {text[-300:]}", file=sys.stderr, flush=True)
+        time.sleep(wait)
+    raise AssertionError("unreachable")
+
+
 def check_softhier(task: str, out: pathlib.Path) -> str:
     """host.py check on the folder, inside the SoftHier image: "build ok" or the compiler's errors."""
     image = os.environ.get("SOFTHIER_IMAGE", "")
     if not image:
         return "error: SOFTHIER_IMAGE is not set in this environment (files-only run)"
     argv = in_image(image, [out, STUDY], ["python3", str(STUDY / "host.py"), "check", task, str(out)])
-    try:
-        done = subprocess.run(argv, capture_output=True, text=True, check=False, timeout=CHECK_TIMEOUT)
-    except subprocess.TimeoutExpired:
-        return f"error: the build ran past {CHECK_TIMEOUT} s"
-    return (done.stdout + done.stderr).strip()
+    return run_check(argv)
 
 
 def check_tensix(task: str, out: pathlib.Path) -> str:
@@ -140,11 +166,7 @@ def check_tensix(task: str, out: pathlib.Path) -> str:
         argv = [sys.executable, script, "check", task, str(out)]
     else:
         return "error: neither TENSIX_IMAGE nor TT_METAL_HOME is set in this environment (files-only run)"
-    try:
-        done = subprocess.run(argv, capture_output=True, text=True, check=False, timeout=CHECK_TIMEOUT)
-    except subprocess.TimeoutExpired:
-        return f"error: the build ran past {CHECK_TIMEOUT} s"
-    return (done.stdout + done.stderr).strip()
+    return run_check(argv)
 
 
 def check_accel(task: str, out: pathlib.Path) -> str:
@@ -155,11 +177,7 @@ def check_accel(task: str, out: pathlib.Path) -> str:
     argv = in_image(
         image, [out, HERE], ["python3", str(HERE / "accel" / "host.py"), "check", STUDY.name, task, str(out)]
     )
-    try:
-        done = subprocess.run(argv, capture_output=True, text=True, check=False, timeout=CHECK_TIMEOUT)
-    except subprocess.TimeoutExpired:
-        return f"error: the build ran past {CHECK_TIMEOUT} s"
-    return (done.stdout + done.stderr).strip()
+    return run_check(argv)
 
 
 def accel_tools(study: str, config: str, tools: list[dict]) -> list[dict]:

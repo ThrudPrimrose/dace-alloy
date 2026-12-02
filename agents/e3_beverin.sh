@@ -44,7 +44,13 @@ if [[ -n ${RESUME:-} ]]; then  # RESUME=<run folder>: submit its job again, keep
   exit
 fi
 RUN=$ROOT/e3-$STUDY/$MODEL-local-$(date +%Y%m%d-%H%M%S)-$(git -C "$HERE" rev-parse --short HEAD)
-on_beverin "test -s $KEY_FILE && test -s $IMAGES/softhier-v1.toml || { echo 'run agents/e3_beverin_images.sh first'; exit 2; }"
+# Every path the job reads, checked before the allocation: the key, the study's build image, the model's checkpoint,
+# and qwen38's chat template.
+case $STUDY in softhier) IMAGE=softhier-v1 ;; tensix) IMAGE=tt-metalium-v0.63.0 ;; mi300a) IMAGE=rocm72 ;;
+  gh200|avx512) IMAGE=judge-nvidia-x86_64 ;; *) echo "unknown study $STUDY"; exit 2 ;; esac
+NEED="$KEY_FILE $IMAGES/$IMAGE.toml $IMAGES/$IMAGE.sqsh $HF_HOME/hub/models--${CHECKPOINT//\//--}"
+[ "$MODEL" != qwen38 ] || NEED="$NEED $BENCH/containers/inference/chat-template-qwen38.jinja"
+on_beverin "for f in $NEED; do test -e \$f || { echo \"missing \$f: run agents/e3_beverin_images.sh or fetch it\"; exit 2; }; done"
 on_beverin "mkdir -p $RUN/serve && chmod 700 $RUN/serve && setfacl -b -k $RUN/serve"  # scratch's default ACLs off
 git -C "$HERE" archive --prefix=alloy/ HEAD | on_beverin "tar xf - -C $RUN"
 # The login node reaches PyPI; compute nodes need not.
@@ -71,7 +77,7 @@ if [ $MODEL = oss120b ]; then  # vLLM checks VLLM_API_KEY, read from the key fil
     --tensor-parallel-size 4 --dtype bfloat16 --load-format safetensors --safetensors-load-strategy prefetch \\
     --generation-config auto --enable-auto-tool-choice --tool-call-parser openai --reasoning-parser openai_gptoss \\
     --max-model-len 131072 --gpu-memory-utilization 0.70 --max-num-seqs 128 --host 127.0.0.1 --port 30000 \\
-    > serve/server.log 2>&1 &
+    > serve/server-\$SLURM_JOB_ID.log 2>&1 &
 else  # SGLang reads the key from its --config yaml (the server log prints server_args, so it stays in serve/, mode 700)
   printf 'api-key: %s\n' "\$(cat $KEY_FILE)" > serve/auth.yaml
   serve hpcagent-bench-sglang-mi300-latest env SGLANG_USE_AITER=1 SGLANG_SET_CPU_AFFINITY=0 SGLANG_WARMUP_TIMEOUT=1800 \\
@@ -80,13 +86,13 @@ else  # SGLang reads the key from its --config yaml (the server log prints serve
     --chat-template $BENCH/containers/inference/chat-template-qwen38.jinja --trust-remote-code --language-only \\
     --kv-cache-dtype fp8_e4m3 --watchdog-timeout 1800 --context-length 262144 --mamba-full-memory-ratio 0.5 \\
     --max-running-requests 128 --reasoning-parser qwen3 --tool-call-parser qwen3_coder --enable-cache-report \\
-    --host 127.0.0.1 --port 30000 > serve/server.log 2>&1 &
+    --host 127.0.0.1 --port 30000 > serve/server-\$SLURM_JOB_ID.log 2>&1 &
 fi
 server=\$!
 trap 'kill \$server 2>/dev/null; rm -f serve/auth.yaml' EXIT
 deadline=\$((\$(date +%s) + 3600))
 until [ "\$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:30000/health)" = 200 ]; do
-  kill -0 \$server 2>/dev/null || { echo "server exited before /health"; tail -30 serve/server.log | grep -v api; exit 5; }
+  kill -0 \$server 2>/dev/null || { echo "server exited before /health"; tail -30 serve/server-\$SLURM_JOB_ID.log | grep -v api; exit 5; }
   (( \$(date +%s) < deadline )) || { echo "server not ready in 1 h"; exit 5; }
   sleep 15
 done
@@ -97,9 +103,26 @@ code=\$(printf 'Authorization: Bearer %s\n' "\$(cat $KEY_FILE)" | curl -s -o /de
 echo "server ready: $CHECKPOINT on \$(hostname)"
 done_files() { find submissions -maxdepth 2 -name run.json 2>/dev/null | wc -l; }
 before=\$(done_files)
+# The episodes in the background, and a watchdog on the server: an agent retries a refused request forever, so a
+# server that died would hold every episode until the time limit.
 PYTHON=$RUN/venv/bin/python GRADE=0 SOFTHIER_IMAGE=$IMAGES/softhier-v1.toml TENSIX_IMAGE=$IMAGES/tt-metalium-v0.63.0.toml \\
   NVIDIA_IMAGE=$IMAGES/judge-nvidia-x86_64.toml ROCM_IMAGE=$IMAGES/rocm72.toml CONFIGS="$CONFIGS" TOKENS=$TOKENS \\
-  REPEATS=$REPEATS MODEL=$MODEL JOBS=$JOBS timeout 22.5h bash alloy/agents/e3_episodes.sh $STUDY $RUN $RUN/endpoint.json
+  REPEATS=$REPEATS MODEL=$MODEL JOBS=$JOBS timeout 22.5h bash alloy/agents/e3_episodes.sh $STUDY $RUN $RUN/endpoint.json &
+episodes=\$!
+down=0
+while kill -0 \$episodes 2>/dev/null; do
+  sleep 60
+  if kill -0 \$server 2>/dev/null && [ "\$(curl -s -m 60 -o /dev/null -w '%{http_code}' http://127.0.0.1:30000/health)" = 200 ]; then
+    down=0
+  else
+    down=\$((down + 1))
+  fi
+  if (( down >= 5 )); then  # 5 min without the server: stop the episodes; the cut ones are archived and rerun
+    echo "server lost at \$(date -Is), stopping the episodes"; tail -30 serve/server-\$SLURM_JOB_ID.log | grep -v api
+    pkill -u \$USER -f "$RUN/alloy/agents/run_agent.py"; kill \$episodes 2>/dev/null; break
+  fi
+done
+wait \$episodes
 left=0; while read -r task config rep; do [ -s submissions/\$task-$MODEL-\$config-r\${rep:-1}/run.json ] || left=\$((left + 1)); done < episodes.txt
 echo "episodes left: \$left, finished this job: \$((\$(done_files) - before))"
 # Again while episodes are left and this job finished one; a job that finished none crashed.
