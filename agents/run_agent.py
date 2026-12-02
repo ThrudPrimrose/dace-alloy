@@ -518,6 +518,20 @@ def no_tool_outcome(
     return ""
 
 
+def model_turn(endpoint: dict, pool: list[str], messages: list[dict], tools: list[dict],
+               waits: list[float]) -> tuple[dict | None, str]:  # fmt: skip
+    """The model's reply, or None and why the episode ends: a refusal no wait cures (a context overflow)."""
+    try:
+        return chat(
+            endpoint["url"], pool, {"model": endpoint["model"], "messages": messages, "tools": tools}, waits
+        ), ""
+    except urllib.error.HTTPError as error:
+        if error.code in (401, 403):  # a bad key: no run.json, so the episode runs again, not counted
+            raise
+        error.close()
+        return None, f"http {error.code}"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("task")
@@ -543,15 +557,8 @@ def main() -> int:
     waits: list[float] = []
     with (args.out / "transcript.jsonl").open("w") as log:
         while True:
-            try:
-                reply = chat(
-                    endpoint["url"], pool, {"model": endpoint["model"], "messages": messages, "tools": tools}, waits
-                )
-            except urllib.error.HTTPError as error:  # a refusal no wait cures (a context overflow): the episode ends
-                if error.code in (401, 403):  # a bad key: no run.json, so the episode runs again, not counted
-                    raise
-                error.close()
-                ended = f"http {error.code}"
+            reply, ended = model_turn(endpoint, pool, messages, tools, waits)
+            if reply is None:
                 break
             used += reply["usage"]["total_tokens"]
             out_used += reply["usage"]["completion_tokens"]

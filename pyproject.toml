@@ -1,3 +1,5 @@
+# Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 [build-system]
 requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
@@ -33,7 +35,7 @@ Changelog = "https://github.com/ThrudPrimrose/dace-alloy/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 # Manifest inputs (fuzzed sizes, initializers) and the tolerance band come from HPCAgent-Bench.
-bench = ["hpcagent-bench>=1.0.4"]
+bench = ["hpcagent-bench>=1.0.5", "hpcagent-agent>=1.0.5"]
 # Alloy's own MCP server (alloy-mcp, alloy/mcpserver.py): its tools for any MCP client, outside the bench.
 mcp = ["mcp>=2.3,<3"]
 # Device buffers for GPU verification; the two cupy builds never share an environment.
@@ -63,6 +65,12 @@ include = ["alloy*"]
 
 [tool.setuptools.package-data]
 alloy = ["configuration_matrix.toml", "gpu_matrix.toml", "isa/*.h", "isa/*.cuh", "hb_plugin/plugin.toml", "hb_plugin/docs_manifest.json", "hb_plugin/skills/*/SKILL.md", "hb_plugin/prompt/*.md", "hb_plugin/prompt/*.yaml", "hb_plugin/prompt/*/*.md", "hb_plugin/tools/*.py", "hb_plugin/routes/*.py", "isa/*.toml", "softhiergen/runtime/include/softhiergen/*"]
+
+[tool.uv.sources]
+# build_check (bench #283) is in no bench release yet: the bench and its agent package at the workspace's bench pin
+# (`python sync.py update` moves it). shortcut: back to PyPI once a bench release carries build_check.
+hpcagent-bench = { git = "https://github.com/spcl/HPCAgent-Bench.git", rev = "56883f3a458aedb6bf4eb9fd87450e671166f5e5" }
+hpcagent-agent = { git = "https://github.com/spcl/HPCAgent-Bench.git", rev = "56883f3a458aedb6bf4eb9fd87450e671166f5e5", subdirectory = "agent" }
 
 [tool.uv]
 conflicts = [[{ extra = "nvgpu" }, { extra = "amdgpu" }], [{ extra = "dev-nvidia" }, { extra = "dev-amd" }],

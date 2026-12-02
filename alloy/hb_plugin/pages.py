@@ -332,15 +332,16 @@ def show_hidden_text(page: object) -> None:
     import pymupdf  # type: ignore[import-not-found,unused-ignore]
 
     assert isinstance(page, pymupdf.Page)
-    hidden = [(t["bbox"], t["size"], "".join(chr(c[0]) for c in t["chars"])) for t in page.get_texttrace()
+    pdf: Any = page  # pymupdf is optional: CI type-checks without it
+    hidden = [(t["bbox"], t["size"], "".join(chr(c[0]) for c in t["chars"])) for t in pdf.get_texttrace()
               if t["opacity"] == 0]  # fmt: skip
     for hide in hidden:
-        page.add_redact_annot(hide[0])
-    page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_NONE, graphics=pymupdf.PDF_REDACT_LINE_ART_REMOVE_IF_COVERED)
+        pdf.add_redact_annot(hide[0])
+    pdf.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_NONE, graphics=pymupdf.PDF_REDACT_LINE_ART_REMOVE_IF_COVERED)
     for bbox, size, text in hidden:
         # the built-in font holds Latin-1 only: the lost ligature and the typographic apostrophe spelled out
-        page.insert_text((bbox[0], bbox[3] - 2), LOST_LIGATURE.sub("fi", text).replace("\u2019", "'"), fontsize=size,
-                         fontname="helv")  # fmt: skip
+        pdf.insert_text((bbox[0], bbox[3] - 2), LOST_LIGATURE.sub("fi", text).replace("\u2019", "'"), fontsize=size,
+                        fontname="helv")  # fmt: skip
 
 
 def chapter_pages(chapter: Chapter) -> range:
@@ -596,7 +597,8 @@ def packets_block(skills_dir: pathlib.Path = SKILLS) -> str:
         f"skills = {json.dumps(tensix_skills)}\n",
         f"{DOCS_MD_TOOLS}\n",
     ]
-    for packet, (targets, sources_unused) in ISA.items():
+    for packet, isa in ISA.items():
+        targets = isa[0]
         mine = [p for p in pages if p.startswith(f"docs-md-{packet}-")]
         listed = "".join(f'    "{p}",\n' for p in mine)
         out += [f'[packets.docs-md-{packet}]\nname = "Docs ({targets})"\nskills = [\n{listed}]\n{DOCS_MD_TOOLS}\n']
@@ -606,7 +608,7 @@ def packets_block(skills_dir: pathlib.Path = SKILLS) -> str:
 def write_packets() -> None:
     text = PLUGIN.read_text()
     head, sep_begin, rest = text.partition(BEGIN)
-    before_end, sep_end, tail = rest.partition(END)
+    sep_end, tail = rest.partition(END)[1:]
     if not sep_begin or not sep_end:
         raise ValueError(f"{PLUGIN}: missing BEGIN/END docs-md packets markers")
     PLUGIN.write_text(head + packets_block() + tail)

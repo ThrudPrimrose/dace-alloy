@@ -1,3 +1,5 @@
+# Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 name: CI
 
 on:
@@ -190,21 +192,29 @@ jobs:
           PYTHONHASHSEED=0 uv run pytest -n 4 --maxfail=20 -W error --durations=10 -m "not avx512" \
             tests/test_verify.py tests/test_timing.py
 
-  # Alloy as an HPCAgent-Bench user plugin: the bench at a release tag installs alloy/hb_plugin, checks that it loads,
-  # and plays the stub episodes the plugin's [ci] block names (the bench's own tests/test_user_plugin_episodes.py).
+  # Alloy as an HPCAgent-Bench user plugin: the bench at the commit pyproject.toml pins installs alloy/hb_plugin,
+  # checks that it loads, and plays the stub episodes the plugin's [ci] block names (the bench's own
+  # tests/test_user_plugin_episodes.py).
   # The bench's CI installs no plugin; this job is where the integration is tested.
   bench-plugin:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      BENCH_TAG: v1.0.2
       PYTHON_VERSION: '3.14'
       PYTHONHASHSEED: '0'
     steps:
+      - name: The bench commit pyproject.toml pins
+        id: pin
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -H "Accept: application/vnd.github.raw" \
+            "repos/${{ github.repository }}/contents/pyproject.toml?ref=${{ github.sha }}" > /tmp/pyproject.toml
+          echo "rev=$(grep -oP 'HPCAgent-Bench\.git", rev = "\K[0-9a-f]{40}' /tmp/pyproject.toml | head -1)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
           repository: spcl/HPCAgent-Bench
-          ref: ${{ env.BENCH_TAG }}
+          ref: ${{ steps.pin.outputs.rev }}
           submodules: recursive
       - uses: actions/checkout@v4
         with:

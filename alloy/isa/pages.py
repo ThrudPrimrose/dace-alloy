@@ -53,7 +53,8 @@ def tensix_row_lines(row: tensix.Row, runs: Sequence[tuple[str, tensix.Verdict |
     lines.append(f"    init: {tensix.card_spelled(row, 'init')}")
     lines.append(f"    call: {tensix.card_spelled(row, 'call')}")
     lines += [tensix_verdict_line(row, verdict, label) for label, verdict in runs]
-    for label, verdict_unused in runs:  # the card-0.63 measurement beside the ttsim run, where a probe measured the row
+    # the card-0.63 measurement beside the ttsim run, where a probe measured the row
+    for label in [run[0] for run in runs]:
         if card := tensix.card_line(row, label or dtype):
             lines.append(card.replace("    measured", f"    {label}: measured", 1) if label else card)
     if row.note:

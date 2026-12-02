@@ -1173,12 +1173,15 @@ dependencies = [
 [package.optional-dependencies]
 amdgpu = [
     { name = "cupy", marker = "platform_machine == 'x86_64'" },
+    { name = "hpcagent-agent" },
     { name = "hpcagent-bench" },
 ]
 bench = [
+    { name = "hpcagent-agent" },
     { name = "hpcagent-bench" },
 ]
 dev = [
+    { name = "hpcagent-agent" },
     { name = "hpcagent-bench" },
     { name = "mcp" },
     { name = "mpmath" },
@@ -1192,6 +1195,7 @@ dev = [
 ]
 dev-amd = [
     { name = "cupy", marker = "platform_machine == 'x86_64'" },
+    { name = "hpcagent-agent" },
     { name = "hpcagent-bench" },
     { name = "mcp" },
     { name = "mpmath" },
@@ -1205,6 +1209,7 @@ dev-amd = [
 ]
 dev-nvidia = [
     { name = "cupy-cuda13x" },
+    { name = "hpcagent-agent" },
     { name = "hpcagent-bench" },
     { name = "mcp" },
     { name = "mpmath" },
@@ -1221,6 +1226,7 @@ mcp = [
 ]
 nvgpu = [
     { name = "cupy-cuda13x" },
+    { name = "hpcagent-agent" },
     { name = "hpcagent-bench" },
 ]
 softhier = [
@@ -1263,7 +1269,8 @@ requires-dist = [
     { name = "dace-extended", specifier = ">=1.0.5" },
     { name = "dace-relayout", specifier = ">=0.1.2" },
     { name = "hjson", marker = "extra == 'softhier'", specifier = "==3.1.0" },
-    { name = "hpcagent-bench", marker = "extra == 'bench'", specifier = ">=1.0.4" },
+    { name = "hpcagent-agent", marker = "extra == 'bench'", git = "https://github.com/spcl/HPCAgent-Bench.git?subdirectory=agent&rev=56883f3a458aedb6bf4eb9fd87450e671166f5e5" },
+    { name = "hpcagent-bench", marker = "extra == 'bench'", git = "https://github.com/spcl/HPCAgent-Bench.git?rev=56883f3a458aedb6bf4eb9fd87450e671166f5e5" },
     { name = "html2text", marker = "extra == 'softhier'", specifier = "==2025.4.15" },
     { name = "lz4", marker = "extra == 'softhier'", specifier = "==4.4.5" },
     { name = "mako", marker = "extra == 'softhier'", specifier = "==1.4.3" },
@@ -1907,21 +1914,17 @@ wheels = [
 
 [[package]]
 name = "hpcagent-agent"
-version = "1.0.4"
-source = { registry = "https://pypi.org/simple" }
+version = "1.0.5"
+source = { git = "https://github.com/spcl/HPCAgent-Bench.git?subdirectory=agent&rev=56883f3a458aedb6bf4eb9fd87450e671166f5e5#56883f3a458aedb6bf4eb9fd87450e671166f5e5" }
 dependencies = [
     { name = "mcp" },
     { name = "pydantic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/00/53/a694127f10ea71409a473cbbca9997d8309c3e8c9aa68ae2ff9142c54d45/hpcagent_agent-1.0.4.tar.gz", hash = "sha256:8c1eab4e6a355a198f329b1e0f2c4a9fc68c5952ca2ce6362129fc8414274213", size = 195659, upload-time = "2026-11-27T10:46:17.974Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/48/4a/dde0453cbe5af39469b739ed5e40b0656288c0dc7a36bc12ffcf590d8add/hpcagent_agent-1.0.4-py3-none-any.whl", hash = "sha256:0742b2f71e0eb30406cd3cf17c6a9b668b112ded1e627370271f674ccd1cb126", size = 227200, upload-time = "2026-11-27T10:46:14.411Z" },
-]
 
 [[package]]
 name = "hpcagent-bench"
-version = "1.0.4"
-source = { registry = "https://pypi.org/simple" }
+version = "1.0.5"
+source = { git = "https://github.com/spcl/HPCAgent-Bench.git?rev=56883f3a458aedb6bf4eb9fd87450e671166f5e5#56883f3a458aedb6bf4eb9fd87450e671166f5e5" }
 dependencies = [
     { name = "accelerate" },
     { name = "anthropic" },
@@ -1972,10 +1975,6 @@ dependencies = [
     { name = "uvicorn" },
     { name = "xgboost" },
     { name = "z3-solver" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/ea/72/837924aeb79656f231c3b373a6bdd7e64a6fa5ebd089b0e6eb06a2da6cc9/hpcagent_bench-1.0.4.tar.gz", hash = "sha256:83245dfd91f26346643af4613ee90b0f6e35249664d4f3898822dc0d04c26071", size = 7018303, upload-time = "2026-11-27T10:46:20.068Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/65/75/af39373a75238c406e31424838907cf5dff60395833a5bb7539741b4aa62/hpcagent_bench-1.0.4-py3-none-any.whl", hash = "sha256:b67e3ee6fad543871ac214ebb77a3224d1f8e488a19e575c63f8fc63876c561f", size = 6738787, upload-time = "2026-11-27T10:46:16.325Z" },
 ]
 
 [[package]]

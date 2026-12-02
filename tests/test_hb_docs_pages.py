@@ -140,20 +140,20 @@ def test_a_docs_md_packet_opens_with_an_index_of_every_other_page(packet: str, m
 def test_every_index_line_number_lands_on_the_section_it_names(packet: str) -> None:
     pages = index_entries(packet)
 
-    sizes = {name: (len(page_lines(name)), size) for name, (size, entries) in pages.items()}
+    sizes = {name: (len(page_lines(name)), page[0]) for name, page in pages.items()}
     off = {
         (name, line, title)
-        for name, (size, entries) in pages.items()
-        for line, title in entries
+        for name, page in pages.items()
+        for line, title in page[1]
         if norm(title) not in norm(page_lines(name)[line - 1])
     }
     assert {name: pair for name, pair in sizes.items() if pair[0] != pair[1]} == {}
-    assert sum(len(entries) for size, entries in pages.values()) > len(pages)
+    assert sum(len(page[1]) for page in pages.values()) > len(pages)
     assert off == set()
 
 
 def test_the_softhier_index_lists_the_rvv_numbered_sections_and_the_sdk_headers() -> None:
-    titles = {title for size, found in index_entries("softhier").values() for line, title in found}
+    titles = {entry[1] for page in index_entries("softhier").values() for entry in page[1]}
 
     assert "3.4. Vector type register, vtype" in titles
     assert "runtime/runtime/include/flex_runtime.h" in titles

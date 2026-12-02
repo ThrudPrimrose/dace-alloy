@@ -317,12 +317,16 @@ assert len(state_vals) == 9 * 1024 and len(ref_vals) == 36 * 1024
 # full and no model got a turn through for 15 min (12-02); keys are stored only as hashes.
 pacer = out / "pacer"
 r.PER_MINUTE = 2
-assert [r.pace(["a", "b"], pacer) for _ in range(4)] == ["a", "a", "b", "b"]
+sent = [r.pace(["a", "b"], pacer) for _ in range(4)]  # each send: its key and the concurrency slot it holds
+assert [send[0] for send in sent] == ["a", "a", "b", "b"]
+for send in sent:
+    send[1].close()
 assert "a" not in (pacer / "sends.json").read_text().replace('"a', "").split('"')  # no key in clear
 
 
-key, wait = r.take_send(["a", "b"], pacer)
-assert key is None and 59.0 <= wait <= 60.0, (key, wait)  # a fifth send in the minute waits for the oldest to leave
+key, wait, slot = r.take_send(["a", "b"], pacer)
+# a fifth send in the minute waits for the oldest to leave
+assert key is None and slot is None and 59.0 <= wait <= 60.0, (key, wait)
 # A 429 holds its key for the Retry-After; the request goes to a key with room, without a wait in the log.
 r.PER_MINUTE = 14
 os.environ["KEY_PACER"] = str(out / "pacer2")

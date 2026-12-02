@@ -83,7 +83,7 @@ DIALECT = {"sm90": "cuda"} | dict.fromkeys(tile.CDNA, "hip")
 #: accumulator (c), and the layout of a, b, and c. A request that names anything else is infeasible, so an answer never
 #: computes on a tile laid out differently from the one the caller holds. The GPU kernels read B with K contiguous
 #: (col_major, that is Bt as N rows of K), and SME's outer products read A with K leading (col_major, At as K rows of M).
-MMA_OPERANDS: dict[str, tuple[tuple[str, ...], str, tuple[str, ...], tuple[str, str, str]]] = {
+MMA_OPERANDS: dict[str, tuple[tuple[str, ...], Swizzle, tuple[str, ...], tuple[str, str, str]]] = {
     "cpu": (("global",), "none", ("global",), ("row_major", "row_major", "row_major")),
     **dict.fromkeys(tile.SIMD, (("global",), "none", ("global",), ("row_major", "row_major", "row_major"))),
     "sme": (("global",), "none", ("tile_register", "global"), ("col_major", "row_major", "row_major")),
