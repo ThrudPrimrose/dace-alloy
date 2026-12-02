@@ -5,7 +5,8 @@
 # docs, tool), REPEATS (default 20) each, with the 2.5M-token budget. From an alloy checkout on the laptop or on ault:
 #   agents/e3.sh softhier|tensix ENDPOINT [TASKS...]
 # ENDPOINT: swissai (the Swiss AI service, agents/endpoints/swissai-$MODEL.json: MODEL oss120b, qwen38, kimik31 or
-# glm53), a vLLM serve job's run folder (holding endpoint.json), or an endpoint .json on ault of a hosted service
+# glm53; swissai-<name>: agents/endpoints/swissai-<name>.json, e.g. a key subset), a vLLM serve job's run folder
+# (holding endpoint.json), or an endpoint .json on ault of a hosted service
 # naming its keys by variable ({"url": ..., "model": ..., "key_env": "SWISSAI_RESEARCH_API_KEY*"}). The job sources its keys
 # from KEYS_FILE (default /scratch/ybudanaz/.e3-keys.env, lines such as export KEY="value"), which must be owned by
 # ybudanaz with mode 400 or 600 and no ACL entries, or the job refuses to start; without that file it inherits them
@@ -22,7 +23,8 @@
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 STUDY=${1:?softhier or tensix}; ENDPOINT=${2:?a serve job run folder, or an endpoint .json}; shift 2
-[[ $ENDPOINT == *.json || $ENDPOINT == swissai ]] || ENDPOINT=$ENDPOINT/endpoint.json
+[[ $ENDPOINT == swissai ]] && ENDPOINT=swissai-$MODEL  # swissai-<name>: agents/endpoints/swissai-<name>.json
+[[ $ENDPOINT == *.json || $ENDPOINT == swissai-* ]] || ENDPOINT=$ENDPOINT/endpoint.json
 CONFIGS=${CONFIGS:-none docs tool}
 TOKENS=${TOKENS:-2500000}
 REPEATS=${REPEATS:-20}
@@ -31,11 +33,12 @@ KEYS_FILE=${KEYS_FILE:-/scratch/ybudanaz/.e3-keys.env}
 # The service admits 10 parallel requests per key (HTTP 429 max_parallel_requests, 12-01) and episode i uses key
 # i mod 4: 20 episodes at once leave room for two runs on the same 4 keys.
 JOBS=${JOBS:-20}
-[[ $ENDPOINT != swissai ]] || [ -f "$HERE/agents/endpoints/swissai-$MODEL.json" ] || { echo "no agents/endpoints/swissai-$MODEL.json"; exit 2; }
+[[ $ENDPOINT != swissai-* ]] || [ -f "$HERE/agents/endpoints/$ENDPOINT.json" ] || { echo "no agents/endpoints/$ENDPOINT.json"; exit 2; }
 # ault's amdrtx limit is one day: the job stops its episodes 30 min before and submits itself again while it made
 # progress or waited on the service, so a throttled service (HTTP 429, waited out without limit) delays the run
 # but never ends it.
-SBATCH="sbatch --parsable -A g34 -p amdrtx -t 1-00:00:00 -J e3-$STUDY-$MODEL"
+# NODES: extra sbatch node flags (e.g. "-x ault41,ault43"), kept by every resubmission.
+SBATCH="sbatch --parsable -A g34 -p amdrtx -t 1-00:00:00 -J e3-$STUDY-$MODEL ${NODES:-}"
 # Agent jobs only wait on the service and compile (build_check): 8 cores, 15G fit beside other jobs; grading
 # simulates one episode per core.
 AGENT_SBATCH="$SBATCH -c 8 --mem=15G"; GRADE_SBATCH="$SBATCH -c 64 --mem=128G"
@@ -53,7 +56,7 @@ if [[ -n ${RESUME:-} ]]; then  # RESUME=<run folder>: submit its job again, keep
 fi
 RUN=/scratch/ybudanaz/agents/e3-$STUDY/$MODEL-$(date +%Y%m%d-%H%M%S)-$(git -C "$HERE" rev-parse --short HEAD)
 on_ault "mkdir -p $RUN"
-[[ $ENDPOINT != swissai ]] || ENDPOINT=$RUN/alloy/agents/endpoints/swissai-$MODEL.json
+[[ $ENDPOINT != swissai-* ]] || ENDPOINT=$RUN/alloy/agents/endpoints/$ENDPOINT.json
 git -C "$HERE" archive --prefix=alloy/ HEAD | on_ault "tar xf - -C $RUN"
 [ $# -eq 0 ] || for task in "$@"; do for config in $CONFIGS; do for rep in $(seq 1 "$REPEATS"); do
   echo "$task $config $rep"; done; done; done | on_ault "cat > $RUN/episodes.txt"  # without TASKS: every task
