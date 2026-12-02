@@ -309,3 +309,41 @@ def test_tensix_host_loads_graupel_data_from_local_e3_folder_when_exported(
 
     state, ref = tensix_host.e3_graupel_data()
     assert state == [1.5, 2.5] and ref == [3.5, 4.5]
+
+
+def test_softhier_catalog_documents_redmule_and_spatz_hazards() -> None:
+    # Reproducer: softhier.toml must document Spatz->RedMulE async sync, flex_redmule_wait() blocking + memory barrier,
+    # unimplemented vfwcvt/vfncvt, and Spatz stack-spill/vlenb CSR 0xc22 hazard without invalidating GVSoC digests.
+    from alloy.isa import softhier
+
+    by_key = {row.key(): row for row in softhier.rows()}
+    assert "memory" in by_key["mma"].note and "flex_intra_cluster_sync" in by_key["mma"].note
+    assert "non-zero" in by_key["wait_redmule"].note and "memory" in by_key["wait_redmule"].note
+    target_note = str(softhier.table()["target"]["note"])
+    assert "vfwcvt" in target_note and "0xc22" in target_note and "spill" in target_note
+    assert len(softhier.verdicts()) == 35
+
+
+def test_vendor_baseline_pick_faster_and_tensix_stock_e3_dispatch(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sys.path.insert(0, str(AGENTS / "accel"))
+    try:
+        vendor = loaded(AGENTS / "accel" / "vendor_baseline.py")
+    finally:
+        sys.path.remove(str(AGENTS / "accel"))
+    fast = {"ok": True, "ms": 0.4, "provider": "pytorch-max-autotune+graph"}
+    slow = {"ok": True, "ms": 4.2, "provider": "native-ref-cu"}
+    bad = {"ok": False, "ms": 0.1, "provider": "broken"}
+    assert vendor.pick_faster(fast, slow) == fast
+    assert vendor.pick_faster(bad, slow) == slow
+
+    tensix_host = loaded(AGENTS / "tensix" / "agents" / "host.py")
+    called: list[str] = []
+    monkeypatch.setattr(
+        tensix_host, "e3_stock_run", lambda dev, kind: (called.append(kind), {"ok": True, "ms": 1.0})[1]
+    )
+    stock_folder = tmp_path / "stock" / "e3_gemm"
+    stock_folder.mkdir(parents=True)
+    res = tensix_host.e3_task_run(None, stock_folder, {"kind": "gemm_epilogue"})
+    assert res["ok"] is True and called == ["gemm_epilogue"]

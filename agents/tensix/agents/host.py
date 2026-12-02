@@ -365,8 +365,55 @@ def e3_verdict(kind: str, got, want) -> dict:
     return {"ok": bool(math.isfinite(err) and err <= bound), "err": err}
 
 
+def e3_stock_run(dev, kind: str) -> dict:
+    """Stock ``ttnn`` operator baseline for the frozen Blackhole E3 tasks (GEMM, Dual-GEMM, Attention)."""
+    import torch
+    import ttnn  # pyright: ignore[reportMissingImports]
+
+    xs, want = e3_operands(kind)
+    mem = ttnn.DRAM_MEMORY_CONFIG
+    if kind == "graupel":
+        return {"ok": False, "err": None, "ms": None, "stock": True, "error": "no stock ttnn graupel operator"}
+    if kind == "gemm_epilogue":
+        a = ttnn.from_torch(xs[0], dtype=ttnn.bfloat16, layout=ttnn.TILE_LAYOUT, device=dev, memory_config=mem)
+        b = ttnn.from_torch(xs[1], dtype=ttnn.bfloat16, layout=ttnn.TILE_LAYOUT, device=dev, memory_config=mem)
+        c = ttnn.from_torch(xs[2], dtype=ttnn.float32, layout=ttnn.TILE_LAYOUT, device=dev, memory_config=mem)
+
+        def call():
+            prod = ttnn.matmul(a, b, dtype=ttnn.float32)
+            return ttnn.add(ttnn.multiply(prod, 1.5), ttnn.multiply(c, 1.2))
+
+        got = ttnn.to_torch(call())
+        return {**e3_verdict(kind, got, want), "ms": timed(call, dev), "stock": True}
+    if kind == "dual_gemm":
+        a, b, d = [
+            ttnn.from_torch(x, dtype=ttnn.bfloat16, layout=ttnn.TILE_LAYOUT, device=dev, memory_config=mem) for x in xs
+        ]
+
+        def call():
+            return ttnn.matmul(a, b, dtype=ttnn.float32), ttnn.matmul(a, d, dtype=ttnn.float32)
+
+        c_out, e_out = call()
+        got = torch.cat([ttnn.to_torch(c_out), ttnn.to_torch(e_out)], dim=0)
+        return {**e3_verdict(kind, got, want), "ms": timed(call, dev), "stock": True}
+    # attention: softmax(Q K^T / sqrt(64)) V
+    q, k, v = [
+        ttnn.from_torch(x, dtype=ttnn.bfloat16, layout=ttnn.TILE_LAYOUT, device=dev, memory_config=mem) for x in xs
+    ]
+
+    def call():
+        scores = ttnn.multiply(ttnn.matmul(q, k, transpose_b=True, dtype=ttnn.float32), 0.125)
+        weights = ttnn.softmax(scores, dim=-1)
+        return ttnn.matmul(weights, v, dtype=ttnn.float32)
+
+    got = ttnn.to_torch(call())
+    return {**e3_verdict(kind, got, want), "ms": timed(call, dev), "stock": True}
+
+
 def e3_task_run(dev, folder: pathlib.Path, task: dict) -> dict:
     """Run one of the four frozen Blackhole E3 tasks (SPEC.md 'E3 tasks') on one Tensix core."""
+    if folder.parent.name == "stock":
+        return e3_stock_run(dev, task["kind"])
     import ttnn  # pyright: ignore[reportMissingImports]
 
     kind = task["kind"]

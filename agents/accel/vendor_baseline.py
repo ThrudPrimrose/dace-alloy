@@ -1,0 +1,196 @@
+# Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Vendor library baselines for the accelerator E3 studies (GH200, MI300A, AVX-512).
+
+    python3 vendor_baseline.py gh200|mi300a|avx512
+
+Runs strong vendor baselines on the exact frozen E3 inputs and accuracy checks of ``host.py``:
+  - GPUs (GH200 / MI300A): PyTorch eager (cuBLASLt / hipBLASLt / FlashAttention-SDPA) AND
+    ``torch.compile(mode="max-autotune")`` with CUDA/HIP graph capture, recording the faster
+    accuracy-passing median runtime (plus native CUDA/HIP ``ref/graupel.cu`` for ``e3_graupel``).
+  - AVX-512 CPU: PyTorch CPU (OpenBLAS/oneDNN/MKL) alongside OpenMP C ``ref/*.c``, recording the
+    faster accuracy-passing median runtime.
+
+Writes ``DATA/baseline-vendor-TARGET.json`` in the nested ``{task: {ok, ms, ...}}`` schema consumed
+by ``alloy-artifacts/experiments/e3/analyze.py`` (``load_baselines``).
+"""
+
+from __future__ import annotations
+
+import json
+import pathlib
+import statistics
+import sys
+import time
+from collections.abc import Callable
+from typing import TYPE_CHECKING
+
+import host
+
+if TYPE_CHECKING:
+    import numpy as np
+    import torch
+
+HERE = pathlib.Path(__file__).resolve().parent
+WARMUP = 5
+
+
+def graph_or_event_ms(call: Callable[[], object], reps: int) -> float:
+    """Median GPU runtime in ms, using CUDA/HIP graph capture when supported else event timing."""
+    import torch
+
+    for idx in range(WARMUP):
+        del idx
+        call()
+    torch.cuda.synchronize()
+    try:
+        graph = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(graph):
+            call()
+        torch.cuda.synchronize()
+        run_once: Callable[[], object] = graph.replay
+    except RuntimeError:
+        run_once = call
+    times: list[float] = []
+    for idx in range(reps):
+        del idx
+        start = torch.cuda.Event(enable_timing=True)
+        stop = torch.cuda.Event(enable_timing=True)
+        start.record()
+        run_once()
+        stop.record()
+        torch.cuda.synchronize()
+        times.append(float(start.elapsed_time(stop)))
+    return float(statistics.median(times))
+
+
+def cpu_ms(call: Callable[[], object], reps: int) -> float:
+    """Median CPU wall-clock runtime in ms after warmup."""
+    for idx in range(WARMUP):
+        del idx
+        call()
+    times: list[float] = []
+    for idx in range(reps):
+        del idx
+        t0 = time.perf_counter()
+        call()
+        times.append((time.perf_counter() - t0) * 1e3)
+    return float(statistics.median(times))
+
+
+def torch_op(kind: str) -> Callable[..., torch.Tensor]:
+    """Return the PyTorch reference callable for ``kind`` (GEMM, Dual-GEMM, Attention)."""
+    import torch
+
+    if kind == "gemm_epilogue":
+        return lambda a, b, c: (1.5 * torch.matmul(a, b) + 1.2 * c).to(torch.float16)
+    if kind == "dual_gemm":
+        return lambda a, b, d: torch.cat([torch.matmul(a, b), torch.matmul(a, d)], dim=0)
+    if kind == "attention":
+        return lambda q, k, v: torch.nn.functional.scaled_dot_product_attention(q, k, v, scale=0.125)
+    raise ValueError(f"unsupported torch vendor kind: {kind}")
+
+
+def build_tensors(kind: str, data: list[bytes], device: str) -> list[torch.Tensor]:
+    """Decode frozen ``host.inputs(kind)`` bytes onto ``device`` in the exact E3 shapes."""
+    import numpy as np
+    import torch
+
+    arrays = [np.frombuffer(raw, dtype="<f2").copy() for raw in data]
+    if kind in ("gemm_epilogue", "dual_gemm"):
+        return [torch.from_numpy(arr.reshape(host.N, host.N)).to(device=device) for arr in arrays]
+    if kind == "attention":
+        return [
+            torch.from_numpy(arr.reshape(1, host.HEADS, host.SEQ, host.HEAD_DIM)).to(device=device) for arr in arrays
+        ]
+    raise ValueError(f"unsupported tensor kind: {kind}")
+
+
+def benchmark_torch_task(target: str, kind: str, data: list[bytes], ref: np.ndarray) -> dict[str, object]:
+    """Benchmark eager and ``torch.compile(mode='max-autotune')`` (with graph capture on GPUs)."""
+    import torch
+
+    is_gpu = target in ("gh200", "mi300a")
+    device = "cuda" if is_gpu else "cpu"
+    tensors = build_tensors(kind, data, device)
+    eager_fn = torch_op(kind)
+    candidates: list[tuple[str, Callable[[], torch.Tensor]]] = [("pytorch-eager", lambda: eager_fn(*tensors))]
+    if is_gpu:
+        try:
+            compiled = torch.compile(eager_fn, mode="max-autotune")
+            candidates.append(("pytorch-max-autotune", lambda fn=compiled: fn(*tensors)))
+        except RuntimeError:
+            pass
+
+    best: dict[str, object] = {
+        "target": target,
+        "ok": False,
+        "error_ratio": None,
+        "ms": None,
+        "error": "no vendor candidate",
+    }
+    for label, call in candidates:
+        best = pick_faster(best, measure(target, kind, label, call, ref, is_gpu))
+    return best
+
+
+def measure(
+    target: str, kind: str, label: str, call: Callable[[], torch.Tensor], ref: np.ndarray, is_gpu: bool
+) -> dict[str, object]:
+    """One candidate's verdict: its accuracy against ``ref`` and its median time, or the error it raised."""
+    import torch
+
+    verdict: dict[str, object] = {"target": target, "ok": False, "error_ratio": None, "ms": None, "provider": label}
+    try:
+        out = call()
+        if is_gpu:
+            torch.cuda.synchronize()
+        raw = out.detach().cpu().contiguous().numpy().astype("<f2").tobytes()
+        ok, ratio, why = host.compare(kind, raw, ref)
+        ms = graph_or_event_ms(call, host.REPS) if is_gpu else cpu_ms(call, host.REPS)
+    except RuntimeError as err:
+        return verdict | {"error": str(err)[:400]}
+    provider = f"{label}+graph" if is_gpu else label
+    return verdict | {"ok": ok, "error_ratio": ratio, "ms": ms, "error": why, "provider": provider}
+
+
+def pick_faster(first: dict[str, object], second: dict[str, object]) -> dict[str, object]:
+    """Return the faster accuracy-passing verdict between two baseline candidates."""
+    ok1, ok2 = bool(first.get("ok")), bool(second.get("ok"))
+    if ok1 and ok2:
+        return first if float(str(first["ms"])) <= float(str(second["ms"])) else second
+    return first if ok1 else second
+
+
+def run_vendor_baselines(target: str) -> dict[str, dict[str, object]]:
+    """Measure strong vendor baselines for all four E3 tasks on ``target``."""
+    suffix = host.TARGETS[target][1]
+    out: dict[str, dict[str, object]] = {}
+    for name, task in host.TASKS.items():
+        kind = str(task["kind"])
+        native = host.run(target, name, HERE / "ref" / f"{kind}.{suffix}") | {"provider": f"native-ref-{suffix}"}
+        if kind == "graupel":
+            out[name] = native
+            continue
+        data = host.inputs(kind)
+        ref = host.reference(kind, data)
+        vendor = benchmark_torch_task(target, kind, data, ref) | {"task": name}
+        out[name] = pick_faster(vendor, native)
+    return out
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 1 or argv[0] not in host.TARGETS:
+        print("usage: python3 vendor_baseline.py gh200|mi300a|avx512")
+        return 2
+    target = argv[0]
+    verdicts = run_vendor_baselines(target)
+    host.DATA.mkdir(parents=True, exist_ok=True)
+    dest = host.DATA / f"baseline-vendor-{target}.json"
+    dest.write_text(json.dumps(verdicts, indent=1) + "\n")
+    print(json.dumps(verdicts, indent=1))
+    return 0 if all(bool(v["ok"]) for v in verdicts.values()) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

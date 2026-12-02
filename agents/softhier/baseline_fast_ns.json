@@ -1,0 +1,6 @@
+{
+ "e3_attention": 193599,
+ "e3_dual_gemm": 1457,
+ "e3_gemm": 1318,
+ "e3_graupel": 250366
+}
