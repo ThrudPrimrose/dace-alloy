@@ -96,17 +96,18 @@ class Throttled(http.server.BaseHTTPRequestHandler):
 server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Throttled)  # a kept-alive client holds one thread
 threading.Thread(target=server.serve_forever, daemon=True).start()
 r.RETRY_WAITS = (0.01, 0.01)
+r.THROTTLE_WAITS = (0.01, 0.015)
 waits: list[float] = []
 stderr = io.StringIO()
 with contextlib.redirect_stderr(stderr):
     assert r.chat(f"http://127.0.0.1:{server.server_port}", ["k"], {}, waits) == {"ok": 200}
-assert len(waits) == 1 and 0.01 <= waits[0] <= 0.015 and not replies  # the base wait, up to 1.5x
+assert len(waits) == 1 and 0.01 <= waits[0] <= 0.015 and not replies  # THROTTLE_WAITS
 # Each wait is logged, so e3.sh tells a throttled job (resubmitted) from a crashed one.
 assert stderr.getvalue() == "retry: HTTP 429, waiting 0 s\n", stderr.getvalue()
 
-# The wait doubles over one request's failures, not the episode's: after 10 earlier retries a new 429 waits the base
-# wait again (counted over the episode, every later 429 waited the cap and oss120b stalled, 12-01).
-replies.extend([429, 200])
+# A failure's wait doubles over one request's failures, not the episode's: after 10 earlier retries a new 503 waits
+# the base wait again (counted over the episode, every later wait was the cap and oss120b stalled, 12-01).
+replies.extend([503, 200])
 r.RETRY_WAITS = (0.01, 1.0)
 waits = [600.0] * 10
 with contextlib.redirect_stderr(io.StringIO()):
@@ -121,8 +122,8 @@ with contextlib.redirect_stderr(stderr):
     assert r.chat(f"http://127.0.0.1:{server.server_port}", ["k"], {}, waits) == {"ok": 200}
 assert stderr.getvalue().startswith("retry: JSONDecodeError"), stderr.getvalue()
 
-# Episodes refused in the same second come back spread over up to 1.5x the wait (a per-minute limit refused them).
-r.RETRY_WAITS = (1.0, 1.0)
+# Episodes refused in the same second come back spread over THROTTLE_WAITS (a per-minute limit refused them).
+r.THROTTLE_WAITS = (1.0, 1.5)
 r.time.sleep = lambda seconds: None
 spread: list[float] = []
 for _ in range(20):
@@ -130,6 +131,20 @@ for _ in range(20):
     with contextlib.redirect_stderr(io.StringIO()):
         r.chat(f"http://127.0.0.1:{server.server_port}", ["k"], {}, spread)
 assert min(spread) >= 1.0 and max(spread) <= 1.5 and len(set(spread)) == 20, spread
+# A throttled request never waits longer than THROTTLE_WAITS, however many rounds every key refuses: the exponential
+# wait starved models with long turns while oss120b took every freed slot (glm53: 2 turns in 10 min, 12-02). A 5xx
+# still doubles.
+storm: list[float] = []
+replies.extend([429] * 12 + [200])
+with contextlib.redirect_stderr(io.StringIO()):
+    r.chat(f"http://127.0.0.1:{server.server_port}", ["k"], {}, storm)
+assert len(storm) == 12 and max(storm) <= 1.5, storm
+r.RETRY_WAITS = (1.0, 64.0)
+failing: list[float] = []
+replies.extend([503] * 4 + [200])
+with contextlib.redirect_stderr(io.StringIO()):
+    r.chat(f"http://127.0.0.1:{server.server_port}", ["k"], {}, failing)
+assert failing[3] >= 8.0, failing
 r.time.sleep = time.sleep
 r.RETRY_WAITS = (0.01, 1.0)
 
@@ -174,10 +189,10 @@ assert [key for key, _ in seen] == ["a", "b", "b"] and not waits, (seen, waits)
 # Only when every key refused does the request wait, once per round of keys.
 replies.extend([429, 429, 429, 200])
 seen.clear()
-r.RETRY_WAITS = (0.01, 0.01)
+r.RETRY_WAITS = r.THROTTLE_WAITS = (0.01, 0.01)
 with contextlib.redirect_stderr(io.StringIO()):
     assert r.chat(f"http://127.0.0.1:{server.server_port}", pool, {}, waits) == {"ok": 200}
-assert [key for key, _ in seen] == ["b", "c", "a", "a"] and len(waits) == 1, (seen, waits)
+assert [key for key, _ in seen] == ["b", "c", "a", "b"] and len(waits) == 1, (seen, waits)
 # Requests share one connection: one tunnel per episode, not one per request (12-02: the proxy refused tunnels, 503).
 assert len({port for _, port in seen}) == 1, seen
 # A connection the far end closed while idle (a proxy's idle tunnel) is opened again without a wait.

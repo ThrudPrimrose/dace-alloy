@@ -193,6 +193,8 @@ def call(name: str, args: dict, out: pathlib.Path, task: str = "") -> tuple[str,
 #: Seconds before resending a refused request: doubling from the first to the last. The ETH proxy refuses in bursts
 #: of minutes (tunnel 503, 12-01): a 600 s cap left oss120b episodes idle long after it recovered.
 RETRY_WAITS = (30.0, 240.0)
+#: Seconds before resending a request every key throttled (429): the service allows 15 requests per minute per key.
+THROTTLE_WAITS = (5.0, 15.0)
 #: HTTP statuses a request is resent after: throttled, or the service failing.
 RETRY_STATUSES = {408, 429, 500, 502, 503, 504}
 
@@ -256,41 +258,47 @@ def post(url: str, path: str, body: bytes, headers: dict[str, str]) -> tuple[int
     raise AssertionError("unreachable")
 
 
+def attempt(url: str, path: str, data: bytes, key: str) -> tuple[dict | None, int, str]:
+    """One send: the reply, else the status (0: no answer) and the cause to log. A refusal no wait cures raises."""
+    try:
+        status, reply = post(url, path, data, {"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
+        if status == 200:
+            return json.loads(reply), 200, ""  # a cut or non-JSON body (a proxy's page) raises below and is sent again
+        if status not in RETRY_STATUSES:
+            raise urllib.error.HTTPError(url, status, reply[:200].decode(errors="replace"), None, io.BytesIO(reply))  # type: ignore[arg-type]
+        return None, status, f"HTTP {status}"
+    except urllib.error.HTTPError:
+        raise
+    except (OSError, http.client.HTTPException, ValueError) as error:  # refused, reset, a proxy's answer, a cut body
+        return None, 0, f"{type(error).__name__} {error}"[:200]
+
+
 def chat(url: str, pool: list[str], body: dict, log: list[float]) -> dict:
     """One chat completion; a refused or lost request waits and is sent again, each wait appended to ``log``. A key the
     service throttles (429) hands the request to the next key at once; ``pool`` keeps that order, so the episode stays
-    on the key that answered. Only when every key refused does it wait. The wait doubles over this request's failures
-    only: counted over the episode, one bad hour made every later 429 wait 600 s (oss120b on ault, 12-01, 15 requests
-    per minute per key)."""
+    on the key that answered. When every key refused it waits THROTTLE_WAITS, never longer: an exponential wait starved
+    the models with long turns while oss120b's short turns took every freed slot (glm53 2 turns in 10 min, 12-02). A
+    failure (5xx, a lost connection) waits RETRY_WAITS, doubling over this request's failures only: counted over the
+    episode, one bad hour made every later wait 600 s (oss120b on ault, 12-01)."""
     path = urllib.parse.urlsplit(url).path + "/chat/completions"
     data = json.dumps(body).encode()
     failures, refused = 0, 0
     while True:
-        try:
-            status, reply = post(url, path, data, {"Content-Type": "application/json",
-                                                   "Authorization": f"Bearer {pool[0]}"})  # fmt: skip
-            if status == 200:
-                return json.loads(reply)  # a cut or non-JSON body (a proxy's page) raises below and is sent again
-            if status not in RETRY_STATUSES:
-                raise urllib.error.HTTPError(url, status, reply[:200].decode(errors="replace"), None, io.BytesIO(reply))  # type: ignore[arg-type]
-            cause = f"HTTP {status}"
-            if status == 429 and refused < len(pool) - 1:
-                refused += 1
-                pool.append(pool.pop(0))
+        reply, status, cause = attempt(url, path, data, pool[0])
+        if reply is not None:
+            return reply
+        if status == 429:
+            refused += 1
+            pool.append(pool.pop(0))
+            if refused < len(pool):
                 print(f"retry: {cause}, next key", file=sys.stderr, flush=True)
                 continue
-        except (
-            OSError,
-            http.client.HTTPException,
-            ValueError,
-        ) as error:  # refused, reset, a proxy's answer, a cut body
-            if isinstance(error, urllib.error.HTTPError):
-                raise
-            cause = f"{type(error).__name__} {error}"[:200]
+        if refused:  # every key throttled: a per-minute slot frees within seconds, so a short wait that never grows
+            wait = random.uniform(*THROTTLE_WAITS)
+        else:  # failing: up to 1.5x, so episodes refused together do not all come back in the same second
+            wait = min(RETRY_WAITS[1], RETRY_WAITS[0] * 2.0 ** min(failures, 16)) * random.uniform(1.0, 1.5)
+            failures += 1
         refused = 0
-        # Up to 1.5x, so episodes refused together (a per-minute limit) do not all come back in the same second.
-        wait = min(RETRY_WAITS[1], RETRY_WAITS[0] * 2.0 ** min(failures, 16)) * random.uniform(1.0, 1.5)
-        failures += 1
         log.append(wait)
         print(f"retry: {cause}, waiting {wait:.0f} s", file=sys.stderr, flush=True)  # e3.sh reads it as a throttled job
         time.sleep(wait)
