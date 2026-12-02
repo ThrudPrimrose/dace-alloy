@@ -45,7 +45,11 @@ sys.path.insert(0, str(HERE / "tools"))
 import helptool
 
 #: Each study's folder: its SPEC.md, tasks.json and briefs/.
-STUDIES = {"tensix": HERE / "tensix" / "agents", "softhier": HERE / "softhier"}
+STUDIES = {"tensix": HERE / "tensix" / "agents", "softhier": HERE / "softhier", "gh200": HERE / "gh200",
+           "mi300a": HERE / "mi300a", "avx512": HERE / "avx512"}  # fmt: skip
+#: The accelerator studies (agents/accel/host.py): the submission file and the image whose compiler builds it.
+ACCEL = {"gh200": ("kernel.cu", "NVIDIA_IMAGE"), "mi300a": ("kernel.hip", "ROCM_IMAGE"),
+         "avx512": ("kernel.c", "NVIDIA_IMAGE")}  # fmt: skip
 STUDY = STUDIES["tensix"]
 
 
@@ -94,6 +98,9 @@ TENSIX_BUILD_CHECK = tool(
     "Validate config.json and statically cross-compile reader.cpp, writer.cpp, and compute.cpp against tt-metal "
     'v0.63.0 / tt-llk for Blackhole: the compiler errors, or "build ok". It does not run on hardware.',
 )
+#: The accelerator studies' docs: the bench's docs-md pages of the target.
+ACCEL_DOCS = {"gh200": "CUDA 13.4 / PTX ISA (Hopper sm_90a)", "mi300a": "HIP 7.2 and the CDNA 3 ISA (gfx942)",
+              "avx512": "Intel intrinsics and x86 vector ISA (AVX-512)"}  # fmt: skip
 #: The judge's longest build, with the image's start.
 CHECK_TIMEOUT = 600
 
@@ -142,6 +149,33 @@ def check_tensix(task: str, out: pathlib.Path) -> str:
     return (done.stdout + done.stderr).strip()
 
 
+def check_accel(task: str, out: pathlib.Path) -> str:
+    """agents/accel/host.py check in the study's image: "build ok" or the compiler's errors (compile and link only)."""
+    image = os.environ.get(ACCEL[STUDY.name][1], "")
+    if not image:
+        return f"error: {ACCEL[STUDY.name][1]} is not set in this environment (files-only run)"
+    argv = ["singularity", "exec", "-B", f"{out}:{out}", "-B", f"{HERE}:{HERE}", image, "python3",
+            str(HERE / "accel" / "host.py"), "check", STUDY.name, task, str(out)]  # fmt: skip
+    try:
+        done = subprocess.run(argv, capture_output=True, text=True, check=False, timeout=CHECK_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        return f"error: the build ran past {CHECK_TIMEOUT} s"
+    return (done.stdout + done.stderr).strip()
+
+
+def accel_tools(study: str, config: str, tools: list[dict]) -> list[dict]:
+    """An accelerator study's tools: `docs` naming the target, and build_check in docs and tool when its image is set."""
+    docs = tool("docs", f"The {ACCEL_DOCS[study]} documentation pages: the arguments of `docs` (see the Help "
+                "section).", args="arguments")  # fmt: skip
+    tools = [docs if t is HELP_TOOLS["docs"][0] else t for t in tools]
+    if config in ("docs", "tool") and os.environ.get(ACCEL[study][1]):
+        name = ACCEL[study][0]
+        tools = tools + [tool("build_check", f"Compile and link {name} of your folder into the fixed host with the "
+                              'build line of SPEC.md: the compiler\'s errors, or "build ok". It does not run the '
+                              "kernel.")]  # fmt: skip
+    return tools
+
+
 def tools_for(study: str, config: str) -> list[dict]:
     """Tool declarations exposed to the agent for ``study`` and ``config``."""
     tools = FILE_TOOLS + HELP_TOOLS.get(config, [])
@@ -149,6 +183,8 @@ def tools_for(study: str, config: str) -> list[dict]:
         tools = [SOFTHIER_DOCS if t is HELP_TOOLS["docs"][0] else t for t in tools]
         if config in ("docs", "tool") and os.environ.get("SOFTHIER_IMAGE"):
             tools = tools + [BUILD_CHECK]
+    elif study in ACCEL:
+        tools = accel_tools(study, config, tools)
     elif study == "tensix":
         if config in ("docs", "tool") and (
             os.environ.get("TENSIX_IMAGE") or os.environ.get("TT_METAL_HOME") or os.environ.get("TT_RISCV_CXX")
@@ -179,7 +215,8 @@ def call(name: str, args: dict, out: pathlib.Path, task: str = "") -> tuple[str,
     if name == "finish":
         return "done", True
     if name == "build_check":
-        answer = helptool.capped((check_tensix if STUDY == STUDIES["tensix"] else check_softhier)(task, out))
+        checker = check_accel if STUDY.name in ACCEL else check_tensix if STUDY == STUDIES["tensix"] else check_softhier
+        answer = helptool.capped(checker(task, out))
         helptool.log("checks.log", [task], answer)
         return answer, False
     if name == "list_files":
@@ -403,12 +440,17 @@ def cached_tokens(usage: dict) -> int:
     return (usage.get("prompt_tokens_details") or {}).get("cached_tokens") or 0
 
 
+def text(path: pathlib.Path) -> str:
+    """A brief file without its copyright comment line (the model never sees it)."""
+    return "".join(line for line in path.read_text().splitlines(keepends=True) if not line.startswith("<!--"))
+
+
 def brief(task: str, config: str, tokens: int, output: int) -> str:
-    help_text = (STUDY / "briefs" / f"help-{config}.md").read_text()
+    help_text = text(STUDY / "briefs" / f"help-{config}.md")
     eval_tasks = {t["name"] for f in ("tasks.json", "e3/tasks.json") if (STUDY / f).is_file()
                   for t in json.loads((STUDY / f).read_text())}  # fmt: skip
     kernel = f"Eval tasks, task {task}" if task in eval_tasks else task  # dev kernels have their own SPEC section
-    return ((STUDY / "briefs" / "brief.md").read_text().replace("{KERNEL}", kernel)
+    return (text(STUDY / "briefs" / "brief.md").lstrip("\n").replace("{KERNEL}", kernel)
             .replace("{LIMITS}", f"{tokens:,} tokens in total and {output:,} output tokens, no turn limit").replace("{HELP}", help_text))  # fmt: skip
 
 

@@ -414,4 +414,42 @@ finally:
         else:
             os.environ[env_k] = env_v
 
+# The accelerator studies (gh200, mi300a, avx512): the same frozen E3 tasks, build_check in docs and tool only when the
+# target's image is set, docs naming the target, and a brief without its copyright comment.
+prior_nv = os.environ.pop("NVIDIA_IMAGE", None)
+try:
+    for study in ("gh200", "mi300a", "avx512"):
+        r.STUDY = r.STUDIES[study]
+        assert [t["name"] for t in json.loads((r.STUDY / "tasks.json").read_text())] == [
+            "e3_gemm", "e3_dual_gemm", "e3_attention", "e3_graupel"]  # fmt: skip
+        text_of_brief = r.brief("e3_attention", "docs", 2_500_000, 1_000_000)
+        assert text_of_brief.startswith("# Brief") and "Eval tasks, task e3_attention" in text_of_brief
+        assert r.ACCEL[study][0] in text_of_brief and "<!--" not in text_of_brief
+    r.STUDY = r.STUDIES["gh200"]
+    assert "build_check" not in {t["function"]["name"] for t in r.tools_for("gh200", "tool")}
+    assert r.call("build_check", {}, out, "e3_gemm")[0].startswith("error: NVIDIA_IMAGE is not set")
+    os.environ["NVIDIA_IMAGE"] = "/tmp/nvidia.sif"
+    gpu_names = {cfg: {t["function"]["name"] for t in r.tools_for("gh200", cfg)} for cfg in ("none", "docs", "tool")}
+    assert gpu_names == {
+        "none": {"list_files", "read_file", "write_file", "finish"},
+        "docs": {"list_files", "read_file", "write_file", "finish", "docs", "build_check"},
+        "tool": {"list_files", "read_file", "write_file", "finish", "ask", "build_check"},
+    }, gpu_names
+    docs_tool = next(t for t in r.tools_for("gh200", "docs") if t["function"]["name"] == "docs")
+    assert "sm_90a" in docs_tool["function"]["description"]
+finally:
+    if prior_nv is None:
+        os.environ.pop("NVIDIA_IMAGE", None)
+    else:
+        os.environ["NVIDIA_IMAGE"] = prior_nv
+accel_spec = importlib.util.spec_from_file_location("accel_host", r.HERE / "accel" / "host.py")
+assert accel_spec is not None and accel_spec.loader is not None
+accel_host = importlib.util.module_from_spec(accel_spec)
+accel_spec.loader.exec_module(accel_host)
+empty = out / "accel-empty"
+empty.mkdir()
+assert accel_host.check("mi300a", "e3_gemm", empty) == "build: no kernel.hip"
+assert accel_host.check("avx512", "e3_nope", empty) == "build: unknown task e3_nope"
+assert accel_host.sizes("dual_gemm") == ([2 * 2048 * 2048] * 3, 4 * 2048 * 2048, 2048)
+
 print("ok")

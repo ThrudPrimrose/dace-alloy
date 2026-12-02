@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # E3 on a study outside the training data: MODEL's episodes (default oss120b) for every task x configuration (none,
 # docs, tool), REPEATS (default 20) each, with the 2.5M-token budget. From an alloy checkout on the laptop or on ault:
-#   agents/e3.sh softhier|tensix ENDPOINT [TASKS...]
+#   agents/e3.sh softhier|tensix|gh200|mi300a|avx512 ENDPOINT [TASKS...]
 # ENDPOINT: swissai (the Swiss AI service, agents/endpoints/swissai-$MODEL.json: MODEL oss120b, qwen38, kimik31 or
 # glm53; swissai-<name>: agents/endpoints/swissai-<name>.json, e.g. a key subset), a vLLM serve job's run folder
 # (holding endpoint.json), or an endpoint .json on ault of a hosted service
@@ -22,7 +22,7 @@
 # submits that run's job again (finished episodes kept).
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd)
-STUDY=${1:?softhier or tensix}; ENDPOINT=${2:?a serve job run folder, or an endpoint .json}; shift 2
+STUDY=${1:?softhier, tensix, gh200, mi300a or avx512}; ENDPOINT=${2:?a serve job run folder, or an endpoint .json}; shift 2
 [[ $ENDPOINT == swissai ]] && ENDPOINT=swissai-$MODEL  # swissai-<name>: agents/endpoints/swissai-<name>.json
 [[ $ENDPOINT == *.json || $ENDPOINT == swissai-* ]] || ENDPOINT=$ENDPOINT/endpoint.json
 CONFIGS=${CONFIGS:-none docs tool}
@@ -81,7 +81,9 @@ export https_proxy=http://proxy.ethz.ch:3128
 done_files() { ls submissions/*/run.json submissions/*.verdict 2>/dev/null | wc -l; }
 before=\$(done_files); touch .job-start
 PYTHON=$RUN/venv/bin/python GRADE=0 SOFTHIER_IMAGE=${SOFTHIER_IMAGE:-/scratch/ybudanaz/softhier/image-p5/softhier-v1.sif} \\
-  TENSIX_IMAGE=${TENSIX_IMAGE:-/scratch/ybudanaz/tensix/image/tt-metalium-v0.63.0.sif} ${TT_DOCS_TREE:+TT_DOCS_TREE="$TT_DOCS_TREE"} CONFIGS="$CONFIGS" TOKENS=$TOKENS REPEATS=$REPEATS \\
+  TENSIX_IMAGE=${TENSIX_IMAGE:-/scratch/ybudanaz/tensix/image/tt-metalium-v0.63.0.sif} \\
+  NVIDIA_IMAGE=${NVIDIA_IMAGE:-/scratch/ybudanaz/ce-images/hpcagent_bench-judge-nvidia-x86_64-latest.sif} \\
+  ROCM_IMAGE=${ROCM_IMAGE:-/scratch/ybudanaz/rocm72/rocm72.sif} ${TT_DOCS_TREE:+TT_DOCS_TREE="$TT_DOCS_TREE"} CONFIGS="$CONFIGS" TOKENS=$TOKENS REPEATS=$REPEATS \\
   MODEL=$MODEL JOBS=$JOBS timeout 23.5h bash alloy/agents/e3_episodes.sh $STUDY $RUN $ENDPOINT
 left=0; while read -r task config rep; do [ -s submissions/\$task-$MODEL-\$config-r\${rep:-1}/run.json ] || left=\$((left + 1)); done < episodes.txt
 waited=\$(find submissions -name '*.log' -newer .job-start -exec grep -l '^retry:' {} + | wc -l)

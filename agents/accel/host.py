@@ -1,0 +1,212 @@
+# Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""The judge of the accelerator E3 studies (gh200: CUDA on GH200, mi300a: HIP on MI300A, avx512: C on an AVX-512 CPU;
+each study's SPEC.md): builds a submission into the fixed host (driver.cpp), runs it on the task's inputs, compares
+the output with the float64 program, and prints one JSON verdict: ok, the error, the median time of one call.
+
+    python3 host.py check TARGET TASK FOLDER      # the agents' build_check: compile and link only, no run
+    python3 host.py grade TARGET TASK FOLDER      # the verdict on stdout and in FOLDER/verdict.json (needs numpy)
+    python3 host.py baseline TARGET               # every task's reference kernel (ref/) graded: DATA/baseline-TARGET.json
+    python3 host.py data                          # writes the graupel state and float64 rates into DATA (needs the bench)
+
+check needs only the standard library and the target's compiler (inside its image on ault); grade and baseline run
+on the target machine. DATA (default /scratch/ybudanaz/agents/accel-data) holds the graupel files.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import tempfile
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import numpy as np
+
+HERE = pathlib.Path(__file__).resolve().parent
+TASKS = {t["name"]: t for t in json.loads((HERE / "tasks.json").read_text())}
+DATA = pathlib.Path(os.environ.get("ACCEL_DATA", "/scratch/ybudanaz/agents/accel-data"))
+#: The GEMMs are N x N x N, the attention HEADS heads of SEQ queries and keys of HEAD_DIM; graupel is CELLS cells.
+N, SEQ, HEADS, HEAD_DIM = 2048, 2048, 16, 64
+NVEC, KE = 8192, 90
+CELLS = NVEC * KE
+SEED, REPS = 2026, 10
+#: f16 kinds: max |got - ref| / max |ref| <= MMA (attention 2 MMA); graupel: |got - ref| <= ABS + REL |ref|.
+MMA, ABS, REL = 1e-3, 1e-5, 1e-3
+BUILD_TIMEOUT, RUN_TIMEOUT = 300, 900
+DRIVER = HERE / "driver.cpp"
+#: Per target: the submission's file, the reference's suffix, and the build line before the sources.
+TARGETS = {
+    "gh200": ("kernel.cu", "cu", ["nvcc", "-O3", "-std=c++17", "-arch=sm_90a", "-DALLOY_CUDA", "-x", "cu"]),
+    "mi300a": ("kernel.hip", "cu", ["hipcc", "-O3", "-std=c++17", "--offload-arch=gfx942", "-DALLOY_HIP", "-x", "hip"]),
+    "avx512": ("kernel.c", "c", ["g++", "-O3", "-march=x86-64-v4", "-fopenmp", "-DALLOY_CPU"]),
+}
+
+
+def sizes(kind: str) -> tuple[list[int], int, int]:
+    """Bytes of each input, bytes of the output, the kernel's n."""
+    if kind == "gemm_epilogue":
+        return [2 * N * N] * 3, 2 * N * N, N
+    if kind == "dual_gemm":
+        return [2 * N * N] * 3, 4 * N * N, N
+    if kind == "attention":
+        return [2 * HEADS * SEQ * HEAD_DIM] * 3, 2 * HEADS * SEQ * HEAD_DIM, SEQ
+    return [4 * 9 * CELLS], 4 * 36 * CELLS, CELLS
+
+
+def extract_errors(stderr: str) -> str:
+    """The compiler's and linker's diagnostic lines (at most 20), else the tail of its output."""
+    markers = ("error", "undefined reference", "multiple definition", "cannot find")
+    found = [line for line in stderr.splitlines() if any(tok in line.lower() for tok in markers)]
+    return "\n".join(found[:20]) if found else stderr[-2000:]
+
+
+def build(target: str, source: pathlib.Path, work: pathlib.Path) -> str:
+    """Builds driver.cpp and ``source`` into work/run: the compiler's errors, or ''."""
+    head = TARGETS[target][2]
+    tail = ["-x", "c", str(source), "-x", "none", "-lm"] if target == "avx512" else [str(source)]
+    argv = [*head, "-I", str(HERE / "ref"), str(DRIVER), *tail, "-o", str(work / "run")]
+    done = subprocess.run(argv, cwd=work, capture_output=True, text=True, check=False, timeout=BUILD_TIMEOUT)
+    return "" if done.returncode == 0 else extract_errors(done.stdout + done.stderr)
+
+
+def check(target: str, name: str, folder: pathlib.Path) -> str:
+    """The agents' build_check: the kernel built and linked into the fixed host, "build ok" or the errors. It never
+    runs the kernel, so it tells nothing of correctness or time (blind episodes, frozen E3 protocol 12-01)."""
+    source = folder / TARGETS[target][0]
+    if name not in TASKS:
+        return f"build: unknown task {name}"
+    if not source.is_file():
+        return f"build: no {source.name}"
+    with tempfile.TemporaryDirectory(prefix="accel_check_") as tmp:
+        try:
+            problem = build(target, source, pathlib.Path(tmp))
+        except subprocess.TimeoutExpired:
+            problem = f"the build ran past {BUILD_TIMEOUT} s"
+    return f"build: {problem}" if problem else "build ok"
+
+
+def inputs(kind: str) -> list[bytes]:
+    """The task's inputs: f16 uniform in [-1, 1] (seeded), or graupel's state (DATA/graupel_state.f32)."""
+    import numpy as np  # local: check runs without numpy
+
+    if kind == "graupel":
+        return [(DATA / "graupel_state.f32").read_bytes()]
+    rng = np.random.default_rng(SEED)
+    return [rng.uniform(-1.0, 1.0, size // 2).astype("<f2").tobytes() for size in sizes(kind)[0]]
+
+
+def reference(kind: str, data: list[bytes]) -> np.ndarray:
+    """The float64 program on the inputs (graupel: DATA/graupel_ref.f32, the bench's numpy reference in float64)."""
+    import numpy as np
+
+    if kind == "graupel":
+        return np.fromfile(DATA / "graupel_ref.f32", dtype="<f4").astype(np.float64)
+    a, b, c = (np.frombuffer(x, dtype="<f2").astype(np.float64) for x in data)
+    if kind == "gemm_epilogue":
+        return (1.5 * a.reshape(N, N) @ b.reshape(N, N) + 1.2 * c.reshape(N, N)).ravel()
+    if kind == "dual_gemm":
+        return np.concatenate([(a.reshape(N, N) @ m.reshape(N, N)).ravel() for m in (b, c)])
+    q, k, v = (x.reshape(HEADS, SEQ, HEAD_DIM) for x in (a, b, c))
+    score = q @ k.transpose(0, 2, 1) / 8.0
+    weight = np.exp(score - score.max(axis=2, keepdims=True))
+    return (weight / weight.sum(axis=2, keepdims=True) @ v).ravel()
+
+
+def compare(kind: str, raw: bytes, ref: np.ndarray) -> tuple[bool, float, str]:
+    """Whether the output holds the bound, the error (f16: max |got-ref| / max |ref|; graupel: the worst
+    |got-ref| / (ABS + REL |ref|)), and why not."""
+    import numpy as np
+
+    got = np.frombuffer(raw, dtype="<f4" if kind == "graupel" else "<f2").astype(np.float64)
+    if got.size != ref.size:
+        return False, float("inf"), f"wrote {got.size} output values, not {ref.size}"
+    if not np.isfinite(got).all():
+        return False, float("inf"), "the output holds inf or nan"
+    if kind != "graupel":
+        bound = 2 * MMA if kind == "attention" else MMA
+        error = float(np.abs(got - ref).max() / max(np.abs(ref).max(), 1e-30))
+        return error <= bound, error, "" if error <= bound else f"max error {error:.3g} of max |ref| above {bound}"
+    errors = np.abs(got - ref) / (ABS + REL * np.abs(ref))
+    worst = int(errors.argmax())
+    ok = bool(errors[worst] <= 1)
+    return ok, float(errors[worst]), "" if ok else f"element {worst}: {got[worst]!r}, want {ref[worst]!r}"
+
+
+def run(target: str, name: str, source: pathlib.Path) -> dict:
+    """Builds ``source``, runs it on the task's inputs, and compares: the verdict."""
+    kind = TASKS[name]["kind"]
+    verdict: dict = {"target": target, "task": name, "ok": False, "error_ratio": None, "ms": None, "error": ""}
+    if not source.is_file():
+        return verdict | {"error": f"no {source.name}"}
+    data = inputs(kind)
+    with tempfile.TemporaryDirectory(prefix="accel_grade_") as tmp:
+        work = pathlib.Path(tmp)
+        if problem := build(target, source, work):
+            return verdict | {"error": f"build: {problem}"}
+        files = []
+        for i in range(3):
+            (work / f"in{i}.bin").write_bytes(data[i] if i < len(data) else b"")
+            files.append(str(work / f"in{i}.bin"))
+        _, out_bytes, n = sizes(kind)
+        argv = [str(work / "run"), str(n), str(out_bytes), str(REPS), *files, str(work / "out.bin")]
+        try:
+            done = subprocess.run(argv, cwd=work, capture_output=True, text=True, check=False, timeout=RUN_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            return verdict | {"error": f"the run passed {RUN_TIMEOUT} s"}
+        if done.returncode != 0 or not (work / "out.bin").is_file():
+            return verdict | {"error": f"exit {done.returncode}: {(done.stdout + done.stderr)[-1500:]}"}
+        raw = (work / "out.bin").read_bytes()
+    timed = [line.split()[1] for line in done.stdout.splitlines() if line.startswith("ALLOY_MS ")]
+    ok, ratio, why = compare(kind, raw, reference(kind, data))
+    return verdict | {"ok": ok, "error_ratio": ratio, "ms": float(timed[-1]) if timed else None, "error": why}
+
+
+def data() -> None:
+    """The graupel state (HPCAgent-Bench's icon_graupel_rates initializer, NVEC columns x KE levels, float32) and the
+    bench's numpy reference on it in float64, written as float32 files into DATA."""
+    import numpy as np
+    from hpcagent_bench.benchmarks.scientific_computing.structured_grids.icon_graupel_rates import (
+        icon_graupel_rates as init,
+    )
+    from hpcagent_bench.benchmarks.scientific_computing.structured_grids.icon_graupel_rates import (
+        icon_graupel_rates_numpy as ref,
+    )
+
+    state = [np.asarray(a, dtype=np.float32) for a in init.initialize(NVEC, KE, np.float32)]
+    sx2x = np.zeros((6, 6, *state[0].shape))
+    ref.icon_graupel_rates(*(a.astype(np.float64) for a in state), sx2x, 1.0e8, 30.0)  # nc (m-3), dt (s)
+    DATA.mkdir(parents=True, exist_ok=True)
+    np.stack([a.reshape(CELLS) for a in state]).astype("<f4").tofile(DATA / "graupel_state.f32")
+    sx2x.reshape(36, CELLS).astype("<f4").tofile(DATA / "graupel_ref.f32")
+
+
+def main(argv: list[str]) -> int:
+    if argv[:1] == ["data"]:
+        data()
+        return 0
+    if len(argv) == 2 and argv[0] == "baseline":
+        target = argv[1]
+        suffix = TARGETS[target][1]
+        verdicts = {name: run(target, name, HERE / "ref" / f"{task['kind']}.{suffix}") for name, task in TASKS.items()}
+        (DATA / f"baseline-{target}.json").write_text(json.dumps(verdicts, indent=1) + "\n")
+        print(json.dumps(verdicts, indent=1))
+        return 0 if all(v["ok"] for v in verdicts.values()) else 1
+    if len(argv) != 4 or argv[0] not in ("check", "grade") or argv[1] not in TARGETS:
+        print(__doc__)
+        return 2
+    command, target, name, folder = argv[0], argv[1], argv[2], pathlib.Path(argv[3]).resolve()
+    if command == "check":
+        print(check(target, name, folder))
+        return 0
+    verdict = run(target, name, folder / TARGETS[target][0])
+    (folder / "verdict.json").write_text(json.dumps(verdict, indent=1) + "\n")
+    print(json.dumps(verdict))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Copyright 2026 ETH Zurich and the Alloy authors. SPDX-License-Identifier: GPL-3.0-or-later
 # The E3 episodes of one study inside an allocation, called by the ault launcher (agents/e3.sh):
-#   agents/e3_episodes.sh softhier|tensix RUN ENDPOINT_JSON
+#   agents/e3_episodes.sh softhier|tensix|gh200|mi300a|avx512 RUN ENDPOINT_JSON
 # RUN/episodes.txt lists "<task> <config> [rep]" lines; without it every task of the study (softhier: the four E3 kernels of softhier/e3/tasks.json; tensix: the four E3 kernels of tensix/agents/e3/tasks.json) runs under each
 # of CONFIGS (default "none docs tool") across REPEATS (default 20, the E3 design: 20 independent episodes per kernel) repetitions. Each episode: run_agent.py with TOKENS
 # (default 2500000) into RUN/submissions/<task>-<model>-<config>-r<rep>. A rerun on the same RUN skips finished episodes
@@ -12,7 +12,7 @@
 # tt-metal docs tree).
 set -euo pipefail
 ALLOY=$(cd "$(dirname "$0")/.." && pwd)
-STUDY=${1:?softhier or tensix}; RUN=${2:?run folder}; ENDPOINT=${3:?endpoint.json}
+STUDY=${1:?softhier, tensix, gh200, mi300a or avx512}; RUN=${2:?run folder}; ENDPOINT=${3:?endpoint.json}
 PYTHON=${PYTHON:-python3}
 CONFIGS=${CONFIGS:-none docs tool}
 REPEATS=${REPEATS:-20}
@@ -24,7 +24,7 @@ mkdir -p "$RUN/submissions"
 cd "$RUN"
 if [ ! -s episodes.txt ]; then
   tasks=$("$PYTHON" -c "import json,sys; print(' '.join(t['name'] for t in json.load(open(sys.argv[1]))))" \
-    "$ALLOY/agents/$([ "$STUDY" = tensix ] && echo tensix/agents/e3/tasks.json || echo softhier/e3/tasks.json)")
+    "$ALLOY/agents/$(case $STUDY in tensix) echo tensix/agents/e3;; softhier) echo softhier/e3;; *) echo "$STUDY";; esac)/tasks.json")
   for task in $tasks; do
     for config in $CONFIGS; do
       for rep in $(seq 1 "$REPEATS"); do
@@ -34,7 +34,11 @@ if [ ! -s episodes.txt ]; then
   done > episodes.txt
 fi
 export ALLOY_REPO=$ALLOY
-if [ "$STUDY" = softhier ]; then  # docs: the bench's docs-md-softhier pages
+# docs: the bench's docs-md pages of the accelerator targets
+declare -A ACCEL_DOCS=([gh200]=sm90 [mi300a]=gfx942 [avx512]=x86)
+if [ -n "${ACCEL_DOCS[$STUDY]:-}" ]; then
+  mkdir -p docs && cp -r "$ALLOY"/alloy/hb_plugin/skills/docs-md-"${ACCEL_DOCS[$STUDY]}"-* docs/ && export DOCS_TREE=$RUN/docs
+elif [ "$STUDY" = softhier ]; then  # docs: the bench's docs-md-softhier pages
   mkdir -p docs && cp -r "$ALLOY"/alloy/hb_plugin/skills/docs-md-softhier-* docs/ && export DOCS_TREE=$RUN/docs
 elif [ -n "${TT_DOCS_TREE:-}" ]; then  # explicit legacy raw tt-metal tree override
   export TT_DOCS_TREE
@@ -64,5 +68,5 @@ episode() {
     [ -s "$out/verdict.json" ] && mv "$out.verdict.part" "$out.verdict"
   fi
 }
-export -f episode; export RUN STUDY ENDPOINT PYTHON TOKENS GRADE MODEL ALLOY SOFTHIER_IMAGE="${SOFTHIER_IMAGE:-}" TENSIX_IMAGE="${TENSIX_IMAGE:-}" TT_METAL_HOME="${TT_METAL_HOME:-}" TT_RISCV_CXX="${TT_RISCV_CXX:-}"
+export -f episode; export RUN STUDY ENDPOINT PYTHON TOKENS GRADE MODEL ALLOY SOFTHIER_IMAGE="${SOFTHIER_IMAGE:-}" TENSIX_IMAGE="${TENSIX_IMAGE:-}" TT_METAL_HOME="${TT_METAL_HOME:-}" TT_RISCV_CXX="${TT_RISCV_CXX:-}" NVIDIA_IMAGE="${NVIDIA_IMAGE:-}" ROCM_IMAGE="${ROCM_IMAGE:-}"
 awk '{print NR - 1, $0}' episodes.txt | xargs -P "$JOBS" -I{} bash -c 'episode "{}"'
