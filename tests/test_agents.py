@@ -347,3 +347,13 @@ def test_vendor_baseline_pick_faster_and_tensix_stock_e3_dispatch(
     stock_folder.mkdir(parents=True)
     res = tensix_host.e3_task_run(None, stock_folder, {"kind": "gemm_epilogue"})
     assert res["ok"] is True and called == ["gemm_epilogue"]
+
+
+def test_softhier_flatattention_reference_scales_scores_by_one_over_sqrt_d() -> None:
+    # Reproducer: the SDK's FlatAttention multiplies the scores by sqrt_dim and stores 8 (0x4800) for d=64, so its
+    # output was softmax(8 Q K^T) V; the reference must carry 1/8 (0x3000) and leave the timing to the judge.
+    source = (AGENTS / "softhier" / "e3" / "fast" / "attention.c").read_text()
+    assert "info.d == 64? 0x3000" in source and "0x4800" not in source
+    assert "flex_timer" not in source
+    times = json.loads((AGENTS / "softhier" / "baseline_fast_ns.json").read_text())
+    assert sorted(times) == ["e3_attention", "e3_dual_gemm", "e3_gemm", "e3_graupel"]
