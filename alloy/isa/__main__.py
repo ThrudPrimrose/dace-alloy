@@ -501,10 +501,34 @@ def resolved_lookup(table: Table, args: argparse.Namespace) -> None:
         )
 
 
+#: The ask target and the operand swizzle of a lookup of a GPU matrix instruction, by dialect or arch.
+MMA_TARGETS: dict[str, tuple[str, str]] = {"cuda": ("sm90", "b128"), "sm90": ("sm90", "b128"),
+                                           "hip": ("gfx942", "xor:8"), "gfx942": ("gfx942", "xor:8"),
+                                           "gfx90a": ("gfx90a", "xor:8")}  # fmt: skip
+
+
+def asked_for(args: argparse.Namespace) -> list[str] | None:
+    """The ask a lookup stands for: a GPU matrix instruction is a 64x64x64 tile in shared memory with an f32
+    accumulator, and a SoftHier math function is one RVV register; else None."""
+    dtype = args.dtype or "f16"
+    if args.op in MATRIX_WORDS and args.isa in MMA_TARGETS:
+        target, swizzle = MMA_TARGETS[args.isa]
+        return ["ask", target, "mma", "--a", f"shared:{dtype}:64x64:row_major:{swizzle}",
+                "--b", f"shared:{dtype}:64x64:col_major:{swizzle}", "--c", "register:f32:64x64"]  # fmt: skip
+    function = FUNCTION_ALIASES.get(args.op, args.op)
+    if args.isa == SOFTHIER and function in functions() and not any(r.op == args.op for r in softhier.rows()):
+        return ["ask", SOFTHIER, function, "--x", f"register:{args.dtype or 'f32'}:16"]
+    return None
+
+
 def lookup_command(table: Table, args: argparse.Namespace) -> int:
     """One op's entry, then its math kernels when it is a function; a function without an entry has only those. The
     gate runs first, so a failed row is never printed as the answer. An SDK call or intrinsic in place of the op
-    answers as its op; a lookup without an element type lists the op's types (an untyped SoftHier row needs none)."""
+    answers as its op; a lookup without an element type lists the op's types (an untyped SoftHier row needs none). A
+    GPU matrix instruction or a SoftHier math function answers as its ask (asked_for)."""
+    if (request := asked_for(args)) is not None:
+        print(f"{args.isa} {args.op} is answered by: python -m alloy.isa {' '.join(request)}")
+        return main(request)
     resolved_lookup(table, args)
     if args.isa == TENSIX:
         return tensix_lookup(args.op, args.dtype, args.json)
@@ -844,7 +868,7 @@ def print_hits(table: Table, name: str, as_json: bool = False) -> None:
         print(f"{token}: {NO_MATH[token]}")
     elif (found := library_function(token)) is not None:
         print(f"{token} = {found[0]} ({found[1]}) on {found[2]}: a vector math library call")
-    elif answer := gpu_matrix(token):
+    elif answer := gpu_matrix(token) or rvv_scalar_form(table, name):
         print(answer)
     elif declared := sdk_answer(name):
         print(declared)
@@ -864,6 +888,27 @@ def unknown(table: Table, name: str, token: str) -> str:
         return f"{name!r}: tt-metal 0.63 (the Tensix card's) declares no such function; nearest: {', '.join(near)}"
     known = [*table.by_intrinsic, *table.by_mnemonic, *table.by_assist]
     return f"{name!r}: neither an intrinsic, mnemonic nor library call in the table{suggestion(token, known)}"
+
+
+def rvv_scalar_form(table: Table, name: str) -> str:
+    """``reverse``'s answer for an RVV scalar-operand instruction or intrinsic: its vector-vector rows; else ``""``."""
+    vector = rvv_vector_form(name.strip().lower())
+    hits = narrowed(vector, table.reverse(vector)) if vector else []
+    if not hits:
+        return ""
+    head = (f"{name.strip()}: the scalar-operand form of {vector} (a float or integer register in place of a splat "
+            f"vector: vfmv.v.f/vmv.v.x then {vector} computes the same); {vector} is:")  # fmt: skip
+    return "\n".join([head, *(hit_text(vector, hit) for hit in hits)])
+
+
+def rvv_vector_form(token: str) -> str:
+    """The vector-vector form of an RVV scalar-operand instruction or intrinsic (vfmacc.vf -> vfmacc.vv,
+    __riscv_vfadd_vf_f32m1 -> __riscv_vfadd_vv_f32m1, vfwadd.wf -> vfwadd.wv); ``""`` for anything else."""
+    if re.fullmatch(r"v\w+\.[vw][fx]", token):
+        return token[:-1] + "v"
+    if re.fullmatch(r"__riscv_v\w+_[vw][fx]_\w+", token):
+        return re.sub(r"_([vw])[fx]_", r"_\1v_", token, count=1)
+    return ""
 
 
 def gpu_matrix(token: str) -> str:

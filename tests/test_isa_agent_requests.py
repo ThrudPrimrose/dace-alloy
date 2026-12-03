@@ -27,6 +27,11 @@ def answer(request: str) -> tuple[int, str]:
         ("lookup tensix mul sfpu", "sfpu is a unit, not an operation or element type"),
         ("time softhier all f16", "time measures CPU kernels on this host only"),
         ("tile softhier gemm 64 64 64", "for its matrix unit: ask softhier mma"),
+        ("lookup hip mma f16", "gfx942 mma: feasible on mfma"),
+        ("lookup cuda mma bf16", "sm90 mma: feasible on warpgroup"),
+        ("lookup softhier exp f32", "softhier exp: feasible on spatz"),
+        ("reverse vfmacc.vf", "vfmacc.vv = fma on rvv"),
+        ("reverse __riscv_vfmul_vf_f32m1", "__riscv_vfmul_vv_f32m1 = mul on rvv/f32"),
     ],
 )
 def test_a_request_an_agent_sent_gets_the_answer_it_was_after(request_: str, expected: str) -> None:

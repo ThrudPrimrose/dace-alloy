@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- isa lookup: a GPU matrix instruction (`lookup cuda|hip|sm90|gfx942|gfx90a mma|wgmma|mfma <dtype>`) answers as the ask of a 64x64x64 shared-memory tile with an f32 accumulator, and a SoftHier math function (`lookup softhier exp f32`) as the ask of its libm-free RVV polynomial kernel (was a redirect, and "no SoftHier row" for 221 logged exp/math requests)
+- isa reverse: an RVV scalar-operand instruction or intrinsic (`vfmacc.vf`, `vfadd.vf`, `__riscv_vfmul_vf_f32m1`) answers as its vector-vector row with the splat it stands for
 - isa limits: `limits <target> [--static B] [--dynamic B]` (also `ask <target> limits`) gives the on-chip byte budgets a kernel must fit, each with its rule and source, and says by how many bytes a kernel is over (exit 2): sm90 48 KB static, 48 KB without and 227 KB with the opt-in; gfx942/gfx90a 64 KiB LDS per workgroup; SoftHier 1 MiB TCDM per cluster; Tensix 1,471,424 B of L1 for circular buffers and L1 buffers (measured on ttsim: the CB region starts at 101,440 B) and 32 CBs (E3: Tensix agents asked for circular-buffer memory and hit the L1 limit at CreateProgram)
 - isa model: `model [<target>]` prints the abstract machine (global memory, `shared` scratchpad, vector and matrix units) with each target's spelling of every level, copy and wait; with a target only its column
 - isa tensix: `reverse`/`assist` answer every tt-metal 0.63 compute and dataflow API call (486, alloy/isa/tensix_api063.toml from the v0.63.0 headers) with its signature, header and init; an unknown name gets the nearest names (E3: wrong-arity `matmul_tiles` and missing `*_init` compile errors)
