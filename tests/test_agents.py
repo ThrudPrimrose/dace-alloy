@@ -432,3 +432,11 @@ def test_a_speedup_the_rank_test_cannot_tell_from_noise_counts_one() -> None:
     clear = sut.credit([([1.0, 1.1, 1.2, 1.3, 1.4], [2.0, 2.1, 2.2, 2.3, 2.4])] * 2)
     assert noisy["credited"] == 1.0
     assert clear["credited"] == pytest.approx(2.2 / 1.2)
+
+
+def test_the_gh200_build_emits_only_sm_90a_code_so_wgmma_kernels_build() -> None:
+    # Reproducer (Daint 12-03): with -arch=sm_90a, CUDA 13.4 also emitted compute_90 PTX and ptxas rejected wgmma.
+    sut = accel_judge()
+    line = sut.TARGETS["gh200"][2]
+    assert line[line.index("-gencode") + 1] == "arch=compute_90a,code=sm_90a"
+    assert not any(arg.startswith("-arch") for arg in line)

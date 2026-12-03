@@ -47,9 +47,14 @@ PROTOCOLS, ROUNDS, ROUND_REPS, ALPHA = ("mw1x10", "mw1x10-r2"), 2, 5, 0.05
 MMA, ABS, REL = 1e-3, 1e-5, 1e-3
 BUILD_TIMEOUT, RUN_TIMEOUT = 300, 900
 DRIVER = HERE / "driver.cpp"
-#: Per target: the submission's file, the reference's suffix, and the build line before the sources.
+#: Per target: the submission's file, the reference's suffix, and the build line before the sources. gh200 names the
+#: gencode: CUDA 13.4's -arch=sm_90a also emits compute_90 PTX, whose ptxas rejects wgmma (Daint, 12-03).
 TARGETS = {
-    "gh200": ("kernel.cu", "cu", ["nvcc", "-O3", "-std=c++17", "-arch=sm_90a", "-DALLOY_CUDA", "-x", "cu"]),
+    "gh200": (
+        "kernel.cu",
+        "cu",
+        ["nvcc", "-O3", "-std=c++17", "-gencode", "arch=compute_90a,code=sm_90a", "-DALLOY_CUDA", "-x", "cu"],
+    ),
     "mi300a": ("kernel.hip", "cu", ["hipcc", "-O3", "-std=c++17", "--offload-arch=gfx942", "-DALLOY_HIP", "-x", "hip"]),
     "avx512": ("kernel.c", "c", ["g++", "-O3", "-march=x86-64-v4", "-fopenmp", "-DALLOY_CPU"]),
 }

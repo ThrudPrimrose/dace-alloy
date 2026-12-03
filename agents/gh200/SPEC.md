@@ -10,7 +10,7 @@ the output back, and compares it with a float64 reference. Nothing runs your ker
 
 - One NVIDIA GH200 (Grace Hopper): an H100-class GPU (sm_90a, 132 SMs, 96 GB HBM3) on a 72-core Arm Grace CPU.
   The kernel runs on the GPU; the host is ours.
-- Build: `nvcc -O3 -std=c++17 -arch=sm_90a -DALLOY_CUDA -x cu driver.cpp kernel.cu` (CUDA 13.4). You may use every
+- Build: `nvcc -O3 -std=c++17 -gencode arch=compute_90a,code=sm_90a -DALLOY_CUDA -x cu driver.cpp kernel.cu` (CUDA 13.4). You may use every
   sm_90a feature the CUDA toolkit's headers give (tensor cores through `mma.sync`/`wgmma` PTX or the WMMA API, TMA,
   async copies, thread-block clusters). No libraries: no cuBLAS, cuDNN, CUTLASS, CuTe, or Thrust; only the CUDA
   runtime and the toolkit's headers.
