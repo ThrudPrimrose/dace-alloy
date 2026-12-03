@@ -6,13 +6,14 @@ the output with the float64 program, and prints one JSON verdict: ok, the error,
 
     python3 host.py check TARGET TASK FOLDER      # the agents' build_check: compile and link only, no run
     python3 host.py grade TARGET TASK FOLDER      # the verdict on stdout and in FOLDER/verdict.json (needs numpy)
-    python3 host.py baseline TARGET               # every task's reference kernel (ref/) graded: DATA/baseline-TARGET.json
+    python3 host.py baseline TARGET               # every task's baseline kernel graded: DATA/baseline-TARGET.json
     python3 host.py time TARGET TASK FOLDER PROT  # one timing job (PROT mw1x10, then mw1x10-r2 on another node)
     python3 host.py credit FOLDER                 # both timings combined: FOLDER/credit.json (the paper's speedup)
     python3 host.py data                          # writes the graupel state and float64 rates into DATA (needs the bench)
 
 check needs only the standard library and the target's compiler (inside its image on ault); grade and baseline run
-on the target machine. Speedups are over the hand-written reference kernels in ref/ on every target. Protocol
+on the target machine. Speedups are over the vendor library (vendor/TARGET/: cuBLASLt on gh200, hipBLASLt on mi300a)
+where it has the task, else over the hand-written reference kernel in ref/ (owner, 12-03). Protocol
 mw1x10-r2: two timing jobs on different nodes, each alternating candidate and reference processes (10 timed calls a
 side, one input), combined in one exact Mann-Whitney test stratified by job; not significant at 0.05 counts 1.0x.
 DATA (default /scratch/ybudanaz/agents/accel-data) holds the graupel files.
@@ -47,6 +48,8 @@ PROTOCOLS, ROUNDS, ROUND_REPS, ALPHA = ("mw1x10", "mw1x10-r2"), 2, 5, 0.05
 MMA, ABS, REL = 1e-3, 1e-5, 1e-3
 BUILD_TIMEOUT, RUN_TIMEOUT = 300, 900
 DRIVER = HERE / "driver.cpp"
+#: The libraries a vendor baseline (vendor/TARGET/) links.
+VENDOR_LIBS = {"gh200": ["-lcublasLt"], "mi300a": ["-lhipblaslt"]}
 #: Per target: the submission's file, the reference's suffix, and the build line before the sources. gh200 names the
 #: gencode: CUDA 13.4's -arch=sm_90a also emits compute_90 PTX, whose ptxas rejects wgmma (Daint, 12-03).
 TARGETS = {
@@ -78,10 +81,18 @@ def extract_errors(stderr: str) -> str:
     return "\n".join(found[:20]) if found else stderr[-2000:]
 
 
+def baseline(target: str, kind: str) -> pathlib.Path:
+    """The kernel a submission is timed against: the vendor library's call if vendor/TARGET has the task, else ref/."""
+    vendor = HERE / "vendor" / target / f"{kind}.{TARGETS[target][1]}"
+    return vendor if vendor.is_file() else HERE / "ref" / f"{kind}.{TARGETS[target][1]}"
+
+
 def build(target: str, source: pathlib.Path, work: pathlib.Path) -> str:
     """Builds driver.cpp and ``source`` into work/run: the compiler's errors, or ''."""
     head = TARGETS[target][2]
     tail = ["-x", "c", str(source), "-x", "none", "-lm"] if target == "avx512" else [str(source)]
+    if source.parent.parent.name == "vendor":
+        tail += VENDOR_LIBS[target]
     argv = [*head, "-I", str(HERE / "ref"), str(DRIVER), *tail, "-o", str(work / "run")]
     done = subprocess.run(argv, cwd=work, capture_output=True, text=True, check=False, timeout=BUILD_TIMEOUT)
     return "" if done.returncode == 0 else extract_errors(done.stdout + done.stderr)
@@ -236,18 +247,19 @@ def credit(strata: list[tuple[list[float], list[float]]]) -> dict:
 
 
 def timing(target: str, name: str, folder: pathlib.Path, protocol: str) -> dict:
-    """One timing job of ``protocol``: the submission and the task's reference kernel (ref/) built once each, then
+    """One timing job of ``protocol``: the submission and the task's :func:`baseline` built once each, then
     ROUNDS alternating processes a side (candidate first) of one warm-up and ROUND_REPS timed calls, on one device in
     one job; every candidate output is checked. Raw times only: :func:`credit` combines the timings."""
-    kind, suffix = TASKS[name]["kind"], TARGETS[target][1]
+    kind = TASKS[name]["kind"]
     record: dict = {"protocol": protocol, "target": target, "task": name, "host": socket.gethostname(),
+                    "baseline_source": str(baseline(target, kind).relative_to(HERE)),
                     "device": os.environ.get("CUDA_VISIBLE_DEVICES", os.environ.get("HIP_VISIBLE_DEVICES", "")),
                     "candidate": [], "baseline": [], "ok": False, "error": ""}  # fmt: skip
     with tempfile.TemporaryDirectory(prefix="accel_time_") as tmp:
         work = pathlib.Path(tmp)
         (work / "cand").mkdir()
         (work / "base").mkdir()
-        for side, source in (("cand", folder / TARGETS[target][0]), ("base", HERE / "ref" / f"{kind}.{suffix}")):
+        for side, source in (("cand", folder / TARGETS[target][0]), ("base", baseline(target, kind))):
             if problem := build(target, source, work / side):
                 return record | {"error": f"build {side}: {problem}"}
         files, ref = stage(kind, work), reference(kind, inputs(kind))
@@ -289,8 +301,7 @@ def main(argv: list[str]) -> int:
         return 0
     if len(argv) == 2 and argv[0] == "baseline":
         target = argv[1]
-        suffix = TARGETS[target][1]
-        verdicts = {name: run(target, name, HERE / "ref" / f"{task['kind']}.{suffix}") for name, task in TASKS.items()}
+        verdicts = {name: run(target, name, baseline(target, task["kind"])) for name, task in TASKS.items()}
         (DATA / f"baseline-{target}.json").write_text(json.dumps(verdicts, indent=1) + "\n")
         print(json.dumps(verdicts, indent=1))
         return 0 if all(v["ok"] for v in verdicts.values()) else 1

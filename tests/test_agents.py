@@ -440,3 +440,20 @@ def test_the_gh200_build_emits_only_sm_90a_code_so_wgmma_kernels_build() -> None
     line = sut.TARGETS["gh200"][2]
     assert line[line.index("-gencode") + 1] == "arch=compute_90a,code=sm_90a"
     assert not any(arg.startswith("-arch") for arg in line)
+
+
+@pytest.mark.parametrize(
+    ("target", "kind", "want"),
+    [
+        ("gh200", "gemm_epilogue", "vendor/gh200/gemm_epilogue.cu"),
+        ("gh200", "dual_gemm", "vendor/gh200/dual_gemm.cu"),
+        ("gh200", "graupel", "ref/graupel.cu"),  # no library has graupel
+        ("mi300a", "gemm_epilogue", "vendor/mi300a/gemm_epilogue.cu"),
+        ("avx512", "gemm_epilogue", "ref/gemm_epilogue.c"),
+    ],
+)
+def test_submissions_are_timed_against_the_vendor_library_where_it_has_the_task(
+    target: str, kind: str, want: str
+) -> None:
+    sut = accel_judge()
+    assert sut.baseline(target, kind).relative_to(AGENTS / "accel").as_posix() == want
