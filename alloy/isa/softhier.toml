@@ -1,3 +1,5 @@
+# Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 # SoftHier v1 rows: what a kernel calls on the GVSoC model pulp.chips.soft_hier_old.flex_cluster, a mesh of clusters of
 # Snitch RISC-V cores with a Spatz vector unit (RVV through GCC 14's riscv_vector.h), an iDMA engine, and a RedMulE
 # matrix unit per cluster. A row's `code` is what the lookup answers: C that compiles alone with the build line of
@@ -362,7 +364,7 @@ unit = "idma"
 kind = "dma_1d"
 dtypes = ["bytes"]
 call = "flex_dma_async_1d(dst, src, bytes)"
-note = "at most 16 transfers in flight per DMA core (idma_outstand_txn); the wait completes all of them, no handle per transfer: to double-buffer, issue tile i + 1, compute on tile i, then wait"
+note = "at most 16 transfers in flight per DMA core (idma_outstand_txn); the wait completes all of them, no handle per transfer: to double-buffer, issue tile i + 1, compute on tile i, then wait; dst and src are 64-bit addresses: local(offset) for this cluster's TCDM, remote_cid(cid, offset) for another cluster's, and for HBM the kernel's in0, in1, in2 or out plus a byte offset (or hbm_west(node, offset), hbm_south(node, offset)); a core's own load or store to HBM is out of bounds"
 code = """
 #include "flex_dma_pattern.h"
 // issue a copy of `bytes` contiguous bytes from src to dst; every core of the cluster calls it, the DMA core issues
@@ -382,7 +384,7 @@ unit = "idma"
 kind = "dma_2d"
 dtypes = ["bytes"]
 call = "flex_dma_async_2d(dst, src, row_bytes, dst_stride, src_stride, rows)"
-note = "row_bytes is one row's bytes, not the total; the strides are bytes from one row's start to the next on each side; at most 16 transfers in flight per DMA core (idma_outstand_txn), and the wait completes all of them"
+note = "row_bytes is one row's bytes, not the total; the strides are bytes from one row's start to the next on each side; at most 16 transfers in flight per DMA core (idma_outstand_txn), and the wait completes all of them; dst and src are 64-bit addresses: local(offset) for this cluster's TCDM, remote_cid(cid, offset) for another cluster's, and for HBM the kernel's in0, in1, in2 or out plus a byte offset (or hbm_west(node, offset), hbm_south(node, offset)); a core's own load or store to HBM is out of bounds"
 code = """
 #include "flex_dma_pattern.h"
 // issue a copy of `rows` rows of `row_bytes` bytes, row r from src + r * src_stride to dst + r * dst_stride (bytes);

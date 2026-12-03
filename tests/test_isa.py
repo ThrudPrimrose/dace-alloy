@@ -725,3 +725,37 @@ def test_a_function_with_only_kernels_answers_lookup_json_with_its_rungs(capsys:
     assert code == 0
     assert [r["level"] for r in sut] == ["strict", "relaxed", "fast"]
     assert all(r["source"] and r["contract"] and r["intrinsics"] > 0 for r in sut)
+
+
+@pytest.mark.parametrize(("argv", "first", "answer"), [
+    (["avx512", "_mm512_add_pd"], "avx512/_mm512_add_pd: _mm512_add_pd is the add row", "avx512/f64/add"),
+    (["neon", "vfmaq_f32", "f32"], "neon/vfmaq_f32: vfmaq_f32 is the fma row", "neon/f32/fma"),
+    (["tensix", "exp_tile", "f32"], "tensix/exp_tile: exp_tile is the exp row", "tensix/f32/exp"),
+    (["cuda", "__hadd2", "f16"], "cuda/__hadd2: __hadd2 is the add_half2 row", "cuda/f16/add_half2"),
+])  # fmt: skip
+def test_a_lookup_by_an_intrinsic_or_sdk_call_answers_its_row(
+    argv: list[str], first: str, answer: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code = main(["lookup", *argv, "--no-verify"])
+
+    lines = capsys.readouterr().out.splitlines()
+    assert code == 0 and lines[0].startswith(first) and lines[1].startswith(answer)
+
+
+@pytest.mark.parametrize(("argv", "types"), [
+    (["avx512", "add"], "f64, f32, f16, i64, i32"), (["rvv", "add"], "f64, f32, i64, i32"),
+    (["avx512", "exp"], "f64, f32"), (["tensix", "exp"], "f32, bf16"),
+])  # fmt: skip
+def test_a_lookup_without_an_element_type_lists_the_types_the_op_has(
+    argv: list[str], types: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code = main(["lookup", *argv])
+
+    assert code == 2 and f"lookup {argv[0]} {argv[1]} <dtype>, one of {types}" in capsys.readouterr().err
+
+
+def test_an_abstract_op_is_never_read_as_an_sdk_call(capsys: pytest.CaptureFixture[str]) -> None:
+    """CUDA has no add row; the scan_add row's code adds, and must not answer for it."""
+    code = main(["lookup", "cuda", "add", "f32"])
+
+    assert code == 2 and "cuda/add: no SIMT row" in capsys.readouterr().err

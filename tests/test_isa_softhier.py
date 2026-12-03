@@ -661,3 +661,29 @@ def test_every_softhier_math_answer_and_operand_slot_probe_runs_correct_on_gvsoc
     found = [json.loads(line.split(" ", 1)[1]) for line in output.splitlines() if line.startswith("SOFTHIER-VERDICT ")]
     assert sorted(v["name"] for v in found) == sorted(r["name"] for r in rows)
     assert all(v["ok"] for v in found), [v for v in found if not v["ok"]]
+
+
+def test_a_lookup_by_the_sdk_call_answers_the_row_that_spells_it(capsys: pytest.CaptureFixture[str]) -> None:
+    """E3: GPT-OSS looked up flex_dma_async_1d, the call SPEC.md names, and was refused 140 times."""
+    code = main(["lookup", "softhier", "flex_dma_async_1d", "void*"])
+
+    printed = capsys.readouterr().out
+    assert code == 0
+    assert printed.startswith("softhier/flex_dma_async_1d: flex_dma_async_1d is the copy row")
+    assert "copy_1d on idma: flex_dma_async_1d(dst, src, bytes)" in printed
+
+
+def test_a_copy_needs_no_element_type_and_names_its_address_forms(capsys: pytest.CaptureFixture[str]) -> None:
+    """E3: 240 lookups left out the type and got argparse's usage text; bad DMA addresses crashed 43 kernels."""
+    code = main(["lookup", "softhier", "copy"])
+
+    printed = capsys.readouterr().out
+    assert code == 0 and "copy_1d on idma" in printed and "copy_2d on idma" in printed
+    assert printed.count("local(offset) for this cluster's TCDM") == 2
+    assert "the kernel's in0, in1, in2 or out plus a byte offset" in printed
+
+
+def test_a_typed_row_looked_up_without_a_type_lists_the_types_it_has(capsys: pytest.CaptureFixture[str]) -> None:
+    code = main(["lookup", "softhier", "mma"])
+
+    assert code == 2 and "name an element type: lookup softhier mma <dtype>, one of f16" in capsys.readouterr().err

@@ -132,7 +132,8 @@ before the wait is a race, and issuing without the fence reads stale data.
 
 - `command="lookup", arguments=["avx2", "fma", "f64"]`: one op's intrinsic, signature, traps, and cost (llvm-mca
   latency and throughput). An op with no single intrinsic prints a recipe and its `code`: copy that, since it holds
-  the operand order.
+  the operand order. An intrinsic or SDK call in place of the op (`_mm512_add_pd`, `flex_dma_async_1d`) answers its
+  op's row; left out, the element type is listed (a SoftHier copy, wait or barrier needs none).
 - `command="lookup", arguments=["hip", "reduce_add", "f32"]`: a device row of HIP or CUDA at its element type.
   - Rows: `fma`, `exp_fast`, `sin_fast`, `div_fast`, `rsqrt`, the reductions and `scan_add`, `broadcast`,
     `ballot_count` (lanes whose predicate holds), `add_half2`, `load_wide`, `atomic_add` in f32; in `f16` and

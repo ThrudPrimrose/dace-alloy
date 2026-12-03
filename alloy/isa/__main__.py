@@ -18,7 +18,7 @@ import platform
 import re
 import signal
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any, NoReturn
 
 from alloy.isa import ALIASES, OPS, ask, load, pages, simt, softhier, tensix, tile
@@ -151,7 +151,7 @@ def parser() -> Parser:
     lookup_p = commands.add_parser("lookup", help="op -> intrinsic: lookup <isa> <op> <dtype>")
     lookup_p.add_argument("isa", help="avx2, avx512 (also avx512_256), neon, sve, rvv; tensix, softhier, cuda, hip")
     lookup_p.add_argument("op", help=f"one of: {', '.join(OPS)}")
-    lookup_p.add_argument("dtype", help="f64, f32, f16, i64 or i32")
+    lookup_p.add_argument("dtype", nargs="?", default="", help="f64, f32, f16, i64 or i32; left out, the op's types")
     lookup_p.add_argument("--no-verify", action="store_true", help="skip the numerical validation gate")
     lookup_p.add_argument("--level", choices=LADDER, help="for a math function: one kernel level; default all three")
     lookup_p.add_argument("--json", action="store_true", help="the row and its verdict as JSON")
@@ -368,9 +368,90 @@ def tiers_command(table: Table, args: argparse.Namespace) -> int:
     return 0
 
 
+def sdk_rows(isa: str) -> Sequence[softhier.Row | tensix.Row | simt.Row]:
+    """The rows of a target whose rows spell SDK calls (SoftHier, Tensix, CUDA and HIP), else none."""
+    if isa in simt.DIALECTS:
+        return simt.rows()
+    return {SOFTHIER: softhier.rows(), TENSIX: tensix.rows()}.get(isa, ())
+
+
+def row_op(row: softhier.Row | tensix.Row | simt.Row) -> str:
+    """The op a lookup names ``row`` by."""
+    return row.answers() if isinstance(row, simt.Row) else row.op
+
+
+def sdk_op(isa: str, op: str, as_json: bool) -> str:
+    """``op``, or the one op whose rows spell the SDK call or intrinsic ``op`` (SoftHier's ``flex_dma_async_1d`` is
+    ``copy``), announced on a line of its own; a call several ops spell is refused with those ops."""
+    rows = sdk_rows(isa)
+    if not rows or op in {row_op(r) for r in rows} or op in OPS or op in functions() or op in FUNCTION_ALIASES:
+        return op
+    word = re.compile(rf"(?<![\w.]){re.escape(op)}(?!\w)")
+    called = [
+        r
+        for r in rows
+        if word.search(json.dumps(r.call if isinstance(r, (softhier.Row, tensix.Row)) else r.cuda + r.hip))
+    ]
+    ops = list(
+        dict.fromkeys(row_op(r) for r in called or [r for r in rows if word.search(json.dumps(dataclasses.asdict(r)))])
+    )
+    if len(ops) > 1:
+        raise KeyError(f"{isa}/{op}: {op} is spelled by the {', '.join(ops)} rows; lookup {isa} <one of those> <dtype>")
+    if ops and not as_json:
+        print(f"{isa}/{op}: {op} is the {ops[0]} row; its answer follows (lookup {isa} {ops[0]} ...)")
+    return ops[0] if ops else op
+
+
+def simd_op(table: Table, isa: str, op: str, dtype: str, as_json: bool) -> tuple[str, str]:
+    """``op`` and ``dtype``, or the one abstract op the intrinsic ``op`` spells on ``isa`` (``_mm512_add_pd`` is
+    ``add``), at the one element type it has when ``dtype`` is left out (``f64``)."""
+    if op in OPS or op in functions() or op in FUNCTION_ALIASES:
+        return op, dtype
+    hits = [hit for hit in table.reverse(op) if ALIASES.get(isa, isa) == hit.isa and hit.via == "intrinsic"]
+    ops = list(dict.fromkeys(hit.op for hit in hits))
+    if len(ops) != 1:
+        return op, dtype
+    if not as_json:
+        print(f"{isa}/{op}: {op} is the {ops[0]} row; its answer follows (lookup {isa} {ops[0]} ...)")
+    dtypes = list(dict.fromkeys(hit.dtype for hit in hits))
+    return ops[0], dtype or (dtypes[0] if len(dtypes) == 1 else "")
+
+
+def types_of(table: Table, isa: str, op: str) -> str:
+    """The element types ``op`` has rows at on ``isa``, for a lookup that names none."""
+    rows = [r for r in sdk_rows(isa) if row_op(r) == op]
+    if isa == TENSIX:
+        found: list[str] = list(tensix.dtypes())
+    elif isa == SOFTHIER:
+        found = list(dict.fromkeys(d for r in rows for d in r.dtypes if not softhier.untyped(r)))
+    elif isa in simt.DIALECTS:
+        found = list(dict.fromkeys(r.dtype for r in rows))
+    else:
+        target = table.isa(isa)
+        known = op in OPS or op in functions() or op in FUNCTION_ALIASES
+        found = [d for d in ("f64", "f32", "f16", "i64", "i32")
+                 if known and d in target.lanes and (op in target.entries(d) or op not in OPS)]  # fmt: skip
+    return ", ".join(found)
+
+
+def resolved_lookup(table: Table, args: argparse.Namespace) -> None:
+    """Read an intrinsic or SDK call in ``args.op`` as its op, and refuse a typed op named without an element type with
+    the types it has (an untyped SoftHier row needs none)."""
+    args.op = sdk_op(args.isa, args.op, args.json)
+    if ALIASES.get(args.isa, args.isa) in table.isas:
+        args.op, args.dtype = simd_op(table, args.isa, args.op, args.dtype, args.json)
+    untyped = args.isa == SOFTHIER and any(softhier.untyped(r) for r in softhier.rows() if r.op == args.op)
+    if not args.dtype and not untyped and (types := types_of(table, args.isa, args.op)):
+        raise KeyError(
+            f"{args.isa}/{args.op}: name an element type: lookup {args.isa} {args.op} <dtype>, one of {types}"
+        )
+
+
 def lookup_command(table: Table, args: argparse.Namespace) -> int:
     """One op's entry, then its math kernels when it is a function; a function without an entry has only those. The
-    gate runs first, so a failed row is never printed as the answer."""
+    gate runs first, so a failed row is never printed as the answer. An SDK call or intrinsic in place of the op
+    answers as its op; a lookup without an element type lists the op's types (an untyped SoftHier row needs none)."""
+    resolved_lookup(table, args)
     if args.isa == TENSIX:
         return tensix_lookup(args.op, args.dtype, args.json)
     if args.isa == SOFTHIER:
@@ -455,6 +536,7 @@ def softhier_lookup(op: str, dtype: str, as_json: bool) -> int:
         known = sorted({r.op for r in softhier.rows()})
         raise KeyError(f"softhier/{dtype}/{op}: no SoftHier row{suggestion(op, known)} (rows: {', '.join(known)})")
     typed = [r for r in found if dtype in r.dtypes or softhier.untyped(r)]
+    dtype = dtype or typed[0].dtypes[0]  # an untyped row (a copy, a wait, a barrier) needs no element type
     if not typed:
         dtypes = ", ".join(sorted({d for r in found for d in r.dtypes}))
         raise KeyError(f"softhier/{dtype}/{op}: the {op} rows are {dtypes}; ask with one of those")
