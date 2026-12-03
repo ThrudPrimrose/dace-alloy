@@ -1,14 +1,14 @@
 ---
 name: alloy-isa
-description: "How to use the alloy_isa tool: ask whether an operation on your data runs on a target (a CPU vector ISA, a GH200, MI200 or MI300A GPU, or a Tensix core), and get the checked code, the instruction steps, and the setup, or the reason it does not run and the nearest requests that do. Also math functions (sin, exp, log, pow, ...) as C kernels at the error bound you need, the device rows of HIP and CUDA, matrix tiles in f16, bf16, and FP8, and what a disassembled instruction computes. Read it before writing intrinsics, a device kernel's inner loop, or a matrix-core kernel by hand."
-when: Before writing intrinsics, a wavefront or warp primitive, or a matrix-core (MFMA, wgmma) kernel by hand, and when a loop calls a math function the compiler left scalar.
+description: "Ask alloy_isa before writing code for a specific processor: SIMD intrinsics (AVX2, AVX-512, Neon, SVE, RVV, SME), GPU device code and matrix-core kernels (GH200: wgmma and TMA; MI300A and MI250X: MFMA and LDS), Tenstorrent Tensix tile kernels, or SoftHier kernels (RedMulE, iDMA, Spatz). One request names the target, the operation (load, store, elementwise math and functions such as exp or sin, reductions, scan, mma, copy, wait, barrier) and your operands; the answer is tested code with its setup and the waits it needs, a tested software lowering, or a refusal that names the nearest request that works. An SDK call or intrinsic you already know (flex_dma_async_1d, _mm512_fmadd_ps) looks up its tested row, and the target's own memory names (tcdm, smem, lds) are understood."
+when: Before writing intrinsics, a warp or wavefront primitive, a matrix-core (wgmma, MFMA, RedMulE, Tensix matmul_tiles) kernel, a DMA copy or its wait, or a math function the compiler left scalar.
 ---
 <!-- Copyright 2026 ETH Zurich and the Alloy authors. SPDX-License-Identifier: GPL-3.0-or-later -->
 
 # Checked instructions with `alloy_isa`
 
 The compiler vectorizes most loops on its own. Write intrinsics or a matrix-core kernel only for a loop it left
-slow, and check the result with `score`. Ask `alloy_isa` instead of recalling a spelling: its answers are checked
+slow, and check the result with the build or score tool you have. Ask `alloy_isa` instead of recalling a spelling: its answers are checked
 (compiled, and run where this machine has the hardware), and a refusal says what would run instead.
 
 Start with `command="host"`: the CPU ISAs this machine runs. Every answer's `check` says where it was checked: `run`
