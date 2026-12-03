@@ -365,15 +365,162 @@ def e3_verdict(kind: str, got, want) -> dict:
     return {"ok": bool(math.isfinite(err) and err <= bound), "err": err}
 
 
+def e3_graupel_ops(m, x: list) -> list:
+    """The 36 graupel rate tiles (mg/kg/s) of ../../accel/ref/graupel_cell.h as an elementwise op composition.
+
+    ``m`` is ``ttnn`` or ``torch``: both name these ops alike, so torch checks the composition off the card. Each C
+    branch is a ``where`` over both values. ``x`` holds the nine state tiles p, rho, t, qv, qc, qi, qr, qs, qg.
+    """
+    add, sub, mul, div, exp, pw, where = m.add, m.subtract, m.multiply, m.divide, m.exp, m.pow, m.where
+    gt, lt, le, both = m.gt, m.lt, m.le, m.logical_and
+
+    def lo(a, b):
+        return where(lt(a, b), a, b)
+
+    def hi(a, b):
+        return where(gt(a, b), a, b)
+
+    def rsub(s: float, a):
+        return m.rsub(a, s)
+
+    def over(s: float, a):
+        return mul(m.reciprocal(a), s)
+
+    def zero(a):
+        return mul(a, 0.0)
+
+    tm, rv_, qmin, ams, v0s, tx, dt, nc = 273.15, 461.51, 1.0e-15, 0.069, 25.0, 3339.5, 30.0, 1.0e8
+    p, rho, t, qv, qc, qi, qr, qs, qg = x
+    has_s, has_i, has_g, has_c, has_r = gt(qs, qmin), gt(qi, qmin), gt(qg, qmin), gt(qc, qmin), gt(qr, qmin)
+    sig, cold = gt(hi(hi(qs, qi), qg), qmin), lt(t, tm)
+    cold_sig = both(cold, sig)
+    rho_t = mul(mul(rho, t), rv_)
+
+    def qsat(a: float, b: float):
+        return div(mul(exp(div(mul(sub(t, tm), a), sub(t, b))), 610.78), rho_t)
+
+    qvsi = qsat(21.875, 7.66)
+    dvsw, dvsi = sub(qv, qsat(17.269, 35.86)), sub(qv, qvsi)
+    dvsw0 = sub(qv, over(610.78 / (rv_ * tm), rho))
+    # snow number and slope
+    tc = sub(hi(lo(t, tm), tm - 40.0), tm)
+    alf = exp(mul(add(mul(add(mul(tc, 3.27e-4), 5.45e-2), tc), -1.65), 2.3025851))
+    bet = add(mul(add(mul(tc, 9.6e-5), 1.19e-2), tc), 1.42)
+    base = div(mul(add(qs, 2.0e-6), rho), ams)
+    n0s = div(mul(exp(mul(m.log(base), rsub(4.0, mul(bet, 3.0)))), 13.5), mul(mul(alf, alf), alf))
+    y = mul(exp(mul(tc, -0.107)), 13.5 * 5.65e5)
+    ns = where(has_s, lo(lo(mul(y, 1.0e2), 1.0e9), hi(hi(mul(y, 0.5), 1.0e6), n0s)), 8.0e5)
+    slope = where(has_s, pw(div(mul(ns, ams * 2.0), mul(qs, rho)), 1.0 / 3.0), 1.0e10)
+    # ice number, mass, sticking, deposition factor
+    ni = div(lo(mul(exp(mul(rsub(tm, t), 0.304)), 5.0), 250.0e3), rho)
+    mi = hi(lo(div(qi, ni), 1.0e-9), 1.0e-12)
+    stick = hi(hi(lo(exp(mul(sub(t, tm), 0.09)), 1.0), 0.075), mul(sub(t, tm - 85.0), 3.5e-3))
+    xx = mul(pw(t, 0.94), 2.22e-5 * tm**-1.94 * 101325.0 / 287.04)
+    a_eta = 2.8345e6 * 2.8345e6 / (2.40e-2 * rv_)
+    eta = where(cold_sig, div(xx, add(div(mul(mul(xx, qvsi), a_eta), mul(t, t)), 1.0)), 0.0)
+    # vapour <-> ice
+    vi = mul(mul(mul(mul(eta, 4.0 * 0.19740230), rho), mul(qi, pw(mi, -0.67))), dvsi)
+    vi = where(gt(vi, 0.0), lo(vi, div(dvsi, dt)), hi(hi(vi, div(dvsi, dt)), div(qi, -dt)))
+    vi = where(has_i, vi, 0.0)
+    ice_dep = where(cold_sig, lo(hi(vi, 0.0), div(dvsi, dt)), 0.0)
+    ci = where(both(has_c, lt(t, tm - 37.0)), div(qc, dt), 0.0)
+    ci = where(both(has_i, gt(t, tm)), div(qi, -dt), ci)
+    # cloud -> rain
+    tau = hi(lo(rsub(1.0, div(qc, add(qc, qr))), 0.90), 1.0e-30)
+    phi = pw(tau, 0.68)
+    omp = rsub(1.0, phi)
+    phi = mul(mul(mul(phi, 6.00e2), mul(omp, omp)), omp)
+    qq = div(mul(qc, qc), nc)
+    rt = div(tau, add(tau, 5.0e-5))
+    rt2 = mul(rt, rt)
+    one_tau = rsub(1.0, tau)
+    auto = mul(mul(qq, qq), add(div(phi, mul(one_tau, one_tau)), 1.0))
+    accr = mul(mul(qc, qr), mul(rt2, rt2))
+    to_rain = add(mul(auto, 9.44e9 / (20.0 * 2.60e-10) * 4.0 * 6.0 / 9.0), mul(accr, 5.25))
+    riming_c = gt(t, tm - 37.0)
+    to_rain = where(both(gt(qc, 1.0e-6), riming_c), to_rain, 0.0)
+    rime_s, rime_g = both(gt(lo(qc, qs), qmin), riming_c), both(gt(lo(qc, qg), qmin), riming_c)
+    to_snow = where(rime_s, mul(mul(mul(ns, qc), pw(slope, -3.5)), 2.61 * 0.9 * v0s), 0.0)
+    to_graupel = where(rime_g, mul(mul(qc, pw(mul(qg, rho), 0.94878)), 4.43), 0.0)
+    # rain -> vapour
+    tw, qrr = sub(t, tm), mul(qr, rho)
+    evap_max = div(mul(add(mul(add(mul(tw, 1.111e-4), -0.0163), tw), 0.61), mul(dvsw, -1.0)), dt)
+    rv = mul(mul(add(mul(pw(qrr, 0.16667), 19.0621), 1.0), mul(dvsw, -1.536e-3)), pw(qrr, 0.55555))
+    sub_sat = le(add(dvsw, qc), 0.0)
+    rv = where(both(has_r, sub_sat), lo(rv, evap_max), 0.0)
+    # rain -> graupel
+    tfrz_rain = tm - 2.0
+    frz = mul(sub(exp(mul(rsub(tfrz_rain, t), 0.66)), 1.0), mul(pw(qrr, 1.75), 9.95e-5))
+    frz = where(m.logical_or(sub_sat, gt(qr, mul(qc, 0.1))), frz, 0.0)
+    rg = where(le(t, tm - 37.0), div(qr, dt), frz)
+    rg = where(both(has_r, lt(t, tfrz_rain)), rg, 0.0)
+    rim = mul(mul(div(qi, mi), pw(qrr, 1.625)), 1.24e-3)
+    rg = add(rg, where(both(gt(lo(qi, qr), qmin), gt(qs, 1.0e-7)), rim, 0.0))
+    # ice -> snow, nucleation
+    b = 2.0 / 3.0
+    dep = mul(hi(ice_dep, 0.0), over(b, sub(pw(over(3.0e-9, mi), b), 1.0)))
+    agg = mul(stick, add(mul(hi(qi, 0.0), 1.0e-3), mul(mul(mul(qi, ns), pw(slope, -3.5)), 2.61 * v0s)))
+    deposition = where(has_i, add(dep, agg), 0.0)
+    het = m.logical_or(both(lt(t, tm - 25.0), gt(dvsi, 0.0)), both(le(t, tm - 6.0), has_c))
+    nucleation = where(both(le(qi, qmin), het), div(lo(mul(ni, 1.0e-12), hi(dvsi, 0.0)), dt), 0.0)
+    # ice -> graupel, snow -> graupel
+    ig = where(both(has_i, has_g), mul(mul(stick, qi), mul(pw(mul(rho, qg), 0.94878), 2.46)), 0.0)
+    ig = add(ig, where(both(has_i, has_r), mul(mul(qi, pw(qrr, 0.875)), 1.72), 0.0))
+    sg = where(rime_s, mul(mul(qc, pw(mul(qs, rho), 0.75)), 0.5), 0.0)
+    # melting
+    melts = gt(t, hi(rsub(tm, mul(dvsw0, tx)), tm))
+    dt_melt = add(sub(t, tm), mul(dvsw0, tx - 389.5))
+    qsr, qgr = pw(mul(qs, rho), 0.8), pw(mul(qg, rho), 0.6)
+    sr = where(both(melts, has_s), mul(mul(add(over(79.6863, p), 0.612654e-3), dt_melt), qsr), 0.0)
+    gr = where(both(melts, has_g), mul(mul(add(over(12.31698, p), 7.39441e-5), dt_melt), qgr), 0.0)
+    # vapour <-> snow, vapour <-> graupel
+    warm_branch = gt(t, rsub(tm, mul(dvsw0, tx)))
+    c = mul(mul(div(mul(ns, eta), rho), 4.0), add(mul(pw(slope, -0.75), 0.4182 * 1195.2286), 1.0))
+    c = div(mul(c, dvsi), add(mul(slope, slope), 1.0e-15))
+    c = where(gt(c, 0.0), lo(c, sub(div(dvsi, dt), ice_dep)), c)
+    c = where(le(qs, 1.0e-7), lo(c, 0.0), c)
+    w_warm = mul(mul(add(over(31282.3, p), 0.241897), lo(dvsw0, 0.0)), qsr)
+    w_cold = mul(mul(add(mul(p, -0.146293e-6), 0.28003), dvsw), qsr)
+    vs = where(has_s, hi(where(cold, c, where(warm_branch, w_warm, w_cold)), div(qs, -dt)), 0.0)
+    w_warm = mul(mul(add(mul(p, -7.86703e-7), 0.153907), lo(dvsw0, 0.0)), qgr)
+    w_cold = mul(mul(add(mul(p, -4.7524e-8), 0.0418521), dvsw), qgr)
+    c = mul(mul(add(add(add(mul(t, -0.00152398), 0.398561), over(2554.99, p)), mul(p, 2.6531e-7)), dvsi), qgr)
+    vg = where(has_g, hi(where(cold, c, where(warm_branch, w_warm, w_cold)), div(qg, -dt)), 0.0)
+    # 36 rates: index 6 * from + to over R I S G C V
+    rates = [zero(t)] * 36
+    rates[4 * 6 + 0] = where(cold, to_rain, add(add(to_rain, to_snow), to_graupel))
+    rates[0 * 6 + 5] = rv
+    rates[4 * 6 + 1], rates[1 * 6 + 4] = hi(ci, 0.0), mul(lo(ci, 0.0), -1.0)
+    rates[4 * 6 + 2], rates[4 * 6 + 3] = where(cold, to_snow, 0.0), where(cold, to_graupel, 0.0)
+    rates[5 * 6 + 1] = add(where(cold_sig, hi(vi, 0.0), 0.0), where(cold, nucleation, 0.0))
+    rates[1 * 6 + 5] = where(cold_sig, mul(lo(vi, 0.0), -1.0), 0.0)
+    for k, v in ((1 * 6 + 2, deposition), (1 * 6 + 3, ig), (2 * 6 + 3, sg), (0 * 6 + 3, rg)):
+        rates[k] = where(cold_sig, v, 0.0)
+    rates[5 * 6 + 2], rates[2 * 6 + 5] = where(sig, hi(vs, 0.0), 0.0), where(sig, mul(lo(vs, 0.0), -1.0), 0.0)
+    rates[5 * 6 + 3], rates[3 * 6 + 5] = where(sig, hi(vg, 0.0), 0.0), where(sig, mul(lo(vg, 0.0), -1.0), 0.0)
+    rates[2 * 6 + 0], rates[3 * 6 + 0] = where(sig, sr, 0.0), where(sig, gr, 0.0)
+    return [mul(r, 1.0e6) for r in rates]
+
+
 def e3_stock_run(dev, kind: str) -> dict:
-    """Stock ``ttnn`` operator baseline for the frozen Blackhole E3 tasks (GEMM, Dual-GEMM, Attention)."""
+    """Stock ``ttnn`` operator baseline for the frozen Blackhole E3 tasks (GEMM, Dual-GEMM, Attention, and graupel as
+    the op composition of :func:`e3_graupel_ops`)."""
     import torch
     import ttnn  # pyright: ignore[reportMissingImports]
 
     xs, want = e3_operands(kind)
     mem = ttnn.DRAM_MEMORY_CONFIG
     if kind == "graupel":
-        return {"ok": False, "err": None, "ms": None, "stock": True, "error": "no stock ttnn graupel operator"}
+        tiles = [
+            ttnn.from_torch(tile, dtype=ttnn.float32, layout=ttnn.TILE_LAYOUT, device=dev, memory_config=mem)
+            for tile in xs[0].reshape(9, 32, 32)
+        ]
+
+        def call():
+            return ttnn.concat(e3_graupel_ops(ttnn, tiles), dim=0)
+
+        got = ttnn.to_torch(call())
+        return {**e3_verdict(kind, got, want), "ms": timed(call, dev), "stock": True}
     if kind == "gemm_epilogue":
         a = ttnn.from_torch(xs[0], dtype=ttnn.bfloat16, layout=ttnn.TILE_LAYOUT, device=dev, memory_config=mem)
         b = ttnn.from_torch(xs[1], dtype=ttnn.bfloat16, layout=ttnn.TILE_LAYOUT, device=dev, memory_config=mem)
