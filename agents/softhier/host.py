@@ -50,7 +50,8 @@ MMA_OF = {"attention": 2 * MMA}
 FLAGS = ["-mabi=ilp32d", "-mcmodel=medlow", "-march=rv32imafdv_zfh_zvfh", "-O3", "-ffast-math", "-fno-builtin",
          "-fno-tree-vectorize", "-fno-common", "-ffunction-sections"]  # fmt: skip
 TARGET = "pulp.chips.soft_hier_old.flex_cluster"
-BUILD_TIMEOUT, RUN_TIMEOUT = 300, 3600
+#: RUN_TIMEOUT: the slowest passing E3 kernel (17.8 ms simulated) takes 164 s on GVSoC (ault41, 12-03); 600 s ends hangs.
+BUILD_TIMEOUT, RUN_TIMEOUT = 300, 600
 # The tasks' calls in the reference's C. Newlib's libm reads tables and errno state that the linker places beside the
 # code, where the cores cannot load (the simulation stops at once), so the reference carries its own (REFERENCE_MATH)
 # and the judge links no libm.
