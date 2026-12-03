@@ -1,7 +1,10 @@
+// Copyright 2026 ETH Zurich and the Alloy authors.
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Alloy's tile functions on sm_90 (GH200), alloy/isa/tile.py: TMA loads into 128B-swizzled shared memory completed
 // through an mbarrier, and wgmma on f16, bf16, e4m3, or e5m2 tiles (OCP FP8) with an f32 accumulator. Build for sm_90a
 // (-gencode arch=compute_90a,code=sm_90a): plain sm_90 rejects wgmma. A is M x K row-major; B is given as N x K
-// row-major (each column of B contiguous, K-major, the layout wgmma reads without a transpose); C is M x N row-major
+// row-major (each column of B contiguous, K-major, the layout wgmma reads without a transpose) or, for f16 and bf16
+// with BT, as K x N row-major (N-major: wgmma's transpose-B form, tnspB = 1); C is M x N row-major
 // f32, read and written: C = A x B + C. A K block is 128 bytes of a row for every input type (64 halves or 128 FP8
 // values), so the swizzle, the descriptor, and the 32-byte step per wgmma are the same for all four. Facts and sources:
 // alloy-workspace notes/isa-research/tensor.md, sections 1, 3, and 5.
@@ -25,11 +28,13 @@ __device__ __forceinline__ uint32_t alloy_smem_u32(const void* p) {
 }
 
 // alloy-only: mma
-// K-major, 128B-swizzled operand tile whose rows are 128 bytes, 1024B-aligned.
-__device__ __forceinline__ uint64_t alloy_desc_kmajor_sw128(uint32_t saddr) {
+// 128B-swizzled operand tile whose rows are 128 bytes, 1024B-aligned. K-major: rows run along M or N, LBO unused
+// ("assumed 1", 16 bytes). N-major (BT): rows run along K, each 64 halves of N; LBO is the byte step between the
+// 64-column groups of N (the n128 kernel's second TMA box).
+__device__ __forceinline__ uint64_t alloy_desc_sw128(uint32_t saddr, uint32_t lbo = 16) {
   uint64_t d = 0;
   d |= uint64_t((saddr & 0x3FFFF) >> 4);   // [13:0]  start address >> 4
-  d |= uint64_t(1) << 16;                    // [29:16] LBO (unused for swizzled K-major, "assumed 1")
+  d |= uint64_t((lbo >> 4) & 0x3FFF) << 16;  // [29:16] LBO >> 4
   d |= uint64_t(1024 >> 4) << 32;            // [45:32] SBO = 8 rows * 128 B = 1024 B
   d |= uint64_t(1) << 62;                    // [63:62] 1 = 128B swizzle
   return d;
@@ -90,21 +95,31 @@ ALLOY_WGMMA128(alloy_wgmma_n128_f16, "m64n128k16.f32.f16.f16", ", 0, 0")  // all
 ALLOY_WGMMA128(alloy_wgmma_n128_bf16, "m64n128k16.f32.bf16.bf16", ", 0, 0")  // alloy-only: n128 bf16
 ALLOY_WGMMA128(alloy_wgmma_n128_e4m3, "m64n128k32.f32.e4m3.e4m3", "")  // alloy-only: n128 e4m3
 ALLOY_WGMMA128(alloy_wgmma_n128_e5m2, "m64n128k32.f32.e5m2.e5m2", "")  // alloy-only: n128 e5m2
+ALLOY_WGMMA64(alloy_wgmma_n64_f16_bt, "m64n64k16.f32.f16.f16", ", 0, 1")  // alloy-only: n64 f16 bt
+ALLOY_WGMMA64(alloy_wgmma_n64_bf16_bt, "m64n64k16.f32.bf16.bf16", ", 0, 1")  // alloy-only: n64 bf16 bt
+ALLOY_WGMMA128(alloy_wgmma_n128_f16_bt, "m64n128k16.f32.f16.f16", ", 0, 1")  // alloy-only: n128 f16 bt
+ALLOY_WGMMA128(alloy_wgmma_n128_bf16_bt, "m64n128k16.f32.bf16.bf16", ", 0, 1")  // alloy-only: n128 bf16 bt
 // alloy-end
 
 // One wgmma of K = 32 bytes per row (16 halves or 32 FP8 values) for the element type E.
 // alloy-only: mma n64
-template <int E> __device__ __forceinline__ void alloy_wgmma(float (&d)[32], uint64_t da, uint64_t db) {
-  if constexpr (E == ALLOY_F16) alloy_wgmma_n64_f16(d, da, db);  // alloy-only: f16
-  if constexpr (E == ALLOY_BF16) alloy_wgmma_n64_bf16(d, da, db);  // alloy-only: bf16
+template <int E, bool BT = false> __device__ __forceinline__ void alloy_wgmma(float (&d)[32], uint64_t da, uint64_t db) {
+  static_assert(!BT || E <= ALLOY_BF16, "FP8 wgmma reads B K-major only");
+  if constexpr (E == ALLOY_F16 && !BT) alloy_wgmma_n64_f16(d, da, db);  // alloy-only: f16
+  if constexpr (E == ALLOY_F16 && BT) alloy_wgmma_n64_f16_bt(d, da, db);  // alloy-only: f16 bt
+  if constexpr (E == ALLOY_BF16 && !BT) alloy_wgmma_n64_bf16(d, da, db);  // alloy-only: bf16
+  if constexpr (E == ALLOY_BF16 && BT) alloy_wgmma_n64_bf16_bt(d, da, db);  // alloy-only: bf16 bt
   if constexpr (E == ALLOY_E4M3) alloy_wgmma_n64_e4m3(d, da, db);  // alloy-only: e4m3
   if constexpr (E == ALLOY_E5M2) alloy_wgmma_n64_e5m2(d, da, db);  // alloy-only: e5m2
 }
 // alloy-end
 // alloy-only: mma n128
-template <int E> __device__ __forceinline__ void alloy_wgmma(float (&d)[64], uint64_t da, uint64_t db) {
-  if constexpr (E == ALLOY_F16) alloy_wgmma_n128_f16(d, da, db);  // alloy-only: f16
-  if constexpr (E == ALLOY_BF16) alloy_wgmma_n128_bf16(d, da, db);  // alloy-only: bf16
+template <int E, bool BT = false> __device__ __forceinline__ void alloy_wgmma(float (&d)[64], uint64_t da, uint64_t db) {
+  static_assert(!BT || E <= ALLOY_BF16, "FP8 wgmma reads B K-major only");
+  if constexpr (E == ALLOY_F16 && !BT) alloy_wgmma_n128_f16(d, da, db);  // alloy-only: f16
+  if constexpr (E == ALLOY_F16 && BT) alloy_wgmma_n128_f16_bt(d, da, db);  // alloy-only: f16 bt
+  if constexpr (E == ALLOY_BF16 && !BT) alloy_wgmma_n128_bf16(d, da, db);  // alloy-only: bf16
+  if constexpr (E == ALLOY_BF16 && BT) alloy_wgmma_n128_bf16_bt(d, da, db);  // alloy-only: bf16 bt
   if constexpr (E == ALLOY_E4M3) alloy_wgmma_n128_e4m3(d, da, db);  // alloy-only: e4m3
   if constexpr (E == ALLOY_E5M2) alloy_wgmma_n128_e5m2(d, da, db);  // alloy-only: e5m2
 }
@@ -122,7 +137,7 @@ __device__ __forceinline__ void alloy_c_put(float* C, int M, int N, int r, int c
 // alloy-end
 
 // alloy-only: mma n64 64x64
-template <int E>
+template <int E, bool BT = false>
 __global__ void __launch_bounds__(128) alloy_gemm_64x64(const __grid_constant__ CUtensorMap tmA,
                                                      const __grid_constant__ CUtensorMap tmB,
                                                      float* __restrict__ C, int M, int N, int K) {
@@ -150,15 +165,15 @@ __global__ void __launch_bounds__(128) alloy_gemm_64x64(const __grid_constant__ 
     if (tid == 0) {
       alloy_mbar_arrive_expect_tx(&bar, (ALLOY_BM + ALLOY_BN) * ALLOY_ROW);
       alloy_tma_load_2d(sA, &tmA, &bar, k0, m0);   // coords innermost-first: {k, m}
-      alloy_tma_load_2d(sB, &tmB, &bar, k0, n0);   // {k, n}
+      alloy_tma_load_2d(sB, &tmB, &bar, BT ? n0 : k0, BT ? k0 : n0);   // {k, n}; BT: {n, k}
     }
     alloy_mbar_wait(&bar, phase);
     phase ^= 1;
-    const uint64_t da = alloy_desc_kmajor_sw128(alloy_smem_u32(sA)), db = alloy_desc_kmajor_sw128(alloy_smem_u32(sB));
+    const uint64_t da = alloy_desc_sw128(alloy_smem_u32(sA)), db = alloy_desc_sw128(alloy_smem_u32(sB));
     asm volatile("wgmma.fence.sync.aligned;" ::: "memory");
 #pragma unroll
     for (int kk = 0; kk < ALLOY_ROW / 32; ++kk)              // 4 wgmma of 32 bytes per row cover the block
-      alloy_wgmma<E>(d, da + (kk * 32 >> 4), db + (kk * 32 >> 4));  // +32 B per k-step
+      alloy_wgmma<E, BT>(d, da + (kk * 32 >> 4), db + ((BT ? kk * 2048 : kk * 32) >> 4));  // A +32 B; B +32 B, BT +16 rows
     asm volatile("wgmma.commit_group.sync.aligned;" ::: "memory");
     asm volatile("wgmma.wait_group.sync.aligned 0;" ::: "memory");
     __syncthreads();  // single stage: all reads of sA/sB done before the next TMA overwrites them
@@ -177,7 +192,7 @@ __global__ void __launch_bounds__(128) alloy_gemm_64x64(const __grid_constant__ 
 // Two stages: while the warpgroup multiplies K block kb from stage kb % 2, thread 0 has the TMA load block kb + 1 into
 // the other stage. Each stage has its own mbarrier and phase; a stage is reloaded only after the wgmma that read it
 // completed (wait_group 0) and every thread passed the __syncthreads behind it.
-template <int E>
+template <int E, bool BT = false>
 __global__ void __launch_bounds__(128) alloy_gemm_64x64_2stage(const __grid_constant__ CUtensorMap tmA,
                                                              const __grid_constant__ CUtensorMap tmB,
                                                              float* __restrict__ C, int M, int N, int K) {
@@ -202,7 +217,7 @@ __global__ void __launch_bounds__(128) alloy_gemm_64x64_2stage(const __grid_cons
     asm volatile("fence.proxy.async.shared::cta;" ::: "memory");
     alloy_mbar_arrive_expect_tx(&bar[0], (ALLOY_BM + ALLOY_BN) * ALLOY_ROW);  // stage 0: K block 0
     alloy_tma_load_2d(sA[0], &tmA, &bar[0], 0, m0);
-    alloy_tma_load_2d(sB[0], &tmB, &bar[0], 0, n0);
+    alloy_tma_load_2d(sB[0], &tmB, &bar[0], BT ? n0 : 0, BT ? 0 : n0);
   }
   __syncthreads();
   uint32_t phase[2] = {0, 0};
@@ -211,14 +226,15 @@ __global__ void __launch_bounds__(128) alloy_gemm_64x64_2stage(const __grid_cons
     if (tid == 0 && kb + 1 < blocks) {  // the other stage: free since the end of block kb - 1
       alloy_mbar_arrive_expect_tx(&bar[s ^ 1], (ALLOY_BM + ALLOY_BN) * ALLOY_ROW);
       alloy_tma_load_2d(sA[s ^ 1], &tmA, &bar[s ^ 1], (kb + 1) * block, m0);
-      alloy_tma_load_2d(sB[s ^ 1], &tmB, &bar[s ^ 1], (kb + 1) * block, n0);
+      alloy_tma_load_2d(sB[s ^ 1], &tmB, &bar[s ^ 1], BT ? n0 : (kb + 1) * block, BT ? (kb + 1) * block : n0);
     }
     alloy_mbar_wait(&bar[s], phase[s]);
     phase[s] ^= 1;
-    const uint64_t da = alloy_desc_kmajor_sw128(alloy_smem_u32(sA[s])), db = alloy_desc_kmajor_sw128(alloy_smem_u32(sB[s]));
+    const uint64_t da = alloy_desc_sw128(alloy_smem_u32(sA[s])), db = alloy_desc_sw128(alloy_smem_u32(sB[s]));
     asm volatile("wgmma.fence.sync.aligned;" ::: "memory");
 #pragma unroll
-    for (int kk = 0; kk < ALLOY_ROW / 32; ++kk) alloy_wgmma<E>(d, da + (kk * 32 >> 4), db + (kk * 32 >> 4));
+    for (int kk = 0; kk < ALLOY_ROW / 32; ++kk)
+      alloy_wgmma<E, BT>(d, da + (kk * 32 >> 4), db + ((BT ? kk * 2048 : kk * 32) >> 4));
     asm volatile("wgmma.commit_group.sync.aligned;" ::: "memory");
     asm volatile("wgmma.wait_group.sync.aligned 0;" ::: "memory");
     __syncthreads();
@@ -234,7 +250,7 @@ __global__ void __launch_bounds__(128) alloy_gemm_64x64_2stage(const __grid_cons
 
 // alloy-only: mma n128 128x128
 // 128x128 tile, rows of 128 bytes, two consumer warpgroups (256 threads); warpgroup g computes rows [64g, 64g+64).
-template <int E>
+template <int E, bool BT = false>
 __global__ void __launch_bounds__(256) alloy_gemm_128x128(const __grid_constant__ CUtensorMap tmA,
                                                        const __grid_constant__ CUtensorMap tmB,
                                                        float* __restrict__ C, int M, int N, int K) {
@@ -259,15 +275,21 @@ __global__ void __launch_bounds__(256) alloy_gemm_128x128(const __grid_constant_
     if (tid == 0) {
       alloy_mbar_arrive_expect_tx(&bar, (128 + 128) * ALLOY_ROW);
       alloy_tma_load_2d(sA, &tmA, &bar, k0, m0);   // box {64, 128}
-      alloy_tma_load_2d(sB, &tmB, &bar, k0, n0);
+      if (BT) {  // two boxes of 64 columns of N: TMA's 128B swizzle takes rows of at most 128 bytes
+        alloy_tma_load_2d(sB, &tmB, &bar, n0, k0);
+        alloy_tma_load_2d(sB + 64 * ALLOY_ROW, &tmB, &bar, n0 + 64, k0);
+      } else {
+        alloy_tma_load_2d(sB, &tmB, &bar, k0, n0);
+      }
     }
     alloy_mbar_wait(&bar, phase);
     phase ^= 1;
-    const uint64_t da = alloy_desc_kmajor_sw128(alloy_smem_u32(sA + wg * 64 * ALLOY_ROW)), db = alloy_desc_kmajor_sw128(alloy_smem_u32(sB));
+    const uint64_t da = alloy_desc_sw128(alloy_smem_u32(sA + wg * 64 * ALLOY_ROW));
+    const uint64_t db = alloy_desc_sw128(alloy_smem_u32(sB), BT ? 64 * ALLOY_ROW : 16);  // BT: the second N box
     asm volatile("wgmma.fence.sync.aligned;" ::: "memory");
 #pragma unroll
     for (int kk = 0; kk < ALLOY_ROW / 32; ++kk)
-      alloy_wgmma<E>(d, da + (kk * 32 >> 4), db + (kk * 32 >> 4));
+      alloy_wgmma<E, BT>(d, da + (kk * 32 >> 4), db + ((BT ? kk * 2048 : kk * 32) >> 4));
     asm volatile("wgmma.commit_group.sync.aligned;" ::: "memory");
     asm volatile("wgmma.wait_group.sync.aligned 0;" ::: "memory");
     __syncthreads();

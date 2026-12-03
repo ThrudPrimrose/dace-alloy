@@ -128,6 +128,10 @@ def answered(request_: Request) -> Feasible | Infeasible | Invalid:
 
 LDS = Operand("shared", "f16", (64, 64), "row_major", "xor:8")
 B128 = Operand("shared", "f16", (64, 64), "row_major", "b128")
+#: An FP8 mma with B as K rows of N: FP8 wgmma has no transpose-B form.
+FP8_ROW_B = Request("sm90", "mma", {"a": Operand("shared", "e4m3", (64, 128), "row_major", "b128"),
+                                   "b": Operand("shared", "e4m3", (128, 64), "row_major", "b128"),
+                                   "c": Operand("register", "f32", (64, 64))})  # fmt: skip
 #: On 128-byte rows b128 is xor:8 (one index map); b64 is not, so gfx942 refuses it.
 B64 = Operand("shared", "f16", (64, 64), "row_major", "b64")
 GLOBAL = Operand("global", "f16", (256, 256))
@@ -185,7 +189,7 @@ def test_a_device_row_answers_on_a_unit_its_target_lists_and_pinning_that_unit_i
     (Request("sm90", "mma", TILE | {"a": Operand("shared", "f16", (64, 64), "row_major", "b32")}), "swizzle b128"),
     (Request("gfx942", "mma", MFMA_TILE | {"a": B64}), "swizzle xor:8"),
     (Request("sm90", "mma", TILE | {"a": Operand("shared", "f16", (64, 64), "col_major", "b128")}), "takes a row_major"),
-    (Request("sm90", "mma", TILE | {"b": B128}), "takes b col_major (Bt, N rows of K)"),
+    (FP8_ROW_B, "takes b col_major (Bt, N rows of K)"),
     (Request("gfx942", "mma", MFMA_TILE | {"b": LDS}), "takes b col_major (Bt, N rows of K)"),
     (Request("avx2", "mma", {"a": Operand("global", "f32", (16, 8), "row_major", "b128"),
                              "b": Operand("global", "f32", (8, 16)), "c": Operand("global", "f32", (16, 16))}),
@@ -423,7 +427,7 @@ REGISTER = Operand("vector", "f64", (4,))
     (Request("sm90", "mma", TILE | {"a": Operand("shared", "f16", (64, 64), "row_major", "b32")}), Why.SWIZZLE),
     (Request("gfx942", "copy", {"src": GLOBAL, "dst": B64}), Why.SWIZZLE),
     (Request("avx2", "add", {"x": Operand("vector", "f64", (4,), "row_major", "b128")}), Why.SWIZZLE),
-    (Request("sm90", "mma", TILE | {"b": B128}), Why.LAYOUT),
+    (FP8_ROW_B, Why.LAYOUT),
     (Request("sme", "mma", SME | {"a": Operand("global", "f32", (70, 9))}), Why.LAYOUT),
     (Request("avx2", "mma", {"a": Operand("global", "f32", (16, 8), "col_major"),
                              "b": Operand("global", "f32", (8, 16)), "c": Operand("global", "f32", (16, 16))}), Why.LAYOUT),
@@ -459,7 +463,7 @@ def test_an_sme_mma_takes_a_transposed_and_answers_fmopa_into_za() -> None:
 @pytest.mark.parametrize(("argv", "code", "status"), [
     (["sm90", "mma", "--a", "shared:f16:64x64:row_major:b128", "--b", "shared:f16:64x64:col_major:b128", "--c",
       "register:f32:64x64"], 0, "feasible"),
-    (["sm90", "mma", "--a", "shared:f16:64x64:row_major:b128", "--b", "shared:f16:64x64:row_major:b128", "--c",
+    (["sm90", "mma", "--a", "shared:f16:64x64:col_major:b128", "--b", "shared:f16:64x64:col_major:b128", "--c",
       "register:f32:64x64"], 2, "infeasible"),
     (["sm90", "mma", "--a", "shared:f16:64x64"], 64, "invalid"),
     (["sm90", "mma", "--a", "shared:f16:64y64"], 64, "invalid"),
@@ -475,7 +479,7 @@ def test_the_cli_exit_code_and_json_status_tell_feasible_infeasible_and_invalid_
 
 
 @pytest.mark.parametrize(("request_", "why", "fix"), [
-    (Request("sm90", "mma", TILE | {"b": B128}), Why.LAYOUT, "Keep Bt (N rows of K) in global memory"),
+    (FP8_ROW_B, Why.LAYOUT, "keep Bt (N rows of K) in global memory"),
     (Request("gfx942", "mma", MFMA_TILE | {"b": LDS}), Why.LAYOUT, "write element (k, n) of B to row n"),
     (Request("sme", "mma", SME | {"a": Operand("global", "f32", (70, 9))}), Why.LAYOUT, "Keep At (K rows of M)"),
     (Request("sm90", "mma", TILE | {"a": Operand("shared", "f16", (64, 64))}), Why.SWIZZLE, "TMA copy (dst swizzle b128"),
@@ -679,7 +683,8 @@ def test_requests_on_two_targets_are_invalid_as_one_kernel() -> None:
 
 
 def test_a_refused_request_in_a_list_is_refused_with_its_index() -> None:
-    sut = ask_all([COPY_A, Request("sm90", "mma", TILE | {"b": B128})], verify=False)
+    sut = ask_all([COPY_A, Request("sm90", "mma", TILE | {"a": Operand("shared", "f16", (64, 64), "col_major", "b128")})],
+                  verify=False)  # fmt: skip
 
     assert isinstance(sut, Infeasible) and sut.why is Why.LAYOUT
     assert sut.reason.startswith("request 1 (mma): ")
@@ -1541,6 +1546,26 @@ def test_an_sm90_mma_of_a_partial_tile_is_feasible_and_a_k_off_16_bytes_is_refus
     assert isinstance(partial, Feasible) and any("partial tiles" in s.spelling for s in partial.steps)
     assert partial.steps[0].spelling.startswith("C 200x72 is a grid of 2 x 1 thread blocks")
     assert isinstance(odd, Infeasible) and "multiple of 16" in odd.reason
+
+
+@pytest.mark.parametrize("dtype", ["f16", "bf16"])
+def test_an_sm90_mma_reads_an_f16_or_bf16_b_held_as_k_rows_of_n_with_the_transpose_b_wgmma(dtype: str) -> None:
+    """GH200 E3 agents asked for B as K rows of N 107 times and were refused; wgmma's tnspB form reads it."""
+    sut = ask(Request("sm90", "mma", {"a": Operand("shared", dtype, (128, 64), "row_major", "b128"),
+                                      "b": Operand("shared", dtype, (64, 128), "row_major", "b128"),
+                                      "c": Operand("register", "f32", (128, 128))}), verify=False)  # fmt: skip
+
+    assert isinstance(sut, Feasible), sut
+    assert any("transpose-B immediate 1" in step.spelling for step in sut.steps)
+    assert sut.setup["tile"].startswith(f"alloy_gemm_128x128<ALLOY_{dtype.upper()}, true>")
+    assert f"alloy_make_tmap<ALLOY_{dtype.upper()}>(&tb, dB, K, N, 64)" in sut.code
+    assert f'm64n128k16.f32.{dtype}.{dtype}", ", 0, 1")' in sut.code
+
+
+def test_an_sm90_mma_without_a_row_major_b_pastes_no_transpose_b_wgmma() -> None:
+    sut = ask(Request("sm90", "mma", TILE), verify=False)
+
+    assert isinstance(sut, Feasible) and "_bt" not in sut.code and ", 0, 1" not in sut.code
 
 
 @pytest.mark.parametrize(("target", "on", "depth", "spelled"), [

@@ -104,6 +104,7 @@ DIALECT = {"sm90": "cuda"} | dict.fromkeys(tile.CDNA, "hip")
 #: accumulator (c), and the layout of a, b, and c. A request that names anything else is infeasible, so an answer never
 #: computes on a tile laid out differently from the one the caller holds. The GPU kernels read B with K contiguous
 #: (col_major, that is Bt as N rows of K), and SME's outer products read A with K leading (col_major, At as K rows of M).
+#: sm90 also reads an f16 or bf16 B as K rows of N (row_major) through wgmma's transpose-B form (``b_rows``).
 MMA_OPERANDS: dict[str, tuple[tuple[str, ...], Swizzle, tuple[str, ...], tuple[str, str, str]]] = {
     "cpu": (("global",), "none", ("global",), ("row_major", "row_major", "row_major")),
     **dict.fromkeys(tile.SIMD, (("global",), "none", ("global",), ("row_major", "row_major", "row_major"))),
@@ -1551,9 +1552,9 @@ INTO_SWIZZLE = {
 INTO_SWIZZLE["gfx90a"] = INTO_SWIZZLE["gfx942"]
 #: How a caller gives an mma operand the layout its target reads.
 INTO_LAYOUT = {
-    ("sm90", "b"): "wgmma reads both inputs K-contiguous, so B is held transposed. Keep Bt (N rows of K) in global "
-    "memory and load it with the same TMA copy as A (tensor map over Bt), or transpose once on the host before the "
-    "launch. TMA cannot transpose.",
+    ("sm90", "b"): "FP8 wgmma reads B K-contiguous only, so an e4m3 or e5m2 B is held transposed: keep Bt (N rows of "
+    "K) in global memory and load it with the same TMA copy as A (tensor map over Bt), or transpose once on the host "
+    "before the launch. An f16 or bf16 B may stay K rows of N: ask b row_major (wgmma's transpose-B form).",
     ("gfx942", "b"): "MFMA reads both inputs K-contiguous, so B is held transposed. Keep Bt (N rows of K) in global "
     "memory and load it with the same LDS copy as A, or change the load to write element (k, n) of B to row n, "
     "column k of the tile.",
@@ -1576,10 +1577,22 @@ def misplaced_input(target: str, name: str, operand: Operand) -> tuple[Why, str,
     return None
 
 
+def b_rows(target: str, b: Operand) -> bool:
+    """Whether the mma reads ``b`` as K rows of N: sm90's wgmma transpose-B form, f16 and bf16 only."""
+    return target == "sm90" and b.dtype in ("f16", "bf16") and b.layout == "row_major" and not b.relayout
+
+
+def mma_layouts(target: str, b: Operand) -> tuple[str, str, str]:
+    """The layouts of a, b, and c the target's mma reads for this ``b``."""
+    a_layout, b_layout, c_layout = MMA_OPERANDS[target][3]
+    return a_layout, "row_major" if b_rows(target, b) else b_layout, c_layout
+
+
 def misplaced(target: str, a: Operand, b: Operand, c: Operand) -> tuple[Why, str, str] | None:
     """Why the target's mma cannot take its operands where and how the request has them: the reason's code, the
     reason, and the fix."""
-    _, swizzle, outputs, layouts = MMA_OPERANDS[target]
+    _, swizzle, outputs, _ = MMA_OPERANDS[target]
+    layouts = mma_layouts(target, b)
     found = misplaced_input(target, "a", a) or misplaced_input(target, "b", b)
     if found:
         return found
@@ -1599,7 +1612,7 @@ def misplaced(target: str, a: Operand, b: Operand, c: Operand) -> tuple[Why, str
 def renamed(target: str, a: Operand, b: Operand, c: Operand) -> tuple[str, ...]:
     """A note per operand the request spells otherwise than the target names its layout, but whose index map is the
     target's (``xor:8`` for sm90's ``b128`` on 128-byte rows, or relayout operations)."""
-    _, swizzle, _, layouts_ = MMA_OPERANDS[target]
+    swizzle, layouts_ = MMA_OPERANDS[target][1], mma_layouts(target, b)
     notes = []
     for name, operand, layout in zip("abc", (a, b, c), layouts_, strict=True):
         want = swizzle if name != "c" else "none"
@@ -1645,7 +1658,7 @@ def mma(request: Request, verify: bool) -> Answer:
     if target == "tensix":
         return tensix_mma(request, m, n, k, nearest)
     try:
-        found = tile.plan(target, m, n, k, a.dtype, c.dtype)
+        found = tile.plan(target, m, n, k, a.dtype, c.dtype, b_rows(target, b))
     except KeyError as exc:
         code = Why.SHAPE if (a.dtype, c.dtype) in tile.TYPES[target] else Why.ELEMENT_TYPE
         gpu_shape = code is Why.SHAPE and target in tile.GPU_TILES
@@ -2111,10 +2124,10 @@ def ask_all(requests: Sequence[Request], verify: bool = True) -> Combined | Infe
 def two_stage(request: Request, answer: Feasible, verify: bool) -> Answer:
     """The mma of a list whose copies fill two shared-memory stages: the double-buffered tile kernel's program and
     check in place of the one-stage kernel's."""
-    a, c = request.operands["a"], request.operands["c"]
+    a, b, c = (request.operands[name] for name in "abc")
     m, k, n = a.shape[0], a.shape[1], c.shape[1]
     try:
-        found = tile.gpu_plan(request.target, m, n, k, a.dtype, c.dtype, stages=2)
+        found = tile.gpu_plan(request.target, m, n, k, a.dtype, c.dtype, stages=2, b_rows=b_rows(request.target, b))
     except KeyError as exc:
         return no(request, Why.COMBINE, str(exc.args[0]), *mma_nearest(request.target, 64, 64, 64, a.dtype))
     if verify:

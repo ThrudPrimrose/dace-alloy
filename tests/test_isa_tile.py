@@ -253,6 +253,26 @@ def test_the_sm90_tma_store_and_a_partial_gemm_compile_and_run_where_there_is_a_
     assert any("partial tiles" in step for step in gemm.steps)
 
 
+@pytest.mark.cuda
+@pytest.mark.parametrize("in_type", ["f16", "bf16"])
+@pytest.mark.parametrize(("m", "n", "k", "stages"), [(64, 64, 128, 1), (130, 200, 64, 1), (192, 128, 256, 2)])
+def test_an_sm90_gemm_with_b_as_k_rows_of_n_compiles_and_matches_the_reference_where_there_is_a_gh200(
+    in_type: str, m: int, n: int, k: int, stages: int
+) -> None:
+    """Both kernels (n64, n128), partial N and M boxes, and the two-stage kernel, with wgmma's transpose-B form."""
+    sut = tile.verify(tile.gpu_plan("sm90", m, n, k, in_type, "f32", stages=stages, b_rows=True))
+
+    assert sut.verified in ("compiled", "run"), sut.detail
+    assert "fB[p * N + j]" in sut.program
+
+
+def test_b_as_k_rows_of_n_is_refused_for_fp8_and_off_sm90() -> None:
+    with pytest.raises(KeyError, match="hold Bt"):
+        tile.plan("sm90", 64, 64, 128, "e4m3", "f32", b_rows=True)
+    with pytest.raises(KeyError, match="hold Bt"):
+        tile.plan("gfx942", 64, 64, 64, "f16", "f32", b_rows=True)
+
+
 @pytest.mark.parametrize(("m", "n", "block"), [
     (64, 64, (64, 64)), (128, 128, (128, 128)), (100, 72, (128, 128)), (192, 192, (64, 64)),
 ])  # fmt: skip

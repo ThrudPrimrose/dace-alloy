@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The tile ISA (A11): a matrix tile operation, such as a 64x64x64 GEMM, answered per target with the loop of
 instructions that fits it, the layout and descriptors its loads need, and a C or C++ program that uses Alloy's tile
 functions on row-major tiles, checked against a host reference before it is printed.
@@ -364,27 +365,31 @@ def type_note(target: str, in_type: str) -> str:
     return f"{in_type}, {GPU_BYTES[in_type]} bytes"
 
 
-def gpu_steps(target: str, bm: int, bn: int, k: int, in_type: str) -> tuple[tuple[str, ...], str, dict[str, str]]:
-    """The instruction loop, the layout, and the descriptors of a ``bm x bn`` tile with f32 accumulation."""
+def gpu_steps(target: str, bm: int, bn: int, k: int, in_type: str, b_rows: bool = False,
+              ) -> tuple[tuple[str, ...], str, dict[str, str]]:  # fmt: skip
+    """The instruction loop, the layout, and the descriptors of a ``bm x bn`` tile with f32 accumulation; ``b_rows``:
+    B held as K rows of N (sm90 f16 and bf16 only, wgmma's transpose-B form)."""
     kb = k_block(in_type)
     blocks = -(-k // kb)  # sm90 takes a partial last K block (TMA zero-fills it)
     if target == "sm90":
         step = 16 if GPU_BYTES[in_type] == 2 else 32
         shape = f"m64n{bn}k{step}"
         map_type = {"f16": "FLOAT16", "bf16": "BFLOAT16"}.get(in_type, "UINT8")
+        b_box = f"{bn // 64} B box(es) {{64 columns of N, {kb} rows of K}}" if b_rows else f"B box {{{kb}, BN}}"
+        tnsp = ", transpose-B immediate 1 (B read N-major)" if b_rows else ""
+        b_step = "B's by 2048 bytes (16 rows of K)" if b_rows else "B's by 32 bytes"
         steps: tuple[str, ...] = (
             f"every thread: load its {bn // 2} accumulators from C (D = A x B + C), in the layout of the store",
             "thread 0: mbarrier.init (count 1), then fence.proxy.async.shared::cta; __syncthreads",
             f"for each of the {blocks} K blocks of {kb} ({in_type}, 128 bytes of a row):",
             (
                 f"  thread 0: mbarrier.arrive.expect_tx with {(bm + bn) * 128} bytes, then two "
-                f"cp.async.bulk.tensor.2d loads (A box {{{kb}, BM}}, B box {{{kb}, BN}}) into 1024-byte-aligned shared "
-                "memory"
+                f"cp.async.bulk.tensor.2d loads (A box {{{kb}, BM}}, {b_box}) into 1024-byte-aligned shared memory"
             ),
             "  every thread: mbarrier.try_wait.parity on the phase, then flips it",
             (
-                f"  wgmma.fence; 4 x wgmma.mma_async.{shape}.f32.{in_type}.{in_type} per warpgroup (each descriptor "
-                "advanced by 32 bytes); wgmma.commit_group; wgmma.wait_group 0; __syncthreads"
+                f"  wgmma.fence; 4 x wgmma.mma_async.{shape}.f32.{in_type}.{in_type}{tnsp} per warpgroup (A's "
+                f"descriptor advanced by 32 bytes, {b_step}); wgmma.commit_group; wgmma.wait_group 0; __syncthreads"
             ),
             (
                 f"store: each thread writes its {bn // 2} accumulators as float2 pairs (rows lane/4 and lane/4 + 8 of its "
@@ -395,11 +400,21 @@ def gpu_steps(target: str, bm: int, bn: int, k: int, in_type: str) -> tuple[tupl
             f"shared tiles of {kb} {in_type} (128 bytes) per row, 128B swizzle, 1024-byte aligned; wgmma descriptor: "
             "start address >> 4, LBO 1, SBO 1024 bytes (8 rows), swizzle code 1 (128B)"
         )
+        if b_rows:
+            layout += (
+                f"; B as K rows of N: each shared row holds {kb} columns of N for one k, and B's descriptor is N-major: "
+                "SBO 1024 bytes (8 rows of K), LBO 8192 bytes (the next 64 columns of N)"
+            )
         descriptors = {
             "tensor map": f"cuTensorMapEncodeTiled({map_type}, rank 2, dims {{K, rows}}, strides {{K * "
             f"{GPU_BYTES[in_type]} bytes}}, box {{{kb}, {bm} for A or {bn} for B}}, element strides {{1, 1}}, "
             "INTERLEAVE_NONE, SWIZZLE_128B, L2_PROMOTION_L2_128B, OOB_FILL_NONE): alloy_make_tmap<E>; the global "
-            f"address 16-byte aligned, K * {GPU_BYTES[in_type]} a multiple of 16",
+            f"address 16-byte aligned, K * {GPU_BYTES[in_type]} a multiple of 16"
+            + (
+                f"; B's map: dims {{N, K}}, box {{{kb}, {kb}}}, N * {GPU_BYTES[in_type]} a multiple of 16"
+                if b_rows
+                else ""
+            ),
             "build": BUILD["sm90"],
             "arch": "sm_90a: plain sm_90 rejects wgmma",
             "type": type_note(target, in_type),
@@ -429,23 +444,31 @@ def encoding(target: str, in_type: str) -> tuple[int, int, int]:
     return FP8_FORMATS[target][in_type] if in_type in ("e4m3", "e5m2") else HALF_FORMATS[in_type]
 
 
-def gpu_program(target: str, bm: int, bn: int, m: int, n: int, k: int, in_type: str, stages: int = 1) -> str:
+def gpu_program(
+    target: str, bm: int, bn: int, m: int, n: int, k: int, in_type: str, stages: int = 1, b_rows: bool = False
+) -> str:
     """A program that runs the tile kernel over an m x n x k product once and checks it against an f64 reference.
     The inputs are multiples of 1/8 that every input type holds exactly, encoded on the host by bit layout."""
     staged = frozenset({"2stage"} if stages == 2 else ())
-    kernel = f"{GPU_TILES[target][bm, bn]}{'_2stage' if stages == 2 else ''}<{ELEM[in_type]}>"
+    kernel = (
+        f"{GPU_TILES[target][bm, bn]}{'_2stage' if stages == 2 else ''}<{ELEM[in_type]}{', true' if b_rows else ''}>"
+    )
     threads = GPU_THREADS[target, bm]
     api = "cuda" if target == "sm90" else "hip"
     size, (e, mant, bias) = GPU_BYTES[in_type], encoding(target, in_type)
+    b_map = (f"alloy_make_tmap<{ELEM[in_type]}>(&tb, dB, K, N, {k_block(in_type)})" if b_rows
+             else f"alloy_make_tmap<{ELEM[in_type]}>(&tb, dB, N, K, {bn})")  # fmt: skip
+    b_at, b_note = ("p * N + j", "B as K rows of N") if b_rows else ("j * K + p", "B transposed: N x K row-major")
     if target == "sm90":
         setup = f"""  CUtensorMap ta, tb;
   if (alloy_make_tmap<{ELEM[in_type]}>(&ta, dA, M, K, {bm}) != CUDA_SUCCESS ||
-      alloy_make_tmap<{ELEM[in_type]}>(&tb, dB, N, K, {bn}) != CUDA_SUCCESS) {{
+      {b_map} != CUDA_SUCCESS) {{
     printf("tensor map refused\\n");
     return 2;
   }}
   {kernel}<<<dim3((N + {bn - 1}) / {bn}, (M + {bm - 1}) / {bm}), {threads}>>>(ta, tb, dC, M, N, K);"""
-        include = inlined(GPU_HEADER[target], frozenset({"mma", in_type, f"n{bn}", f"{bm}x{bn}"}) | staged)
+        tokens = {"mma", in_type, f"n{bn}", f"{bm}x{bn}"} | ({"bt"} if b_rows else set())
+        include = inlined(GPU_HEADER[target], frozenset(tokens) | staged)
         include += "\n#include <cuda_runtime.h>"
     else:
         setup = f"  {kernel}<<<dim3(N / {bn}, M / {bm}), {threads}>>>(dA, dB, dC, N, K);"
@@ -471,7 +494,7 @@ static void put(float v, unsigned char* at) {{
 
 int main(void) {{
   float* fA = (float*)malloc(sizeof(float) * M * K);
-  float* fB = (float*)malloc(sizeof(float) * N * K);  // B transposed: N x K row-major
+  float* fB = (float*)malloc(sizeof(float) * N * K);  // {b_note}
   unsigned char* hA = (unsigned char*)malloc((size_t)BYTES * M * K);
   unsigned char* hB = (unsigned char*)malloc((size_t)BYTES * N * K);
   float* hC = (float*)malloc(sizeof(float) * M * N);
@@ -497,7 +520,7 @@ int main(void) {{
   for (int i = 0; i < M; ++i)
     for (int j = 0; j < N; ++j) {{
       double want = fC[i * N + j];
-      for (int p = 0; p < K; ++p) want += (double)fA[i * K + p] * (double)fB[j * K + p];
+      for (int p = 0; p < K; ++p) want += (double)fA[i * K + p] * (double)fB[{b_at}];
       double rel = fabs((double)hC[i * N + j] - want) / fmax(1.0, fabs(want));
       if (rel > worst) worst = rel;
     }}
@@ -557,7 +580,9 @@ def ranked(target: str, m: int, n: int, k: int, in_type: str) -> list[Ranked]:
     return sorted(costs, key=lambda r: (round(r.padding, 9), r.issued, r.registers))
 
 
-def gpu_plan(target: str, m: int, n: int, k: int, in_type: str, acc_type: str, stages: int = 1) -> TilePlan:
+def gpu_plan(
+    target: str, m: int, n: int, k: int, in_type: str, acc_type: str, stages: int = 1, b_rows: bool = False
+) -> TilePlan:
     """A GEMM on sm_90 or CDNA (gfx90a, gfx942) tiled by the target's tile kernel for the input type; refuses what the
     kernels do not cover. ``stages=2`` runs the double-buffered 64 x 64 kernel: K block kb + 1 loads while kb
     multiplies."""
@@ -565,6 +590,9 @@ def gpu_plan(target: str, m: int, n: int, k: int, in_type: str, acc_type: str, s
     if (in_type, acc_type) not in TYPES[target]:
         legal = ", ".join(f"--in {i} --acc {a}" for i, a in TYPES[target])
         raise KeyError(f"{target} tiles take {legal} (the kernels the table checks); got {in_type}, {acc_type}")
+    if b_rows and (target != "sm90" or in_type not in ("f16", "bf16") or n * GPU_BYTES[in_type] % 16):
+        raise KeyError(f"B as K rows of N (wgmma's transpose-B form) is sm90 f16 or bf16 with N x 2 bytes a multiple of "
+                       f"16; got {target} {in_type} {m}x{n}x{k}: hold Bt (N rows of K)")  # fmt: skip
     bm, bn = gpu_block(target, m, n, k, in_type)
     if stages == 2 and (in_type == "f64" or m % 64 or n % 64):
         raise KeyError(f"{target}: the two-stage kernel is 64 x 64 per block, M and N multiples of 64, input types "
@@ -573,7 +601,7 @@ def gpu_plan(target: str, m: int, n: int, k: int, in_type: str, acc_type: str, s
         bm, bn = 64, 64
     if in_type == "f64":
         return cdna_f64_plan(target, m, n, k)
-    steps, layout, descriptors = gpu_steps(target, bm, bn, k, in_type)
+    steps, layout, descriptors = gpu_steps(target, bm, bn, k, in_type, b_rows)
     if stages == 2:
         steps = (*steps, TWO_STAGES[target == "sm90"])
     if m % bm or n % bn or k % k_block(in_type):
@@ -582,9 +610,9 @@ def gpu_plan(target: str, m: int, n: int, k: int, in_type: str, acc_type: str, s
             "edges (still counted on the mbarrier), and every C read and write is guarded by row < M, col < N"
         )
         steps = (*steps, partial)
-    kernel = f"{tiles[bm, bn]}{'_2stage' if stages == 2 else ''}<{ELEM[in_type]}>"
+    kernel = f"{tiles[bm, bn]}{'_2stage' if stages == 2 else ''}<{ELEM[in_type]}{', true' if b_rows else ''}>"
     descriptors = {"tile": f"{kernel}, {bm} x {bn} per block, {GPU_THREADS[target, bm]} threads"} | descriptors
-    program = gpu_program(target, bm, bn, m, n, k, in_type, stages)
+    program = gpu_program(target, bm, bn, m, n, k, in_type, stages, b_rows)
     return TilePlan(target, m, n, k, in_type, acc_type, steps, layout, program, descriptors)
 
 
@@ -838,8 +866,9 @@ def sme_verify(plan_: TilePlan) -> TilePlan:
     return replace_check(plan_, verdict, f"under qemu (SME): relative error {ran.stdout.strip()}")
 
 
-def plan(target: str, m: int, n: int, k: int, in_type: str, acc_type: str) -> TilePlan:
-    """The tile plan of ``target``; a target or shape it cannot take is a ``KeyError`` naming what it takes."""
+def plan(target: str, m: int, n: int, k: int, in_type: str, acc_type: str, b_rows: bool = False) -> TilePlan:
+    """The tile plan of ``target``; a target or shape it cannot take is a ``KeyError`` naming what it takes.
+    ``b_rows``: B held as K rows of N (sm90 f16 and bf16)."""
     if min(m, n, k) <= 0:
         raise KeyError(f"a tile has positive extents; got {m}x{n}x{k}")
     if target == "cpu":
@@ -847,7 +876,7 @@ def plan(target: str, m: int, n: int, k: int, in_type: str, acc_type: str) -> Ti
     if target in SIMD:
         return simd_plan(target, m, n, k, in_type, acc_type)
     if target in GPU_TILES:
-        return gpu_plan(target, m, n, k, in_type, acc_type)
+        return gpu_plan(target, m, n, k, in_type, acc_type, b_rows=b_rows)
     if target == "sme":
         return sme_plan(m, n, k, in_type, acc_type)
     raise KeyError(
