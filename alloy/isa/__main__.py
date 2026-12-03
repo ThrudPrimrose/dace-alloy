@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The ISA lookup CLI: ``python -m alloy.isa lookup <isa> <op> <dtype>`` spells an abstract math op,
 ``reverse <name>`` maps an intrinsic or a disassembly mnemonic back to the op(s) it computes. Cheap
 tool calls for an agent: the report and this table replace the ISA PDFs.
@@ -66,12 +67,16 @@ MATRIX_WORDS = ("mma", "mfma", "wmma", "wgmma", "gemm", "matmul")
 #: Prefixes of AMD GPU (CDNA) assembly mnemonics, which the instruction table (CPU only) does not index.
 CDNA_MNEMONIC = re.compile(r"^(v_|s_|ds_|global_|buffer_|flat_|scratch_)")
 #: Names agents give a tile or ask target (E3 logs: tile cuda, tile hip, ask gh200), and the target each means.
-TARGET_NAMES = (
-    dict.fromkeys(("gh200", "h100", "hopper", "cuda", "sm_90", "sm_90a", "sm90a"), "sm90")
-    | dict.fromkeys(("mi300a", "mi300", "cdna3", "hip"), "gfx942")
-    | dict.fromkeys(("mi250x", "cdna2"), "gfx90a")
-    | dict.fromkeys(("blackhole", "tenstorrent"), "tensix")
-)
+TARGET_NAMES: dict[str, str] = {
+    name: target
+    for names, target in (
+        (("gh200", "h100", "hopper", "cuda", "sm_90", "sm_90a", "sm90a"), "sm90"),
+        (("mi300a", "mi300", "cdna3", "hip"), "gfx942"),
+        (("mi250x", "cdna2"), "gfx90a"),
+        (("blackhole", "tenstorrent"), "tensix"),
+    )
+    for name in names
+}
 
 
 #: GPU instructions that are not SIMT rows, and the command that answers what they do.
@@ -432,9 +437,11 @@ def types_of(table: Table, isa: str, op: str) -> str:
     if isa == TENSIX:
         found: list[str] = list(tensix.dtypes())
     elif isa == SOFTHIER:
-        found = list(dict.fromkeys(d for r in rows for d in r.dtypes if not softhier.untyped(r)))
+        found = list(
+            dict.fromkeys(d for r in rows if isinstance(r, softhier.Row) and not softhier.untyped(r) for d in r.dtypes)
+        )
     elif isa in simt.DIALECTS:
-        found = list(dict.fromkeys(r.dtype for r in rows))
+        found = list(dict.fromkeys(r.dtype for r in rows if isinstance(r, simt.Row)))
     else:
         target = table.isa(isa)
         known = op in OPS or op in functions() or op in FUNCTION_ALIASES
