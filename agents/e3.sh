@@ -19,7 +19,8 @@
 # alloy-tenstorrent, which grades and times them on the card.
 # CONFIGS="none docs tool" and TOKENS=2500000 by default. Ships alloy at HEAD (committed files only), builds its
 # environment in the job, and prints the job id and the run folder. The serve job must be running. RESUME=<run folder>
-# submits that run's job again (finished episodes kept).
+# submits that run's job again (finished episodes kept). HOLD=1 submits a new run's first job held (scontrol release
+# starts it); its resubmissions are not held.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 STUDY=${1:?softhier, tensix, gh200, mi300a or avx512}; ENDPOINT=${2:?a serve job run folder, or an endpoint .json}; shift 2
@@ -105,5 +106,5 @@ PYTHON=$RUN/venv/bin/python GRADE=only SOFTHIER_IMAGE=${SOFTHIER_IMAGE:-/scratch
   MODEL=$MODEL JOBS=\${GRADE_JOBS:-\${SLURM_CPUS_PER_TASK:-64}} bash alloy/agents/e3_episodes.sh $STUDY $RUN none
 echo "graded: \$(ls submissions/*.verdict 2>/dev/null | wc -l)"
 EOF
-on_ault "$AGENT_SBATCH -o $RUN/e3-%j.out $RUN/job.sh"
+on_ault "$AGENT_SBATCH ${HOLD:+--hold} -o $RUN/e3-%j.out $RUN/job.sh"  # HOLD=1: held until scontrol release
 echo "$RUN"
