@@ -32,7 +32,8 @@ TOKENS=${TOKENS:-2500000}
 REPEATS=${REPEATS:-20}
 KEYS_FILE=${KEYS_FILE:-/scratch/ybudanaz/.e3-keys.env}
 # The service admits 10 parallel requests per key (HTTP 429 max_parallel_requests, 12-01) and episode i uses key
-# i mod 4: 20 episodes at once leave room for two runs on the same 4 keys.
+# i mod the number of keys (every SWISSAI_RESEARCH_API_KEY* line of KEYS_FILE; 5 since 12-03): 20 episodes at once
+# leave room for two runs on the same keys.
 JOBS=${JOBS:-20}
 [[ $ENDPOINT != swissai-* ]] || [ -f "$HERE/agents/endpoints/$ENDPOINT.json" ] || { echo "no agents/endpoints/$ENDPOINT.json"; exit 2; }
 # ault's amdrtx limit is one day: the job stops its episodes 30 min before and submits itself again while it made

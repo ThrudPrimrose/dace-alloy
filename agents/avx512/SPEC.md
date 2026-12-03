@@ -41,11 +41,11 @@ The paper's E3 kernels, HPCAgent-Bench's `cypress_gemm`, `cypress_dual_gemm`, `c
 choose; their bound is max |got - ref| / max |ref| <= 1e-3 (attention: 2e-3), ref the float64 result on the f16
 inputs. All arrays are row-major.
 
-- `e3_gemm`: D = 1.5 A B + 1.2 C, A, B, C, D 2048 x 2048 f16; `in0` = A, `in1` = B, `in2` = C, `out` = D, `n` = 2048.
-- `e3_dual_gemm`: C = A B and E = A D, all 2048 x 2048 f16; `in0` = A, `in1` = B, `in2` = D; `out` holds C
-  (2048 x 2048 values), then E; `n` = 2048.
-- `e3_attention`: O = softmax(Q K^T / 8) V over the keys (non-causal), for 16 heads; Q, K, V, O are 16 x 2048 x 64 f16
-  (head, sequence, head dimension); `in0` = Q, `in1` = K, `in2` = V, `out` = O, `n` = 2048 (the sequence length; the
+- `e3_gemm`: D = 1.5 A B + 1.2 C, A, B, C, D 4096 x 4096 f16; `in0` = A, `in1` = B, `in2` = C, `out` = D, `n` = 4096.
+- `e3_dual_gemm`: C = A B and E = A D, all 4096 x 4096 f16; `in0` = A, `in1` = B, `in2` = D; `out` holds C
+  (4096 x 4096 values), then E; `n` = 4096.
+- `e3_attention`: O = softmax(Q K^T / 8) V over the keys (non-causal), for 16 heads; Q, K, V, O are 16 x 4096 x 64 f16
+  (head, sequence, head dimension); `in0` = Q, `in1` = K, `in2` = V, `out` = O, `n` = 4096 (the sequence length; the
   head dimension is 64).
 - `e3_graupel`: ICON's graupel conversion rates (`exp`, fractional powers, `sqrt` in f32) for `n` = 737,280 cells
   (8,192 columns x 90 levels of the bench's initializer). `in0` holds 9 float32 arrays of `n` cells, one after the

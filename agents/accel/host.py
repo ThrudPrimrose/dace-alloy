@@ -38,7 +38,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 TASKS = {t["name"]: t for t in json.loads((HERE / "tasks.json").read_text())}
 DATA = pathlib.Path(os.environ.get("ACCEL_DATA", "/scratch/ybudanaz/agents/accel-data"))
 #: The GEMMs are N x N x N, the attention HEADS heads of SEQ queries and keys of HEAD_DIM; graupel is CELLS cells.
-N, SEQ, HEADS, HEAD_DIM = 2048, 2048, 16, 64
+N, SEQ, HEADS, HEAD_DIM = 4096, 4096, 16, 64
 NVEC, KE = 8192, 90
 CELLS = NVEC * KE
 SEED, REPS = 2026, 10

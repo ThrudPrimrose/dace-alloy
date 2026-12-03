@@ -454,7 +454,7 @@ empty = out / "accel-empty"
 empty.mkdir()
 assert accel_host.check("mi300a", "e3_gemm", empty) == "build: no kernel.hip"
 assert accel_host.check("avx512", "e3_nope", empty) == "build: unknown task e3_nope"
-assert accel_host.sizes("dual_gemm") == ([2 * 2048 * 2048] * 3, 4 * 2048 * 2048, 2048)
+assert accel_host.sizes("dual_gemm") == ([2 * 4096 * 4096] * 3, 4 * 4096 * 4096, 4096)
 
 # build_check runs in the same image on ault (singularity, bound paths) and on beverin (a CE EDF step, its own mounts).
 ault_argv = r.in_image("/x/rocm72.sif", [pathlib.Path("/s/out"), pathlib.Path("/s/alloy")], ["python3", "host.py"])
