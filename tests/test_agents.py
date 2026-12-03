@@ -392,3 +392,12 @@ def test_a_failed_build_inside_a_step_reaches_the_model(
     monkeypatch.setattr(run_agent, "STUDY", run_agent.STUDIES["softhier"])
     answer, stop = run_agent.call("build_check", {}, tmp_path, "e3_gemm")
     assert "x undeclared" in answer and stop is False
+
+
+def test_a_cut_job_was_running_the_first_unfinished_episodes_in_dispatch_order() -> None:
+    ledger = loaded(AGENTS / "e3_ledger.py")
+    order = ["a", "b", "c", "d", "e"]
+    # a finished before the cut, c after it (in a later job), b/d/e never finished
+    finished_at = {"a": 10.0, "c": 50.0}
+    assert ledger.in_flight(order, finished_at, end=20.0, jobs=3) == ["b", "c", "d"]
+    assert ledger.in_flight(order, finished_at, end=60.0, jobs=3) == ["b", "d", "e"]
