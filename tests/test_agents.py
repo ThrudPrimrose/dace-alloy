@@ -465,7 +465,7 @@ def test_the_gh200_build_emits_only_sm_90a_code_so_wgmma_kernels_build() -> None
     [
         ("gh200", "gemm_epilogue", "vendor/gh200/gemm_epilogue.cu"),
         ("gh200", "dual_gemm", "vendor/gh200/dual_gemm.cu"),
-        ("gh200", "graupel", "ref/graupel.cu"),  # no library has graupel
+        ("gh200", "graupel", "vendor/gh200/graupel.f90"),  # ICON's own OpenACC graupel
         ("mi300a", "gemm_epilogue", "vendor/mi300a/gemm_epilogue.cu"),
         ("avx512", "gemm_epilogue", "ref/gemm_epilogue.c"),
     ],

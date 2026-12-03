@@ -5,8 +5,9 @@
     python3 vendor_baseline.py gh200|mi300a|avx512
 
 Runs strong vendor baselines on the exact frozen E3 inputs and accuracy checks of ``host.py``:
-  - GPUs (GH200 / MI300A): PyTorch eager (cuBLASLt / hipBLASLt / FlashAttention-SDPA) AND
-    ``torch.compile(mode="max-autotune")`` with CUDA/HIP graph capture, recording the faster
+  - GPUs (GH200 / MI300A): PyTorch eager (cuBLASLt / hipBLASLt / SDPA) AND
+    ``torch.compile(mode="max-autotune-no-cudagraphs")``, all timed under CUDA/HIP graph capture; attention also tries SDPA
+    pinned to FlashAttention (eager and max-autotune) and the FlashAttention-3 / -2 packages when installed. Records the fastest
     accuracy-passing median runtime; ``e3_graupel`` takes the faster of ICON's own code (vendor/TARGET/graupel.f90:
     OpenACC on GH200, OpenMP offload on MI300A and the CPU) and the native ``ref/graupel.cu`` or ``.c``.
   - AVX-512 CPU: PyTorch CPU (OpenBLAS/oneDNN/MKL) alongside OpenMP C ``ref/*.c``, recording the
@@ -34,6 +35,8 @@ if TYPE_CHECKING:
 
 HERE = pathlib.Path(__file__).resolve().parent
 WARMUP = 5
+#: FlashAttention packages tried for attention: module name and provider label.
+FLASH_PACKAGES = (("flash_attn_interface", "flash-attn-3"), ("flash_attn", "flash-attn-2"))
 
 
 def graph_or_event_ms(call: Callable[[], object], reps: int) -> float:
@@ -108,22 +111,80 @@ def build_tensors(kind: str, data: list[bytes], device: str) -> list[torch.Tenso
 
 
 def benchmark_torch_task(target: str, kind: str, data: list[bytes], ref: np.ndarray) -> list[dict[str, object]]:
-    """Verdicts of eager and ``torch.compile(mode='max-autotune')`` (with graph capture on GPUs)."""
+    """Verdicts of every PyTorch candidate: eager and ``max-autotune`` (graph-captured on GPUs), FlashAttention."""
     import torch
 
     is_gpu = target in ("gh200", "mi300a")
-    device = "cuda" if is_gpu else "cpu"
-    tensors = build_tensors(kind, data, device)
-    eager_fn = torch_op(kind)
-    candidates: list[tuple[str, Callable[[], torch.Tensor]]] = [("pytorch-eager", lambda: eager_fn(*tensors))]
+    tensors = build_tensors(kind, data, "cuda" if is_gpu else "cpu")
+    ops: list[tuple[str, Callable[..., torch.Tensor]]] = [("pytorch-eager", torch_op(kind))]
+    if is_gpu and kind == "attention":
+        ops.append(("pytorch-sdpa-flash", sdpa_flash))
+    candidates: list[tuple[str, Callable[[], torch.Tensor]]] = [
+        (label, lambda op=op: op(*tensors)) for label, op in ops
+    ]
     if is_gpu:
-        try:
-            compiled = torch.compile(eager_fn, mode="max-autotune")
-            candidates.append(("pytorch-max-autotune", lambda fn=compiled: fn(*tensors)))
-        except RuntimeError:
-            pass
+        # graph_or_event_ms captures the graph: inductor's own CUDA graphs would copy every input into static buffers.
+        for label, op in ops:
+            compiled = torch.compile(op, mode="max-autotune-no-cudagraphs")
+            candidates.append((f"{label}-max-autotune", lambda fn=compiled: fn(*tensors)))
+    if is_gpu and kind == "attention":
+        candidates += flash_package_candidates(tensors)
+    verdicts = [measure(target, kind, label, call, ref, is_gpu) for label, call in candidates]
+    if is_gpu and kind == "attention":
+        verdicts += missing_flash_packages(target)
+    return verdicts
 
-    return [measure(target, kind, label, call, ref, is_gpu) for label, call in candidates]
+
+def sdpa_flash(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor) -> torch.Tensor:
+    """SDPA pinned to its FlashAttention backend (FlashAttention-2 on CUDA, the AOTriton/CK flash kernel on ROCm)."""
+    import torch
+    from torch.nn.attention import SDPBackend, sdpa_kernel
+
+    with sdpa_kernel(SDPBackend.FLASH_ATTENTION):
+        return torch.nn.functional.scaled_dot_product_attention(q, k, v, scale=0.125)
+
+
+def flash_package_candidates(tensors: list[torch.Tensor]) -> list[tuple[str, Callable[[], torch.Tensor]]]:
+    """The FlashAttention-3 / -2 packages' ``flash_attn_func``, for each one installed."""
+    import importlib
+    import importlib.util
+
+    import torch
+
+    # The packages take (batch, seq, heads, dim): inputs are transposed once here, the output view back in the call.
+    qt, kt, vt = (x.transpose(1, 2).contiguous() for x in tensors)
+    out: list[tuple[str, Callable[[], torch.Tensor]]] = []
+    for module, label in FLASH_PACKAGES:
+        if importlib.util.find_spec(module) is None:
+            continue
+        func = importlib.import_module(module).flash_attn_func
+
+        def call(func: Callable[..., object] = func) -> torch.Tensor:
+            res = func(qt, kt, vt, softmax_scale=0.125)
+            first = res[0] if isinstance(res, tuple) else res
+            assert isinstance(first, torch.Tensor)
+            return first.transpose(1, 2)
+
+        out.append((label, call))
+    return out
+
+
+def missing_flash_packages(target: str) -> list[dict[str, object]]:
+    """Failed verdicts for FlashAttention packages the image lacks, so their absence shows in the JSON."""
+    import importlib.util
+
+    return [
+        {
+            "target": target,
+            "ok": False,
+            "error_ratio": None,
+            "ms": None,
+            "provider": label,
+            "error": f"{module} not installed",
+        }
+        for module, label in FLASH_PACKAGES
+        if importlib.util.find_spec(module) is None
+    ]
 
 
 def measure(
@@ -140,8 +201,8 @@ def measure(
         raw = out.detach().cpu().contiguous().numpy().astype("<f2").tobytes()
         ok, ratio, why = host.compare(kind, raw, ref)
         ms = graph_or_event_ms(call, host.REPS) if is_gpu else cpu_ms(call, host.REPS)
-    except RuntimeError as err:
-        return verdict | {"error": str(err)[:400]}
+    except Exception as err:  # a failed candidate (compile, backend, missing library) is recorded, not fatal
+        return verdict | {"error": f"{type(err).__name__}: {err}"[:400]}
     provider = f"{label}+graph" if is_gpu else label
     return verdict | {"ok": ok, "error_ratio": ratio, "ms": ms, "error": why, "provider": provider}
 
