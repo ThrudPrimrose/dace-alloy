@@ -53,8 +53,11 @@ NEED="$KEY_FILE $IMAGES/$IMAGE.toml $IMAGES/$IMAGE.sqsh $HF_HOME/hub/models--${C
 on_beverin "for f in $NEED; do test -e \$f || { echo \"missing \$f: run agents/e3_beverin_images.sh or fetch it\"; exit 2; }; done"
 on_beverin "mkdir -p $RUN/serve && chmod 700 $RUN/serve && setfacl -b -k $RUN/serve"  # scratch's default ACLs off
 git -C "$HERE" archive --prefix=alloy/ HEAD | on_beverin "tar xf - -C $RUN"
-# The login node reaches PyPI; compute nodes need not.
-on_beverin "cd $RUN && /usr/bin/python3.12 -m venv venv && venv/bin/pip install -q -e alloy"
+# One venv per alloy commit, shared by every run at that commit (a venv is about 18k inodes). The login node reaches
+# PyPI; compute nodes need not.
+SHA=$(git -C "$HERE" rev-parse --short HEAD)
+on_beverin "cd $ROOT && if [ ! -x venv-$SHA/bin/python ]; then rm -rf src-$SHA venv-$SHA && cp -r $RUN/alloy src-$SHA \
+  && /usr/bin/python3.12 -m venv venv-$SHA && venv-$SHA/bin/pip install -q -e src-$SHA; fi && ln -s $ROOT/venv-$SHA $RUN/venv"
 [ $# -eq 0 ] || for task in "$@"; do for config in $CONFIGS; do for rep in $(seq 1 "$REPEATS"); do
   echo "$task $config $rep"; done; done; done | on_beverin "cat > $RUN/episodes.txt"  # without TASKS: every task
 printf '{"url": "http://127.0.0.1:30000/v1", "model": "%s", "key_file": "%s"}\n' "$CHECKPOINT" "$KEY_FILE" \
