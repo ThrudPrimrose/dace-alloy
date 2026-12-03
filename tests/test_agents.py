@@ -340,9 +340,12 @@ def test_vendor_baseline_pick_faster_and_tensix_stock_e3_dispatch(
 
     tensix_host = loaded(AGENTS / "tensix" / "agents" / "host.py")
     called: list[str] = []
-    monkeypatch.setattr(
-        tensix_host, "e3_stock_run", lambda dev, kind: (called.append(kind), {"ok": True, "ms": 1.0})[1]
-    )
+
+    def stock_run(dev: object, kind: str) -> dict[str, object]:
+        called.append(kind)
+        return {"ok": True, "ms": 1.0}
+
+    monkeypatch.setattr(tensix_host, "e3_stock_run", stock_run)
     stock_folder = tmp_path / "stock" / "e3_gemm"
     stock_folder.mkdir(parents=True)
     res = tensix_host.e3_task_run(None, stock_folder, {"kind": "gemm_epilogue"})
