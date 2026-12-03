@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The fixed host of the accelerator E3 studies (GH200 CUDA, MI300A HIP, AVX-512 C): reads the inputs in0..in2 from
 // files, places them on the device (GPU) or in host memory (CPU), calls alloy_kernel once to warm up and REPS times
-// timed, writes the last output, and prints "ALLOY_MS <median ms of one call>".
+// timed, writes the last output, and prints "ALLOY_TIMES <ms of each call>" and "ALLOY_MS <median ms of one call>".
 //   ./run N OUT_BYTES REPS in0.bin in1.bin in2.bin out.bin     (an empty in*.bin is a missing input: null)
 #include <algorithm>
 #include <chrono>
@@ -99,6 +99,9 @@ int main(int argc, char** argv) {
         std::fwrite(out.data(), 1, out.size(), f);
         std::fclose(f);
     }
+    std::printf("ALLOY_TIMES");  // every timed call in order, for host.py's rank test
+    for (double t : times) std::printf(" %.6f", t);
+    std::printf("\n");
     std::sort(times.begin(), times.end());
     std::printf("ALLOY_MS %.6f\n", times[times.size() / 2]);
     return 0;

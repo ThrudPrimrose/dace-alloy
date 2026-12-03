@@ -401,3 +401,34 @@ def test_a_cut_job_was_running_the_first_unfinished_episodes_in_dispatch_order()
     finished_at = {"a": 10.0, "c": 50.0}
     assert ledger.in_flight(order, finished_at, end=20.0, jobs=3) == ["b", "c", "d"]
     assert ledger.in_flight(order, finished_at, end=60.0, jobs=3) == ["b", "d", "e"]
+
+
+def accel_judge() -> ModuleType:
+    return loaded(AGENTS / "accel" / "host.py")
+
+
+@pytest.mark.parametrize(
+    ("cand", "base", "want"),
+    [
+        (list(range(1, 11)), list(range(11, 21)), 1.082508822446903e-05),  # scipy mannwhitneyu, method="exact"
+        ([1, 4, 5, 8, 9, 12, 13, 16, 17, 20], [2, 3, 6, 7, 10, 11, 14, 15, 18, 19], 1.0),
+        ([1, 2, 3, 5, 7, 8, 9, 10, 12, 13], [4, 6, 11, 14, 15, 16, 17, 18, 19, 20], 0.006841455757864427),
+    ],
+)
+def test_one_timing_job_gets_the_exact_two_sided_mann_whitney_p(cand: list[int], base: list[int], want: float) -> None:
+    sut = accel_judge()
+    assert sut.stratified_p([([float(x) for x in cand], [float(x) for x in base])]) == pytest.approx(want, rel=1e-9)
+
+
+def test_two_timing_jobs_are_one_test_over_the_summed_rank_statistic() -> None:
+    # U = 3 and 4 of at most 4 each; by hand, 3 of the 36 ranking pairs reach a sum of 7 or more: p = 2 * 3 / 36.
+    sut = accel_judge()
+    assert sut.stratified_p([([1.0, 3.0], [2.0, 4.0]), ([1.0, 2.0], [3.0, 4.0])]) == pytest.approx(1 / 6)
+
+
+def test_a_speedup_the_rank_test_cannot_tell_from_noise_counts_one() -> None:
+    sut = accel_judge()
+    noisy = sut.credit([([1.0, 4.0, 5.0, 8.0, 9.0], [2.0, 3.0, 6.0, 7.0, 10.0])] * 2)
+    clear = sut.credit([([1.0, 1.1, 1.2, 1.3, 1.4], [2.0, 2.1, 2.2, 2.3, 2.4])] * 2)
+    assert noisy["credited"] == 1.0
+    assert clear["credited"] == pytest.approx(2.2 / 1.2)

@@ -7,10 +7,15 @@ the output with the float64 program, and prints one JSON verdict: ok, the error,
     python3 host.py check TARGET TASK FOLDER      # the agents' build_check: compile and link only, no run
     python3 host.py grade TARGET TASK FOLDER      # the verdict on stdout and in FOLDER/verdict.json (needs numpy)
     python3 host.py baseline TARGET               # every task's reference kernel (ref/) graded: DATA/baseline-TARGET.json
+    python3 host.py time TARGET TASK FOLDER PROT  # one timing job (PROT mw1x10, then mw1x10-r2 on another node)
+    python3 host.py credit FOLDER                 # both timings combined: FOLDER/credit.json (the paper's speedup)
     python3 host.py data                          # writes the graupel state and float64 rates into DATA (needs the bench)
 
 check needs only the standard library and the target's compiler (inside its image on ault); grade and baseline run
-on the target machine. DATA (default /scratch/ybudanaz/agents/accel-data) holds the graupel files.
+on the target machine. Speedups are over the hand-written reference kernels in ref/ on every target. Protocol
+mw1x10-r2: two timing jobs on different nodes, each alternating candidate and reference processes (10 timed calls a
+side, one input), combined in one exact Mann-Whitney test stratified by job; not significant at 0.05 counts 1.0x.
+DATA (default /scratch/ybudanaz/agents/accel-data) holds the graupel files.
 """
 
 from __future__ import annotations
@@ -18,6 +23,8 @@ from __future__ import annotations
 import json
 import os
 import pathlib
+import socket
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -34,6 +41,8 @@ N, SEQ, HEADS, HEAD_DIM = 2048, 2048, 16, 64
 NVEC, KE = 8192, 90
 CELLS = NVEC * KE
 SEED, REPS = 2026, 10
+#: The timing protocols (timing): 2 rounds of 5 timed calls a side, one input; -r2 is the second, independent job.
+PROTOCOLS, ROUNDS, ROUND_REPS, ALPHA = ("mw1x10", "mw1x10-r2"), 2, 5, 0.05
 #: f16 kinds: max |got - ref| / max |ref| <= MMA (attention 2 MMA); graupel: |got - ref| <= ABS + REL |ref|.
 MMA, ABS, REL = 1e-3, 1e-5, 1e-3
 BUILD_TIMEOUT, RUN_TIMEOUT = 300, 900
@@ -136,33 +145,118 @@ def compare(kind: str, raw: bytes, ref: np.ndarray) -> tuple[bool, float, str]:
     return ok, float(errors[worst]), "" if ok else f"element {worst}: {got[worst]!r}, want {ref[worst]!r}"
 
 
+def stage(kind: str, work: pathlib.Path) -> list[str]:
+    """Writes the task's inputs into work: the paths of in0..in2 (an empty file is a missing input)."""
+    data = inputs(kind)
+    files = []
+    for i in range(3):
+        (work / f"in{i}.bin").write_bytes(data[i] if i < len(data) else b"")
+        files.append(str(work / f"in{i}.bin"))
+    return files
+
+
+def launch(binary: pathlib.Path, kind: str, files: list[str], reps: int) -> tuple[list[float], bytes] | str:
+    """One process of ``binary``: one warm-up and ``reps`` timed calls; the times (ms) and the output, or the error."""
+    _, out_bytes, n = sizes(kind)
+    out = binary.parent / "out.bin"
+    out.unlink(missing_ok=True)
+    argv = [str(binary), str(n), str(out_bytes), str(reps), *files, str(out)]
+    try:
+        done = subprocess.run(argv, cwd=binary.parent, capture_output=True, text=True, check=False, timeout=RUN_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        return f"the run passed {RUN_TIMEOUT} s"
+    if done.returncode != 0 or not out.is_file():
+        return f"exit {done.returncode}: {(done.stdout + done.stderr)[-1500:]}"
+    timed = [line.split()[1:] for line in done.stdout.splitlines() if line.startswith("ALLOY_TIMES")]
+    return [float(t) for t in timed[-1]] if timed else [], out.read_bytes()
+
+
 def run(target: str, name: str, source: pathlib.Path) -> dict:
     """Builds ``source``, runs it on the task's inputs, and compares: the verdict."""
     kind = TASKS[name]["kind"]
     verdict: dict = {"target": target, "task": name, "ok": False, "error_ratio": None, "ms": None, "error": ""}
     if not source.is_file():
         return verdict | {"error": f"no {source.name}"}
-    data = inputs(kind)
     with tempfile.TemporaryDirectory(prefix="accel_grade_") as tmp:
         work = pathlib.Path(tmp)
         if problem := build(target, source, work):
             return verdict | {"error": f"build: {problem}"}
-        files = []
-        for i in range(3):
-            (work / f"in{i}.bin").write_bytes(data[i] if i < len(data) else b"")
-            files.append(str(work / f"in{i}.bin"))
-        _, out_bytes, n = sizes(kind)
-        argv = [str(work / "run"), str(n), str(out_bytes), str(REPS), *files, str(work / "out.bin")]
-        try:
-            done = subprocess.run(argv, cwd=work, capture_output=True, text=True, check=False, timeout=RUN_TIMEOUT)
-        except subprocess.TimeoutExpired:
-            return verdict | {"error": f"the run passed {RUN_TIMEOUT} s"}
-        if done.returncode != 0 or not (work / "out.bin").is_file():
-            return verdict | {"error": f"exit {done.returncode}: {(done.stdout + done.stderr)[-1500:]}"}
-        raw = (work / "out.bin").read_bytes()
-    timed = [line.split()[1] for line in done.stdout.splitlines() if line.startswith("ALLOY_MS ")]
-    ok, ratio, why = compare(kind, raw, reference(kind, data))
-    return verdict | {"ok": ok, "error_ratio": ratio, "ms": float(timed[-1]) if timed else None, "error": why}
+        result = launch(work / "run", kind, stage(kind, work), REPS)
+    if isinstance(result, str):
+        return verdict | {"error": result}
+    times, raw = result
+    ok, ratio, why = compare(kind, raw, reference(kind, inputs(kind)))
+    return verdict | {"ok": ok, "error_ratio": ratio, "ms": statistics.median(times) if times else None, "error": why}
+
+
+def u_null(m: int, n: int) -> list[int]:
+    """How many of the C(m+n, m) rankings without ties give the Mann-Whitney U = 0..m*n (exact null distribution)."""
+    rows = [[1] + [0] * (m * n) for _ in range(n + 1)]  # rows[j][u]: rankings of i first-sample and j second values
+    for i in range(1, m + 1):
+        nxt = [[1] + [0] * (m * n)]
+        for j in range(1, n + 1):
+            # The largest value is a first-sample one (it beats all j others: U grows by j) or a second-sample one.
+            nxt.append([(rows[j][u - j] if u >= j else 0) + nxt[j - 1][u] for u in range(m * n + 1)])
+        rows = nxt
+    return rows[n]
+
+
+def u_statistic(fast: list[float], slow: list[float]) -> float:
+    """Pairs (x in fast, y in slow) with x < y, ties counting one half."""
+    return sum(1.0 if x < y else 0.5 if x == y else 0.0 for x in fast for y in slow)
+
+
+def stratified_p(strata: list[tuple[list[float], list[float]]]) -> float:
+    """Exact two-sided p of the summed U over independent strata (one stratum per timing job; van Elteren with equal
+    weights): the null of the sum is the convolution of each stratum's exact U null."""
+    counts, total, observed = [1], 1, 0.0
+    for cand, base in strata:
+        null = u_null(len(cand), len(base))
+        counts = [sum(counts[k - u] * null[u] for u in range(len(null)) if 0 <= k - u < len(counts))
+                  for k in range(len(counts) + len(null) - 1)]  # fmt: skip
+        total *= sum(null)
+        observed += u_statistic(cand, base)
+    lower = sum(c for k, c in enumerate(counts) if k <= observed)
+    upper = sum(c for k, c in enumerate(counts) if k >= observed)
+    return min(1.0, 2 * min(lower, upper) / total)
+
+
+def credit(strata: list[tuple[list[float], list[float]]]) -> dict:
+    """The speedup over the reference: the geometric mean over the timings of median(baseline) / median(candidate),
+    credited only when the stratified rank test rejects equal times at ALPHA; otherwise 1.0."""
+    ratios = [statistics.median(base) / statistics.median(cand) for cand, base in strata]
+    speedup = statistics.geometric_mean(ratios)
+    p = stratified_p(strata)
+    return {"speedup": speedup, "p": p, "credited": speedup if p < ALPHA else 1.0, "timings": len(strata)}
+
+
+def timing(target: str, name: str, folder: pathlib.Path, protocol: str) -> dict:
+    """One timing job of ``protocol``: the submission and the task's reference kernel (ref/) built once each, then
+    ROUNDS alternating processes a side (candidate first) of one warm-up and ROUND_REPS timed calls, on one device in
+    one job; every candidate output is checked. Raw times only: :func:`credit` combines the timings."""
+    kind, suffix = TASKS[name]["kind"], TARGETS[target][1]
+    record: dict = {"protocol": protocol, "target": target, "task": name, "host": socket.gethostname(),
+                    "device": os.environ.get("CUDA_VISIBLE_DEVICES", os.environ.get("HIP_VISIBLE_DEVICES", "")),
+                    "candidate": [], "baseline": [], "ok": False, "error": ""}  # fmt: skip
+    with tempfile.TemporaryDirectory(prefix="accel_time_") as tmp:
+        work = pathlib.Path(tmp)
+        (work / "cand").mkdir()
+        (work / "base").mkdir()
+        for side, source in (("cand", folder / TARGETS[target][0]), ("base", HERE / "ref" / f"{kind}.{suffix}")):
+            if problem := build(target, source, work / side):
+                return record | {"error": f"build {side}: {problem}"}
+        files, ref = stage(kind, work), reference(kind, inputs(kind))
+        for _ in range(ROUNDS):
+            for side, key in (("cand", "candidate"), ("base", "baseline")):
+                result = launch(work / side / "run", kind, files, ROUND_REPS)
+                if isinstance(result, str):
+                    return record | {"error": f"{key}: {result}"}
+                times, raw = result
+                ok, _, why = compare(kind, raw, ref)
+                if key == "candidate" and not ok:
+                    return record | {"error": f"candidate: {why}"}
+                record[key].extend(times)
+    return record | {"ok": True}
 
 
 def data() -> None:
@@ -195,6 +289,20 @@ def main(argv: list[str]) -> int:
         (DATA / f"baseline-{target}.json").write_text(json.dumps(verdicts, indent=1) + "\n")
         print(json.dumps(verdicts, indent=1))
         return 0 if all(v["ok"] for v in verdicts.values()) else 1
+    if len(argv) == 5 and argv[0] == "time" and argv[1] in TARGETS and argv[4] in PROTOCOLS:
+        folder = pathlib.Path(argv[3]).resolve()
+        record = timing(argv[1], argv[2], folder, argv[4])
+        (folder / f"timing-{argv[4]}.json").write_text(json.dumps(record, indent=1) + "\n")
+        print(json.dumps(record))
+        return 0 if record["ok"] else 1
+    if len(argv) == 2 and argv[0] == "credit":
+        folder = pathlib.Path(argv[1]).resolve()
+        records = [json.loads((folder / f"timing-{p}.json").read_text()) for p in PROTOCOLS]
+        assert all(r["ok"] for r in records), f"{folder}: a timing failed"
+        score = credit([(r["candidate"], r["baseline"]) for r in records]) | {"protocol": PROTOCOLS[-1]}
+        (folder / "credit.json").write_text(json.dumps(score, indent=1) + "\n")
+        print(json.dumps(score))
+        return 0
     if len(argv) != 4 or argv[0] not in ("check", "grade") or argv[1] not in TARGETS:
         print(__doc__)
         return 2
