@@ -337,6 +337,21 @@ def test_vendor_baseline_pick_faster_and_tensix_stock_e3_dispatch(
     bad = {"ok": False, "ms": 0.1, "provider": "broken"}
     assert vendor.pick_faster(fast, slow) == fast
     assert vendor.pick_faster(bad, slow) == slow
+    # Reproducer (12-03, Daint 5523677): the JSON kept only the winner, so a failed max-autotune was invisible.
+    failed = {"ok": False, "ms": None, "provider": "pytorch-max-autotune", "error": "graph capture failed"}
+    best = vendor.best_of([slow, failed, fast])
+    assert best["provider"] == "pytorch-max-autotune+graph" and best["ms"] == 0.4
+    assert [c["provider"] for c in best["candidates"]] == [
+        "native-ref-cu",
+        "pytorch-max-autotune",
+        "pytorch-max-autotune+graph",
+    ]
+    assert best["candidates"][1] == {
+        "provider": "pytorch-max-autotune",
+        "ok": False,
+        "ms": None,
+        "error": "graph capture failed",
+    }
 
     tensix_host = loaded(AGENTS / "tensix" / "agents" / "host.py")
     called: list[str] = []

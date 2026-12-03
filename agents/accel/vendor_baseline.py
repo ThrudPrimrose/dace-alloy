@@ -107,8 +107,8 @@ def build_tensors(kind: str, data: list[bytes], device: str) -> list[torch.Tenso
     raise ValueError(f"unsupported tensor kind: {kind}")
 
 
-def benchmark_torch_task(target: str, kind: str, data: list[bytes], ref: np.ndarray) -> dict[str, object]:
-    """Benchmark eager and ``torch.compile(mode='max-autotune')`` (with graph capture on GPUs)."""
+def benchmark_torch_task(target: str, kind: str, data: list[bytes], ref: np.ndarray) -> list[dict[str, object]]:
+    """Verdicts of eager and ``torch.compile(mode='max-autotune')`` (with graph capture on GPUs)."""
     import torch
 
     is_gpu = target in ("gh200", "mi300a")
@@ -123,16 +123,7 @@ def benchmark_torch_task(target: str, kind: str, data: list[bytes], ref: np.ndar
         except RuntimeError:
             pass
 
-    best: dict[str, object] = {
-        "target": target,
-        "ok": False,
-        "error_ratio": None,
-        "ms": None,
-        "error": "no vendor candidate",
-    }
-    for label, call in candidates:
-        best = pick_faster(best, measure(target, kind, label, call, ref, is_gpu))
-    return best
+    return [measure(target, kind, label, call, ref, is_gpu) for label, call in candidates]
 
 
 def measure(
@@ -163,6 +154,15 @@ def pick_faster(first: dict[str, object], second: dict[str, object]) -> dict[str
     return first if ok1 else second
 
 
+def best_of(verdicts: list[dict[str, object]]) -> dict[str, object]:
+    """The faster accuracy-passing verdict, with every candidate's outcome kept so a lost or failed one is visible."""
+    best = verdicts[0]
+    for verdict in verdicts[1:]:
+        best = pick_faster(best, verdict)
+    keys = ("provider", "ok", "ms", "error")
+    return best | {"candidates": [{key: verdict.get(key) for key in keys} for verdict in verdicts]}
+
+
 def run_vendor_baselines(target: str) -> dict[str, dict[str, object]]:
     """Measure strong vendor baselines for all four E3 tasks on ``target``."""
     suffix = host.TARGETS[target][1]
@@ -172,12 +172,11 @@ def run_vendor_baselines(target: str) -> dict[str, dict[str, object]]:
         native = host.run(target, name, HERE / "ref" / f"{kind}.{suffix}") | {"provider": f"native-ref-{suffix}"}
         if kind == "graupel":  # ICON's own code: OpenACC on GH200, OpenMP offload on MI300A and the CPU
             icon = host.run(target, name, host.baseline(target, kind)) | {"provider": "icon-fortran"}
-            out[name] = pick_faster(icon, native)
+            out[name] = best_of([icon, native])
             continue
         data = host.inputs(kind)
         ref = host.reference(kind, data)
-        vendor = benchmark_torch_task(target, kind, data, ref) | {"task": name}
-        out[name] = pick_faster(vendor, native)
+        out[name] = best_of([*benchmark_torch_task(target, kind, data, ref), native]) | {"task": name}
     return out
 
 
