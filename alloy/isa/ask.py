@@ -59,6 +59,27 @@ Space = Literal["register", "vector", "tile_register", "shared", "global", "cons
 Layout = Literal["row_major", "col_major"]
 Swizzle = Literal["none", "b32", "b64", "b128", "xor:8"]
 SPACES, LAYOUTS, SWIZZLES = get_args(Space), get_args(Layout), get_args(Swizzle)
+#: Each target's own names for a space, as its manual and SDK spell them (SoftHier's TCDM, CUDA's smem, CDNA's LDS, the
+#: Tensix circular buffers); an operand may use either. Per target, since one word differs: CUDA's local memory is
+#: thread-private global memory, while SoftHier's ``local`` and CDNA's local data share are the shared scratchpad.
+GPU_SPACES = {"smem": "shared", "shmem": "shared", "gmem": "global", "hbm": "global", "dram": "global",
+              "reg": "register", "registers": "register", "const": "constant", "cmem": "constant"}  # fmt: skip
+CPU_SPACES = {"memory": "global", "mem": "global", "ram": "global", "dram": "global", "reg": "register",
+              "registers": "register", "simd": "vector", "vreg": "vector"}  # fmt: skip
+SPACE_NAMES: dict[str, dict[str, str]] = {
+    **dict.fromkeys(("avx2", "avx512", "avx512_fp16"), CPU_SPACES | dict.fromkeys(("xmm", "ymm", "zmm"), "vector")),
+    "neon": CPU_SPACES | {"v": "vector", "q": "vector"},
+    "sve": CPU_SPACES | {"z": "vector", "zreg": "vector"},
+    "rvv": CPU_SPACES | {"v": "vector"},
+    "sme": CPU_SPACES | {"z": "vector", "za": "tile_register"},
+    "sm90": GPU_SPACES | {"rmem": "register", "fragment": "tile_register"},
+    **dict.fromkeys(tile.CDNA, GPU_SPACES | {"lds": "shared", "local": "shared", "vgpr": "register", "sgpr": "register",
+                                             "agpr": "tile_register", "acc": "tile_register", "vram": "global"}),
+    "tensix": {"cb": "shared", "circular_buffer": "shared", "l1": "shared", "sram": "shared", "dram": "global",
+               "dst": "tile_register", "dest": "tile_register", "srca": "tile_register", "srcb": "tile_register"},
+    "softhier": {"tcdm": "shared", "local": "shared", "l1": "shared", "spm": "shared", "hbm": "global",
+                 "dram": "global", "l2": "global", "vreg": "vector"},
+}  # fmt: skip
 
 #: The targets and the units (implementations) each has.
 UNITS: dict[str, tuple[str, ...]] = {
@@ -134,6 +155,19 @@ INVALID = frozenset({Why.TARGET, Why.UNIT_NAME, Why.OPERATION, Why.OPERANDS, Why
                      Why.MIXED_TYPES, Why.BOUND, Why.FLAG, Why.MIXED_TARGETS})  # fmt: skip
 
 
+def space_named(word: str, target: str, text: str) -> str:
+    """The space ``word`` names on ``target``, in its own name or Alloy's; an unknown word raises :class:`KeyError` that
+    lists each space with the target's names for it."""
+    names = SPACE_NAMES.get(target, {})
+    space = names.get(word, word)
+    if space not in SPACES:
+        spaces = ", ".join(
+            f"{s} ({', '.join(n for n, t in names.items() if t == s)})" if s in names.values() else s for s in SPACES
+        )
+        raise KeyError(f"{text!r}: no space {word!r}; one of {spaces}")
+    return space
+
+
 @dataclass(config=STRICT)
 class Operand:
     """One operand: where it lives, its element type, its shape (``()`` a scalar, ``(lanes,)`` a vector, ``(rows,
@@ -148,14 +182,14 @@ class Operand:
     relayout: str = ""
 
     @classmethod
-    def parse(cls, text: str) -> "Operand":
+    def parse(cls, text: str, target: str = "") -> "Operand":
         """``space:dtype[:RxC or N][:layout][:swizzle]``, as the CLI spells it (``shared:f16:64x64:row_major:b128``);
-        a malformed operand raises :class:`KeyError` with what is wrong."""
+        the space may be ``target``'s own name for it (:data:`SPACE_NAMES`). A malformed operand raises
+        :class:`KeyError` with what is wrong."""
         parts = text.lower().split(":")
         if len(parts) < 2 or not parts[1]:
             raise KeyError(f"{text!r}: an operand is space:dtype[:shape][:layout][:swizzle]")
-        if parts[0] not in SPACES:
-            raise KeyError(f"{text!r}: no space {parts[0]!r}; one of {', '.join(SPACES)}")
+        parts[0] = space_named(parts[0], target, text)
         try:
             shape = tuple(int(n) for n in parts[2].split("x")) if len(parts) > 2 and parts[2] else ()
         except ValueError:
@@ -2618,7 +2652,7 @@ def parsed_request(target: str, text: str) -> Request:
         elif name in NUMBERS:
             numbers[name] = request_number(name, value, f"{field!r} in {text!r}")
         else:
-            operands[name] = Operand.parse(value)
+            operands[name] = Operand.parse(value, target)
     for name, layout in given.items():
         if name not in operands:
             raise KeyError(f"{name}_layout in {text!r}: no operand {name}")

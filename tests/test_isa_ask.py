@@ -325,7 +325,7 @@ def test_a_device_row_whose_recorded_check_failed_is_infeasible(monkeypatch: pyt
 
 
 @pytest.mark.parametrize("operand", [
-    "shared:f16:64y64", "smem:f16:64x64", "shared:f16:64x64:b128", "shared:f16:64x64:row_major:b128:extra",
+    "shared:f16:64y64", "tcdm:f16:64x64", "shared:f16:64x64:b128", "shared:f16:64x64:row_major:b128:extra",
     "shared:f16:0x64", "shared",
 ])  # fmt: skip
 def test_the_cli_rejects_a_malformed_operand_as_a_usage_error_apart_from_infeasible(
@@ -335,6 +335,39 @@ def test_the_cli_rejects_a_malformed_operand_as_a_usage_error_apart_from_infeasi
 
     printed = capsys.readouterr()
     assert code == 64 and "invalid (malformed_operand)" in printed.out and operand in printed.out
+
+
+@pytest.mark.parametrize(("target", "native", "space"), [
+    ("softhier", "tcdm", "shared"), ("softhier", "local", "shared"), ("softhier", "hbm", "global"),
+    ("sm90", "smem", "shared"), ("sm90", "gmem", "global"), ("gfx942", "lds", "shared"),
+    ("gfx90a", "agpr", "tile_register"), ("tensix", "cb", "shared"), ("tensix", "dst", "tile_register"),
+    ("tensix", "dram", "global"), ("sme", "za", "tile_register"), ("avx512", "zmm", "vector"),
+])  # fmt: skip
+def test_an_operand_may_name_its_space_as_the_target_s_own_manual_does(target: str, native: str, space: str) -> None:
+    sut = Operand.parse(f"{native}:f16:64x64:row_major", target)
+
+    assert sut == Operand(space, "f16", (64, 64))  # type: ignore[arg-type]
+
+
+def test_cuda_local_memory_is_not_shared_memory_and_the_refusal_lists_sm90_s_own_names(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    code = main(["ask", "sm90", "copy", "--src", "gmem:f16:64x64", "--dst", "local:f16:64x64"])
+
+    printed = capsys.readouterr().out
+    assert code == 64 and "no space 'local'" in printed and "shared (smem, shmem)" in printed
+
+
+def test_softhier_answers_a_copy_named_in_tcdm_and_hbm_as_one_named_in_shared_and_global(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    main(["ask", "softhier", "copy", "--src", "global:f16:4096", "--dst", "shared:f16:4096", "--json"])
+    expected = capsys.readouterr().out
+
+    code = main(["ask-all", "softhier", "copy src=hbm:f16:4096 dst=tcdm:f16:4096", "--json"])
+
+    sut = json.loads(capsys.readouterr().out)
+    assert code == 0 and json.dumps(sut["answers"][0]) == json.dumps(json.loads(expected))
 
 
 def test_the_cli_reads_a_target_in_any_case_and_an_lds_swizzle_with_its_colon(

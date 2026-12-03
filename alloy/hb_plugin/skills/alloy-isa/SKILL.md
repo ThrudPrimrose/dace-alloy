@@ -31,7 +31,9 @@ names the hardware or simulator it ran on (this machine, a recorded run on an MI
 - **Operands.** `space:dtype:shape[:layout[:swizzle]]`, for example `global:f32:4096` or
   `shared:bf16:64x64:row_major:xor:8`. Operands are named `--a --b --c` for `mma`, `--src --dst` for `copy`, and
   `--x` for the rest.
-  - Spaces: `register`, `vector`, `tile_register`, `shared`, `global`, `constant`.
+  - Spaces: `register`, `vector`, `tile_register`, `shared`, `global`, `constant`. The target's own names work too:
+    `tcdm`/`local` and `hbm` on `softhier`, `smem` and `gmem` on `sm90`, `lds` and `agpr` on the AMD GPUs, `cb`,
+    `dram`, and `dst` on `tensix`; an unknown name lists the ones the target takes.
   - Layouts: `row_major`, `col_major`.
   - Swizzles: `none`, `b32`, `b64`, `b128` (the TMA swizzles of `sm90`), `xor:8` (the LDS swizzle of CDNA).
   - Any 2-D layout as relayout operations on array `x` (dace-relayout's JSON): `--<operand>-layout '<JSON>'`, for

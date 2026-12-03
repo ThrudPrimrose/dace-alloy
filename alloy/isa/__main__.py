@@ -812,7 +812,7 @@ def ask_command(args: argparse.Namespace) -> int:
     answer: ask.Answer
     try:
         operands = {
-            name: dataclasses.replace(ask.Operand.parse(value), relayout=vars(args)[f"{name}_layout"])
+            name: dataclasses.replace(ask.Operand.parse(value, args.target), relayout=vars(args)[f"{name}_layout"])
             for name in ("a", "b", "c", "x", "src", "dst")
             if isinstance(value := vars(args).get(name), str)
         }
