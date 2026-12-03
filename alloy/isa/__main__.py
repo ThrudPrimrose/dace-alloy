@@ -65,6 +65,13 @@ GPU_ARCHS = {"sm90": "cuda"} | dict.fromkeys(tile.CDNA, "hip")
 MATRIX_WORDS = ("mma", "mfma", "wmma", "wgmma", "gemm", "matmul")
 #: Prefixes of AMD GPU (CDNA) assembly mnemonics, which the instruction table (CPU only) does not index.
 CDNA_MNEMONIC = re.compile(r"^(v_|s_|ds_|global_|buffer_|flat_|scratch_)")
+#: Names agents give a tile or ask target (E3 logs: tile cuda, tile hip, ask gh200), and the target each means.
+TARGET_NAMES = (
+    dict.fromkeys(("gh200", "h100", "hopper", "cuda", "sm_90", "sm_90a", "sm90a"), "sm90")
+    | dict.fromkeys(("mi300a", "mi300", "cdna3", "hip"), "gfx942")
+    | dict.fromkeys(("mi250x", "cdna2"), "gfx90a")
+    | dict.fromkeys(("blackhole", "tenstorrent"), "tensix")
+)
 
 
 #: GPU instructions that are not SIMT rows, and the command that answers what they do.
@@ -261,6 +268,8 @@ def main(argv: list[str] | None = None) -> int:
     for field in ("isa", "op", "dtype", "function", "target", "unit"):
         if isinstance(value := vars(args).get(field), str):
             setattr(args, field, value.lower())
+    if isinstance(target := vars(args).get("target"), str):
+        args.target = TARGET_NAMES.get(target, target)
     table = load()
     try:
         return dispatch(table, args)
@@ -772,17 +781,46 @@ def print_hits(table: Table, name: str, as_json: bool = False) -> None:
         print(f"{token}: {NO_MATH[token]}")
     elif (found := library_function(token)) is not None:
         print(f"{token} = {found[0]} ({found[1]}) on {found[2]}: a vector math library call")
+    elif answer := gpu_matrix(token):
+        print(answer)
     else:
-        if CDNA_MNEMONIC.match(token):
-            matrix = "; tile gfx90a|gfx942 gemm ... gives a checked v_mfma kernel" if token.startswith("v_mfma") else ""
-            raise KeyError(
-                f"{name!r}: an AMD GPU (CDNA) instruction; the table indexes CPU instructions only{matrix}. "
-                "For GPU code: lookup hip <op> f32 (wavefront rows), tile, or ask"
-            )
-        known = [*table.by_intrinsic, *table.by_mnemonic, *table.by_assist]
-        raise KeyError(
-            f"{name!r}: neither an intrinsic, mnemonic nor library call in the table{suggestion(token, known)}"
+        raise KeyError(unknown(table, name, token))
+
+
+def unknown(table: Table, name: str, token: str) -> str:
+    """Why ``reverse`` has no answer for ``name``: a GPU instruction the CPU table does not index, or the nearest name."""
+    if CDNA_MNEMONIC.match(token):
+        matrix = "; tile gfx90a|gfx942 gemm ... gives a checked v_mfma kernel" if token.startswith("v_mfma") else ""
+        return (
+            f"{name!r}: an AMD GPU (CDNA) instruction; the table indexes CPU instructions only{matrix}. "
+            "For GPU code: lookup hip <op> f32 (wavefront rows), tile, or ask"
         )
+    known = [*table.by_intrinsic, *table.by_mnemonic, *table.by_assist]
+    return f"{name!r}: neither an intrinsic, mnemonic nor library call in the table{suggestion(token, known)}"
+
+
+def gpu_matrix(token: str) -> str:
+    """``reverse``'s answer for a GPU matrix instruction (PTX wgmma or mma.sync, an AMD MFMA intrinsic or mnemonic):
+    the ``ask`` that gives Alloy's checked kernel; ``""`` for anything else."""
+    if token.startswith(("wgmma.mma_async", "mma.sync")):
+        shape = re.search(r"\.m64n(\d+)k\d+", token)
+        n = int(shape.group(1)) if shape and int(shape.group(1)) in (64, 128) else 64
+        typed = re.search(r"\.f32\.(f16|bf16|e4m3|e5m2)", token)
+        dtype = typed.group(1) if typed else "f16"
+        kind = ("sm90's warpgroup matrix multiply-accumulate (wgmma)" if token.startswith("wgmma")
+                else "a warp-level mma.sync (the sm_80 form); Alloy's sm90 kernels issue wgmma instead")  # fmt: skip
+        kb = tile.k_block(dtype)
+        return (f"{token}: {kind}. Alloy's checked kernel: ask sm90 mma --a shared:{dtype}:64x{kb}:row_major:b128 "
+                f"--b shared:{dtype}:{kb}x{n}:col_major:b128 --c register:f32:64x{n} (an f16 or bf16 B may also be "
+                "row_major)")  # fmt: skip
+    mfma = re.search(r"mfma_f32_(\d+x\d+x\d+)_?(f16|bf16|fp8_fp8|bf8_bf8)", token)
+    if not mfma:
+        return ""
+    dtype = {"fp8_fp8": "e4m3", "bf8_bf8": "e5m2"}.get(mfma.group(2), mfma.group(2))
+    kb = tile.k_block(dtype)
+    return (f"{token}: a CDNA matrix fused multiply-add (MFMA), {mfma.group(1)}, {dtype} into f32. Alloy's checked "
+            f"gfx942 kernel issues {tile.CDNA_MFMA[dtype][0]}: ask gfx942 mma --a shared:{dtype}:64x{kb}:row_major:xor:8 "
+            f"--b shared:{dtype}:{kb}x64:col_major:xor:8 --c register:f32:64x64")  # fmt: skip
 
 
 def print_assists(table: Table, name: str) -> None:

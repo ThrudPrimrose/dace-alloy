@@ -170,10 +170,6 @@
       {
         "name": "print_kernels",
         "complexity": 16
-      },
-      {
-        "name": "print_hits",
-        "complexity": 17
       }
     ]
   },

@@ -20,7 +20,10 @@ names the hardware or simulator it ran on (this machine, a recorded run on an MI
 `command="ask", arguments=[<target>, <op>, --<operand> <space:dtype:shape[:layout[:swizzle]]>, ...]`
 
 - **Targets.** `avx2`, `avx512`, `avx512_fp16` (AVX-512 with f16 arithmetic, Sapphire Rapids on; Zen 4 has none), `neon`, `sve`, `rvv` (RISC-V V 1.0, LMUL 1), `sme`; `sm90` (GH200's H100); `gfx90a` (MI200, the MI250X);
-  `gfx942` (MI300A); `tensix`; `softhier` (SoftHier v1 on the GVSoC simulator).
+  `gfx942` (MI300A); `tensix`; `softhier` (SoftHier v1 on the GVSoC simulator). `tile`, `ask`, and `ask-all` also
+  take the machine or toolkit name: `gh200`, `hopper`, `cuda` mean `sm90`; `mi300a`, `cdna3`, `hip` mean `gfx942`;
+  `blackhole` means `tensix`. `reverse` answers a PTX `wgmma`/`mma.sync` or an AMD MFMA name with the `ask` of the
+  checked kernel.
 - **Operations.** Six primitives on your data:
   - `load` and `store`;
   - an elementwise operation or a math function (`add`, `fma`, `exp`, `sin`, ...);

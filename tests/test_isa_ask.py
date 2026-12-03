@@ -931,7 +931,6 @@ def test_the_cli_states_a_device_rows_check_once(capsys: pytest.CaptureFixture[s
         (["lookup", "hip", "s_waitcnt", "f32"], "ask <target> wait --on"),
         (["lookup", "cuda", "ldmatrix", "f16"], "tile sm90 gemm"),
         (["reverse", "global_load_dword"], "an AMD GPU (CDNA) instruction"),
-        (["reverse", "v_mfma_f32_32x32x8f16"], "gives a checked v_mfma kernel"),
     ],
 )
 def test_a_gpu_name_in_a_cpu_command_is_refused_with_where_it_is_answered(
@@ -943,6 +942,43 @@ def test_a_gpu_name_in_a_cpu_command_is_refused_with_where_it_is_answered(
     assert code == 2
     assert expected in printed.err
     assert "did you mean fma" not in printed.err
+
+
+@pytest.mark.parametrize("name", [
+    "wgmma.mma_async.sync.aligned.m64n128k16.f32.f16.f16", "wgmma.mma_async.sync.aligned.m64n256k16.f32.f16.f16",
+    "wgmma.mma_async", "mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32", "__builtin_amdgcn_mfma_f32_16x16x16f16",
+    "v_mfma_f32_32x32x8f16", "__builtin_amdgcn_mfma_f32_32x32x16_fp8_fp8",
+])  # fmt: skip
+def test_reverse_of_a_gpu_matrix_instruction_answers_an_ask_that_is_feasible(
+    name: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """E3 GH200 and MI300A agents sent these names to reverse 39 times and were refused each time."""
+    code = main(["reverse", name])
+    printed = capsys.readouterr().out
+    suggested = printed[printed.index("ask ") :].split(" (")[0].split()
+
+    assert code == 0 and main([*suggested, "--no-verify"]) == 0, printed
+
+
+@pytest.mark.parametrize(
+    ("given", "target"),
+    [
+        ("gh200", "sm90"),
+        ("cuda", "sm90"),
+        ("hopper", "sm90"),
+        ("mi300a", "gfx942"),
+        ("hip", "gfx942"),
+        ("blackhole", "tensix"),
+    ],
+)
+def test_a_target_named_by_its_machine_or_toolkit_is_the_target_it_means(
+    given: str, target: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """E3 agents asked `tile cuda`, `tile hip`, and `ask gh200` and were refused."""
+    code = main(["ask", given, "add", "--x", "tile_register:bf16:32x32" if target == "tensix" else "register:f32",
+                 "--no-verify"])  # fmt: skip
+
+    assert code == 0 and capsys.readouterr().out.startswith(f"{target} add: feasible")
 
 
 def test_a_device_math_function_without_a_row_is_the_library_call_and_names_its_fast_row() -> None:
