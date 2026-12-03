@@ -7,7 +7,8 @@
 Runs strong vendor baselines on the exact frozen E3 inputs and accuracy checks of ``host.py``:
   - GPUs (GH200 / MI300A): PyTorch eager (cuBLASLt / hipBLASLt / FlashAttention-SDPA) AND
     ``torch.compile(mode="max-autotune")`` with CUDA/HIP graph capture, recording the faster
-    accuracy-passing median runtime (plus native CUDA/HIP ``ref/graupel.cu`` for ``e3_graupel``).
+    accuracy-passing median runtime; ``e3_graupel`` takes the faster of ICON's own code (vendor/TARGET/graupel.f90:
+    OpenACC on GH200, OpenMP offload on MI300A and the CPU) and the native ``ref/graupel.cu`` or ``.c``.
   - AVX-512 CPU: PyTorch CPU (OpenBLAS/oneDNN/MKL) alongside OpenMP C ``ref/*.c``, recording the
     faster accuracy-passing median runtime.
 
@@ -169,8 +170,9 @@ def run_vendor_baselines(target: str) -> dict[str, dict[str, object]]:
     for name, task in host.TASKS.items():
         kind = str(task["kind"])
         native = host.run(target, name, HERE / "ref" / f"{kind}.{suffix}") | {"provider": f"native-ref-{suffix}"}
-        if kind == "graupel":
-            out[name] = native
+        if kind == "graupel":  # ICON's own code: OpenACC on GH200, OpenMP offload on MI300A and the CPU
+            icon = host.run(target, name, host.baseline(target, kind)) | {"provider": "icon-fortran"}
+            out[name] = pick_faster(icon, native)
             continue
         data = host.inputs(kind)
         ref = host.reference(kind, data)

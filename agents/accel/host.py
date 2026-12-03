@@ -50,6 +50,22 @@ BUILD_TIMEOUT, RUN_TIMEOUT = 300, 900
 DRIVER = HERE / "driver.cpp"
 #: The libraries a vendor baseline (vendor/TARGET/) links.
 VENDOR_LIBS = {"gh200": ["-lcublasLt"], "mi300a": ["-lhipblaslt"]}
+#: Per target, a Fortran baseline's (vendor/TARGET/*.f90, ICON's graupel) compile line and the line that links it with
+#: driver.cpp's object: OpenACC on GH200 (nvfortran), OpenMP offload on MI300A (amdflang) and on the CPU (gfortran).
+FORTRAN = {
+    "gh200": (
+        ["nvfortran", "-O3", "-acc=gpu", "-gpu=cc90"],
+        ["nvfortran", "-acc=gpu", "-gpu=cc90", "-cuda", "-c++libs", "-Mnomain"],
+    ),
+    "mi300a": (
+        ["amdflang", "-O3", "-fopenmp", "--offload-arch=gfx942"],
+        ["amdflang", "-fopenmp", "--offload-arch=gfx942", "-L/opt/rocm/lib", "-lamdhip64", "-lstdc++"],
+    ),
+    "avx512": (
+        ["gfortran", "-O3", "-march=x86-64-v4", "-fopenmp", "-ffree-line-length-none"],
+        ["gfortran", "-fopenmp", "-lstdc++", "-lm"],
+    ),
+}
 #: Per target: the submission's file, the reference's suffix, and the build line before the sources. gh200 names the
 #: gencode: CUDA 13.4's -arch=sm_90a also emits compute_90 PTX, whose ptxas rejects wgmma (Daint, 12-03).
 TARGETS = {
@@ -84,18 +100,38 @@ def extract_errors(stderr: str) -> str:
 def baseline(target: str, kind: str) -> pathlib.Path:
     """The kernel a submission is timed against: the vendor library's call if vendor/TARGET has the task, else ref/."""
     vendor = HERE / "vendor" / target / f"{kind}.{TARGETS[target][1]}"
-    return vendor if vendor.is_file() else HERE / "ref" / f"{kind}.{TARGETS[target][1]}"
+    fortran = vendor.with_suffix(".f90")
+    return (
+        vendor if vendor.is_file() else fortran if fortran.is_file() else HERE / "ref" / f"{kind}.{TARGETS[target][1]}"
+    )
 
 
 def build(target: str, source: pathlib.Path, work: pathlib.Path) -> str:
     """Builds driver.cpp and ``source`` into work/run: the compiler's errors, or ''."""
     head = TARGETS[target][2]
+    if source.suffix == ".f90":
+        return build_fortran(target, source, work)
     tail = ["-x", "c", str(source), "-x", "none", "-lm"] if target == "avx512" else [str(source)]
     if source.parent.parent.name == "vendor":
         tail += VENDOR_LIBS[target]
     argv = [*head, "-I", str(HERE / "ref"), str(DRIVER), *tail, "-o", str(work / "run")]
     done = subprocess.run(argv, cwd=work, capture_output=True, text=True, check=False, timeout=BUILD_TIMEOUT)
     return "" if done.returncode == 0 else extract_errors(done.stdout + done.stderr)
+
+
+def build_fortran(target: str, source: pathlib.Path, work: pathlib.Path) -> str:
+    """Builds driver.cpp and the Fortran ``source`` into work/run: two objects, linked by the Fortran compiler."""
+    compile_, link = FORTRAN[target]
+    steps = (
+        [*compile_, "-c", str(source), "-o", str(work / "kernel.o")],
+        [*TARGETS[target][2], "-I", str(HERE / "ref"), "-c", str(DRIVER), "-o", str(work / "driver.o")],
+        [link[0], str(work / "driver.o"), str(work / "kernel.o"), *link[1:], "-o", str(work / "run")],
+    )
+    for argv in steps:
+        done = subprocess.run(argv, cwd=work, capture_output=True, text=True, check=False, timeout=BUILD_TIMEOUT)
+        if done.returncode != 0:
+            return extract_errors(done.stdout + done.stderr)
+    return ""
 
 
 def check(target: str, name: str, folder: pathlib.Path) -> str:

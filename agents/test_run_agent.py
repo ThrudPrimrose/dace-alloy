@@ -455,6 +455,10 @@ empty.mkdir()
 assert accel_host.check("mi300a", "e3_gemm", empty) == "build: no kernel.hip"
 assert accel_host.check("avx512", "e3_nope", empty) == "build: unknown task e3_nope"
 assert accel_host.sizes("dual_gemm") == ([2 * 4096 * 4096] * 3, 4 * 4096 * 4096, 4096)
+# graupel is timed against ICON's own Fortran where vendor/TARGET has it, GEMM against the vendor library's call.
+assert accel_host.baseline("gh200", "graupel").name == "graupel.f90"
+assert accel_host.baseline("mi300a", "graupel").resolve() == accel_host.baseline("avx512", "graupel").resolve()
+assert accel_host.baseline("gh200", "dual_gemm").name == "dual_gemm.cu"
 
 # build_check runs in the same image on ault (singularity, bound paths) and on beverin (a CE EDF step, its own mounts).
 ault_argv = r.in_image("/x/rocm72.sif", [pathlib.Path("/s/out"), pathlib.Path("/s/alloy")], ["python3", "host.py"])
