@@ -41,6 +41,9 @@ __all__ = [
     "card_line",
     "card_spelled",
     "card_verdicts",
+    "record063",
+    "ttsim063_line",
+    "ttsim063_verdicts",
     "digest",
     "rows",
     "rungs",
@@ -53,6 +56,10 @@ ROWS_PATH = HERE / "tensix.toml"
 VERDICTS_PATH = HERE / "tensix_verified.toml"
 #: The rows measured on a Blackhole card with tt-metal 0.63 (variant card-0.63), beside ttsim's (variant ttsim-0.8x).
 CARD_PATH = HERE / "tensix_card.toml"
+#: The rows' [v06] spelling on ttsim with the card's tt-metal 0.63 (variant ttsim-0.63): agents/tensix/ttsim runs the
+#: harness there (ttsim063_shim), and ``record063`` writes its verdicts. It matches the card where both ran (exp f32
+#: rel 0.00173 on both, log f32 failing on both), where the 0.8x run passed them.
+TTSIM063_PATH = HERE / "tensix_ttsim063.toml"
 #: The tt-metal spelling of the Blackhole card the eval runs on (tt-metal 0.63).
 CARD_VERSION = "v06"
 #: tt-metal 0.63 call/init spellings for rows recorded as a single 0.8x string in tensix.toml (keeps ttsim digests).
@@ -99,7 +106,7 @@ class Verdict:
     dtype: str
     unit: str
     ok: bool
-    rel: float | None
+    rel: float | None = None  # None: the run gave no result (TOML has no null, so the record leaves it out)
     error: str = ""
     digest: str = ""
     #: A card record's max absolute error, input range, and the probe that measured it (ttsim records leave them out).
@@ -178,6 +185,51 @@ def verdicts(path: pathlib.Path = VERDICTS_PATH) -> dict[tuple[str, str, str], V
 def card_verdicts() -> dict[tuple[str, str, str], Verdict]:
     """The card measurements (variant card-0.63) of the rows as they are now."""
     return current(CARD_PATH)
+
+
+def ttsim063_verdicts() -> dict[tuple[str, str, str], Verdict]:
+    """The ttsim runs with tt-metal 0.63 (variant ttsim-0.63) of the rows as they are now."""
+    return current(TTSIM063_PATH)
+
+
+def ttsim063_line(row: Row, dtype: str) -> str:
+    """The ttsim-0.63 record of ``row`` at ``dtype`` as one line, or "" when there is no current record of it."""
+    verdict = ttsim063_verdicts().get((row.op, dtype, row.unit))
+    if verdict is None:
+        return ""
+    where = f"on ttsim {recorded(TTSIM063_PATH).get('ttsim', '')} with tt-metal 0.63 (the card's), the [v06] spelling"
+    if verdict.ok:
+        return f"    checked {where}: max rel error {verdict.rel:.3g}"
+    why = (
+        verdict.error[:200]
+        if verdict.error
+        else f"max rel error {verdict.rel:.3g} over the bound {tolerance(row, dtype):g}"
+    )
+    return f"    FAILED {where}: {why}"
+
+
+def record063(lines: list[str], release: str) -> list[Verdict]:
+    """The harness's TENSIX-VERDICT ``lines`` from a ttsim-0.63 run of every row: they rewrite :data:`TTSIM063_PATH`."""
+    by_key = {(r.op, r.unit): r for r in rows()}
+    found = [Verdict(**json.loads(line.split(" ", 1)[1])) for line in lines if line.startswith("TENSIX-VERDICT ")]
+    found = [dataclasses.replace(v, digest=digest(by_key[v.op, v.unit], v.dtype)) for v in found]
+    head = [
+        "# Written by `python -m alloy.isa.tensix record063`: every tensix.toml row, its [v06] spelling, on ttsim with",
+        "# the card's tt-metal 0.63 (ttnn 0.63.0 wheel, tt-metalium v0.63.0 image), agents/tensix/ttsim.",
+        'variant = "ttsim-0.63"',
+        f'run = "{datetime.datetime.now(datetime.UTC).date().isoformat()}"',
+        f'ttsim = "{release}"',
+        'note = "SFPLOADMACRO and the exp FAST_APPROX path disabled (ttsim does not model SFPLOADMACRO); f32 rows ran with fp32_dest_acc_en and UnpackToDestFp32, every row at HiFi4"',
+        "",
+    ]
+    body = []
+    for v in found:
+        fields = {"op": v.op, "dtype": v.dtype, "unit": v.unit, "ok": v.ok, "rel": v.rel, "error": v.error or None,
+                  "digest": v.digest}  # fmt: skip
+        body += ["[[verdicts]]", *(f"{k} = {json.dumps(x)}" for k, x in fields.items() if x is not None), ""]
+    TTSIM063_PATH.write_text("\n".join(head + body))
+    recorded.cache_clear()
+    return found
 
 
 def card_line(row: Row, dtype: str) -> str:
@@ -308,7 +360,7 @@ def verify(cache: pathlib.Path, image: str = IMAGE, ops: tuple[str, ...] = ()) -
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m alloy.isa.tensix", description=__doc__)
-    parser.add_argument("command", choices=("verify",))
+    parser.add_argument("command", choices=("verify", "record063"))
     parser.add_argument(
         "--cache",
         type=pathlib.Path,
@@ -316,8 +368,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--image", default=IMAGE)
     parser.add_argument("--ops", nargs="*", default=[], help="run only these ops' rows; the others keep their records")
+    parser.add_argument("--verdicts", type=pathlib.Path, help="record063: the TENSIX-VERDICT lines of the run")
+    parser.add_argument("--release", default="", help="record063: the ttsim release the run used")
     args = parser.parse_args(argv)
-    found = verify(args.cache, args.image, tuple(args.ops))
+    if args.command == "record063":
+        found = record063(args.verdicts.read_text().splitlines(), args.release)
+    else:
+        found = verify(args.cache, args.image, tuple(args.ops))
     failed = [v for v in found if not v.ok]
     for v in found:
         print(

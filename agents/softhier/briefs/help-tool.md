@@ -5,5 +5,7 @@ like.
 
     ask lookup softhier OP DTYPE   # a SoftHier row: the C to call, the build line, its checked error
     ask ask softhier OP --x ...    # a request with operands (mma, copy, wait, vector ops)
+    ask model softhier             # the machine: memories, units, and SoftHier's spelling of each operation
+    ask limits softhier --static B # TCDM budget: fits, or over by how much
     ask ops                        # the operations
     build_check                    # compile kernel.c only

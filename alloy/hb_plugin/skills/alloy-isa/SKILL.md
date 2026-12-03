@@ -1,7 +1,7 @@
 ---
 name: alloy-isa
-description: "Ask alloy_isa before writing code for a specific processor: SIMD intrinsics (AVX2, AVX-512, Neon, SVE, RVV, SME), GPU device code and matrix-core kernels (GH200: wgmma and TMA; MI300A and MI250X: MFMA and LDS), Tenstorrent Tensix tile kernels, or SoftHier kernels (RedMulE, iDMA, Spatz). One request names the target, the operation (load, store, elementwise math and functions such as exp or sin, reductions, scan, mma, copy, wait, barrier) and your operands; the answer is tested code with its setup and the waits it needs, a tested software lowering, or a refusal that names the nearest request that works. An SDK call or intrinsic you already know (flex_dma_async_1d, _mm512_fmadd_ps) looks up its tested row, and the target's own memory names (tcdm, smem, lds) are understood."
-when: Before writing intrinsics, a warp or wavefront primitive, a matrix-core (wgmma, MFMA, RedMulE, Tensix matmul_tiles) kernel, a DMA copy or its wait, or a math function the compiler left scalar.
+description: "Ask alloy_isa before writing code for a specific processor: SIMD intrinsics (AVX2, AVX-512, Neon, SVE, RVV, SME), GPU device code and matrix-core kernels (GH200: wgmma and TMA; MI300A and MI250X: MFMA and LDS), Tenstorrent Tensix tile kernels, or SoftHier kernels (RedMulE, iDMA, Spatz). One request names the target, the operation (load, store, elementwise math and functions such as exp or sin, reductions, scan, mma, copy, wait, barrier) and your operands; the answer is tested code with its setup and the waits it needs, a tested software lowering, or a refusal that names the nearest request that works. An SDK call or intrinsic you already know (flex_dma_async_1d, _mm512_fmadd_ps) looks up its tested row, a tt-metal call (matmul_tiles, reduce_init) gives the signature the card compiles, `limits` gives the on-chip memory budgets (static and dynamic shared memory, LDS, Tensix L1 and circular buffers, TCDM), and the target's own memory names (tcdm, smem, lds) are understood."
+when: Before writing intrinsics, a warp or wavefront primitive, a matrix-core (wgmma, MFMA, RedMulE, Tensix matmul_tiles) kernel, a DMA copy or its wait, a math function the compiler left scalar, or before sizing shared memory, LDS, circular buffers, or TCDM.
 ---
 <!-- Copyright 2026 ETH Zurich and the Alloy authors. SPDX-License-Identifier: GPL-3.0-or-later -->
 
@@ -131,6 +131,26 @@ before the wait is a race, and issuing without the fence reads stale data.
   answer's code compiles alone with its `build` line; the SDK headers define functions, so the kernel and `main` share
   one file (`program`), and `arch` writes the configuration's header into the SDK first.
 
+## The machine: `model`
+
+`command="model", arguments=["<target>"]` maps the one abstract machine (global memory, the on-chip scratchpad
+`shared`, registers, tile registers, a vector and a matrix unit) and its operations to that target's spelling: which
+memory `shared` is, which instructions `copy` and `mma` issue, and which `wait` token completes them.
+
+## Memory budgets: `limits`
+
+`command="limits", arguments=["tensix", "--static", "<bytes>", "--dynamic", "<bytes>"]` (also `ask <target> limits`)
+lists the on-chip memory a kernel may use, with the source of each number, and with byte counts says per budget
+whether they fit or by how much they are over (exit 2). Static bytes are sized at compile time (`__shared__` arrays,
+`CreateCircularBuffer`), dynamic ones at launch (`extern __shared__` with the launch's byte count, L1 buffers):
+
+- `sm90` (`gh200`): 48 KB static per block; 48 KB static plus dynamic by default; 227 KB after
+  `cudaFuncSetAttribute(kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, bytes)`, dynamic only above 48 KB.
+- `gfx942` (`mi300a`), `gfx90a`: 64 KB of LDS per workgroup, static plus dynamic; no opt-in raises it.
+- `tensix` (`blackhole`): every circular buffer and L1 buffer of a core shares its L1 (1536 KB less the firmware's
+  reserve); at most 32 circular buffers (indices 0 to 31). Keep inputs and outputs in DRAM and stream tiles.
+- `softhier`: 1 MB of TCDM per cluster, offsets 0 to 0xFFFFF.
+
 ## Short forms
 
 - `command="lookup", arguments=["avx2", "fma", "f64"]`: one op's intrinsic, signature, traps, and cost (llvm-mca
@@ -164,7 +184,9 @@ before the wait is a race, and issuing without the fence reads stale data.
 - `command="tile", arguments=["gfx90a", "gemm", "128", "128", "128", "--in", "bf16", "--acc", "f32"]`: a complete
   matrix-tile program, with its steps, layout, and build line.
 - `command="reverse", arguments=["vfmadd231pd"]`: what a CPU instruction or a vector-library symbol
-  (`_ZGVdN4v_sin`, `__svml_sin8`) computes. GPU assembly is not indexed: for that, ask the arch.
+  (`_ZGVdN4v_sin`, `__svml_sin8`) computes. GPU assembly is not indexed: for that, ask the arch. A tt-metal kernel
+  call (`matmul_tiles`, `mul_unary_tile`, `noc_async_read_tile`) gives its exact signature and header in tt-metal
+  0.63, the card's, with the inits that header declares; a name 0.63 lacks gives the nearest it has.
 - `command="assist", arguments=["svexpa_f64"]`: what a hardware assist (`vscalefpd`, `svexpa`, `vrcpps`) helps with.
 - `command="tiers", arguments=["sin"]`: the bare polynomials and their error, as a reference; take `kernel` for code.
 - `command="skeleton", arguments=["avx512", "<schedule>", "f64"]`: a loop in a legal schedule; `command="schedule",

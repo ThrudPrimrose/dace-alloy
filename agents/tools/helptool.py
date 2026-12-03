@@ -15,6 +15,7 @@ AGENT_SUBMISSION: the folder the log goes to (default: the working directory).
 
 import os
 import pathlib
+import shlex
 import subprocess
 import sys
 
@@ -96,23 +97,73 @@ def inside(path: str) -> pathlib.Path:
     return target
 
 
+USAGE = "docs grep PATTERN [DIR] | docs read PATH [FROM [TO]] | docs ls [DIR]"
+#: grep options an agent may pass: -i and -w kept, the ones docs always applies (-r, -R, -n, -E) dropped.
+GREP_KEPT = {"-i", "-w"}
+
+
+def docs_request(args: dict) -> list[str]:
+    """The command line of one `docs` call. Models invent argument shapes (oss120b, E3 12-02: 73% of its calls), each
+    read as the command it names: {"args": "matmul"} and {"query" or "pattern", "path"} grep, {"path", "from", "to"}
+    reads, {"path"} or {"ls"} lists."""
+    words = shlex.split(str(args.get("args") or ""))
+    if words and words[0] in ("grep", "read", "ls", "fetch"):
+        return words
+    path = [str(args["path"])] if args.get("path") else []
+    query = " ".join(words) or str(args.get("query") or args.get("pattern") or "")
+    if query:
+        return ["grep", query, *path]
+    if "from" in args or "to" in args:
+        return ["read", *path, str(args.get("from") or 1), *([str(args["to"])] if "to" in args else [])]
+    return ["ls", *path] if path or "ls" in args else []
+
+
+def request(name: str, args: dict) -> list[str]:
+    """The command line of one `ask` (its "args" as typed) or `docs` call (:func:`docs_request`)."""
+    return shlex.split(args.get("args", "")) if name == "ask" else docs_request(args)
+
+
+def relative(text: str) -> str:
+    return text.replace(str(docs_tree().resolve()) + "/", "")
+
+
+def grep(args: list[str]) -> tuple[str, int]:
+    """grep PATTERN [DIR] with -i and -w kept, the other options dropped (docs always runs -rnE)."""
+    words = [a for a in args if not a.startswith("-") or a == "-"]
+    if len(words) not in (1, 2):
+        return USAGE, 64
+    flags = sorted(GREP_KEPT.intersection(args))
+    done = subprocess.run(["grep", "-rnI", *flags, "--exclude-dir=.git", "-E", "--", words[0],
+                           str(inside(words[1] if len(words) == 2 else "."))], capture_output=True, text=True,
+                          check=False)  # fmt: skip
+    if done.returncode > 1:  # a bad pattern or a missing DIR: say so, not "no match"
+        return "error: " + relative(done.stderr), 2
+    return relative(done.stdout) or "no match", 0
+
+
+def read(args: list[str]) -> tuple[str, int]:
+    """read PATH [FROM [TO]]: the lines, numbered."""
+    if not 1 <= len(args) <= 3:
+        return USAGE, 64
+    lines = inside(args[0]).read_text(errors="replace").splitlines()
+    first = int(args[1]) if len(args) > 1 else 1
+    last = int(args[2]) if len(args) > 2 else len(lines)
+    return "\n".join(f"{n}: {lines[n - 1]}" for n in range(max(first, 1), min(last, len(lines)) + 1)), 0
+
+
+def ls(args: list[str]) -> tuple[str, int]:
+    """ls [DIR]: its entries; ls of a page: the page."""
+    if len(args) > 1:
+        return USAGE, 64
+    where = inside(args[0] if args else ".")
+    if where.is_file():
+        return read(args)
+    return "\n".join(sorted(p.name + ("/" if p.is_dir() else "") for p in where.iterdir() if p.name != ".git")), 0
+
+
 def docs(args: list[str]) -> tuple[str, int]:
-    if not args or args[0] not in ("grep", "read", "ls"):  # no fetch: an agent's clone would end its episode
-        return "docs grep PATTERN [DIR] | docs read PATH [FROM [TO]] | docs ls [DIR]", 64
-    if args[0] == "grep" and len(args) in (2, 3):
-        where = inside(args[2] if len(args) == 3 else ".")
-        done = subprocess.run(["grep", "-rnI", "--exclude-dir=.git", "-E", "--", args[1], str(where)], capture_output=True, text=True,
-                              check=False)  # fmt: skip
-        return done.stdout.replace(str(docs_tree().resolve()) + "/", "") or "no match", 0
-    if args[0] == "read" and 2 <= len(args) <= 4:
-        lines = inside(args[1]).read_text(errors="replace").splitlines()
-        first = int(args[2]) if len(args) > 2 else 1
-        last = int(args[3]) if len(args) > 3 else len(lines)
-        return "\n".join(f"{n}: {lines[n - 1]}" for n in range(max(first, 1), min(last, len(lines)) + 1)), 0
-    if args[0] == "ls" and len(args) <= 2:
-        where = inside(args[1] if len(args) == 2 else ".")
-        return "\n".join(sorted(p.name + ("/" if p.is_dir() else "") for p in where.iterdir() if p.name != ".git")), 0
-    return "docs grep PATTERN [DIR] | docs read PATH [FROM [TO]] | docs ls [DIR]", 64
+    commands = {"grep": grep, "read": read, "ls": ls}  # no fetch: an agent's clone would end its episode
+    return commands[args[0]](args[1:]) if args and args[0] in commands else (USAGE, 64)
 
 
 def main() -> int:

@@ -8,12 +8,12 @@ from typing import Literal, get_args
 
 Command = Literal[
     "lookup", "reverse", "assist", "kernel", "tiers", "time", "schedule", "skeleton", "ops", "isas", "host", "tile",
-    "ask", "ask-all",
+    "ask", "ask-all", "limits", "model",
 ]  # fmt: skip
 COMMANDS = frozenset(get_args(Command))
 #: Exit codes that are answers, by command: ``ask`` exits 2 when the target cannot (the refusal with its block,
 #: nearest requests, and fix is the answer); the other queries exit 3 for an answer that is no row.
-ANSWER_CODES = {"ask": (0, 2), "ask-all": (0, 2)}
+ANSWER_CODES = {"ask": (0, 2), "ask-all": (0, 2), "limits": (0, 2)}
 TIMEOUT = 120  # seconds; a query compiles at most a few kernels
 
 #: What the tool tells the model.
@@ -25,7 +25,10 @@ DESCRIPTION = (
     "`skeleton` gives a loop in a legal schedule; `host` says which ISAs this machine runs. `ask` answers one "
     'operation on logical data for any target (CPU, sm90, gfx942, gfx90a, tensix), e.g. ["avx512", "reduce_add", '
     '"--x", "vector:f32:96"]: feasible with its steps, or refused with the block the target takes, the nearest '
-    "requests, and a fix; `ask-all` combines requests into one kernel. `lookup`, `kernel` and "
+    "requests, and a fix; `ask-all` combines requests into one kernel; `limits` gives a target's on-chip memory budgets "
+    '(static and dynamic shared memory, LDS, Tensix L1 and circular buffers, TCDM), e.g. ["tensix", "--static", '
+    '"2000000"]: fits or over by how much; `model` maps the abstract machine (global memory, scratchpad, vector and '
+    "matrix units) and its operations to each target's spelling. `lookup`, `kernel` and "
     "`skeleton` answers carry their check: `run` names where it ran (this machine, a recorded GPU run, or ttsim), "
     "`compiled` means built and not run, and `unverified` neither."
 )

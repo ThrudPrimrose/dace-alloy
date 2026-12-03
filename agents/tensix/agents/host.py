@@ -371,8 +371,12 @@ def e3_graupel_ops(m, x: list) -> list:
     ``m`` is ``ttnn`` or ``torch``: both name these ops alike, so torch checks the composition off the card. Each C
     branch is a ``where`` over both values. ``x`` holds the nine state tiles p, rho, t, qv, qc, qi, qr, qs, qg.
     """
-    add, sub, mul, div, exp, pw, where = m.add, m.subtract, m.multiply, m.divide, m.exp, m.pow, m.where
+    add, sub, mul, div, exp, where = m.add, m.subtract, m.multiply, m.divide, m.exp, m.where
     gt, lt, le, both = m.gt, m.lt, m.le, m.logical_and
+
+    def pw(a, e: float):
+        """a ** e: ttnn 0.63 (the card's) raises TT_FATAL "works for positive exponents only" on e < 0."""
+        return m.reciprocal(m.pow(a, -e)) if e < 0 else m.pow(a, e)
 
     def lo(a, b):
         return where(lt(a, b), a, b)

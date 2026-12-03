@@ -1,0 +1,53 @@
+# Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# ttsim (Apache-2.0) v1.17.1 src/ for the card's tt-metal 0.63: restores v1.9.6's handling of three settings 0.63's LLK
+# writes (DBG_FEATURE_DISABLE bit 11, PACK_COUNTERS_SEC1-3, the absolute ZEROACC tile mode). Applied by ttsim.sh.
+--- a/src/tensix.cpp	2026-12-03 23:29:38.115010644 +0100
++++ b/src/tensix.cpp	2026-12-03 23:29:45.760480086 +0100
+@@ -580,6 +580,7 @@
+         CFG_REG_BANKED_WR(24)
+         CFG_REG_BANKED_WR(25)
+         CFG_REG_BANKED_WR(28)
++        case 29 ... 31: break; // alloy: tt-metal 0.63 copies PACK_COUNTERS_SEC0 into SEC1-3; ignored as in v1.9.6
+         CFG_REG_BANKED_WR(36)
+         CFG_REG_BANKED_WR(40) // PACK_GLOBAL_CFG_CTL: the tile-end drain; changes timing only, not modeled
+         CFG_REG_BANKED_WR(50)
+@@ -655,7 +656,7 @@
+     TTSIM_VERIFY(!p_tensix->DEST_TARGET_REG_CFG_PACK_SEC3_ZOffset, UnsupportedFunctionality, "DEST_TARGET_REG_CFG_PACK_SEC3_ZOffset");
+ #if TT_ARCH_VERSION == 1
+     TTSIM_VERIFY(!p_tensix->DEST_ACCESS_CFG_disable_full_write_dest_q_bypass, UnsupportedFunctionality, "DEST_ACCESS_CFG_disable_full_write_dest_q_bypass");
+-    TTSIM_VERIFY(!p_tensix->DEST_ACCESS_CFG_zeroacc_absolute_tile_mode, UnsupportedFunctionality, "DEST_ACCESS_CFG_zeroacc_absolute_tile_mode");
++    // alloy: tt-metal 0.63 sets the legacy absolute ZEROACC tile mode; modeled in TENSIX_EXECUTE_ZEROACC as in v1.9.6
+ #endif
+ }
+ 
+@@ -1307,7 +1308,7 @@
+             break;
+         case 1: // clear 16 rows
+ #if TT_ARCH_VERSION == 1
+-            if ((dst + dst_offset) & 512) { // dst counts as a row when picking the half
++            if (!p_tensix->DEST_ACCESS_CFG_zeroacc_absolute_tile_mode && ((dst + dst_offset) & 512)) { // dst counts as a row when picking the half
+                 dst += 32;
+             }
+ #endif
+@@ -1318,7 +1319,7 @@
+             break;
+ #if TT_ARCH_VERSION == 1
+         case 5: // clear 32b 16 rows -- XXX only supported in very limited cases for a HW bug workaround
+-            if ((dst + dst_offset) & 768) {
++            if (!p_tensix->DEST_ACCESS_CFG_zeroacc_absolute_tile_mode && ((dst + dst_offset) & 768)) {
+                 dst += 16;
+             }
+             TTSIM_VERIFY(dst < DST_ROWS / 32, NonContractualBehavior, "clear 32b 16 rows: dst=%d", dst);
+--- a/src/tile.cpp	2026-12-03 23:29:38.115266025 +0100
++++ b/src/tile.cpp	2026-12-03 23:29:45.759470634 +0100
+@@ -1079,7 +1079,8 @@
+             p_tile->dbg_array_rd_cmd = data;
+             break;
+         RISCV_DEBUG_REGS_DBG_FEATURE_DISABLE_CASES()
+-            TTSIM_VERIFY(!data, UnsupportedFunctionality, "DBG_FEATURE_DISABLE=0x%x", data);
++            // alloy: tt-metal 0.63 LLK sets bit 11 (HW bug workaround, budabackend#1948); the model has no such bug, as in v1.9.6
++            TTSIM_VERIFY(!data || data == 0x800, UnsupportedFunctionality, "DBG_FEATURE_DISABLE=0x%x", data);
+             break;
+         RISCV_DEBUG_REGS_SOFT_RESET_0_CASES() {
+             data &= 0x7FFFFFFF; // ignore bit 31 written by UMD

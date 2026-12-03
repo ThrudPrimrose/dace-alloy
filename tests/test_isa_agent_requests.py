@@ -1,0 +1,34 @@
+# Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Requests agents sent in the E3 runs (asks.log, 12-02 and 12-03) that got a usage error or no answer: each now gets
+the answer it was after."""
+
+import subprocess
+import sys
+
+import pytest
+
+
+def answer(request: str) -> tuple[int, str]:
+    done = subprocess.run([sys.executable, "-m", "alloy.isa", *request.split()], capture_output=True, text=True)
+    return done.returncode, done.stdout + done.stderr
+
+
+@pytest.mark.parametrize(
+    ("request_", "expected"),
+    [
+        ("ask lookup tensix matmul bf16", "call: matmul_tiles(c0, c1, 0, 0, 0, false)"),
+        ("ask ops", "reduce_add"),
+        ("softhier mma --a shared:f16:64x64 --b shared:f16:64x64 --c shared:f16:64x64", "feasible on redmule"),
+        ("reverse matmul_tiles", "uint32_t in1_tile_index, uint32_t idst, const uint32_t transpose)"),
+        ("reverse mul_unary_tile_init", "initialized by: binop_with_scalar_tile_init"),
+        ("assist flex_redmule_config", "the SoftHier SDK call of the mma row: lookup softhier mma"),
+        ("lookup tensix copy f32", "ask tensix copy --src global:f32:32x32 --dst shared:f32:32x32"),
+        ("lookup tensix mul sfpu", "sfpu is a unit, not an operation or element type"),
+        ("time softhier all f16", "time measures CPU kernels on this host only"),
+        ("tile softhier gemm 64 64 64", "for its matrix unit: ask softhier mma"),
+    ],
+)
+def test_a_request_an_agent_sent_gets_the_answer_it_was_after(request_: str, expected: str) -> None:
+    text = answer(request_)[1]
+    assert expected in text and "usage:" not in text, text

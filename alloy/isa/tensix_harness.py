@@ -40,6 +40,8 @@ Json = dict[str, Any]
 OLD_HEADER = {"transpose.h": "transpose_wh.h"}
 #: tt-metal 0.6x call spellings for rows whose table entry is a single 0.8x string.
 OLD_CALL = {"select": "where_fp32_tile(0, 1, 2, 0)"}
+#: Headers a 0.6x spelling needs beyond the row's: a comparison tests the sign of a difference with comp.h.
+OLD_EXTRA_HEADERS = dict.fromkeys(("lt", "gt", "le", "ge"), ("eltwise_unary/comp.h",))
 
 
 def compute_include(header: str, new: bool) -> str:
@@ -60,6 +62,7 @@ def compute_headers(row: Json, new: bool) -> list[str]:
         names = ["common.h", row["header"]]
     else:
         names = ["common.h", "tile_move_copy.h", "eltwise_unary/eltwise_unary.h", "eltwise_binary.h", row["header"]]
+    names += [] if new else list(OLD_EXTRA_HEADERS.get(row["op"], ()))
     return [compute_include(h, new) for h in dict.fromkeys(names)]
 
 
@@ -212,21 +215,26 @@ def matmul_compute(row: Json, new: bool) -> str:
 """
 
 
+def reduce_defines(init: str) -> str:
+    """The ``REDUCE_OP`` and ``REDUCE_DIM`` macros a 0.6x reduce kernel defines before reduce.h, from the PoolType and
+    ReduceDim its init names."""
+    found = re.search(r"<\s*([\w:]+)\s*,\s*([\w:]+)\s*>", init)
+    if found is None:
+        raise ValueError(f"a reduction's init names its PoolType and ReduceDim: {init}")
+    return f"#define REDUCE_OP {found.group(1)} #define REDUCE_DIM {found.group(2)}"
+
+
 def reduction_compute(row: Json, new: bool) -> str:
     """The compute kernel of a ``reduction`` row: every data tile (CB 0) reduced into one DST tile against the scaler
     tile (CB 1), packed once, as tt-metal's ``reduce_w.cpp`` test kernel does. 0.6x's templates default to the
     ``REDUCE_OP`` and ``REDUCE_DIM`` macros, which its host defines; the kernel defines them from the row's init."""
     init = spelled(row["init"], new)
-    found = re.search(r"<\s*([\w:]+)\s*,\s*([\w:]+)\s*>", init)
-    if found is None:
-        raise ValueError(f"a reduction's init names its PoolType and ReduceDim: {init}")
-    pool, dim = found.groups()
+    defines = reduce_defines(init).replace(" #define", "\n#define")
     entry = "void kernel_main()" if new else "namespace NAMESPACE {\nvoid MAIN"
     close = "" if new else "}  // namespace NAMESPACE"
     return f"""
 #include <cstdint>
-#define REDUCE_OP {pool}
-#define REDUCE_DIM {dim}
+{defines}
 {chr(10).join(f'#include "{h}"' for h in compute_headers(row, new))}
 {entry} {{
     uint32_t num_tiles = get_arg_val<uint32_t>(0);

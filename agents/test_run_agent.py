@@ -54,6 +54,23 @@ assert r.answer_calls(bad, answers, out, "e3_gemm") is False
 assert [a["content"].startswith("error:") for a in answers] == [True] * 4, answers
 # Reproducer: `docs fetch` cloned the tt-metal tree from inside an episode, and a failed clone ended it.
 assert r.call("docs", {"args": "fetch"}, out)[0].startswith("docs grep PATTERN"), "only the launcher fetches the tree"
+# Reproducer (E3 12-02): 73% of oss120b's docs calls got only the usage line: bare keywords, grep with -i/-R/-n, and
+# invented argument shapes. Each now runs the command it names; a bad pattern is an error, not "no match".
+(out / "pages").mkdir()
+(out / "pages" / "matmul.md").write_text("matmul_tiles(cb0)\n")
+docs_calls = {
+    "bare keyword": ({"args": "matmul_tiles", "path": ""}, "pages/matmul.md:1:matmul_tiles(cb0)"),
+    "grep flags": ({"args": "grep -i -R -n MATMUL_TILES pages"}, "pages/matmul.md:1:matmul_tiles(cb0)"),
+    "query and path": ({"path": "pages", "query": "matmul", "max_results": 20}, "pages/matmul.md:1:matmul_tiles(cb0)"),
+    "pattern and path": ({"path": "pages", "pattern": "cb0"}, "pages/matmul.md:1:matmul_tiles(cb0)"),
+    "path from to": ({"path": "pages/matmul.md", "from": 1, "to": 1}, "1: matmul_tiles(cb0)"),
+    "path alone": ({"path": "pages", "depth": 2}, "matmul.md"),
+    "ls of a page": ({"args": "ls pages/matmul.md"}, "1: matmul_tiles(cb0)"),
+}
+for case, (call_args, expected) in docs_calls.items():
+    assert r.call("docs", call_args, out)[0].strip() == expected, (case, r.call("docs", call_args, out)[0])
+assert r.call("docs", {"args": "grep UNPACK(( pages"}, out)[0].startswith("error:"), "a bad pattern is no 'no match'"
+assert r.call("docs", {}, out)[0].startswith("docs grep PATTERN"), "an empty call gets the usage line"
 
 # E3: the SoftHier study's four kernels are readable and briefed as eval tasks.
 assert "e3_graupel" in r.call("read_file", {"path": "e3/tasks.json"}, out)[0]

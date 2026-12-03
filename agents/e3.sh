@@ -56,7 +56,8 @@ if [[ -n ${RESUME:-} ]]; then  # RESUME=<run folder>: submit its job again, keep
   echo "$RESUME"
   exit
 fi
-RUN=/scratch/ybudanaz/agents/e3-$STUDY/$MODEL-$(date +%Y%m%d-%H%M%S)-$(git -C "$HERE" rev-parse --short HEAD)
+# v2 (12-04): runs start afresh under agents-v2; the v1 runs stay in /scratch/ybudanaz/agents/e3-*, kept, not used
+RUN=/scratch/ybudanaz/agents-v2/e3-$STUDY/$MODEL-$(date +%Y%m%d-%H%M%S)-$(git -C "$HERE" rev-parse --short HEAD)
 on_ault "mkdir -p $RUN"
 [[ $ENDPOINT != swissai-* ]] || ENDPOINT=$RUN/alloy/agents/endpoints/$ENDPOINT.json
 git -C "$HERE" archive --prefix=alloy/ HEAD | on_ault "tar xf - -C $RUN"

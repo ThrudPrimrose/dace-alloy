@@ -28,6 +28,37 @@ def test_every_row_at_each_of_its_dtypes_has_a_passing_run_on_the_pinned_image()
     assert tensix.recorded()["image"] == tensix.IMAGE
 
 
+def test_every_row_at_each_of_its_dtypes_has_a_current_run_with_the_cards_tt_metal() -> None:
+    """A row edited since its ttsim-0.63 run runs again (agents/tensix/ttsim, then `record063`)."""
+    sut = tensix.ttsim063_verdicts()
+
+    assert set(sut) == {(r.op, d, r.unit) for r in tensix.rows() for d in tensix.row_dtypes(r)}
+    assert tensix.recorded(tensix.TTSIM063_PATH)["variant"] == "ttsim-0.63"
+
+
+def test_a_row_failing_with_the_cards_tt_metal_is_refused_with_its_sfpi_kernel_as_the_fix() -> None:
+    """Reproducer (12-03): log f32 passed on ttsim with tt-metal 0.8x and was offered, though its 0.63 spelling fails
+    on the card (rel 3.3e4) and on ttsim with tt-metal 0.63 (rel 1.04)."""
+    from alloy.isa.ask import Infeasible, Operand, Request, Why, ask
+
+    answer = ask(Request("tensix", "log", {"x": Operand("tile_register", "f32", (32, 32))}), verify=False)
+
+    assert isinstance(answer, Infeasible) and answer.why is Why.CHECK_FAILED, answer
+    assert "tt-metal 0.63" in answer.reason and answer.fix.startswith("alloy_log_f32_sfpi"), answer
+
+
+def test_a_comparison_is_offered_in_the_cards_spelling_with_the_header_that_declares_it(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Reproducer (12-03): lt printed lt_binary_tile, which tt-metal 0.63 (the card's) does not declare."""
+    main(["lookup", "tensix", "lt", "f32"])
+
+    out = capsys.readouterr().out
+    assert "call: sub_binary_tile(0, 1, 0); ltz_tile(0)" in out
+    assert '#include "compute_kernel_api/eltwise_unary/comp.h"' in out
+    assert "checked on ttsim v1.9.6 with tt-metal 0.63 (the card's)" in out
+
+
 def test_a_record_of_a_row_changed_since_its_run_is_stale_and_left_out(tmp_path: pathlib.Path) -> None:
     exp = next(r for r in tensix.rows() if r.op == "exp")
     current = tensix.Verdict("exp", "f32", exp.unit, ok=True, rel=1e-7, digest=tensix.digest(exp, "f32"))
@@ -341,6 +372,7 @@ def test_a_pending_row_is_offered_unverified_until_its_ttsim_run_is_recorded(mon
     pending = tuple(dataclasses.replace(r, pending=True) if r.op == "scan_add" else r for r in tensix.rows())
     monkeypatch.setattr(tensix, "rows", lambda: pending)
     monkeypatch.setattr(tensix, "verdicts", dict)
+    monkeypatch.setattr(tensix, "ttsim063_verdicts", dict)  # no run recorded with either tt-metal
 
     answer = ask(Request("tensix", "scan_add", {"x": Operand("tile_register", "f32", (32, 32))}), verify=False)
 
@@ -393,14 +425,6 @@ def test_ask_below_the_card_error_of_every_rung_is_refused_with_the_bound_that_h
 
     assert isinstance(answer, Infeasible) and answer.why is Why.NO_RUNG
     assert answer.nearest == (f"max_ulp {best:.3g}",)
-
-
-def test_the_plain_log_tile_answer_points_at_the_sfpi_rung() -> None:
-    from alloy.isa.ask import Feasible, Operand, Request, ask
-
-    answer = ask(Request("tensix", "log", {"x": Operand("tile_register", "f32", (32, 32))}), verify=False)
-
-    assert isinstance(answer, Feasible) and any("alloy_log_f32_sfpi" in note for note in answer.notes)
 
 
 def test_a_tensix_answer_prints_every_include_its_checked_kernels_use_at_the_cards_version(
@@ -472,7 +496,7 @@ def test_a_layout_answer_inits_once_and_calls_once_per_tile(op: str) -> None:
 def test_transpose_is_a_tensix_op_only() -> None:
     from alloy.isa.ask import Feasible, Invalid, Operand, Request, ask
 
-    assert isinstance(ask(Request("tensix", "transpose", {"x": Operand("tile_register", "f32", (32, 32))})), Feasible)
+    assert isinstance(ask(Request("tensix", "transpose", {"x": Operand("tile_register", "bf16", (32, 32))})), Feasible)
     assert isinstance(ask(Request("avx2", "transpose", {"x": Operand("vector", "f32", (8,))})), Invalid)
 
 
@@ -536,7 +560,8 @@ def test_blackhole_063_lookup_and_ask_give_exact_headers_scaffolding_and_signatu
     assert "copy_init" not in load_ans.code
     assert "UnpackToDestFp32" in load_ans.setup["compute config"]
 
-    tr_ans = ask(Request("tensix", "transpose", {"x": Operand("tile_register", "f32", (32, 32))}), verify=False)
+    # f32 through the unpacker is undefined on 0.63 (ttsim: tensix_unpacr unpack_to_dst=0): bf16 is the checked form
+    tr_ans = ask(Request("tensix", "transpose", {"x": Operand("tile_register", "bf16", (32, 32))}), verify=False)
     assert isinstance(tr_ans, Feasible)
     assert tr_ans.steps[0].spelling == "transpose_wh_init(c0, c16)"
     assert tr_ans.steps[1].spelling == "transpose_wh_tile(c0, 0, 0)"
@@ -556,7 +581,7 @@ def test_blackhole_063_lookup_and_ask_give_exact_headers_scaffolding_and_signatu
 
 # Reproducer: Blackhole tt-metal 0.63 reduction, select, log/abs/tanh header, and 0.8x-only comparison traps
 def test_blackhole_063_reduction_select_log_and_comparison_traps(capsys: pytest.CaptureFixture[str]) -> None:
-    from alloy.isa.ask import Feasible, Operand, Request, ask
+    from alloy.isa.ask import Feasible, Infeasible, Operand, Request, ask
 
     red = ask(Request("tensix", "reduce_add", {"x": Operand("tile_register", "f32", (32, 32))}), verify=False)
     assert isinstance(red, Feasible)
@@ -565,7 +590,9 @@ def test_blackhole_063_reduction_select_log_and_comparison_traps(capsys: pytest.
     assert scaffolding.index("#define REDUCE_OP") < scaffolding.index("namespace NAMESPACE")
     assert "compute_kernel_hw_startup(c0, c1, c16); reduce_init<...>(c0, c1, c16)" in scaffolding
 
-    tr = ask(Request("tensix", "transpose", {"x": Operand("tile_register", "f32", (32, 32))}), verify=False)
+    tr32 = ask(Request("tensix", "transpose", {"x": Operand("tile_register", "f32", (32, 32))}), verify=False)
+    assert isinstance(tr32, Infeasible) and "UndefinedBehavior: tensix_unpacr" in tr32.reason
+    tr = ask(Request("tensix", "transpose", {"x": Operand("tile_register", "bf16", (32, 32))}), verify=False)
     assert isinstance(tr, Feasible)
     assert "transpose_wh_init(c0, c16)" in tr.setup["scaffolding"]
 
@@ -606,13 +633,10 @@ def test_every_tensix_v06_header_and_card_function_exists_in_pinned_tt_metal_063
         for path in manifest["packets"]["tensix"]["pages"]["tt-metal-compute-api"]["sources"]
     }
     compute_api = (SKILLS / "tt-metal-compute-api" / "SKILL.md").read_text(encoding="utf-8")
-    v08_only = {"lt", "gt", "le", "ge"}
 
     for row in tensix.rows():
-        headers = tensix_harness.compute_headers({"kind": row.kind, "header": row.header}, False)
+        headers = tensix_harness.compute_headers({"op": row.op, "kind": row.kind, "header": row.header}, False)
         assert all(header in v063_headers for header in headers), (row.op, headers)
-        if row.op in v08_only:
-            continue
         for field in ("init", "call"):
             spelling = tensix.card_spelled(row, field)
             fn_name = spelling.split("(")[0].split("<")[0].strip()

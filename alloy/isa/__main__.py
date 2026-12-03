@@ -14,7 +14,9 @@ relaxed and a fast C function with measured ULP, for the loop to inline instead 
 
 import argparse
 import dataclasses
+import difflib
 import json
+import pathlib
 import platform
 import re
 import signal
@@ -22,7 +24,7 @@ import sys
 from collections.abc import Callable, Sequence
 from typing import Any, NoReturn
 
-from alloy.isa import ALIASES, OPS, ask, load, pages, simt, softhier, tensix, tile
+from alloy.isa import ALIASES, OPS, ask, limits, load, pages, query, simt, softhier, tensix, tensix_api, tile
 from alloy.isa.costs import costs
 from alloy.isa.mathcheck import validate_kernel, validate_kernels
 from alloy.isa.mathkernels import ALIASES as FUNCTION_ALIASES
@@ -252,6 +254,15 @@ def parser() -> Parser:
     ask_p.add_argument("--no-verify", action="store_true", help="skip the check")
     ask_p.add_argument("--json", action="store_true", help="the Feasible, Infeasible, or Invalid answer as JSON")
 
+    model_p = commands.add_parser("model", help="the abstract machine and one target's spelling of its operations")
+    model_p.add_argument("target", nargs="?", default="", help="sm90 (gh200), gfx942 (mi300a), tensix, softhier, a CPU")
+    limits_p = commands.add_parser(
+        "limits", help="on-chip memory budgets (shared memory, LDS, Tensix L1/CBs, TCDM): limits sm90 --static 40000"
+    )
+    limits_p.add_argument("target", help="sm90 (gh200), gfx942 (mi300a), gfx90a, tensix, softhier")
+    limits_p.add_argument("--static", type=int, help="bytes sized at compile time: __shared__ arrays, circular buffers")
+    limits_p.add_argument("--dynamic", type=int, help="bytes sized at launch: extern __shared__, L1 buffers")
+
     all_p = commands.add_parser(
         "ask-all",
         help="requests that run as one kernel: ask-all sm90 'copy src=global:f16:64x64 "
@@ -268,7 +279,32 @@ def parser() -> Parser:
     return cli
 
 
+#: The abstract machine and each target's spelling of its operations (also on the alloy-isa skill page).
+MODEL = pathlib.Path(__file__).resolve().parent / "model.md"
+
+
+def model_lines(target: str) -> list[str]:
+    """The abstract machine (model.md): the whole table, or for one target its column as one line per level."""
+    text = MODEL.read_text().split("-->", 1)[1].strip()
+    if not target:
+        return text.splitlines()
+    rows = [[cell.strip() for cell in line.strip("|").split("|")] for line in text.splitlines() if line.startswith("|")]
+    header, body = rows[0], rows[2:]
+    column = next(
+        (i for i, name in enumerate(header) if f"`{target}`" in name), len(header) - 1 if target in ask.CPU else 0
+    )
+    if not column:
+        raise KeyError(f"model: no column for {target!r} (sm90, gfx942, gfx90a, tensix, softhier, or a CPU ISA)")
+    intro = [line for line in text.splitlines() if line and not line.startswith(("|", "#"))]
+    return [f"{target}: {header[column]}", *intro, *(f"  {row[0]}: {row[column]}" for row in body)]
+
+
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["ask"] and argv[1:2] and argv[1] in query.COMMANDS | {"model"}:  # `ask lookup ...`: the tool's name
+        argv = argv[1:]
+    if argv[:1] and argv[0].lower() in (*ask.TARGETS, *TARGET_NAMES):  # `softhier mma --a ...`: an ask without its verb
+        argv = ["ask", *argv]
     args = parser().parse_args(argv)
     for field in ("isa", "op", "dtype", "function", "target", "unit"):
         if isinstance(value := vars(args).get(field), str):
@@ -343,7 +379,9 @@ def print_entry(table: Table, isa: str, op: str, dtype: str) -> None:
 
 def time_command(table: Table, args: argparse.Namespace) -> int:
     """Nanoseconds per element of every kernel of a function next to the library calls, measured now on this host."""
-    table.isa(args.isa)
+    if args.isa not in table.isas:
+        raise KeyError(f"time measures CPU kernels on this host only (`host` lists them); {args.isa} code is timed by "
+                       "the judge, not here")  # fmt: skip
     names = functions() if args.function == "all" else (find(args.function, args.dtype, LEVELS[0]).fn,)
     for fn in names:
         rows = time_function(fn, args.dtype, args.isa)
@@ -516,10 +554,28 @@ def entry_command(table: Table, isa: str, op: str, dtype: str, as_json: bool, ve
     return None
 
 
+def tensix_misuse(op: str, dtype: str) -> None:
+    """KeyError for a Tensix lookup that names a unit or asks for a copy, which needs operands."""
+    units = {r.unit.lower() for r in tensix.rows()}
+    if op in units or dtype in units:
+        named = op if op in units else dtype
+        raise KeyError(f"tensix: {named} is a unit, not an operation or element type: lookup tensix <op> <f32|bf16> "
+                       f"lists every unit's row, and ask tensix <op> --unit {named} pins one")  # fmt: skip
+    if op == "copy":
+        raise KeyError(
+            "tensix copy is a request with operands: ask tensix copy --src global:f32:32x32 --dst "
+            "shared:f32:32x32 (DRAM to a circular buffer), or --src shared:... --dst tile_register:... (to DST)"
+        )
+
+
 def tensix_lookup(op: str, dtype: str, as_json: bool) -> int:
     """Every Tensix row of ``op`` at ``dtype`` with its recorded ttsim verdict; exit 2 when a row failed its run, as a
     failed SIMD row does. A row without a current record is unverified, not failed."""
+    tensix_misuse(op, dtype)
     found = [r for r in tensix.rows() if r.op == op]
+    if not found and (declared := tensix_api.answer(op)) is not None:
+        print(declared)
+        return 0
     if not found:
         known = sorted({r.op for r in tensix.rows()})
         raise KeyError(f"tensix/{dtype}/{op}: no Tensix row{suggestion(op, known)} (rows: {', '.join(known)})")
@@ -790,6 +846,8 @@ def print_hits(table: Table, name: str, as_json: bool = False) -> None:
         print(f"{token} = {found[0]} ({found[1]}) on {found[2]}: a vector math library call")
     elif answer := gpu_matrix(token):
         print(answer)
+    elif declared := sdk_answer(name):
+        print(declared)
     else:
         raise KeyError(unknown(table, name, token))
 
@@ -802,6 +860,8 @@ def unknown(table: Table, name: str, token: str) -> str:
             f"{name!r}: an AMD GPU (CDNA) instruction; the table indexes CPU instructions only{matrix}. "
             "For GPU code: lookup hip <op> f32 (wavefront rows), tile, or ask"
         )
+    if near := difflib.get_close_matches(name, tensix_api.api(), n=3, cutoff=0.75):
+        return f"{name!r}: tt-metal 0.63 (the Tensix card's) declares no such function; nearest: {', '.join(near)}"
     known = [*table.by_intrinsic, *table.by_mnemonic, *table.by_assist]
     return f"{name!r}: neither an intrinsic, mnemonic nor library call in the table{suggestion(token, known)}"
 
@@ -830,8 +890,23 @@ def gpu_matrix(token: str) -> str:
             f"--b shared:{dtype}:{kb}x64:col_major:xor:8 --c register:f32:64x64")  # fmt: skip
 
 
+def sdk_answer(name: str) -> str:
+    """A Tensix or SoftHier SDK call named where an intrinsic is expected: its tt-metal 0.63 signature, or the SoftHier
+    row that calls it; "" for neither."""
+    if (declared := tensix_api.answer(name)) is not None:
+        return declared
+    try:
+        op = sdk_op(SOFTHIER, name, as_json=True)
+    except KeyError as exc:
+        return str(exc.args[0])
+    return f"{name}: the SoftHier SDK call of the {op} row: lookup softhier {op}" if op != name else ""
+
+
 def print_assists(table: Table, name: str) -> None:
     hits = table.assist(name)
+    if not hits and (declared := sdk_answer(name)):
+        print(declared)
+        return
     if not hits:
         known = [*table.by_assist]
         raise KeyError(f"{name!r}: neither an assist intrinsic nor an assist mnemonic{suggestion(name, known)}")
@@ -936,6 +1011,8 @@ def print_lines(lines: list[str]) -> None:
 def ask_command(args: argparse.Namespace) -> int:
     """One request of the unified ISA (:mod:`alloy.isa.ask`); exit 0 when feasible, 2 when infeasible (the target
     cannot), and 64 when invalid (the request is wrong on every target, or an operand does not parse)."""
+    if args.op == "limits":  # `ask TARGET limits`: the budgets, as `limits TARGET`
+        return limits_command(args.target)
     answer: ask.Answer
     try:
         operands = {
@@ -970,6 +1047,18 @@ def ask_command(args: argparse.Namespace) -> int:
     return 0
 
 
+def limits_command(target: str, static: int | None = None, dynamic: int | None = None) -> int:
+    """The target's on-chip memory budgets (:mod:`alloy.isa.limits`); exit 3 for a target without one, or 2 when the
+    bytes asked do not fit a budget."""
+    try:
+        text = limits.lines(target, static, dynamic)
+    except KeyError as exc:
+        print(f"alloy.isa: {exc.args[0]}", file=sys.stderr)
+        return 3
+    print("\n".join(text))
+    return 2 if any("OVER by" in line for line in text) else 0
+
+
 def ask_all_command(args: argparse.Namespace) -> int:
     """Requests that run as one kernel (:func:`alloy.isa.ask.ask_all`); exit 0, 2, or 64 as ``ask``."""
     answer: ask.Combined | ask.Infeasible | ask.Invalid
@@ -1002,6 +1091,8 @@ COMMANDS: dict[str, Callable[[Table, argparse.Namespace], int]] = {
     "tile": lambda _, args: tile_command(args),
     "ask": lambda _, args: ask_command(args),
     "ask-all": lambda _, args: ask_all_command(args),
+    "limits": lambda _, args: limits_command(args.target, args.static, args.dynamic),
+    "model": lambda _t, args: printed(lambda: print("\n".join(model_lines(args.target)))),
     "kernel": kernel_command,
     "tiers": tiers_command,
     "time": time_command,

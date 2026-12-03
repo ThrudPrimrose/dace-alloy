@@ -20,16 +20,6 @@
     ]
   },
   {
-    "path": "agents/tools/helptool.py",
-    "file_name": "helptool.py",
-    "functions": [
-      {
-        "name": "docs",
-        "complexity": 19
-      }
-    ]
-  },
-  {
     "path": "alloy/backend/intrinsics.py",
     "file_name": "intrinsics.py",
     "functions": [
@@ -196,10 +186,6 @@
       {
         "name": "vector_op_1d",
         "complexity": 17
-      },
-      {
-        "name": "tile_call",
-        "complexity": 18
       },
       {
         "name": "mma",

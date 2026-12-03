@@ -1336,7 +1336,15 @@ def memory_row(request: Request, typed: list[simt.Row], dtype: str) -> tuple[sim
 
 def ttsim_check(row: tensix.Row, dtype: str) -> Check | str:
     """A Tensix row's check from its current ttsim record, or why it is refused: a pending row, or one without a
-    current record, is unverified (a stale failure never refuses it); a failed run refuses it."""
+    current record, is unverified (a stale failure never refuses it); a failed run refuses it. The run with the card's
+    tt-metal 0.63 (ttsim-0.63) decides over the 0.8x one: the card runs that spelling."""
+    card063 = tensix.ttsim063_verdicts().get((row.op, dtype, row.unit))  # current by digest, pending or not
+    if card063 is not None:
+        if not card063.ok:
+            return "the row's tt-metal 0.63 spelling (the card's) failed its check on ttsim: " + (
+                card063.error or f"max rel error {card063.rel:.3g}, outside its error bound"
+            )
+        return Check("run", "ttsim")
     verdict = None if row.pending else tensix.verdicts().get((row.op, dtype, row.unit))
     if verdict is None:
         return Check("unverified", "pending a ttsim run (the tensix CI job runs it)")
@@ -1372,6 +1380,24 @@ def tensix_rows(request: Request, dtype: str) -> list[tensix.Row] | Infeasible:
     return found
 
 
+def rung_hint(rung: tensix.Rung) -> str:
+    return (f"{rung.name}, an SFPI kernel of {rung.op} at {rung.error_ulp:.3g} ulp on the card: ask with --max-ulp "
+            f"{math.ceil(rung.error_ulp)}")  # fmt: skip
+
+
+def tile_notes(row: tensix.Row, dtype: str, tiling: str) -> tuple[str, ...]:
+    """The notes of a tile answer: the row's, its ttsim-0.63 and card records, the tiling, TF32 and the SFPI kernel."""
+    return (
+        *((row.note,) if row.note else ()),
+        *((line.strip(),) if (line := tensix.ttsim063_line(row, dtype)) else ()),
+        *((card.strip(),) if (card := tensix.card_line(row, dtype)) else ()),
+        *((tiling,) if tiling else ()),
+        *(("the FPU reads its sources at TF32 (19 bits): about 1e-3 relative error in f32; unit sfpu keeps f32",)
+          if row.unit.lower() == "fpu" and dtype == "f32" else ()),
+        *(rung_hint(r) for r in tensix.rungs(row.op, dtype)[:1]),
+    )  # fmt: skip
+
+
 def tile_call(request: Request) -> Answer:
     """A Tensix operation on one 32 x 32 tile: its tile calls on the unit that has the operation, with ttsim's
     recorded check."""
@@ -1401,21 +1427,13 @@ def tile_call(request: Request) -> Answer:
                   spell(x=Operand("tile_register", dtype, (shape[0], 32))), fix="ask one 32-wide column at a time",
                   block=(32, 32))  # fmt: skip
     check = ttsim_check(row, dtype)
-    if isinstance(check, str):
-        return no(request, Why.CHECK_FAILED, check)
+    if isinstance(check, str):  # a card-measured SFPI kernel of the op is the way out
+        return no(request, Why.CHECK_FAILED, check, fix="".join(rung_hint(r) for r in tensix.rungs(row.op, dtype)[:1]))
     init, call = tensix.card_spelled(row, "init"), tensix.card_spelled(row, "call")
     unit = row.unit.lower()
     once = row.kind in ("scan", "reduction", "layout")  # one init: the unit keeps its state from tile to tile
     each = "one init, then one call per tile" if once else "the init before each tile's call, as the checked program"
-    notes = (
-        *((row.note,) if row.note else ()),
-        *((card.strip(),) if (card := tensix.card_line(row, dtype)) else ()),
-        *((f"{tiles} tiles: {each}",) if tiles > 1 else ()),
-        *(("the FPU reads its sources at TF32 (19 bits): about 1e-3 relative error in f32; unit sfpu keeps f32",)
-          if unit == "fpu" and dtype == "f32" else ()),
-        *(f"{r.name}, an SFPI kernel of {r.op} at {r.error_ulp:.3g} ulp on the card: ask with --max-ulp "
-          f"{math.ceil(r.error_ulp)}" for r in tensix.rungs(row.op, dtype)[:1]),
-    )  # fmt: skip
+    notes = tile_notes(row, dtype, f"{tiles} tiles: {each}" if tiles > 1 else "")
     steps: tuple[Step, ...] = (Step(unit, init, 1 if once else tiles), Step(unit, call, tiles))
     if row.kind == "reduction":  # every tile into one DST tile, packed once; the harness runs it so
         steps += (Step(unit, "pack_tile(0, c16)"),)
@@ -1457,7 +1475,7 @@ def tensix_compute_scaffolding(kind: str) -> str:
 def tensix_setup(row: tensix.Row, dtype: str) -> dict[str, str]:
     """What the host sets for Tensix ``row`` at ``dtype``: its tt-metal 0.63 includes, scaffolding, compute config, and
     a reduction's scaler."""
-    headers = tensix_harness.compute_headers({"kind": row.kind, "header": row.header}, False)
+    headers = tensix_harness.compute_headers({"op": row.op, "kind": row.kind, "header": row.header}, False)
     setup = {
         "header": " ".join(f'#include "{header}"' for header in headers),
         "scaffolding": tensix_compute_scaffolding(row.kind),
@@ -1801,8 +1819,8 @@ def cb_dst_move(request: Request, op: str, tiles: int) -> Answer:
     dtype = request.operands["dst"].dtype
     row = next(r for r in tensix.rows() if r.op == op)
     check = ttsim_check(row, dtype)
-    if isinstance(check, str):
-        return no(request, Why.CHECK_FAILED, check)
+    if isinstance(check, str):  # a card-measured SFPI kernel of the op is the way out
+        return no(request, Why.CHECK_FAILED, check, fix="".join(rung_hint(r) for r in tensix.rungs(row.op, dtype)[:1]))
     init, call = tensix.card_spelled(row, "init"), tensix.card_spelled(row, "call")
     unit = row.unit.lower()
     steps = (Step(unit, init), Step(unit, call, tiles))

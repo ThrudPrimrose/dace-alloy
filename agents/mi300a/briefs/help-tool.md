@@ -5,5 +5,7 @@ kernel. Use both as often as you like.
 
     ask lookup hip OP DTYPE      # a HIP row: the code to write, the build line, its checked error
     ask ask gfx942 OP --a ...    # a request with operands on gfx942 (mma, copy, wait, vector ops)
+    ask model gfx942               # the machine: memories, units, and gfx942's spelling of each operation
+    ask limits gfx942 --dynamic B  # LDS budget: fits, or over by how much
     ask ops                        # the operations
     build_check                    # compile and link kernel.hip only

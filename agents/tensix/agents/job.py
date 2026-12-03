@@ -31,6 +31,9 @@ def cause(text: str) -> list[str]:
     return list(dict.fromkeys(lines))[:3]
 
 
+#: Seconds per folder: the card needs well under 300; ttsim (the pipeline test) sets AGENT_TIMEOUT higher.
+TIMEOUT = int(os.environ.get("AGENT_TIMEOUT", "300"))
+
 FOLDERS = ("submissions", "probes", "stock", "reference", "generated")
 
 
@@ -58,7 +61,7 @@ def run(dirs: tuple[str, ...] = FOLDERS) -> int:
                 capture_output=True,
                 text=True,
                 check=False,
-                timeout=300,
+                timeout=TIMEOUT,
             )
             lines = [x for x in done.stdout.splitlines() if x.startswith("AGENT-VERDICT ")]
             if lines:
@@ -83,7 +86,7 @@ def run(dirs: tuple[str, ...] = FOLDERS) -> int:
                     "ok": False,
                     "err": None,
                     "ms": None,
-                    "error": "timeout after 300 s (device hang?)",
+                    "error": f"timeout after {TIMEOUT} s (device hang?)",
                 }
             )
         if not found[-1]["ok"] and any(tok in found[-1].get("error", "") for tok in ("crash", "timeout")):

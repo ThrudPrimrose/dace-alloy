@@ -43,7 +43,8 @@ if [[ -n ${RESUME:-} ]]; then  # RESUME=<run folder>: submit its job again, keep
   echo "$RESUME"
   exit
 fi
-RUN=$ROOT/e3-$STUDY/$MODEL-local-$(date +%Y%m%d-%H%M%S)-$(git -C "$HERE" rev-parse --short HEAD)
+# v2 (12-04): runs start afresh under $ROOT-v2; the v1 runs stay in $ROOT/e3-*, kept, not used
+RUN=$ROOT-v2/e3-$STUDY/$MODEL-local-$(date +%Y%m%d-%H%M%S)-$(git -C "$HERE" rev-parse --short HEAD)
 # Every path the job reads, checked before the allocation: the key, the study's build image, the model's checkpoint,
 # and qwen38's chat template.
 case $STUDY in softhier) IMAGE=softhier-v1 ;; tensix) IMAGE=tt-metalium-v0.63.0 ;; mi300a) IMAGE=rocm72 ;;

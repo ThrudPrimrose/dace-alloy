@@ -5,5 +5,6 @@ kernel. Use both as often as you like.
 
     ask lookup avx512 OP DTYPE   # an AVX-512 row: the code to write, the build line, its checked error
     ask ask avx512 OP --x ...    # a request with operands (mma, copy, wait, vector ops)
+    ask model avx512               # the machine: registers and memory, and AVX-512's spelling of each operation
     ask ops                        # the operations
     build_check                    # compile and link kernel.c only

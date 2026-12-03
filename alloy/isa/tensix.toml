@@ -165,43 +165,48 @@ call = "binary_max_tile(0, 1, 0)"
 domain = [-8.0, 8.0]
 note = "the elementwise maximum of two DST tiles; a max reduction over tiles folds each tile into a running maximum tile with it"
 
-# Comparisons of two DST tiles: 1.0 where the lane compares true, 0.0 elsewhere, in f32 (tt-metal 0.8x only: the
-# card's 0.63 has no binary comparison tile call). The result feeds `select` as its condition tile.
+# Comparisons of two DST tiles: 1.0 where the lane compares true, 0.0 elsewhere, in f32. The card's tt-metal 0.63 has no
+# binary comparison tile call: its [v06] spelling subtracts and tests the sign. The result feeds `select` as its
+# condition tile.
 [[ops.lt]]
 kind = "binary_sfpu"
 unit = "SFPU"
 header = "eltwise_binary_sfpu.h"
-init = "lt_binary_tile_init()"
-call = "lt_binary_tile(0, 1, 0)"
+init = { v06 = "sub_binary_tile_init(); ltz_tile_init()", v08 = "lt_binary_tile_init()" }
+call = { v06 = "sub_binary_tile(0, 1, 0); ltz_tile(0)", v08 = "lt_binary_tile(0, 1, 0)" }
 domain = [-8.0, 8.0]
-note = "tt-metal 0.8x only: tt-metal 0.63 has no lt_binary_tile in eltwise_binary_sfpu.h; on Blackhole 0.63 subtract with sub_binary_tile and use unary comparison (compute_kernel_api/eltwise_unary/comp.h) or an SFPI loop."
+pending = true
+note = "tt-metal 0.63 has no lt_binary_tile: subtract (sub_binary_tile) and test the sign (ltz_tile, compute_kernel_api/eltwise_unary/comp.h). Exact for finite inputs whose difference is normal: a rounded a - b keeps the sign of a - b, and Tensix flushes a subnormal difference to 0."
 
 [[ops.gt]]
 kind = "binary_sfpu"
 unit = "SFPU"
 header = "eltwise_binary_sfpu.h"
-init = "gt_binary_tile_init()"
-call = "gt_binary_tile(0, 1, 0)"
+init = { v06 = "sub_binary_tile_init(); gtz_tile_init()", v08 = "gt_binary_tile_init()" }
+call = { v06 = "sub_binary_tile(0, 1, 0); gtz_tile(0)", v08 = "gt_binary_tile(0, 1, 0)" }
 domain = [-8.0, 8.0]
-note = "tt-metal 0.8x only: tt-metal 0.63 has no gt_binary_tile in eltwise_binary_sfpu.h; on Blackhole 0.63 subtract with sub_binary_tile and use unary comparison (compute_kernel_api/eltwise_unary/comp.h) or an SFPI loop."
+pending = true
+note = "tt-metal 0.63 has no gt_binary_tile: subtract (sub_binary_tile) and test the sign (gtz_tile, compute_kernel_api/eltwise_unary/comp.h). Exact for finite inputs whose difference is normal: a rounded a - b keeps the sign of a - b, and Tensix flushes a subnormal difference to 0."
 
 [[ops.le]]
 kind = "binary_sfpu"
 unit = "SFPU"
 header = "eltwise_binary_sfpu.h"
-init = "le_binary_tile_init()"
-call = "le_binary_tile(0, 1, 0)"
+init = { v06 = "sub_binary_tile_init(); lez_tile_init()", v08 = "le_binary_tile_init()" }
+call = { v06 = "sub_binary_tile(0, 1, 0); lez_tile(0)", v08 = "le_binary_tile(0, 1, 0)" }
 domain = [-8.0, 8.0]
-note = "tt-metal 0.8x only: tt-metal 0.63 has no le_binary_tile in eltwise_binary_sfpu.h; on Blackhole 0.63 subtract with sub_binary_tile and use unary comparison (compute_kernel_api/eltwise_unary/comp.h) or an SFPI loop."
+pending = true
+note = "tt-metal 0.63 has no le_binary_tile: subtract (sub_binary_tile) and test the sign (lez_tile, compute_kernel_api/eltwise_unary/comp.h). Exact for finite inputs whose difference is normal: a rounded a - b keeps the sign of a - b, and Tensix flushes a subnormal difference to 0."
 
 [[ops.ge]]
 kind = "binary_sfpu"
 unit = "SFPU"
 header = "eltwise_binary_sfpu.h"
-init = "ge_binary_tile_init()"
-call = "ge_binary_tile(0, 1, 0)"
+init = { v06 = "sub_binary_tile_init(); gez_tile_init()", v08 = "ge_binary_tile_init()" }
+call = { v06 = "sub_binary_tile(0, 1, 0); gez_tile(0)", v08 = "ge_binary_tile(0, 1, 0)" }
 domain = [-8.0, 8.0]
-note = "tt-metal 0.8x only: tt-metal 0.63 has no ge_binary_tile in eltwise_binary_sfpu.h; on Blackhole 0.63 subtract with sub_binary_tile and use unary comparison (compute_kernel_api/eltwise_unary/comp.h) or an SFPI loop."
+pending = true
+note = "tt-metal 0.63 has no ge_binary_tile: subtract (sub_binary_tile) and test the sign (gez_tile, compute_kernel_api/eltwise_unary/comp.h). Exact for finite inputs whose difference is normal: a rounded a - b keeps the sign of a - b, and Tensix flushes a subnormal difference to 0."
 
 # m ? t : f per lane on three DST tiles, the condition a tile of 0.0 and nonzero (a comparison's result).
 [[ops.select]]

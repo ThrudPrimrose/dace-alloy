@@ -1,0 +1,72 @@
+# Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# The on-chip memory budgets a kernel must fit (`python -m alloy.isa limits TARGET [--static B] [--dynamic B]`): per
+# target the software-managed memory next to the cores (CUDA shared memory, CDNA LDS, Tensix L1 circular buffers,
+# SoftHier TCDM), one [[<target>.limit]] per budget. `counts` names what a budget holds: static (sized at compile
+# time: __shared__ arrays, CreateCircularBuffer) and dynamic (sized at launch: extern __shared__ with the launch's
+# byte count, Tensix buffers placed in L1). `source` is where the number comes from; test_isa_limits.py checks the
+# ones in the shipped docs.
+
+[sm90]
+memory = "shared memory, per thread block (GH200's H100, compute capability 9.0)"
+[[sm90.limit]]
+name = "static"
+bytes = 49152
+counts = ["static"]
+rule = "statically sized __shared__ arrays: at most 48 KB per block"
+source = "CUDA C++ Programming Guide, compute capability 9.0: 'Kernels relying on shared memory allocations over 48 KB per block ... must use dynamic shared memory rather than statically sized shared memory arrays'"
+[[sm90.limit]]
+name = "default"
+bytes = 49152
+counts = ["static", "dynamic"]
+opt_in = false
+rule = "static plus dynamic (extern __shared__, the launch's third <<<>>> argument) without the opt-in: 48 KB per block"
+source = "CUDA C++ Programming Guide, compute capability 9.0: 'over 48 KB per block ... require an explicit opt-in'"
+[[sm90.limit]]
+name = "opt-in"
+bytes = 232448
+counts = ["static", "dynamic"]
+opt_in = true
+rule = "static plus dynamic after cudaFuncSetAttribute(kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, bytes) before the launch: 227 KB per block (the SM's 228 KB less 1 KB reserved per block)"
+source = "CUDA C++ Programming Guide, compute capability 9.0: 'allow a single thread block to address up to 227 KB of shared memory'"
+
+[gfx942]
+memory = "LDS (local data share), per workgroup (MI300A, CDNA3)"
+[[gfx942.limit]]
+name = "lds"
+bytes = 65536
+counts = ["static", "dynamic"]
+rule = "static __shared__ plus dynamic (extern __shared__, the launch's byte count) together: 64 KiB per workgroup, no opt-in raises it; allocated in 512-byte blocks"
+source = "AMD Instinct MI300 CDNA3 ISA: 'One work-group can request up to 64 kB memory'"
+
+[gfx90a]
+memory = "LDS (local data share), per workgroup (MI250X, CDNA2)"
+[[gfx90a.limit]]
+name = "lds"
+bytes = 65536
+counts = ["static", "dynamic"]
+rule = "static __shared__ plus dynamic (extern __shared__, the launch's byte count) together: 64 KiB per workgroup, no opt-in raises it"
+source = "AMD Instinct MI200 CDNA2 ISA: 64 KiB LDS per compute unit"
+
+[tensix]
+memory = "L1 SRAM, per Tensix core (Blackhole, tt-metal 0.63): circular buffers and L1 buffers share it"
+[[tensix.limit]]
+name = "l1"
+bytes = 1471424
+counts = ["static", "dynamic"]
+rule = "every circular buffer of a core (static: CreateCircularBuffer's total_size, summed over the CB indices on that core) plus L1 buffers (dynamic: tensors or buffers with an L1 memory config, and CBs at a globally allocated address): 1536 KiB L1 less the 101440 B below the first circular buffer (firmware, kernel binaries and their configuration); over it, CreateProgram fails 'Statically allocated circular buffers on core range ... grow to N B which is beyond max L1 size'. Keep inputs and outputs in DRAM and stream tiles: a bf16 32x32 tile is 2048 B, an f32 tile 4096 B"
+source = "measured on ttsim v1.9.6 with tt-metal v0.63.0 (12-04): 3 CBs of 8192 B plus one of 376 x 4096 B throw 'grow to 1666112 B which is beyond max L1 size of 1572864 B', so the CB region starts at 101440 B; MEM_L1_SIZE (1536 * 1024) in hw/inc/blackhole/dev_mem_map.h"
+[[tensix.limit]]
+name = "circular buffers"
+count = 32
+rule = "at most 32 circular buffers per core: CB indices 0 to 31 (tt::CBIndex::c_0 to c_31)"
+source = "tt-metal v0.63.0 tt-metalium/circular_buffer_constants.h: NUM_CIRCULAR_BUFFERS = 32"
+
+[softhier]
+memory = "TCDM, per cluster (shared by the cluster's 3 Snitch cores, Spatz and RedMulE)"
+[[softhier.limit]]
+name = "tcdm"
+bytes = 1048576
+counts = ["static", "dynamic"]
+rule = "every buffer a cluster keeps at local(offset): offsets 0 to 0xFFFFF; data larger than that stays in HBM and is streamed in tiles by iDMA"
+source = "softhier.toml [target.config]: cluster_tcdm_size = 0x00100000"

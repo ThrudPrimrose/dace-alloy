@@ -881,4 +881,9 @@ def plan(target: str, m: int, n: int, k: int, in_type: str, acc_type: str, b_row
         return sme_plan(m, n, k, in_type, acc_type)
     raise KeyError(
         f"tile targets: cpu, avx2, avx512, neon, sve, sme, sm90 (GH200), gfx942 (MI300A), gfx90a (MI250X); got {target!r}"
+        + (
+            "; for its matrix unit: ask " + target + " mma --a ... --b ... --c ..."
+            if target in ("tensix", "softhier")
+            else ""
+        )
     )

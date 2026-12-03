@@ -514,3 +514,108 @@ def test_pytorch_candidates_collect_one_run_per_process_and_fail_on_any_failed_r
     assert eager["ok"] and eager["runs"] == [[0.0, 0.0], [1.0, 1.0], [2.0, 2.0], [3.0, 3.0], [4.0, 4.0]]
     assert eager["ms"] == 2.0 and eager["error_ratio"] == pytest.approx(5e-4) and "times" not in eager
     assert not flaky["ok"] and flaky["error"] == "run 2: max error 0.1" and flaky["runs"] == [] and flaky["ms"] is None
+
+
+def an_episode(run: pathlib.Path, name: str, verdict: dict | None, kernels: tuple[str, ...] = ("reader.cpp",
+               "compute.cpp", "writer.cpp", "config.json"), log: str = "") -> None:  # fmt: skip
+    folder = run / "submissions" / name
+    folder.mkdir(parents=True)
+    for kernel in kernels:
+        (folder / kernel).write_text(f"// {name}\n")
+    (folder / "transcript.jsonl").write_text("{}\n")
+    if verdict is not None:
+        (run / "submissions" / f"{name}.ttsim").write_text(json.dumps({"name": name, **verdict}))
+        (run / "submissions" / f"{name}.ttsim.log").write_text(log)
+
+
+def test_a_card_batch_holds_only_the_e3_stock_baselines_and_the_ttsim_correct_episodes(tmp_path: pathlib.Path) -> None:
+    import subprocess
+
+    tree = tmp_path / "alloy-tenstorrent"
+    tree.mkdir()  # the checkout
+    subprocess.run(["bash", str(AGENTS / "tensix" / "export.sh"), str(tree)], check=True)
+    run = tmp_path / "kimik31-run"
+    an_episode(run, "e3_gemm-kimik31-docs-r2", {"ok": True})
+    an_episode(run, "e3_attention-kimik31-none-r1", {"ok": True})
+    an_episode(run, "e3_gemm-kimik31-docs-r1", {"ok": False, "err": 0.5})  # ran, wrong result
+    an_episode(run, "e3_graupel-kimik31-tool-r1", {"ok": True}, kernels=("reader.cpp", "config.json"))
+    an_episode(run, "e3_dual_gemm-kimik31-tool-r1", None)  # not graded on ttsim yet
+    sut = loaded(AGENTS / "tensix" / "stage_e3.py")
+
+    sut.main([str(tree), "0", str(run)])
+
+    agents = tree / "agents"
+    assert sorted(p.name for p in (agents / "stock").iterdir()) == [
+        "e3_attention", "e3_dual_gemm", "e3_gemm", "e3_graupel"]  # fmt: skip
+    assert sorted(p.name for p in (agents / "submissions").iterdir()) == [
+        "e3_attention-kimik31-none-r1", "e3_gemm-kimik31-docs-r2"]  # fmt: skip
+    assert sorted(p.name for p in (agents / "submissions" / "e3_gemm-kimik31-docs-r2").iterdir()) == [
+        "compute.cpp", "config.json", "reader.cpp", "writer.cpp"]  # fmt: skip
+    assert not any((agents / part).exists() for part in ("probes", "reference", "generated"))
+    assert (agents / "e3" / "graupel_state.f32").is_file() and (agents / "host.py").is_file()
+
+
+def test_card_batches_split_the_correct_episodes_by_name_and_an_index_past_the_last_fails(
+    tmp_path: pathlib.Path,
+) -> None:
+    run = tmp_path / "run"
+    for k in range(5):
+        an_episode(run, f"e3_gemm-m-none-r{k}", {"ok": True})
+    tree = tmp_path / "tree"
+    for task in ("e3_attention", "e3_dual_gemm", "e3_gemm", "e3_graupel"):
+        (tree / "agents" / "stock" / task).mkdir(parents=True)
+    sut = loaded(AGENTS / "tensix" / "stage_e3.py")
+    sut.SIZE = 2
+
+    sut.main([str(tree), "2", str(run)])
+
+    assert [p.name for p in (tree / "agents" / "submissions").iterdir()] == ["e3_gemm-m-none-r4"]
+    with pytest.raises(AssertionError, match="batch 3 is empty"):
+        sut.main([str(tree), "3", str(run)])
+
+
+@pytest.mark.parametrize(("verdict", "log", "kind"), [
+    ({"ok": True, "err": 1e-4}, "", "ok"),
+    ({"ok": False, "err": float("inf")}, "", "wrong"),
+    ({"ok": False, "error": "no verdict (exit 139, see .ttsim.log)"},
+     "trisc1 compile failure -- cmd: ...\nSegmentation fault", "build"),
+    ({"ok": False, "error": "no verdict (exit 1, see .ttsim.log)"},
+     "[41163] ERROR: UndefinedBehavior: tensix_execute_pacr: intermediate_format=5", "undefined"),
+    ({"ok": False, "error": "no verdict (exit 1, see .ttsim.log)"},
+     "[87011] ERROR: UnsupportedFunctionality: tensix_execute_sfploadmacro: macro_index=1", "simulator"),
+    ({"ok": False, "error": "no verdict (exit 124, see .ttsim.log)"}, "", "crash"),
+])  # fmt: skip
+def test_a_ttsim_verdict_is_classed_by_its_log_and_only_judged_or_unjudgeable_ones_go_to_the_card(
+    tmp_path: pathlib.Path, verdict: dict, log: str, kind: str
+) -> None:
+    run = tmp_path / "run"
+    an_episode(run, "e3_attention-m-none-r1", verdict, log=log)
+    sut = loaded(AGENTS / "tensix" / "stage_e3.py")
+
+    found = sut.classes([run])
+
+    assert list(found.values()) == [kind]
+    assert (sut.correct([run]) != []) == (kind in ("ok", "simulator", "crash"))
+
+
+# Reproducer: the stock E3 graupel baseline raised TT_FATAL on the card's ttnn 0.63 (pow of a negative exponent,
+# ttsim job 930439), so the card would have had no graupel baseline.
+def test_the_stock_graupel_composition_needs_no_negative_pow_and_matches_the_frozen_reference() -> None:
+    import types
+
+    import torch
+
+    sut = loaded(AGENTS / "tensix" / "agents" / "host.py")
+
+    def pow_063(a: torch.Tensor, e: float) -> torch.Tensor:
+        assert e >= 0.0, "works for positive exponents only"
+        return torch.pow(a, e)
+
+    card = types.SimpleNamespace(**{n: getattr(torch, n) for n in dir(torch) if not n.startswith("__")})
+    card.pow = pow_063
+    xs, want = sut.e3_operands("graupel")
+    tiles = list(xs[0].reshape(9, 32, 32))
+
+    got = torch.cat(sut.e3_graupel_ops(card, tiles), dim=0)
+
+    assert sut.e3_verdict("graupel", got, want)["ok"]

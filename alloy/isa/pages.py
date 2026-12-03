@@ -46,15 +46,19 @@ def tensix_row_lines(row: tensix.Row, runs: Sequence[tuple[str, tensix.Verdict |
     label is its dtype on a page, and empty in a lookup, which names the ``dtype``."""
     header = tensix_harness.compute_include(row.header, False)
     lines = [f"  {row.unit} ({row.kind}): header {header}"]
-    fields = {"kind": row.kind, "header": row.header}
+    fields = {"op": row.op, "kind": row.kind, "header": row.header}
     # Only the card's tt-metal (0.63, the [v06] spelling): two versions side by side misled agents (owner, 11-19).
     compute = " ".join(f'#include "{h}"' for h in tensix_harness.compute_headers(fields, False))
+    if row.kind == "reduction":  # 0.63's reduce templates default to these macros: without them reduce.h fails to build
+        compute = f"{tensix_harness.reduce_defines(tensix.card_spelled(row, 'init'))} {compute}"
     lines.append(f'    includes compute: {compute}; reader/writer: #include "{tensix_harness.dataflow_include(False)}"')
     lines.append(f"    init: {tensix.card_spelled(row, 'init')}")
     lines.append(f"    call: {tensix.card_spelled(row, 'call')}")
     lines += [tensix_verdict_line(row, verdict, label) for label, verdict in runs]
-    # the card-0.63 measurement beside the ttsim run, where a probe measured the row
+    # the ttsim run with the card's tt-metal 0.63, and the card-0.63 measurement where a probe measured the row
     for label in [run[0] for run in runs]:
+        if line := tensix.ttsim063_line(row, label or dtype):
+            lines.append(line.replace("    ", f"    {label}: ", 1) if label else line)
         if card := tensix.card_line(row, label or dtype):
             lines.append(card.replace("    measured", f"    {label}: measured", 1) if label else card)
     if row.note:
