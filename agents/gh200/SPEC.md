@@ -31,9 +31,10 @@ the output back, and compares it with a float64 reference. Nothing runs your ker
   arrays are `__half` (`cuda_fp16.h`).
 - `in0`, `in1`, `in2`: the task's inputs in the order below (null for a missing one). `out`: the output, zero before
   the first call. Every call must write the whole output from the inputs alone: the host checks the output of the
-  last of the 11 calls, so a kernel that accumulates into `out` across calls is wrong.
-- Time: the median of the 10 timed calls (GPU: events around the call on the default stream; CPU: wall clock), against
-  our plain reference kernel of the task on the same machine.
+  last of the 101 calls of each run, so a kernel that accumulates into `out` across calls is wrong.
+- Time: 5 runs, each a separate process of one warm-up and 100 timed calls; the median of the run medians (GPU:
+  events around the call on the default stream; CPU: wall clock), against our plain reference kernel of the task on
+  the same machine.
 
 ## Eval tasks (tasks.json)
 
@@ -48,7 +49,7 @@ inputs. All arrays are row-major.
 - `e3_attention`: O = softmax(Q K^T / 8) V over the keys (non-causal), for 16 heads; Q, K, V, O are 16 x 4096 x 64 f16
   (head, sequence, head dimension); `in0` = Q, `in1` = K, `in2` = V, `out` = O, `n` = 4096 (the sequence length; the
   head dimension is 64).
-- `e3_graupel`: ICON's graupel conversion rates (`exp`, fractional powers, `sqrt` in f32) for `n` = 737,280 cells
+- `e3_graupel`: ICON's graupel conversion rates (`exp`, fractional powers, `sqrt` in f32) for `n` = 2,949,120 cells (32,768 columns x 90 levels)
   (8,192 columns x 90 levels of the bench's initializer). `in0` holds 9 float32 arrays of `n` cells, one after the
   other: `p` (Pa), `rho` (kg/m3), `t` (K), `qv`, `qc`, `qi`, `qr`, `qs`, `qg` (kg/kg); `out` holds 36 arrays of `n`
   float32 rates, array 6a + b the rate (mg per kg of air per second) from category a to b, with rain 0, ice 1, snow 2,

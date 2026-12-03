@@ -475,3 +475,42 @@ def test_submissions_are_timed_against_the_vendor_library_where_it_has_the_task(
 ) -> None:
     sut = accel_judge()
     assert sut.baseline(target, kind).relative_to(AGENTS / "accel").as_posix() == want
+
+
+def test_a_measurement_reports_the_median_of_its_run_medians_and_their_range() -> None:
+    sut = accel_judge()
+    runs = [[1.0, 2.0, 9.0], [3.0, 4.0, 5.0], [0.5, 1.5, 2.5], [6.0, 7.0, 8.0], [2.0, 2.2, 2.4]]
+    # Run medians 2.0, 4.0, 1.5, 7.0, 2.2.
+    assert sut.summarize(runs) == {"ms": 2.2, "low": 1.5, "high": 7.0}
+    assert sut.summarize([]) == {"ms": None, "low": None, "high": None}
+
+
+def test_pytorch_candidates_collect_one_run_per_process_and_fail_on_any_failed_run(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    sys.path.insert(0, str(AGENTS / "accel"))
+    try:
+        sut = loaded(AGENTS / "accel" / "vendor_baseline.py")
+    finally:
+        sys.path.remove(str(AGENTS / "accel"))
+    calls: list[list[str]] = []
+
+    def one_process(argv: list[str], **kwargs: object) -> object:
+        index = len(calls)
+        calls.append(argv)
+        flaky_ok = index != 2  # the third process of "flaky" fails its accuracy check
+        verdicts = [
+            {"provider": "eager", "ok": True, "error_ratio": 1e-4 * (index + 1), "error": "", "times": [float(index)] * 2,
+             "graph": True},
+            {"provider": "flaky", "ok": flaky_ok, "error_ratio": 0.1, "error": "" if flaky_ok else "max error 0.1",
+             "times": [1.0]},
+        ]  # fmt: skip
+        stdout = "compile log\n" + sut.SAMPLE_MARK + json.dumps(verdicts) + "\n"
+        return type("Done", (), {"returncode": 0, "stdout": stdout, "stderr": ""})()
+
+    monkeypatch.setattr(sut.subprocess, "run", one_process)
+    eager, flaky = sut.torch_runs("gh200", "e3_gemm")
+    assert len(calls) == sut.host.RUNS and all(argv[-3:] == ["sample", "gh200", "e3_gemm"] for argv in calls)
+    assert eager["ok"] and eager["runs"] == [[0.0, 0.0], [1.0, 1.0], [2.0, 2.0], [3.0, 3.0], [4.0, 4.0]]
+    assert eager["ms"] == 2.0 and eager["error_ratio"] == pytest.approx(5e-4) and "times" not in eager
+    assert not flaky["ok"] and flaky["error"] == "run 2: max error 0.1" and flaky["runs"] == [] and flaky["ms"] is None

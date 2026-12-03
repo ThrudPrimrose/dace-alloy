@@ -3,25 +3,30 @@
 """Vendor library baselines for the accelerator E3 studies (GH200, MI300A, AVX-512).
 
     python3 vendor_baseline.py gh200|mi300a|avx512
+    VENDOR_CUDNN_SDPA=0 python3 vendor_baseline.py gh200   # GH200 judge image: its cuDNN SDPA library is missing
 
 Runs strong vendor baselines on the exact frozen E3 inputs and accuracy checks of ``host.py``:
-  - GPUs (GH200 / MI300A): PyTorch eager (cuBLASLt / hipBLASLt / SDPA) AND
-    ``torch.compile(mode="max-autotune-no-cudagraphs")``, all timed under CUDA/HIP graph capture; attention also tries SDPA
-    pinned to FlashAttention (eager and max-autotune) and the FlashAttention-3 / -2 packages when installed. Records the fastest
-    accuracy-passing median runtime; ``e3_graupel`` takes the faster of ICON's own code (vendor/TARGET/graupel.f90:
-    OpenACC on GH200, OpenMP offload on MI300A and the CPU) and the native ``ref/graupel.cu`` or ``.c``.
-  - AVX-512 CPU: PyTorch CPU (OpenBLAS/oneDNN/MKL) alongside OpenMP C ``ref/*.c``, recording the
-    faster accuracy-passing median runtime.
+  - GPUs (GH200 / MI300A): PyTorch eager (cuBLASLt / hipBLASLt / SDPA) and
+    ``torch.compile(mode="max-autotune-no-cudagraphs")``, all timed under CUDA/HIP graph capture; attention also tries
+    SDPA pinned to FlashAttention (eager and max-autotune) and the FlashAttention-3 / -2 packages when installed.
+    ``e3_graupel`` takes ICON's own code (vendor/TARGET/graupel.f90: OpenACC on GH200, OpenMP offload on MI300A and
+    the CPU) and the native ``ref/graupel.cu`` or ``.c``.
+  - AVX-512 CPU: PyTorch CPU (OpenBLAS/oneDNN/MKL) alongside OpenMP C ``ref/*.c``.
+
+Every candidate is measured like a graded submission (``host.run``): host.RUNS separate processes (the PyTorch ones
+via ``vendor_baseline.py sample TARGET TASK``) of host.CALLS timed calls, every time kept under ``runs``. The fastest
+accuracy-passing candidate by ``ms`` (median of the run medians) wins; all candidates stay under ``candidates``.
 
 Writes ``DATA/baseline-vendor-TARGET.json`` in the nested ``{task: {ok, ms, ...}}`` schema consumed
-by ``alloy-artifacts/experiments/e3/analyze.py`` (``load_baselines``).
+by ``alloy-artifacts/experiments/e3/analyze.py`` (``load_baselines``) and ``experiments/e3/timings.py``.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import pathlib
-import statistics
+import subprocess
 import sys
 import time
 from collections.abc import Callable
@@ -35,12 +40,13 @@ if TYPE_CHECKING:
 
 HERE = pathlib.Path(__file__).resolve().parent
 WARMUP = 5
+SAMPLE_MARK = "VENDOR-SAMPLE "
 #: FlashAttention packages tried for attention: module name and provider label.
 FLASH_PACKAGES = (("flash_attn_interface", "flash-attn-3"), ("flash_attn", "flash-attn-2"))
 
 
-def graph_or_event_ms(call: Callable[[], object], reps: int) -> float:
-    """Median GPU runtime in ms, using CUDA/HIP graph capture when supported else event timing."""
+def graph_or_event_times(call: Callable[[], object], reps: int) -> tuple[list[float], bool]:
+    """GPU times (ms) of ``reps`` calls and whether they replayed a captured CUDA/HIP graph (else plain event timing)."""
     import torch
 
     for idx in range(WARMUP):
@@ -53,8 +59,9 @@ def graph_or_event_ms(call: Callable[[], object], reps: int) -> float:
             call()
         torch.cuda.synchronize()
         run_once: Callable[[], object] = graph.replay
+        graphed = True
     except RuntimeError:
-        run_once = call
+        run_once, graphed = call, False
     times: list[float] = []
     for idx in range(reps):
         del idx
@@ -65,11 +72,11 @@ def graph_or_event_ms(call: Callable[[], object], reps: int) -> float:
         stop.record()
         torch.cuda.synchronize()
         times.append(float(start.elapsed_time(stop)))
-    return float(statistics.median(times))
+    return times, graphed
 
 
-def cpu_ms(call: Callable[[], object], reps: int) -> float:
-    """Median CPU wall-clock runtime in ms after warmup."""
+def cpu_times(call: Callable[[], object], reps: int) -> list[float]:
+    """CPU wall-clock times (ms) of ``reps`` calls after warmup."""
     for idx in range(WARMUP):
         del idx
         call()
@@ -79,7 +86,7 @@ def cpu_ms(call: Callable[[], object], reps: int) -> float:
         t0 = time.perf_counter()
         call()
         times.append((time.perf_counter() - t0) * 1e3)
-    return float(statistics.median(times))
+    return times
 
 
 def torch_op(kind: str) -> Callable[..., torch.Tensor]:
@@ -190,21 +197,61 @@ def missing_flash_packages(target: str) -> list[dict[str, object]]:
 def measure(
     target: str, kind: str, label: str, call: Callable[[], torch.Tensor], ref: np.ndarray, is_gpu: bool
 ) -> dict[str, object]:
-    """One candidate's verdict: its accuracy against ``ref`` and its median time, or the error it raised."""
+    """One candidate in this process: its accuracy against ``ref`` and host.CALLS times, or the error it raised."""
     import torch
 
-    verdict: dict[str, object] = {"target": target, "ok": False, "error_ratio": None, "ms": None, "provider": label}
+    verdict: dict[str, object] = {"target": target, "ok": False, "error_ratio": None, "provider": label, "times": []}
     try:
         out = call()
         if is_gpu:
             torch.cuda.synchronize()
         raw = out.detach().cpu().contiguous().numpy().astype("<f2").tobytes()
         ok, ratio, why = host.compare(kind, raw, ref)
-        ms = graph_or_event_ms(call, host.REPS) if is_gpu else cpu_ms(call, host.REPS)
+        times, graphed = graph_or_event_times(call, host.CALLS) if is_gpu else (cpu_times(call, host.CALLS), False)
     except Exception as err:  # a failed candidate (compile, backend, missing library) is recorded, not fatal
         return verdict | {"error": f"{type(err).__name__}: {err}"[:400]}
-    provider = f"{label}+graph" if is_gpu else label
-    return verdict | {"ok": ok, "error_ratio": ratio, "ms": ms, "error": why, "provider": provider}
+    return verdict | {"ok": ok, "error_ratio": ratio, "error": why, "times": times, "graph": graphed}
+
+
+def torch_runs(target: str, name: str) -> list[dict[str, object]]:
+    """Every PyTorch candidate over host.RUNS separate processes (``sample``): one verdict per candidate with all its
+    times under ``runs``; a candidate fails if any run of it failed."""
+    merged: dict[str, dict[str, object]] = {}
+    for index in range(host.RUNS):
+        argv = [sys.executable, "-X", "faulthandler", str(pathlib.Path(__file__).resolve()), "sample", target, name]
+        done = subprocess.run(argv, capture_output=True, text=True, check=False)
+        lines = [line for line in done.stdout.splitlines() if line.startswith(SAMPLE_MARK)]
+        if done.returncode != 0 or not lines:
+            failed = {"target": target, "ok": False, "provider": "pytorch", "runs": []}
+            return [failed | {"error": f"run {index}: exit {done.returncode}: {(done.stdout + done.stderr)[-400:]}"}]
+        for verdict in json.loads(lines[-1][len(SAMPLE_MARK) :]):
+            entry = merged.setdefault(str(verdict["provider"]), verdict | {"runs": [], "error_ratio": 0.0, "error": ""})
+            if not verdict["ok"] or not entry["ok"]:
+                entry |= {"ok": False, "error": entry.get("error") or f"run {index}: {verdict['error']}"}
+                continue
+            entry["runs"].append(verdict["times"])  # type: ignore[union-attr]
+            entry["error_ratio"] = max(float(str(entry["error_ratio"])), float(str(verdict["error_ratio"])))
+            entry["graph"] = bool(entry.get("graph")) and bool(verdict["graph"])
+    out = []
+    for entry in merged.values():
+        entry.pop("times", None)
+        runs = entry["runs"] if entry["ok"] else []
+        out.append(entry | {"runs": runs, **host.provenance()} | host.summarize(runs))  # type: ignore[arg-type]
+    return out
+
+
+def sample(target: str, name: str) -> int:
+    """One process of :func:`torch_runs`: every candidate once, printed on a SAMPLE_MARK line."""
+    if os.environ.get("VENDOR_CUDNN_SDPA") == "0":
+        # shortcut: the GH200 judge image lacks libcudnn_engines_runtime_compiled.so.9.24; drop once the image has it.
+        import torch
+
+        torch.backends.cuda.enable_cudnn_sdp(False)
+    kind = str(host.TASKS[name]["kind"])
+    data = host.inputs(kind)
+    verdicts = benchmark_torch_task(target, kind, data, host.reference(kind, data))
+    print(SAMPLE_MARK + json.dumps(verdicts), flush=True)
+    return 0
 
 
 def pick_faster(first: dict[str, object], second: dict[str, object]) -> dict[str, object]:
@@ -220,8 +267,7 @@ def best_of(verdicts: list[dict[str, object]]) -> dict[str, object]:
     best = verdicts[0]
     for verdict in verdicts[1:]:
         best = pick_faster(best, verdict)
-    keys = ("provider", "ok", "ms", "error")
-    return best | {"candidates": [{key: verdict.get(key) for key in keys} for verdict in verdicts]}
+    return best | {"candidates": verdicts}
 
 
 def run_vendor_baselines(target: str) -> dict[str, dict[str, object]]:
@@ -235,13 +281,13 @@ def run_vendor_baselines(target: str) -> dict[str, dict[str, object]]:
             icon = host.run(target, name, host.baseline(target, kind)) | {"provider": "icon-fortran"}
             out[name] = best_of([icon, native])
             continue
-        data = host.inputs(kind)
-        ref = host.reference(kind, data)
-        out[name] = best_of([*benchmark_torch_task(target, kind, data, ref), native]) | {"task": name}
+        out[name] = best_of([*torch_runs(target, name), native]) | {"task": name}
     return out
 
 
 def main(argv: list[str]) -> int:
+    if len(argv) == 3 and argv[0] == "sample" and argv[1] in host.TARGETS and argv[2] in host.TASKS:
+        return sample(argv[1], argv[2])
     if len(argv) != 1 or argv[0] not in host.TARGETS:
         print("usage: python3 vendor_baseline.py gh200|mi300a|avx512")
         return 2

@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The judge of the accelerator E3 studies (gh200: CUDA on GH200, mi300a: HIP on MI300A, avx512: C on an AVX-512 CPU;
 each study's SPEC.md): builds a submission into the fixed host (driver.cpp), runs it on the task's inputs, compares
-the output with the float64 program, and prints one JSON verdict: ok, the error, the median time of one call.
+the output with the float64 program, and prints one JSON verdict: ok, the error, the median time of one call over
+RUNS processes of CALLS calls (every time kept under ``runs``, loaded by alloy-artifacts/experiments/e3/timings.py).
 
     python3 host.py check TARGET TASK FOLDER      # the agents' build_check: compile and link only, no run
     python3 host.py grade TARGET TASK FOLDER      # the verdict on stdout and in FOLDER/verdict.json (needs numpy)
@@ -21,6 +22,7 @@ DATA (default /scratch/ybudanaz/agents/accel-data) holds the graupel files.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import pathlib
@@ -29,6 +31,7 @@ import statistics
 import subprocess
 import sys
 import tempfile
+import time
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -39,9 +42,10 @@ TASKS = {t["name"]: t for t in json.loads((HERE / "tasks.json").read_text())}
 DATA = pathlib.Path(os.environ.get("ACCEL_DATA", "/scratch/ybudanaz/agents/accel-data"))
 #: The GEMMs are N x N x N, the attention HEADS heads of SEQ queries and keys of HEAD_DIM; graupel is CELLS cells.
 N, SEQ, HEADS, HEAD_DIM = 4096, 4096, 16, 64
-NVEC, KE = 8192, 90
+NVEC, KE = 32768, 90  # 2.95M cells: about 0.24 ms on GH200 (8192 gave 0.061 ms)
 CELLS = NVEC * KE
-SEED, REPS = 2026, 10
+#: A grade or baseline: RUNS separate processes of one warm-up and CALLS timed calls; every time is kept.
+SEED, RUNS, CALLS = 2026, 5, 100
 #: The timing protocols (timing): 2 rounds of 5 timed calls a side, one input; -r2 is the second, independent job.
 PROTOCOLS, ROUNDS, ROUND_REPS, ALPHA = ("mw1x10", "mw1x10-r2"), 2, 5, 0.05
 #: f16 kinds: max |got - ref| / max |ref| <= MMA (attention 2 MMA); graupel: |got - ref| <= ABS + REL |ref|.
@@ -223,22 +227,48 @@ def launch(binary: pathlib.Path, kind: str, files: list[str], reps: int) -> tupl
     return [float(t) for t in timed[-1]] if timed else [], out.read_bytes()
 
 
+def provenance() -> dict:
+    """Where and when a measurement ran: host, Slurm job, visible device, UTC time."""
+    device = os.environ.get("CUDA_VISIBLE_DEVICES", os.environ.get("HIP_VISIBLE_DEVICES", ""))
+    when = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    return {"host": socket.gethostname(), "job": os.environ.get("SLURM_JOB_ID", ""), "device": device, "at": when}
+
+
+def summarize(runs: list[list[float]]) -> dict:
+    """``ms``: the median of the run medians; ``low``/``high``: the smallest and largest run median (with 5 runs the
+    order-statistic interval of the median, 93.75 % coverage)."""
+    medians = [statistics.median(times) for times in runs if times]
+    if not medians:
+        return {"ms": None, "low": None, "high": None}
+    return {"ms": statistics.median(medians), "low": min(medians), "high": max(medians)}
+
+
 def run(target: str, name: str, source: pathlib.Path) -> dict:
-    """Builds ``source``, runs it on the task's inputs, and compares: the verdict."""
+    """Builds ``source``, runs RUNS processes of CALLS timed calls on the task's inputs, and checks every output: the
+    verdict, with every time under ``runs``."""
     kind = TASKS[name]["kind"]
-    verdict: dict = {"target": target, "task": name, "ok": False, "error_ratio": None, "ms": None, "error": ""}
+    verdict: dict = {"target": target, "task": name, "ok": False, "error_ratio": None, "ms": None, "error": "",
+                     "source": source.name, "sha256": "", "runs": [], **provenance()}  # fmt: skip
     if not source.is_file():
         return verdict | {"error": f"no {source.name}"}
+    verdict["sha256"] = hashlib.sha256(source.read_bytes()).hexdigest()
+    ref, worst = reference(kind, inputs(kind)), 0.0
     with tempfile.TemporaryDirectory(prefix="accel_grade_") as tmp:
         work = pathlib.Path(tmp)
         if problem := build(target, source, work):
             return verdict | {"error": f"build: {problem}"}
-        result = launch(work / "run", kind, stage(kind, work), REPS)
-    if isinstance(result, str):
-        return verdict | {"error": result}
-    times, raw = result
-    ok, ratio, why = compare(kind, raw, reference(kind, inputs(kind)))
-    return verdict | {"ok": ok, "error_ratio": ratio, "ms": statistics.median(times) if times else None, "error": why}
+        files = stage(kind, work)
+        for index in range(RUNS):
+            result = launch(work / "run", kind, files, CALLS)
+            if isinstance(result, str):
+                return verdict | {"error": f"run {index}: {result}"}
+            times, raw = result
+            ok, ratio, why = compare(kind, raw, ref)
+            worst = max(worst, ratio)
+            if not ok:
+                return verdict | {"error_ratio": ratio, "error": f"run {index}: {why}"}
+            verdict["runs"].append(times)
+    return verdict | {"ok": True, "error_ratio": worst} | summarize(verdict["runs"])
 
 
 def u_null(m: int, n: int) -> list[int]:
