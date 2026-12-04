@@ -321,7 +321,7 @@ def test_softhier_catalog_documents_redmule_and_spatz_hazards() -> None:
     assert "non-zero" in by_key["wait_redmule"].note and "memory" in by_key["wait_redmule"].note
     target_note = str(softhier.table()["target"]["note"])
     assert "vfwcvt" in target_note and "0xc22" in target_note and "spill" in target_note
-    assert len(softhier.verdicts()) == 35
+    assert len(softhier.verdicts()) == 38  # with the three NoC rows (copy_remote, broadcast_noc, reduce_add_noc)
 
 
 def test_vendor_baseline_pick_faster_and_tensix_stock_e3_dispatch(
@@ -516,7 +516,7 @@ def test_pytorch_candidates_collect_one_run_per_process_and_fail_on_any_failed_r
     assert not flaky["ok"] and flaky["error"] == "run 2: max error 0.1" and flaky["runs"] == [] and flaky["ms"] is None
 
 
-def an_episode(run: pathlib.Path, name: str, verdict: dict | None, kernels: tuple[str, ...] = ("reader.cpp",
+def an_episode(run: pathlib.Path, name: str, verdict: dict[str, object] | None, kernels: tuple[str, ...] = ("reader.cpp",
                "compute.cpp", "writer.cpp", "config.json"), log: str = "") -> None:  # fmt: skip
     folder = run / "submissions" / name
     folder.mkdir(parents=True)
@@ -556,7 +556,7 @@ def test_a_card_batch_holds_only_the_e3_stock_baselines_and_the_ttsim_correct_ep
 
 
 def test_card_batches_split_the_correct_episodes_by_name_and_an_index_past_the_last_fails(
-    tmp_path: pathlib.Path,
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     run = tmp_path / "run"
     for k in range(5):
@@ -565,7 +565,7 @@ def test_card_batches_split_the_correct_episodes_by_name_and_an_index_past_the_l
     for task in ("e3_attention", "e3_dual_gemm", "e3_gemm", "e3_graupel"):
         (tree / "agents" / "stock" / task).mkdir(parents=True)
     sut = loaded(AGENTS / "tensix" / "stage_e3.py")
-    sut.SIZE = 2
+    monkeypatch.setattr(sut, "SIZE", 2)
 
     sut.main([str(tree), "2", str(run)])
 
@@ -586,7 +586,7 @@ def test_card_batches_split_the_correct_episodes_by_name_and_an_index_past_the_l
     ({"ok": False, "error": "no verdict (exit 124, see .ttsim.log)"}, "", "crash"),
 ])  # fmt: skip
 def test_a_ttsim_verdict_is_classed_by_its_log_and_only_judged_or_unjudgeable_ones_go_to_the_card(
-    tmp_path: pathlib.Path, verdict: dict, log: str, kind: str
+    tmp_path: pathlib.Path, verdict: dict[str, object], log: str, kind: str
 ) -> None:
     run = tmp_path / "run"
     an_episode(run, "e3_attention-m-none-r1", verdict, log=log)

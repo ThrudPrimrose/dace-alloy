@@ -923,9 +923,7 @@ def test_the_cli_states_a_device_rows_check_once(capsys: pytest.CaptureFixture[s
 @pytest.mark.parametrize(
     "argv, expected",
     [
-        (["lookup", "gfx90a", "mfma", "f64"], "lookup takes its dialect (hip"),
         (["lookup", "sm90", "add", "f32"], "lookup takes its dialect (cuda"),
-        (["lookup", "hip", "mfma", "f32"], "mfma is a matrix instruction: tile"),
         (["lookup", "avx2", "wgmma", "f32"], "wgmma is a matrix instruction: tile"),
         (["lookup", "hip", "ds_read_b128", "f32"], "lookup <dialect> load_wide"),
         (["lookup", "hip", "s_waitcnt", "f32"], "ask <target> wait --on"),
@@ -942,6 +940,20 @@ def test_a_gpu_name_in_a_cpu_command_is_refused_with_where_it_is_answered(
     assert code == 2
     assert expected in printed.err
     assert "did you mean fma" not in printed.err
+
+
+# Reproducer (12-04): an f64 matrix instruction was asked with an f32 accumulator and refused for its element type
+@pytest.mark.parametrize(("argv", "accumulator"), [(["lookup", "gfx90a", "mfma", "f64"], "register:f64:64x64"),
+                                                   (["lookup", "hip", "mfma", "f16"], "register:f32:64x64")])  # fmt: skip
+def test_a_gpu_matrix_instruction_lookup_answers_as_the_ask_of_its_tile(
+    argv: list[str], accumulator: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code = main(argv)
+
+    printed = capsys.readouterr().out
+    assert code == 0
+    assert "is answered by: python -m alloy.isa ask" in printed and accumulator in printed
+    assert "infeasible" not in printed
 
 
 @pytest.mark.parametrize("name", [
@@ -1415,6 +1427,7 @@ def test_a_pending_tensix_row_with_a_stale_failure_is_unverified_for_an_elementw
     failed = {(r.op, d, r.unit): tensix.Verdict(r.op, d, r.unit, ok=False, rel=0.5) for r in rows for d in ("f32",)}
     monkeypatch.setattr(tensix, "rows", lambda: rows)
     monkeypatch.setattr(tensix, "verdicts", lambda: failed)
+    monkeypatch.setattr(tensix, "ttsim063_verdicts", dict)  # no 0.63 record: it would decide over pending (fdf41ca)
     tiles = Operand("tile_register", "f32", (32, 32))
 
     add = answered(Request("tensix", "add", {"x": tiles}))

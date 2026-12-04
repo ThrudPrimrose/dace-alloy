@@ -509,12 +509,12 @@ MMA_TARGETS: dict[str, tuple[str, str]] = {"cuda": ("sm90", "b128"), "sm90": ("s
 
 def asked_for(args: argparse.Namespace) -> list[str] | None:
     """The ask a lookup stands for: a GPU matrix instruction is a 64x64x64 tile in shared memory with an f32
-    accumulator, and a SoftHier math function is one RVV register; else None."""
+    accumulator (f64 for f64 inputs), and a SoftHier math function is one RVV register; else None."""
     dtype = args.dtype or "f16"
     if args.op in MATRIX_WORDS and args.isa in MMA_TARGETS:
         target, swizzle = MMA_TARGETS[args.isa]
         return ["ask", target, "mma", "--a", f"shared:{dtype}:64x64:row_major:{swizzle}",
-                "--b", f"shared:{dtype}:64x64:col_major:{swizzle}", "--c", "register:f32:64x64"]  # fmt: skip
+                "--b", f"shared:{dtype}:64x64:col_major:{swizzle}", "--c", f"register:{'f64' if dtype == 'f64' else 'f32'}:64x64"]  # fmt: skip
     function = FUNCTION_ALIASES.get(args.op, args.op)
     if args.isa == SOFTHIER and function in functions() and not any(r.op == args.op for r in softhier.rows()):
         return ["ask", SOFTHIER, function, "--x", f"register:{args.dtype or 'f32'}:16"]
