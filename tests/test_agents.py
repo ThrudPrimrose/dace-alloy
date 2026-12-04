@@ -663,10 +663,12 @@ def test_ttsim_grades_a_submission_at_the_fidelity_the_ladder_picks(
 ) -> None:
     # Reproducer (12-04): grade_one.py called host.run, so ttsim graded at the submission's own fidelity, not the ladder's.
     card = ModuleType("host")
-    card.graded = lambda dev, folder: {"ok": True, "err": 0.001, "fidelity": "HiFi3"}  # pyright: ignore[reportAttributeAccessIssue]
+    monkeypatch.setattr(
+        card, "graded", lambda dev, folder: {"ok": True, "err": 0.001, "fidelity": "HiFi3"}, raising=False
+    )
     device = ModuleType("ttnn")
-    device.open_device = lambda device_id: None  # pyright: ignore[reportAttributeAccessIssue]
-    device.close_device = lambda dev: None  # pyright: ignore[reportAttributeAccessIssue]
+    monkeypatch.setattr(device, "open_device", lambda device_id: None, raising=False)
+    monkeypatch.setattr(device, "close_device", lambda dev: None, raising=False)
     monkeypatch.setitem(sys.modules, "host", card)
     monkeypatch.setitem(sys.modules, "ttnn", device)
     monkeypatch.setenv("TTSIM_VERSION", "v1.9.6")
