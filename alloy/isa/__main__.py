@@ -49,6 +49,7 @@ from alloy.isa.table import (
     FMA_FORM,
     NO_MATH,
     WIDTH_KNOBS,
+    AssistHit,
     Hit,
     Table,
     gate,
@@ -910,7 +911,8 @@ def rvv_form(table: Table, name: str) -> str:
     grouped = re.search(r"_[fiu](?:8|16|32|64)(mf?[248])(?:_|$)", vector) if vector.startswith("__riscv_") else None
     single = vector[: grouped.start(1)] + "m1" + vector[grouped.end(1) :] if grouped else vector
     hits = narrowed(single, table.reverse(single)) if single != token else []
-    if not hits:
+    assists = table.assist(single) if single != token and not hits else ()
+    if not hits and not assists:
         return ""
     said = []
     if vector != token:
@@ -919,7 +921,8 @@ def rvv_form(table: Table, name: str) -> str:
     if grouped:
         said.append(f"{single} at register group {grouped.group(1)} (LMUL; vsetvli with {grouped.group(1)} sets it, "
                     "and the m1 row's code over that group computes the same)")  # fmt: skip
-    return "\n".join([f"{name.strip()}: {'; '.join(said)}; {single} is:", *(hit_text(single, hit) for hit in hits)])
+    lines = [hit_text(single, hit) for hit in hits] + [assist_text(single, hit) for hit in assists]
+    return "\n".join([f"{name.strip()}: {'; '.join(said)}; {single} is:", *lines])
 
 
 def rvv_vector_form(token: str) -> str:
@@ -977,9 +980,12 @@ def print_assists(table: Table, name: str) -> None:
         known = [*table.by_assist]
         raise KeyError(f"{name!r}: neither an assist intrinsic nor an assist mnemonic{suggestion(name, known)}")
     for hit in hits:
-        a = hit.assist
-        print(f"{name} = {a.name} on {hit.isa}: helps {a.helps} ({a.mnemonic})")
-        print(f"  {a.note}")
+        print(assist_text(name, hit))
+
+
+def assist_text(name: str, hit: AssistHit) -> str:
+    a = hit.assist
+    return f"{name} = {a.name} on {hit.isa}: helps {a.helps} ({a.mnemonic})\n  {a.note}"
 
 
 def print_host(table: Table) -> None:

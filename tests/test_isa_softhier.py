@@ -8,6 +8,7 @@ import os
 import pathlib
 import re
 import shutil
+import subprocess
 
 import pytest
 
@@ -15,6 +16,7 @@ from alloy.isa import softhier, softhier_harness
 from alloy.isa.__main__ import main
 from alloy.isa.ask import Check, Completion, Feasible, Infeasible, Invalid, Operand, Request, Why, ask
 from alloy.isa.mathkernels import kernel as math_kernel
+from alloy.isa.validate import RISCV_CC, RVV_FLAGS
 from alloy.jsontype import Json
 
 
@@ -588,7 +590,29 @@ def math_rows() -> list[Json]:
             found[kernel] = {"name": kernel, "op": op, "dtype": "f32", "kind": "binary" if binary else "unary",
                              "fn": f"alloy_vec_{kernel}", "code": f"{answer.code}\n{strip_loop(kernel, binary)}",
                              "tol": math_kernel(op, "f32", kernel.rsplit("_", 1)[1]).error_ulp * 2.0**-23}  # fmt: skip
+        # f16 data (v0.1.7): the f32 rung on widened elements; its error, then one f16 rounding (2^-11 relative)
+        halves = {name: shared("f16", 300) for name in operands}
+        answer = ask(Request("softhier", op, halves), verify=False)
+        if not isinstance(answer, Feasible):
+            continue
+        rung = math_kernel(op, "f32", answer.code.split("_f32_", 1)[1].split("(", 1)[0])
+        found[f"{op}_f16"] = {"name": f"alloy_{op}_f16", "op": op, "dtype": "f16", "kind": "binary" if binary else "unary",
+                              "fn": f"alloy_{op}_f16", "code": answer.code,
+                              "tol": 2.0**-11 + rung.error_ulp * 2.0**-23}  # fmt: skip
     return list(found.values())
+
+
+@pytest.mark.rvv
+@pytest.mark.parametrize("row", [r for r in math_rows() if r["dtype"] == "f16"], ids=lambda r: str(r["name"]))
+def test_a_softhier_f16_math_answer_compiles_for_risc_v_vector(row: Json, tmp_path: pathlib.Path) -> None:
+    # reproducer (12-04, v0.1.7): the f16 wrapper called __riscv_vfslidedown_vx_f32m1, which no compiler declares
+    unit = tmp_path / "f16.c"
+    unit.write_text(str(row["code"]))
+
+    build = subprocess.run([RISCV_CC, *RVV_FLAGS, "-ffast-math", "-c", str(unit), "-o", str(tmp_path / "f16.o")],
+                           capture_output=True, text=True, check=False)  # fmt: skip
+
+    assert build.returncode == 0, build.stderr
 
 
 #: Probes of operand-slot hazards, each -x for a loaded x: a load chained into .vi and .vx shifts by 16 and 23 (the
@@ -646,6 +670,7 @@ def test_every_math_function_with_a_softhier_answer_has_a_harness_row() -> None:
     names = {row["op"] for row in math_rows()}
 
     assert names == set(MATH_FUNCTIONS) - {"log1p"}, names
+    assert {row["op"] for row in math_rows() if row["dtype"] == "f16"} == names
 
 
 @pytest.mark.softhier

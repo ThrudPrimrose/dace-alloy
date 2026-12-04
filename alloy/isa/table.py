@@ -340,7 +340,9 @@ def assist_hits(isas: dict[str, Isa]) -> dict[str, tuple[AssistHit, ...]]:
     for isa_name, isa in isas.items():
         for assist in isa.assists:
             index.setdefault(assist.name, []).append(AssistHit(isa_name, assist))
-            index.setdefault(assist.mnemonic, []).append(AssistHit(isa_name, assist))
+            index.setdefault(normalized(assist.mnemonic), []).append(
+                AssistHit(isa_name, assist)
+            )  # vfwmacc.vv -> vfwmacc
     return {key: tuple(hits) for key, hits in index.items()}
 
 

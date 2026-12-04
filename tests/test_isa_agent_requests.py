@@ -37,6 +37,15 @@ def answer(request: str) -> tuple[int, str]:
         ("reverse __riscv_vfmul_vf_f32m4", "__riscv_vfmul_vv_f32m1 = mul on rvv/f32"),
         ("lookup softhier load_f16", "softhier/f16/load: load on spatz"),
         ("lookup softhier alloy_store_f32", "softhier/f32/store: store on spatz"),
+        # Reproducers (12-04, v0.1.7): RVV f16 lanes (Zvfh) and the widening forms
+        ("reverse __riscv_vfadd_vv_f16m1", "__riscv_vfadd_vv_f16m1 = add on rvv/f16"),
+        ("reverse __riscv_vfmacc_vv_f16m2", "__riscv_vfmacc_vv_f16m1 = fma on rvv/f16"),
+        ("reverse vfwmacc.vf", "__riscv_vfwmacc_vv_f32m1 on rvv: helps fma"),
+        ("reverse __riscv_vfwadd_wv_f32m1", "__riscv_vfwadd_wv_f32m1 on rvv: helps add"),
+        ("reverse __riscv_vfwadd_wf_f32m2", "__riscv_vfwadd_wv_f32m1 on rvv: helps add"),
+        ("reverse __riscv_vfwmul_vv_f64m1", "f32 operands into f64 lanes"),
+        ("ask softhier exp --x shared:f16:300", "softhier exp: feasible on spatz"),
+        ("lookup softhier tanh f16", "alloy_tanh_f16"),
     ],
 )
 def test_a_request_an_agent_sent_gets_the_answer_it_was_after(request_: str, expected: str) -> None:

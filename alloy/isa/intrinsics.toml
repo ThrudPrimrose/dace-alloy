@@ -3493,11 +3493,11 @@ note = "round to nearest even by adding 0x7fff plus the lowest kept bit, then ke
 [isa.rvv]
 title = "RISC-V V 1.0 (scalable vectors, vl-driven)"
 vector_bytes = 0
-lanes = { f64 = 0, f32 = 0, i64 = 0, i32 = 0 }
+lanes = { f64 = 0, f32 = 0, f16 = 0, i64 = 0, i32 = 0 }
 mask = true
 schedules = ["scalar", "rvv_vsetvl"]
 gen_mask = "__riscv_vmsltu_vx_u{64,32}m1_b{64,32}(__riscv_vid_v_u{64,32}m1(vl), N - i, vl)"
-note = "Scalable: VLEN is fixed per core (128 bits and up on application cores, 256 on SoftHier's Spatz) and known only at run time - lanes 0 here mean 'runtime length'. Every intrinsic takes vl last: size_t vl = __riscv_vsetvl_e64m1(N - i) per pass, or __riscv_vsetvlmax_e64m1() for a whole register. Rows use LMUL 1 (m1); m2, m4, m8 group 2, 4, 8 registers for longer strips with the same spelling. Masks are vbool<SEW/LMUL>_t. Intrinsics of the v1.0 spec (GCC 14, Clang 17 and later): older toolchains spell them without the __riscv_ prefix. Host flag: -march=rv64gcv (the f16 storage rows: rv64gcv_zvfhmin); checked under qemu-riscv64 at VLEN 256. SoftHier's Spatz rows (alloy/isa/softhier.toml) are this ISA on RV32 with LMUL 8."
+note = "Scalable: VLEN is fixed per core (128 bits and up on application cores, 256 on SoftHier's Spatz) and known only at run time - lanes 0 here mean 'runtime length'. Every intrinsic takes vl last: size_t vl = __riscv_vsetvl_e64m1(N - i) per pass, or __riscv_vsetvlmax_e64m1() for a whole register. Rows use LMUL 1 (m1); m2, m4, m8 group 2, 4, 8 registers for longer strips with the same spelling. Masks are vbool<SEW/LMUL>_t. Intrinsics of the v1.0 spec (GCC 14, Clang 17 and later): older toolchains spell them without the __riscv_ prefix. Host flag: -march=rv64gcv (the f16 storage rows: rv64gcv_zvfhmin; the f16 lanes: rv64gcv_zvfh); checked under qemu-riscv64 at VLEN 256. SoftHier's Spatz rows (alloy/isa/softhier.toml) are this ISA on RV32 with LMUL 8."
 
 # Hardware assists (reverse-lookup: `python -m alloy.isa assist <name>`).
 [[isa.rvv.assists]]
@@ -3511,6 +3511,126 @@ name = "__riscv_vfrsqrt7_v_f64m1"
 mnemonic = "vfrsqrt7.v"
 helps = "sqrt"
 note = "7-bit reciprocal square root estimate; refine with r = r*(1.5 - 0.5*x*r*r) for a fast rsqrt"
+
+[[isa.rvv.assists]]
+name = "__riscv_vfwadd_vv_f32m1"
+mnemonic = "vfwadd.vv"
+helps = "add"
+note = "widening, f16 operands into f32 lanes: w[j] = (wide)a[j] + (wide)b[j]: both narrow operands widened first, so the sum is exact. The narrow operands sit in half a register (f16mf2 at an f32m1 result); the .vf/.wf forms take a scalar narrow operand. Nearest row: lookup rvv add f32 (needs Zvfh)"
+
+[[isa.rvv.assists]]
+name = "__riscv_vfwadd_wv_f32m1"
+mnemonic = "vfwadd.wv"
+helps = "add"
+note = "widening, f16 operands into f32 lanes: w[j] = acc[j] + (wide)b[j]: a wide accumulator plus a narrow operand, rounded once in the wide type. The narrow operands sit in half a register (f16mf2 at an f32m1 result); the .vf/.wf forms take a scalar narrow operand. Nearest row: lookup rvv add f32 (needs Zvfh)"
+
+[[isa.rvv.assists]]
+name = "__riscv_vfwsub_vv_f32m1"
+mnemonic = "vfwsub.vv"
+helps = "sub"
+note = "widening, f16 operands into f32 lanes: w[j] = (wide)a[j] - (wide)b[j]: exact. The narrow operands sit in half a register (f16mf2 at an f32m1 result); the .vf/.wf forms take a scalar narrow operand. Nearest row: lookup rvv sub f32 (needs Zvfh)"
+
+[[isa.rvv.assists]]
+name = "__riscv_vfwsub_wv_f32m1"
+mnemonic = "vfwsub.wv"
+helps = "sub"
+note = "widening, f16 operands into f32 lanes: w[j] = acc[j] - (wide)b[j], rounded once in the wide type. The narrow operands sit in half a register (f16mf2 at an f32m1 result); the .vf/.wf forms take a scalar narrow operand. Nearest row: lookup rvv sub f32 (needs Zvfh)"
+
+[[isa.rvv.assists]]
+name = "__riscv_vfwmul_vv_f32m1"
+mnemonic = "vfwmul.vv"
+helps = "mul"
+note = "widening, f16 operands into f32 lanes: w[j] = (wide)a[j] * (wide)b[j]: exact, the wide significand holds the whole product. The narrow operands sit in half a register (f16mf2 at an f32m1 result); the .vf/.wf forms take a scalar narrow operand. Nearest row: lookup rvv mul f32 (needs Zvfh)"
+
+[[isa.rvv.assists]]
+name = "__riscv_vfwmacc_vv_f32m1"
+mnemonic = "vfwmacc.vv"
+helps = "fma"
+note = "widening, f16 operands into f32 lanes: w[j] = acc[j] + (wide)a[j]*(wide)b[j], accumulator first: a mixed-precision dot product in wide lanes. The narrow operands sit in half a register (f16mf2 at an f32m1 result); the .vf/.wf forms take a scalar narrow operand. Nearest row: lookup rvv fma f32 (needs Zvfh)"
+
+[[isa.rvv.assists]]
+name = "__riscv_vfwnmacc_vv_f32m1"
+mnemonic = "vfwnmacc.vv"
+helps = "fma"
+note = "widening, f16 operands into f32 lanes: w[j] = -(acc[j] + (wide)a[j]*(wide)b[j]). The narrow operands sit in half a register (f16mf2 at an f32m1 result); the .vf/.wf forms take a scalar narrow operand. Nearest row: lookup rvv fma f32 (needs Zvfh)"
+
+[[isa.rvv.assists]]
+name = "__riscv_vfwmsac_vv_f32m1"
+mnemonic = "vfwmsac.vv"
+helps = "fma"
+note = "widening, f16 operands into f32 lanes: w[j] = (wide)a[j]*(wide)b[j] - acc[j]. The narrow operands sit in half a register (f16mf2 at an f32m1 result); the .vf/.wf forms take a scalar narrow operand. Nearest row: lookup rvv fma f32 (needs Zvfh)"
+
+[[isa.rvv.assists]]
+name = "__riscv_vfwnmsac_vv_f32m1"
+mnemonic = "vfwnmsac.vv"
+helps = "fma"
+note = "widening, f16 operands into f32 lanes: w[j] = acc[j] - (wide)a[j]*(wide)b[j]. The narrow operands sit in half a register (f16mf2 at an f32m1 result); the .vf/.wf forms take a scalar narrow operand. Nearest row: lookup rvv fma f32 (needs Zvfh)"
+
+[[isa.rvv.assists]]
+name = "__riscv_vfwredusum_vs_f16m1_f32m1"
+mnemonic = "vfwredusum.vs"
+helps = "reduce_add"
+note = "widening sum: f16 lanes summed into an f32 scalar in an unspecified order (vfwredosum.vs: in lane order). Nearest row: lookup rvv reduce_add f32"
+
+[[isa.rvv.assists]]
+name = "__riscv_vfwadd_vv_f64m1"
+mnemonic = "vfwadd.vv"
+helps = "add"
+note = "widening, f32 operands into f64 lanes: w[j] = (wide)a[j] + (wide)b[j]: both narrow operands widened first, so the sum is exact. The narrow operands sit in half a register (f32mf2 at an f64m1 result); the .vf/.wf forms take a scalar narrow operand. Nearest row: lookup rvv add f64"
+
+[[isa.rvv.assists]]
+name = "__riscv_vfwadd_wv_f64m1"
+mnemonic = "vfwadd.wv"
+helps = "add"
+note = "widening, f32 operands into f64 lanes: w[j] = acc[j] + (wide)b[j]: a wide accumulator plus a narrow operand, rounded once in the wide type. The narrow operands sit in half a register (f32mf2 at an f64m1 result); the .vf/.wf forms take a scalar narrow operand. Nearest row: lookup rvv add f64"
+
+[[isa.rvv.assists]]
+name = "__riscv_vfwsub_vv_f64m1"
+mnemonic = "vfwsub.vv"
+helps = "sub"
+note = "widening, f32 operands into f64 lanes: w[j] = (wide)a[j] - (wide)b[j]: exact. The narrow operands sit in half a register (f32mf2 at an f64m1 result); the .vf/.wf forms take a scalar narrow operand. Nearest row: lookup rvv sub f64"
+
+[[isa.rvv.assists]]
+name = "__riscv_vfwsub_wv_f64m1"
+mnemonic = "vfwsub.wv"
+helps = "sub"
+note = "widening, f32 operands into f64 lanes: w[j] = acc[j] - (wide)b[j], rounded once in the wide type. The narrow operands sit in half a register (f32mf2 at an f64m1 result); the .vf/.wf forms take a scalar narrow operand. Nearest row: lookup rvv sub f64"
+
+[[isa.rvv.assists]]
+name = "__riscv_vfwmul_vv_f64m1"
+mnemonic = "vfwmul.vv"
+helps = "mul"
+note = "widening, f32 operands into f64 lanes: w[j] = (wide)a[j] * (wide)b[j]: exact, the wide significand holds the whole product. The narrow operands sit in half a register (f32mf2 at an f64m1 result); the .vf/.wf forms take a scalar narrow operand. Nearest row: lookup rvv mul f64"
+
+[[isa.rvv.assists]]
+name = "__riscv_vfwmacc_vv_f64m1"
+mnemonic = "vfwmacc.vv"
+helps = "fma"
+note = "widening, f32 operands into f64 lanes: w[j] = acc[j] + (wide)a[j]*(wide)b[j], accumulator first: a mixed-precision dot product in wide lanes. The narrow operands sit in half a register (f32mf2 at an f64m1 result); the .vf/.wf forms take a scalar narrow operand. Nearest row: lookup rvv fma f64"
+
+[[isa.rvv.assists]]
+name = "__riscv_vfwnmacc_vv_f64m1"
+mnemonic = "vfwnmacc.vv"
+helps = "fma"
+note = "widening, f32 operands into f64 lanes: w[j] = -(acc[j] + (wide)a[j]*(wide)b[j]). The narrow operands sit in half a register (f32mf2 at an f64m1 result); the .vf/.wf forms take a scalar narrow operand. Nearest row: lookup rvv fma f64"
+
+[[isa.rvv.assists]]
+name = "__riscv_vfwmsac_vv_f64m1"
+mnemonic = "vfwmsac.vv"
+helps = "fma"
+note = "widening, f32 operands into f64 lanes: w[j] = (wide)a[j]*(wide)b[j] - acc[j]. The narrow operands sit in half a register (f32mf2 at an f64m1 result); the .vf/.wf forms take a scalar narrow operand. Nearest row: lookup rvv fma f64"
+
+[[isa.rvv.assists]]
+name = "__riscv_vfwnmsac_vv_f64m1"
+mnemonic = "vfwnmsac.vv"
+helps = "fma"
+note = "widening, f32 operands into f64 lanes: w[j] = acc[j] - (wide)a[j]*(wide)b[j]. The narrow operands sit in half a register (f32mf2 at an f64m1 result); the .vf/.wf forms take a scalar narrow operand. Nearest row: lookup rvv fma f64"
+
+[[isa.rvv.assists]]
+name = "__riscv_vfwredusum_vs_f32m1_f64m1"
+mnemonic = "vfwredusum.vs"
+helps = "reduce_add"
+note = "widening sum: f32 lanes summed into an f64 scalar in an unspecified order (vfwredosum.vs: in lane order). Nearest row: lookup rvv reduce_add f64"
 
 [isa.rvv.f64.load]
 intrinsic = "__riscv_vle64_v_f64m1"
@@ -3925,6 +4045,104 @@ semantics = "p[j] = v[j] rounded to nearest even bf16"
 recipe = ["__riscv_vreinterpret_v_f32m1_u32m1", "__riscv_vadd_vv_u32m1", "__riscv_vadd_vx_u32m1", "__riscv_vand_vx_u32m1", "__riscv_vsrl_vx_u32m1", "__riscv_vse16_v_u16mf2", "__riscv_vnsrl_wx_u16mf2"]
 code = ["vuint32m1_t x = __riscv_vreinterpret_v_f32m1_u32m1(v)", "vuint32m1_t r = __riscv_vadd_vv_u32m1(x, __riscv_vadd_vx_u32m1(__riscv_vand_vx_u32m1(__riscv_vsrl_vx_u32m1(x, 16, vl), 1, vl), 0x7fff, vl), vl)", "__riscv_vse16_v_u16mf2(p, __riscv_vnsrl_wx_u16mf2(r, 16, vl), vl)"]
 note = "round to nearest even by adding 0x7fff plus the lowest kept bit; vnsrl shifts and narrows in one step. A NaN may round to infinity: quiet it first if NaN can occur. Zvfbfmin's vfncvtbf16 rounds in one instruction"
+
+[isa.rvv.f16.load]
+intrinsic = "__riscv_vle16_v_f16m1"
+mnemonic = "vle16.v"
+signature = "(p, vl) -> v"
+semantics = "v[j] = p[j] for j < vl"
+note = "Zvfh (-march=..._zvfh): f16 arithmetic lanes, twice the f32 lanes per register. Zvfhmin alone has only the f32 load_f16/store_f16 conversions"
+
+[isa.rvv.f16.store]
+intrinsic = "__riscv_vse16_v_f16m1"
+mnemonic = "vse16.v"
+signature = "(p, v, vl) -> void"
+semantics = "p[j] = v[j] for j < vl"
+
+[isa.rvv.f16.broadcast]
+intrinsic = "__riscv_vfmv_v_f_f16m1"
+mnemonic = "vfmv.v.f"
+signature = "(s, vl) -> v"
+semantics = "v[j] = s for j < vl"
+
+[isa.rvv.f16.add]
+intrinsic = "__riscv_vfadd_vv_f16m1"
+mnemonic = "vfadd.vv"
+signature = "(a, b, vl) -> v"
+semantics = "v[j] = a[j] + b[j] for j < vl"
+
+[isa.rvv.f16.sub]
+intrinsic = "__riscv_vfsub_vv_f16m1"
+mnemonic = "vfsub.vv"
+signature = "(a, b, vl) -> v"
+semantics = "v[j] = a[j] - b[j] for j < vl"
+
+[isa.rvv.f16.mul]
+intrinsic = "__riscv_vfmul_vv_f16m1"
+mnemonic = "vfmul.vv"
+signature = "(a, b, vl) -> v"
+semantics = "v[j] = a[j] * b[j] for j < vl"
+
+[isa.rvv.f16.div]
+intrinsic = "__riscv_vfdiv_vv_f16m1"
+mnemonic = "vfdiv.vv"
+signature = "(a, b, vl) -> v"
+semantics = "v[j] = a[j] / b[j] for j < vl"
+
+[isa.rvv.f16.fma]
+intrinsic = "__riscv_vfmacc_vv_f16m1"
+mnemonic = "vfmacc.vv"
+observed = ["vfmadd"]
+signature = "(add, m1, m2, vl) -> v"
+semantics = "v[j] = add[j] + m1[j]*m2[j] for j < vl, rounded once"
+note = "accumulator FIRST, as in the f32 row. A long f16 dot product loses digits: vfwmacc.vv accumulates f16 products in f32 lanes (assist)"
+
+[isa.rvv.f16.min]
+intrinsic = "__riscv_vfmin_vv_f16m1"
+mnemonic = "vfmin.vv"
+signature = "(a, b, vl) -> v"
+semantics = "v[j] = the smaller of a[j], b[j]; a NaN operand gives the other operand, -0 is below +0"
+
+[isa.rvv.f16.max]
+intrinsic = "__riscv_vfmax_vv_f16m1"
+mnemonic = "vfmax.vv"
+signature = "(a, b, vl) -> v"
+semantics = "v[j] = the larger of a[j], b[j]; a NaN operand gives the other operand, -0 is below +0"
+
+[isa.rvv.f16.sqrt]
+intrinsic = "__riscv_vfsqrt_v_f16m1"
+mnemonic = "vfsqrt.v"
+signature = "(a, vl) -> v"
+semantics = "v[j] = sqrt(a[j]) for j < vl, correctly rounded"
+
+[isa.rvv.f16.abs]
+intrinsic = "__riscv_vfabs_v_f16m1"
+mnemonic = "vfabs.v"
+observed = ["vfsgnjx"]
+signature = "(a, vl) -> v"
+semantics = "v[j] = |a[j]|: the sign bit cleared, NaN included"
+
+[isa.rvv.f16.neg]
+intrinsic = "__riscv_vfneg_v_f16m1"
+mnemonic = "vfneg.v"
+observed = ["vfsgnjn"]
+signature = "(a, vl) -> v"
+semantics = "v[j] = -a[j]: the sign bit flipped, NaN and zero included"
+
+[isa.rvv.f16.select]
+intrinsic = "__riscv_vmerge_vvm_f16m1"
+mnemonic = "vmerge.vvm"
+signature = "(f, t, mask, vl) -> v"
+semantics = "v[j] = mask[j] ? t[j] : f[j]"
+note = "operand-order trap: the value for a false lane comes FIRST"
+
+[isa.rvv.f16.gen_mask]
+mnemonic = "vid.v + vmsltu.vx"
+signature = "(i, N, vl) -> pg"
+semantics = "lane j active iff i + j < N"
+recipe = ["__riscv_vmsltu_vx_u16m1_b16", "__riscv_vid_v_u16m1"]
+code = ["__riscv_vmsltu_vx_u16m1_b16(__riscv_vid_v_u16m1(vl), N - i, vl)"]
+note = "rarely needed: a strip-mined loop (rvv_vsetvl) has no tail"
 
 [isa.rvv.i64.load]
 intrinsic = "__riscv_vle64_v_i64m1"

@@ -289,7 +289,7 @@ def test_every_rvv_spelling_is_declared_by_clang(tmp_path: pathlib.Path) -> None
     unit.write_text("#include <riscv_vector.h>\nvoid f(void) {\n" + "".join(f"  (void){n};\n" for n in names) + "}\n")
     flags = [
         "--target=riscv64-linux-gnu",
-        "-march=rv64gcv_zvfhmin",
+        "-march=rv64gcv_zvfh",
         "-ffreestanding",
         "-fsyntax-only",
         "-ferror-limit=0",
@@ -743,7 +743,7 @@ def test_a_lookup_by_an_intrinsic_or_sdk_call_answers_its_row(
 
 
 @pytest.mark.parametrize(("argv", "types"), [
-    (["avx512", "add"], "f64, f32, f16, i64, i32"), (["rvv", "add"], "f64, f32, i64, i32"),
+    (["avx512", "add"], "f64, f32, f16, i64, i32"), (["rvv", "add"], "f64, f32, f16, i64, i32"),
     (["avx512", "exp"], "f64, f32"), (["tensix", "exp"], "f32, bf16"),
 ])  # fmt: skip
 def test_a_lookup_without_an_element_type_lists_the_types_the_op_has(

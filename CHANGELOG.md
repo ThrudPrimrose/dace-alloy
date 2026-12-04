@@ -2,6 +2,19 @@
 
 # Changelog
 
+## Unreleased
+
+- isa rvv: f16 lanes (Zvfh, `-march=rv64gcv_zvfh`): load, store, broadcast, add, sub, mul, div, fma, min, max, sqrt, abs,
+  neg, select and gen_mask at f16m1, run under qemu-riscv64 like the other RVV rows (`reverse __riscv_vfadd_vv_f16m1`
+  was refused: the table had no f16 rows); qemu before 9 gets `x-zvfh=true`, since its `max` CPU leaves Zvfh off
+- isa rvv: the widening forms are assists (vfwadd, vfwsub, vfwmul, vfwmacc, vfwnmacc, vfwmsac, vfwnmsac, vfwredusum;
+  f16 into f32 and f32 into f64), and `reverse` answers them by mnemonic (`vfwmacc.vv`, `vfwmacc.vf`) and by intrinsic
+  at any register group or scalar form (`__riscv_vfwadd_wf_f32m2`); an assist mnemonic with a dot (`vfwmacc.vv`) was
+  never found
+- isa softhier: math functions on f16 data (`ask softhier exp --x shared:f16:N`, `lookup softhier tanh f16`) answer
+  `alloy_<fn>_f16`: the libm-free f32 rung on elements widened by the scalar core (Zfh), narrowed back; GVSoC Spatz
+  has no vfwcvt/vfncvt, and the f16 answer was a refusal
+
 ## 0.1.6 (2026-12-04)
 
 - isa: `lookup gfx90a mfma f64` (any GPU matrix lookup at f64) asks with an f64 accumulator (it asked f32 and was refused); `reverse` answers an RVV intrinsic at register group m2/m4/m8/mf2.. (`__riscv_vfmacc_vv_f32m2`) with its m1 row; `lookup softhier load_f16` / `alloy_store_f32` (a row's typed function name, 171 logged E3 requests) answers that row at that type

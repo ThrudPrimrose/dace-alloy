@@ -2420,8 +2420,9 @@ def softhier_math(request: Request) -> Answer:
     dtype = dtype_of(request) if request.operands else "f32"
     if why := mixed(request):
         return bad(request, Why.MIXED_TYPES, why, spell(x=Operand("shared", dtype)))
+    lanes = "f32" if dtype == "f16" else dtype  # f16 data: the f32 kernel on widened elements (softhier_f16_math)
     rungs = [
-        k for k in ladder(request.op, dtype) if not needs_ieee(k) and not LIBM_CALL.search(render(k, "rvv").source)
+        k for k in ladder(request.op, lanes) if not needs_ieee(k) and not LIBM_CALL.search(render(k, "rvv").source)
     ]
     if not rungs:
         return no(request, Why.NO_RUNG, f"no {request.op} {dtype} kernel builds under -ffast-math without a libm call, "
@@ -2456,7 +2457,41 @@ def softhier_math(request: Request) -> Answer:
     check = Check(
         "compiled", "RISC-V GCC 14 with the SoftHier flags, no undefined symbols; error checked under qemu (rvv)"
     )
+    if dtype == "f16":
+        name, wrapper = softhier_f16_math(request.op, k.name, spelled.source)
+        f16_note = (f"f16 data: no f16 kernel builds without libm, and GVSoC Spatz halts on vfwcvt/vfncvt, so {name} "
+                    f"widens each element with the scalar Zfh conversion into the lanes of {k.name} and narrows the "
+                    "result back (round to nearest even): the f32 rung's error, then one f16 rounding")  # fmt: skip
+        return Feasible(request, "spatz", (Step("spatz", name),), softhier_setup(), f"{code}\n{wrapper}", check,
+                        (f16_note, *notes[:-1]))  # fmt: skip
     return Feasible(request, "spatz", (Step("spatz", k.name),), softhier_setup(), code, check, notes)
+
+
+def softhier_f16_math(op: str, kernel: str, source: str) -> tuple[str, str]:
+    """``alloy_<op>_f16(d, x[, y], n)`` over f16 arrays around the f32 ``kernel``. The elements move between the
+    scalar core and the vector registers with vfslide1down and vfmv.f.s, so no TCDM buffer is read by the scalar core
+    right after an (asynchronous) Spatz store."""
+    arity = re.search(rf"{kernel}\(([^)]*)\)", source).group(1).count(",") + 1  # type: ignore[union-attr]
+    names = "xy"[:arity]
+    params = ", ".join(f"const _Float16* {v}" for v in names)
+    widen = "".join(f"            {v}v = __riscv_vfslide1down_vf_f32m1({v}v, (float){v}[i + j], vl);\n" for v in names)
+    name = f"alloy_{op}_f16"
+    return name, (
+        f"// f16 data: each element widened by the scalar core (fcvt.s.h), {kernel} on the f32 lanes, narrowed back\n"
+        f"void {name}(_Float16* d, {params}, int n) {{\n"
+        "    for (int i = 0; i < n;) {\n"
+        "        size_t vl = __riscv_vsetvl_e32m1(n - i);\n"
+        + "".join(f"        vfloat32m1_t {v}v = __riscv_vfmv_v_f_f32m1(0.0f, vl);\n" for v in names)
+        + f"        for (size_t j = 0; j < vl; ++j) {{\n{widen}        }}\n"
+        f"        vfloat32m1_t r = {kernel}({', '.join(f'{v}v' for v in names)});\n"
+        "        for (size_t j = 0; j < vl; ++j) {\n"
+        "            d[i + j] = (_Float16)__riscv_vfmv_f_s_f32m1_f32(r);\n"
+        "            r = __riscv_vslidedown_vx_f32m1(r, 1, vl);\n"
+        "        }\n"
+        "        i += vl;\n"
+        "    }\n"
+        "}\n"
+    )
 
 
 def softhier_wait(request: Request) -> Answer:

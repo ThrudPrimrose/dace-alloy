@@ -71,7 +71,7 @@ CROSS_CC = "aarch64-linux-gnu-gcc"
 #: RISC-V V: built by the riscv64 cross compiler and run under qemu-riscv64 at VLEN 256; buffers hold VLEN 2048.
 RVV = "rvv"
 RISCV_CC = "riscv64-linux-gnu-gcc"
-RVV_FLAGS = ("-march=rv64gcv_zvfhmin", "-mabi=lp64d")  # Zvfhmin: the f16 storage rows
+RVV_FLAGS = ("-march=rv64gcv_zvfh", "-mabi=lp64d")  # Zvfh: the f16 lanes (it implies Zvfhmin, the f16 storage rows)
 RVV_BITS = 256
 RVV_MAX_BYTES = 256
 HEADERS = {
@@ -262,6 +262,7 @@ def arm_frame(isa: str, dtype: str) -> Frame:
 RVV_LANES = {
     "f64": ("double", "vfloat64m1_t", "f64m1"),
     "f32": ("float", "vfloat32m1_t", "f32m1"),
+    "f16": ("_Float16", "vfloat16m1_t", "f16m1"),
     "i64": ("int64_t", "vint64m1_t", "i64m1"),
     "i32": ("int32_t", "vint32m1_t", "i32m1"),
 }
@@ -315,6 +316,7 @@ BELOW_F16 = {
     "avx512": "_mm512_cmp_ph_mask({a}, {b}, _CMP_LT_OQ)",
     "neon": "vcltq_f16({a}, {b})",
     "sve": "svcmplt_f16(pg, {a}, {b})",
+    "rvv": "__riscv_vmflt_vv_f16m1_b16({a}, {b}, vl)",
 }
 
 
@@ -778,17 +780,21 @@ def c_compiler() -> str | None:
 Emulator = tuple[str, tuple[str, ...], tuple[str, ...]]
 
 
+@functools.cache
+def zvfh(qemu: str) -> str:
+    """The -cpu suffix that turns on Zvfh: experimental (off in max) before qemu 9, on in max from 9."""
+    version = subprocess.run([qemu, "--version"], capture_output=True, text=True, check=False).stdout
+    found = re.search(r"version (\d+)\.(\d+)", version)
+    return ",x-zvfh=true" if found and (int(found[1]), int(found[2])) < (9, 0) else ""
+
+
 def emulated(isa: str) -> Emulator | None:
     """How this host runs an aarch64 or RISC-V ``isa`` under qemu, or None. A kernel run this way earns a real verdict."""
     if isa == RVV:
         cc, qemu = shutil.which(RISCV_CC), shutil.which("qemu-riscv64") or shutil.which("qemu-riscv64-static")
         if platform.machine() == "riscv64" or cc is None or qemu is None:
             return None
-        return (
-            cc,
-            (*RVV_FLAGS, "-static"),
-            (qemu, "-cpu", f"max,vlen={RVV_BITS}"),
-        )  # max: V and Zvfhmin under every qemu since 8.1
+        return cc, (*RVV_FLAGS, "-static"), (qemu, "-cpu", f"max,vlen={RVV_BITS}{zvfh(qemu)}")
     cc, qemu = shutil.which(CROSS_CC), shutil.which("qemu-aarch64") or shutil.which("qemu-aarch64-static")
     if isa not in CROSS or platform.machine() == "aarch64" or cc is None or qemu is None:
         return None

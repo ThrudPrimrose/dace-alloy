@@ -29,6 +29,7 @@ from alloy.isa.validate import (
     validate,
     validate_mnemonic,
     validate_tier,
+    zvfh,
 )
 from helpers import by_isa, sample
 
@@ -490,7 +491,7 @@ def test_a_wrong_arm_row_fails_under_qemu(isa: str, dtype: str, op: str, fields:
 
 RVV_ROWS = [
     (dtype, op)
-    for dtype in ("f64", "f32", "i64", "i32")
+    for dtype in ("f64", "f32", "f16", "i64", "i32")
     for op, entry in TABLE.isas["rvv"].entries(dtype).items()
     if not entry.approximations
 ]
@@ -511,6 +512,11 @@ def test_every_rvv_row_runs_correctly_under_qemu(dtype: str, op: str) -> None:
     [
         ("f64", "fma", {"signature": "(m1, m2, add, vl) -> v"}),
         ("f32", "select", {"signature": "(t, f, mask, vl) -> v"}),
+        (
+            "f16",
+            "fma",
+            {"signature": "(m1, m2, add, vl) -> v"},
+        ),  # reproducer (v0.1.7): the f16 rows run, not compile only
         ("f64", "min", {"intrinsic": "__riscv_vfmax_vv_f64m1"}),  # also differs from minimumNumber on no NaN lane
         (
             "i64",
@@ -801,3 +807,12 @@ def test_every_cpu_target_converts_f16_and_bf16_storage_on_f32_lanes(isa: str, o
     assert TABLE.entry(isa, op, "f32").code
     with pytest.raises(KeyError, match="look under f32"):
         TABLE.entry(isa, op, "f64")
+
+
+# Reproducer (12-04, v0.1.7): qemu 8.2 (CI, Ubuntu 24.04) keeps Zvfh experimental, so every f16 RVV kernel hit SIGILL.
+@pytest.mark.parametrize(("banner", "suffix"), [("8.2.2 (Debian 1:8.2.2+ds-0ubuntu1)", ",x-zvfh=true"), ("9.2.0", "")])
+def test_qemu_turns_on_zvfh_however_its_version_names_it(banner: str, suffix: str, tmp_path: pathlib.Path) -> None:
+    qemu = tmp_path / "qemu-riscv64"
+    qemu.write_text(f"#!/bin/sh\necho 'qemu-riscv64 version {banner}'\n")
+    qemu.chmod(0o755)
+    assert zvfh(str(qemu)) == suffix
