@@ -32,6 +32,11 @@ def answer(request: str) -> tuple[int, str]:
         ("lookup softhier exp f32", "softhier exp: feasible on spatz"),
         ("reverse vfmacc.vf", "vfmacc.vv = fma on rvv"),
         ("reverse __riscv_vfmul_vf_f32m1", "__riscv_vfmul_vv_f32m1 = mul on rvv/f32"),
+        # Reproducers (12-04, HANDOFF-E3-v2 gaps): a register group other than m1, and a row's typed function name
+        ("reverse __riscv_vfmacc_vv_f32m2", "__riscv_vfmacc_vv_f32m1 = fma on rvv/f32"),
+        ("reverse __riscv_vfmul_vf_f32m4", "__riscv_vfmul_vv_f32m1 = mul on rvv/f32"),
+        ("lookup softhier load_f16", "softhier/f16/load: load on spatz"),
+        ("lookup softhier alloy_store_f32", "softhier/f32/store: store on spatz"),
     ],
 )
 def test_a_request_an_agent_sent_gets_the_answer_it_was_after(request_: str, expected: str) -> None:

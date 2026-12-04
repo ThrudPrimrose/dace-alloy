@@ -488,9 +488,19 @@ def types_of(table: Table, isa: str, op: str) -> str:
     return ", ".join(found)
 
 
+#: A row's op with its element type, as SoftHier names a row's function (alloy_load_f16).
+TYPED_NAME = re.compile(r"(?:alloy_)?(?P<op>[a-z_]+?)_(?P<dtype>f16|bf16|f32|f64|i32|i64)")
+
+
 def resolved_lookup(table: Table, args: argparse.Namespace) -> None:
     """Read an intrinsic or SDK call in ``args.op`` as its op, and refuse a typed op named without an element type with
-    the types it has (an untyped SoftHier row needs none)."""
+    the types it has (an untyped SoftHier row needs none). A row's function name with its type (``load_f16``, SoftHier's
+    ``alloy_load_f16``) is that row at that type."""
+    typed = TYPED_NAME.fullmatch(args.op)
+    if typed and typed["op"] in {row_op(r) for r in sdk_rows(args.isa)} and args.dtype in (None, "", typed["dtype"]):
+        if not args.json:
+            print(f"{args.isa}/{args.op}: the {typed['op']} row at {typed['dtype']}; its answer follows")
+        args.op, args.dtype = typed["op"], typed["dtype"]
     args.op = sdk_op(args.isa, args.op, args.json)
     if ALIASES.get(args.isa, args.isa) in table.isas:
         args.op, args.dtype = simd_op(table, args.isa, args.op, args.dtype, args.json)
@@ -868,7 +878,7 @@ def print_hits(table: Table, name: str, as_json: bool = False) -> None:
         print(f"{token}: {NO_MATH[token]}")
     elif (found := library_function(token)) is not None:
         print(f"{token} = {found[0]} ({found[1]}) on {found[2]}: a vector math library call")
-    elif answer := gpu_matrix(token) or rvv_scalar_form(table, name):
+    elif answer := gpu_matrix(token) or rvv_form(table, name):
         print(answer)
     elif declared := sdk_answer(name):
         print(declared)
@@ -890,15 +900,24 @@ def unknown(table: Table, name: str, token: str) -> str:
     return f"{name!r}: neither an intrinsic, mnemonic nor library call in the table{suggestion(token, known)}"
 
 
-def rvv_scalar_form(table: Table, name: str) -> str:
-    """``reverse``'s answer for an RVV scalar-operand instruction or intrinsic: its vector-vector rows; else ``""``."""
-    vector = rvv_vector_form(name.strip().lower())
-    hits = narrowed(vector, table.reverse(vector)) if vector else []
+def rvv_form(table: Table, name: str) -> str:
+    """``reverse``'s answer for an RVV scalar-operand instruction or intrinsic, or an intrinsic at a register group other
+    than m1 (``__riscv_vfmacc_vv_f32m2``): the rows of its vector-vector m1 form; else ``""``."""
+    token = name.strip().lower()
+    vector = rvv_vector_form(token) or token
+    grouped = re.search(r"_[fiu](?:8|16|32|64)(mf?[248])(?:_|$)", vector) if vector.startswith("__riscv_") else None
+    single = vector[: grouped.start(1)] + "m1" + vector[grouped.end(1) :] if grouped else vector
+    hits = narrowed(single, table.reverse(single)) if single != token else []
     if not hits:
         return ""
-    head = (f"{name.strip()}: the scalar-operand form of {vector} (a float or integer register in place of a splat "
-            f"vector: vfmv.v.f/vmv.v.x then {vector} computes the same); {vector} is:")  # fmt: skip
-    return "\n".join([head, *(hit_text(vector, hit) for hit in hits)])
+    said = []
+    if vector != token:
+        said.append(f"the scalar-operand form of {vector} (a float or integer register in place of a splat vector: "
+                    f"vfmv.v.f/vmv.v.x then {vector} computes the same)")  # fmt: skip
+    if grouped:
+        said.append(f"{single} at register group {grouped.group(1)} (LMUL; vsetvli with {grouped.group(1)} sets it, "
+                    "and the m1 row's code over that group computes the same)")  # fmt: skip
+    return "\n".join([f"{name.strip()}: {'; '.join(said)}; {single} is:", *(hit_text(single, hit) for hit in hits)])
 
 
 def rvv_vector_form(token: str) -> str:
