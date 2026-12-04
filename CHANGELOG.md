@@ -2,7 +2,7 @@
 
 # Changelog
 
-## Unreleased
+## 0.1.7 (2026-12-04)
 
 - isa rvv: f16 lanes (Zvfh, `-march=rv64gcv_zvfh`): load, store, broadcast, add, sub, mul, div, fma, min, max, sqrt, abs,
   neg, select and gen_mask at f16m1, run under qemu-riscv64 like the other RVV rows (`reverse __riscv_vfadd_vv_f16m1`
