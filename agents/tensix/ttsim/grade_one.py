@@ -1,7 +1,8 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Correctness of one Tensix submission (or stock/ baseline folder) on ttsim: the card's host.run, verdict to
-FOLDER.ttsim (JSON) and one TTSIM-VERDICT line. Runs inside in_image.sh (the card's ttnn 0.63.0 wheel on ttsim).
+"""Correctness of one Tensix submission (or stock/ baseline folder) on ttsim: the card's host.graded (the fidelity
+ladder), verdict to FOLDER.ttsim (JSON) and one TTSIM-VERDICT line. Runs inside in_image.sh (the card's ttnn 0.63.0
+wheel on ttsim).
 
     python grade_one.py FOLDER
 
@@ -27,7 +28,7 @@ host.timed = lambda call, dev: None  # simulator times mean nothing: skip the 5 
 def main(folder: pathlib.Path) -> int:
     dev = ttnn.open_device(device_id=0)
     try:
-        verdict = host.run(dev, folder)
+        verdict = host.graded(dev, folder)  # the grader picks the fidelity, as on the card
     except Exception as err:
         text = "\n".join(x for x in str(err).splitlines() if not x.lstrip().startswith("---"))  # drop the backtrace
         verdict = {"ok": False, "error": f"{type(err).__name__}: {text[:1500]}",

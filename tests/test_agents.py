@@ -658,6 +658,29 @@ def test_tensix_submission_is_graded_at_the_first_fidelity_that_passes(
     assert verdict == {"ok": True, "ms": 1.0, "fidelity": "HiFi3"}
 
 
+def test_ttsim_grades_a_submission_at_the_fidelity_the_ladder_picks(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Reproducer (12-04): grade_one.py called host.run, so ttsim graded at the submission's own fidelity, not the ladder's.
+    card = ModuleType("host")
+    card.graded = lambda dev, folder: {"ok": True, "err": 0.001, "fidelity": "HiFi3"}  # pyright: ignore[reportAttributeAccessIssue]
+    device = ModuleType("ttnn")
+    device.open_device = lambda device_id: None  # pyright: ignore[reportAttributeAccessIssue]
+    device.close_device = lambda dev: None  # pyright: ignore[reportAttributeAccessIssue]
+    monkeypatch.setitem(sys.modules, "host", card)
+    monkeypatch.setitem(sys.modules, "ttnn", device)
+    monkeypatch.setenv("TTSIM_VERSION", "v1.9.6")
+    sut = loaded(AGENTS / "tensix" / "ttsim" / "grade_one.py")
+    folder = tmp_path / "submissions" / "e3_gemm-kimik31-tool-r1"
+    folder.mkdir(parents=True)
+
+    sut.main(folder)
+
+    verdict = json.loads((tmp_path / "submissions" / "e3_gemm-kimik31-tool-r1.ttsim").read_text())
+    assert verdict == {"name": "e3_gemm-kimik31-tool-r1", "device": "ttsim-bh-v1.9.6", "ok": True, "err": 0.001,
+                       "fidelity": "HiFi3"}  # fmt: skip
+
+
 def test_tensix_stock_folder_keeps_its_own_fidelity(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
     sut = loaded(AGENTS / "tensix" / "agents" / "host.py")
     folder = tmp_path / "stock" / "e3_gemm"
