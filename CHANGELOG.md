@@ -21,8 +21,9 @@
 - backend build: one rendered source is shared only between candidates of the same language; a scalar under a nested
   SVE map is refused too
 - evaluate link: the link stub compiles to a temporary and renames, so concurrent builds never read a half object
-- caching: the matrices, compiler banners, verdict tables, Tensix API and fidelity tables, and CPU facts are read once
-  per process (verdict caches clear when `verify` rewrites them); the source digest covers the ISA headers
+- caching: the matrices, compiler banners (per compiler file: path, inode, size, mtime), verdict tables, Tensix
+  API and fidelity tables, and CPU facts are read once per process (verdict caches clear when `verify` rewrites
+  them); the source digest covers the ISA headers
 
 ## 0.1.7 (2026-12-04)
 

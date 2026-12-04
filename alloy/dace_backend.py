@@ -62,7 +62,9 @@ def build(job: pathlib.Path) -> None:
 
 
 @functools.lru_cache(maxsize=64, typed=True)
-def compiler_banner(path: str) -> str:
+def compiler_banner(path: str, stamp: tuple[str, int, int, int]) -> str:
+    """``path``'s banner; ``stamp`` (its target's real path, inode, size and mtime) keys the cache, so a compiler
+    replaced in place is asked again."""
     banner = subprocess.run([path, "--version"], capture_output=True, text=True, check=False)
     return f"{path} {banner.stdout}"
 
@@ -70,7 +72,10 @@ def compiler_banner(path: str) -> str:
 def compiler_version(executable: str) -> str:
     """Where ``executable`` resolves and the banner it prints; empty when it is absent, which changes the sweep too."""
     path = shutil.which(executable)
-    return "" if path is None else compiler_banner(path)
+    if path is None:
+        return ""
+    st = os.stat(path)
+    return compiler_banner(path, (os.path.realpath(path), st.st_ino, st.st_size, st.st_mtime_ns))
 
 
 @functools.lru_cache(maxsize=16, typed=True)
