@@ -641,7 +641,7 @@ def run(dev: "ttnn.MeshDevice", row: Json, new: bool) -> Json:
     config = ttnn.ComputeConfigDescriptor()
     config.fp32_dest_acc_en = dest_fp32(row)
     config.math_approx_mode = False
-    config.math_fidelity = ttnn.MathFidelity.HiFi4  # LoFi, the default, multiplies with truncated mantissas
+    config.math_fidelity = getattr(ttnn.MathFidelity, row["fidelity"])  # alloy.isa.tensix.fidelity; LoFi is the default
     if row["dtype"] == "f32" and row["kind"] not in (
         "binary",
         "matmul",

@@ -4,6 +4,11 @@
 
 ## 0.1.7 (2026-12-04)
 
+- isa tensix: one math fidelity rule, HiFi2, and HiFi3 for an f32 FPU multiply (`mul_tiles`, `matmul_tiles`); `ask`
+  and `lookup` name it with each FPU row's error at LoFi, HiFi2, HiFi3 and HiFi4 on ttsim (tensix_fidelity.toml),
+  the harness, build_check and the generated kernels run at it, and the agent SPEC states it; every row ran at
+  HiFi4, and LoFi, tt-metal's default, misses the 1e-2 bound on every FPU product (f32 matmul 0.42)
+- isa costs: llvm-mca rows for the rvv f16 rows (`test_every_row_with_a_mnemonic_has_a_cost` failed on 0.1.6's CI)
 - isa rvv: f16 lanes (Zvfh, `-march=rv64gcv_zvfh`): load, store, broadcast, add, sub, mul, div, fma, min, max, sqrt, abs,
   neg, select and gen_mask at f16m1, run under qemu-riscv64 like the other RVV rows (`reverse __riscv_vfadd_vv_f16m1`
   was refused: the table had no f16 rows); qemu before 9 gets `x-zvfh=true`, since its `max` CPU leaves Zvfh off

@@ -1,0 +1,109 @@
+# Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Every FPU row of tensix.toml, its [v06] spelling, at each math fidelity on ttsim v1.9.6 with the card's tt-metal
+# 0.63 (ault jobs 930474 HiFi4, 930828 HiFi3, 930827 HiFi2, 930826 LoFi; agents/tensix/ttsim): the max relative error
+# against the f64 reference (a matmul's relative to the result's largest magnitude). Fidelity sets how many passes the
+# FPU multiplier takes over the operands' mantissa slices (LoFi 1, HiFi4 4); SFPU rows read the same at every fidelity.
+# alloy.isa.tensix.fidelity picks from these the level each row answers with.
+run = "2026-12-04"
+ttsim = "v1.9.6"
+
+[[fpu]]
+op = "add"
+dtype = "bf16"
+rel = { LoFi = 0.00356, HiFi2 = 0.00356, HiFi3 = 0.00356, HiFi4 = 0.00356 }
+
+[[fpu]]
+op = "add"
+dtype = "f32"
+rel = { LoFi = 0.000488, HiFi2 = 0.000488, HiFi3 = 0.000488, HiFi4 = 0.000488 }
+
+[[fpu]]
+op = "mma"
+dtype = "bf16"
+rel = { LoFi = 0.33, HiFi2 = 0.0058, HiFi3 = 0.00299, HiFi4 = 0.00286 }
+
+[[fpu]]
+op = "mma"
+dtype = "f32"
+rel = { LoFi = 0.421, HiFi2 = 0.011, HiFi3 = 0.00253, HiFi4 = 0.00101 }
+
+[[fpu]]
+op = "mul"
+dtype = "bf16"
+rel = { LoFi = 0.0578, HiFi2 = 0.0106, HiFi3 = 0.00902, HiFi4 = 0.00902 }
+
+[[fpu]]
+op = "mul"
+dtype = "f32"
+rel = { LoFi = 0.0682, HiFi2 = 0.0162, HiFi3 = 0.00254, HiFi4 = 0.00195 }
+
+[[fpu]]
+op = "reduce_add"
+dtype = "bf16"
+rel = { LoFi = 0.0313, HiFi2 = 0.00625, HiFi3 = 0.00625, HiFi4 = 0.00625 }
+
+[[fpu]]
+op = "reduce_add"
+dtype = "f32"
+rel = { LoFi = 0.0406, HiFi2 = 0.000977, HiFi3 = 0.000977, HiFi4 = 0.000977 }
+
+[[fpu]]
+op = "reduce_add_col"
+dtype = "bf16"
+rel = { LoFi = 0.0209, HiFi2 = 0.00315, HiFi3 = 0.00315, HiFi4 = 0.00315 }
+
+[[fpu]]
+op = "reduce_add_col"
+dtype = "f32"
+rel = { LoFi = 0.0233, HiFi2 = 0.00101, HiFi3 = 0.00101, HiFi4 = 0.00101 }
+
+[[fpu]]
+op = "reduce_add_row"
+dtype = "bf16"
+rel = { LoFi = 0.0332, HiFi2 = 0.00577, HiFi3 = 0.00577, HiFi4 = 0.00577 }
+
+[[fpu]]
+op = "reduce_add_row"
+dtype = "f32"
+rel = { LoFi = 0.0332, HiFi2 = 0.00116, HiFi3 = 0.00116, HiFi4 = 0.00116 }
+
+[[fpu]]
+op = "reduce_max"
+dtype = "bf16"
+rel = { LoFi = 0, HiFi2 = 0, HiFi3 = 0, HiFi4 = 0 }
+
+[[fpu]]
+op = "reduce_max"
+dtype = "f32"
+rel = { LoFi = 0, HiFi2 = 0, HiFi3 = 0, HiFi4 = 0 }
+
+[[fpu]]
+op = "reduce_max_col"
+dtype = "bf16"
+rel = { LoFi = 0, HiFi2 = 0, HiFi3 = 0, HiFi4 = 0 }
+
+[[fpu]]
+op = "reduce_max_col"
+dtype = "f32"
+rel = { LoFi = 0.000488, HiFi2 = 0.000488, HiFi3 = 0.000488, HiFi4 = 0.000488 }
+
+[[fpu]]
+op = "reduce_max_row"
+dtype = "bf16"
+rel = { LoFi = 0, HiFi2 = 0, HiFi3 = 0, HiFi4 = 0 }
+
+[[fpu]]
+op = "reduce_max_row"
+dtype = "f32"
+rel = { LoFi = 0.000677, HiFi2 = 0.000677, HiFi3 = 0.000677, HiFi4 = 0.000677 }
+
+[[fpu]]
+op = "sub"
+dtype = "bf16"
+rel = { LoFi = 0.00205, HiFi2 = 0.00205, HiFi3 = 0.00205, HiFi4 = 0.00205 }
+
+[[fpu]]
+op = "sub"
+dtype = "f32"
+rel = { LoFi = 0.000489, HiFi2 = 0.000489, HiFi3 = 0.000489, HiFi4 = 0.000489 }

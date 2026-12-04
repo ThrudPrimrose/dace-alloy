@@ -545,7 +545,7 @@ def compute_config(count: int, block: int, reduce: bool, outputs: int = 1) -> di
     return {
         "fp32_dest_acc_en": True,
         "math_approx_mode": False,
-        "math_fidelity": "HiFi4",
+        "math_fidelity": "HiFi2",  # alloy.isa.tensix.fidelity: the generated kernels run on the SFPU only
         "unpack_to_dest_fp32": [*range(count), *([ACC_CB] if reduce else [])],
         "extra_cbs": extra,
     }

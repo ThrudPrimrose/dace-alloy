@@ -1492,13 +1492,17 @@ def tensix_setup(row: tensix.Row, dtype: str) -> dict[str, str]:
         "header": " ".join(f'#include "{header}"' for header in headers),
         "scaffolding": tensix_compute_scaffolding(row.kind),
     }
+    fidelity = f"math_fidelity = {tensix.fidelity(row, dtype)}"
     if dtype == "f32" or row.kind in ("matmul", "reduction"):  # without these, f32 passes DST at bf16 precision
         unpack = (
             "; unpack_to_dest_mode UnpackToDestFp32 for the CBs copied into DST"
             if dtype == "f32" and row.kind not in ("binary", "matmul", "reduction")
             else ""
         )
-        setup["compute config"] = f"fp32_dest_acc_en = true, math_fidelity = HiFi4{unpack}"
+        setup["compute config"] = f"fp32_dest_acc_en = true, {fidelity}{unpack}"
+    else:
+        setup["compute config"] = fidelity
+    setup["fidelity"] = tensix.fidelity_line(row, dtype).strip()
     if row.kind == "reduction":
         setup["scaler"] = "one tile in CB c1: 1 in the first row of each 16x16 face"
     return setup
@@ -1525,8 +1529,8 @@ def sfpi_rung(request: Request) -> Answer:
         "header": f"{includes} (compute_kernel_api.h under TRISC_MATH brings sfpi and the llk SFPU helpers)",
         "scaffolding": "compute kernel (TRISC): define the SFPI helper above namespace NAMESPACE { void MAIN { "
         "init_sfpu(c0, c16); ... } }",
-        "compute config": "fp32_dest_acc_en = true, math_fidelity = HiFi4; unpack_to_dest_mode UnpackToDestFp32 "
-        "for the CBs copied into DST",
+        "compute config": "fp32_dest_acc_en = true, math_fidelity = HiFi2 (the SFPU reads the same at any fidelity); "
+        "unpack_to_dest_mode UnpackToDestFp32 for the CBs copied into DST",
     }
     notes = (f"rung {rung.name}: {rung.error_ulp:.3g} ulp, measured on the card ({rung.card})", rung.note)
     return Feasible(request, "sfpu", steps, setup, rung.code, Check("run", f"card: {rung.card}"), notes)
@@ -1761,7 +1765,8 @@ def tensix_mma(request: Request, m: int, n: int, k: int, nearest: tuple[str, ...
     code = f"{init};\n// per output tile: tile_regs_acquire(); for kt: {call}; ..."
     notes = (
         (
-            "f32 operands reach the FPU as TF32 (A 10 mantissa bits, B 9 at HiFi4); tt-metal 0.63 matmul_tiles takes "
+            "f32 operands reach the FPU as TF32 (A 10 mantissa bits, B 9), of which math_fidelity sets how many "
+            "each product keeps; tt-metal 0.63 matmul_tiles takes "
             "6 arguments (including the trailing transpose flag)"
         ),
     )

@@ -45,6 +45,9 @@ __all__ = [
     "ttsim063_line",
     "ttsim063_verdicts",
     "digest",
+    "fidelity",
+    "fidelity_errors",
+    "fidelity_line",
     "rows",
     "rungs",
     "verdicts",
@@ -54,6 +57,8 @@ __all__ = [
 HERE = pathlib.Path(__file__).parent
 ROWS_PATH = HERE / "tensix.toml"
 VERDICTS_PATH = HERE / "tensix_verified.toml"
+#: Each FPU row's error at every math fidelity on ttsim with tt-metal 0.63 (:func:`fidelity_errors`).
+FIDELITY_PATH = HERE / "tensix_fidelity.toml"
 #: The rows measured on a Blackhole card with tt-metal 0.63 (variant card-0.63), beside ttsim's (variant ttsim-0.8x).
 CARD_PATH = HERE / "tensix_card.toml"
 #: The rows' [v06] spelling on ttsim with the card's tt-metal 0.63 (variant ttsim-0.63): agents/tensix/ttsim runs the
@@ -164,8 +169,9 @@ def recorded(path: pathlib.Path = VERDICTS_PATH) -> Json:
 
 
 def digest(row: Row, dtype: str) -> str:
-    """What a run of ``row`` at ``dtype`` checked: the kernel kind, unit, header, calls, inputs, and bound."""
+    """What a run of ``row`` at ``dtype`` checked: the kernel kind, unit, header, calls, inputs, bound, and FPU fidelity."""
     checked = [row.kind, row.unit, row.header, row.init, row.call, list(row.domain), dtype, tolerance(row, dtype)]
+    checked += [fidelity(row, dtype)] if row.unit == "FPU" else []  # the SFPU reads the same at any fidelity
     return hashlib.sha256(json.dumps(checked).encode()).hexdigest()[:16]
 
 
@@ -219,7 +225,7 @@ def record063(lines: list[str], release: str) -> list[Verdict]:
         'variant = "ttsim-0.63"',
         f'run = "{datetime.datetime.now(datetime.UTC).date().isoformat()}"',
         f'ttsim = "{release}"',
-        'note = "SFPLOADMACRO and the exp FAST_APPROX path disabled (ttsim does not model SFPLOADMACRO); f32 rows ran with fp32_dest_acc_en and UnpackToDestFp32, every row at HiFi4"',
+        'note = "SFPLOADMACRO and the exp FAST_APPROX path disabled (ttsim does not model SFPLOADMACRO); f32 rows ran with fp32_dest_acc_en and UnpackToDestFp32, each row at alloy.isa.tensix.fidelity (HiFi2; HiFi3 for f32 mul and mma)"',
         "",
     ]
     body = []
@@ -263,11 +269,37 @@ def tolerance(row: "Row", dtype: str) -> float:
     return 0.0 if row.kind in ("move", "layout") else TOLERANCE[dtype]
 
 
+def fidelity(row: "Row", dtype: str) -> str:
+    """The math fidelity ``row`` runs at: HiFi2, the fewest FPU passes that keep every bf16 row and every reduction
+    within its bound; HiFi3 for an f32 product on the FPU (mul, mma), which misses 1e-2 at HiFi2 (1.6e-2, 1.1e-2)."""
+    return "HiFi3" if dtype == "f32" and row.unit == "FPU" and row.op in ("mul", "mma") else "HiFi2"
+
+
+@functools.lru_cache(maxsize=None, typed=True)
+def fidelity_errors(op: str, dtype: str) -> dict[str, float]:
+    """FPU row ``op`` at ``dtype``: math fidelity -> its max relative error on ttsim with tt-metal 0.63; empty for a
+    row off the FPU, which reads the same at every fidelity."""
+    found = tomllib.loads(FIDELITY_PATH.read_text())["fpu"]
+    return next((dict(e["rel"]) for e in found if e["op"] == op and e["dtype"] == dtype), {})
+
+
+def fidelity_line(row: "Row", dtype: str) -> str:
+    """The math fidelity ``row`` runs at and, on the FPU, its error at every fidelity, as one line."""
+    line = f"    math_fidelity {fidelity(row, dtype)}"
+    if errors := fidelity_errors(row.op, dtype):
+        measured = ", ".join(f"{level} {rel:.2g}" for level, rel in errors.items())
+        line += (
+            f"; max rel error on ttsim with tt-metal 0.63: {measured} (bound {tolerance(row, dtype):g}); fewer FPU "
+            "passes (LoFi 1, HiFi4 4) run faster and keep fewer mantissa bits of each product"
+        )
+    return line
+
+
 def harness_rows() -> list[Json]:
     """Every row at each of its dtypes, as the harness reads them."""
     return [
         {"op": r.op, "dtype": d, "kind": r.kind, "unit": r.unit, "header": r.header, "init": r.init, "call": r.call,
-         "domain": list(r.domain), "tol": tolerance(r, d)}
+         "domain": list(r.domain), "tol": tolerance(r, d), "fidelity": fidelity(r, d)}
         for r in rows()
         for d in row_dtypes(r)
     ]  # fmt: skip
@@ -331,7 +363,7 @@ def verdicts_text(found: list[Verdict], library: pathlib.Path, image: str) -> st
         f'run = "{datetime.datetime.now(datetime.UTC).date().isoformat()}"',
         f'image = "{image}"',
         f'ttsim = "{TTSIM_RELEASE} sha256:{digest}"',
-        'note = "SFPLOADMACRO disabled (ttsim does not model it); f32 SFPU rows ran with fp32_dest_acc_en and UnpackToDestFp32, every row at HiFi4"',
+        'note = "SFPLOADMACRO disabled (ttsim does not model it); f32 SFPU rows ran with fp32_dest_acc_en and UnpackToDestFp32, each row at alloy.isa.tensix.fidelity (HiFi2; HiFi3 for f32 mul and mma)"',
         "",
     ]
     body = []

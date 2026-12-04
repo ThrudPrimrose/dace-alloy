@@ -72,7 +72,7 @@ def validate_config(folder: pathlib.Path) -> tuple[dict[str, object] | None, lis
     if not isinstance(raw, dict):
         return None, ["config.json: top-level value must be a JSON object"]
     errors: list[str] = []
-    fidelity = raw.get("math_fidelity", "HiFi4")
+    fidelity = raw.get("math_fidelity", "HiFi2")
     if fidelity not in VALID_FIDELITIES:
         errors.append(f"config.json: math_fidelity must be one of {sorted(VALID_FIDELITIES)}, got {fidelity!r}")
     unpack_list = raw.get("unpack_to_dest_fp32", [])
@@ -192,7 +192,7 @@ def genfiles(gen: pathlib.Path, folder: pathlib.Path, cfg: dict[str, object], ta
     files = {
         "chlkc_dst_accum_mode.h": f"constexpr bool DST_ACCUM_MODE = {str(fp32).lower()};\n",
         "chlkc_dst_sync_mode.h": "#define DST_SYNC_MODE DstSync::SyncHalf\n",
-        "chlkc_math_fidelity.h": f"constexpr std::int32_t MATH_FIDELITY = {FIDELITY_CODE[str(cfg.get('math_fidelity', 'HiFi4'))]};\n",
+        "chlkc_math_fidelity.h": f"constexpr std::int32_t MATH_FIDELITY = {FIDELITY_CODE[str(cfg.get('math_fidelity', 'HiFi2'))]};\n",
         "chlkc_math_approx_mode.h": f"constexpr bool APPROX = {str(bool(cfg.get('math_approx_mode', False))).lower()};\n",
         "chlkc_unpack_data_format.h": formats_array("std::int32_t", "unpack_src_format", fmt)
         + formats_array("std::int32_t", "unpack_dst_format", fmt),

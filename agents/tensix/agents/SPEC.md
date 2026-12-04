@@ -16,6 +16,10 @@ are unsure of.
 - `writer.cpp`: data-movement kernel (NCRISC) that writes output tiles to DRAM.
 - `config.json`: `{"fp32_dest_acc_en": bool, "math_approx_mode": bool, "math_fidelity": "HiFi4|HiFi3|HiFi2|LoFi",
   "unpack_to_dest_fp32": [cb indices], "extra_cbs": [{"index": int, "tiles": int, "format": "float32|bfloat16"}]}`.
+  `math_fidelity` (default HiFi2) sets how many passes the FPU multiplier takes over each product's mantissa bits:
+  fewer run faster and lose precision. Use HiFi2, and HiFi3 when an f32 operand is multiplied on the FPU
+  (`mul_tiles`, `matmul_tiles`): on ttsim f32 matmul errs 0.42 at LoFi, 1.1e-2 at HiFi2, 2.5e-3 at HiFi3. SFPU work
+  reads the same at any fidelity. `python -m alloy.isa lookup tensix <op> <dtype>` gives each FPU op's error per fidelity.
 - `NOTES.md`: your design in a few lines, and every API spelling you are unsure of.
 - `QUESTIONS.md`: anything you would ask the owner instead of guessing (leave empty if none).
 

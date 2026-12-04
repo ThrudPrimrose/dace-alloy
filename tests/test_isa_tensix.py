@@ -646,3 +646,40 @@ def test_every_tensix_v06_header_and_card_function_exists_in_pinned_tt_metal_063
             spelling = tensix.card_spelled(row, field)
             fn_name = spelling.split("(")[0].split("<")[0].strip()
             assert re.search(rf"\bALWI\s+void\s+{re.escape(fn_name)}\s*\(", compute_api), (row.op, field, spelling)
+
+
+def test_the_fidelity_alloy_answers_keeps_every_fpu_row_within_its_bound_on_ttsim() -> None:
+    """Reproducer (12-04, v0.1.7): every row ran at HiFi4; LoFi, tt-metal's default, misses the bound on every FPU
+    product (f32 matmul 0.42), and HiFi2 on f32 matmul and mul. Each FPU row's chosen level holds, one level less
+    does not where alloy raised it."""
+    fpu = [(r, d) for r in tensix.rows() if r.unit == "FPU" for d in tensix.row_dtypes(r)]
+
+    chosen = {(r.op, d): tensix.fidelity(r, d) for r, d in fpu}
+
+    assert chosen[("mma", "f32")] == "HiFi3" and chosen[("mul", "f32")] == "HiFi3"
+    assert chosen[("mma", "bf16")] == "HiFi2" and chosen[("reduce_add", "f32")] == "HiFi2"
+    for row, dtype in fpu:
+        errors = tensix.fidelity_errors(row.op, dtype)
+        assert errors[chosen[(row.op, dtype)]] <= tensix.tolerance(row, dtype), (row.op, dtype, errors)
+    products = [(r, d) for r, d in fpu if r.op in ("mul", "mma")]
+    assert [tensix.fidelity_errors(r.op, d)["LoFi"] > tensix.tolerance(r, d) for r, d in products] == [True] * 4
+    raised = [(r, d) for r, d in fpu if chosen[(r.op, d)] == "HiFi3"]
+    assert [tensix.fidelity_errors(r.op, d)["HiFi2"] > tensix.tolerance(r, d) for r, d in raised] == [True, True]
+
+
+def test_a_tensix_answer_names_its_fidelity_and_an_fpu_answer_the_error_at_each(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    main(["lookup", "tensix", "mma", "f32"])
+    main(["lookup", "tensix", "exp", "bf16"])
+
+    out = capsys.readouterr().out
+    assert "math_fidelity HiFi3; max rel error on ttsim with tt-metal 0.63: LoFi 0.42, HiFi2 0.011" in out
+    assert "    math_fidelity HiFi2\n" in out
+
+
+def test_the_harness_runs_each_row_at_the_fidelity_alloy_answers() -> None:
+    sut = {(r["op"], r["dtype"], r["unit"]): r["fidelity"] for r in tensix.harness_rows()}
+
+    assert sut[("mul", "f32", "FPU")] == "HiFi3" and sut[("mul", "f32", "SFPU")] == "HiFi2"
+    assert set(sut.values()) == {"HiFi2", "HiFi3"}

@@ -227,8 +227,8 @@ domain = [-8.0, 8.0]
 note = "fill_tile(dst, value) writes value (a float) to every element of DST tile dst; no circular buffer is read"
 
 # A matrix product of tiles on the FPU: C (one tile) += A (one row of K tiles) x B (one column of them), accumulated in
-# DST. The FPU reads f32 operands at TF32 (A keeps 10 mantissa bits, B 9 at HiFi4) with fp32_dest_acc_en; without it
-# they are cut to bf16. 0.8x starts the hardware with SrcOrder::Reverse (matmul sends in0 to SrcB) and moves the
+# DST. The FPU reads f32 operands at TF32 (A keeps 10 mantissa bits, B 9; the math fidelity sets how many of them each
+# product keeps) with fp32_dest_acc_en; without it they are cut to bf16. 0.8x starts the hardware with SrcOrder::Reverse (matmul sends in0 to SrcB) and moves the
 # transpose flag to matmul_init; 0.6x's mm_init configures everything. Sources: alloy-workspace
 # notes/isa-research/tensix-matmul.md.
 [[ops.mma]]

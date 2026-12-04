@@ -1,11 +1,9 @@
 # Written by `python -m alloy.isa.tensix record063`: every tensix.toml row, its [v06] spelling, on ttsim with
 # the card's tt-metal 0.63 (ttnn 0.63.0 wheel, tt-metalium v0.63.0 image), agents/tensix/ttsim.
 variant = "ttsim-0.63"
-run = "2026-12-03"
+run = "2026-12-04"
 ttsim = "v1.9.6"
-# The NoC rows (unit noc) ran on 2026-12-04 (ault job 930731, same ttsim and image) and were appended; the
-# other rows keep their 2026-12-03 run.
-note = "SFPLOADMACRO and the exp FAST_APPROX path disabled (ttsim does not model SFPLOADMACRO); f32 rows ran with fp32_dest_acc_en and UnpackToDestFp32, every row at HiFi4"
+note = "SFPLOADMACRO and the exp FAST_APPROX path disabled (ttsim does not model SFPLOADMACRO); f32 rows ran with fp32_dest_acc_en and UnpackToDestFp32, each row at alloy.isa.tensix.fidelity (HiFi2; HiFi3 for f32 mul and mma)"
 
 [[verdicts]]
 op = "exp"
@@ -109,7 +107,7 @@ dtype = "f32"
 unit = "FPU"
 ok = true
 rel = 0.0004884663892335738
-digest = "9667925072ebde3f"
+digest = "28703fb8b0d612c1"
 
 [[verdicts]]
 op = "add"
@@ -117,7 +115,7 @@ dtype = "bf16"
 unit = "FPU"
 ok = true
 rel = 0.0035587188612099642
-digest = "799387eb38a083a0"
+digest = "b95bf2f9494e5ca0"
 
 [[verdicts]]
 op = "add"
@@ -141,7 +139,7 @@ dtype = "f32"
 unit = "FPU"
 ok = true
 rel = 0.0004886715617678967
-digest = "e5b8a9cc858bdff9"
+digest = "b5f00ad7a974e15a"
 
 [[verdicts]]
 op = "sub"
@@ -149,7 +147,7 @@ dtype = "bf16"
 unit = "FPU"
 ok = true
 rel = 0.002053388090349076
-digest = "557fbd6f1a6c9e99"
+digest = "69766d992da468a4"
 
 [[verdicts]]
 op = "sub"
@@ -172,16 +170,16 @@ op = "mul"
 dtype = "f32"
 unit = "FPU"
 ok = true
-rel = 0.0019509628308243005
-digest = "e01ded2dc00a6d50"
+rel = 0.0025449372032136665
+digest = "62ab8c170562e5ec"
 
 [[verdicts]]
 op = "mul"
 dtype = "bf16"
 unit = "FPU"
 ok = true
-rel = 0.009019934813916471
-digest = "6c248f1acb7d9550"
+rel = 0.010561763355273228
+digest = "c2b07230c33eee00"
 
 [[verdicts]]
 op = "log"
@@ -336,28 +334,28 @@ rel = 0.0
 digest = "cc213554d5335d6a"
 
 [[verdicts]]
-op = "mma"
+op = "broadcast"
 dtype = "f32"
-unit = "FPU"
+unit = "noc"
 ok = true
-rel = 0.0010107476559308532
-digest = "fdca33563bc11d02"
+rel = 0.0
+digest = "f5d4dfd80249f729"
 
 [[verdicts]]
-op = "mma"
+op = "broadcast"
 dtype = "bf16"
-unit = "FPU"
+unit = "noc"
 ok = true
-rel = 0.0028633085951892206
-digest = "54a629fe8ded9146"
+rel = 0.0
+digest = "6e259ec98ef888d8"
 
 [[verdicts]]
-op = "reduce_add"
+op = "mma"
 dtype = "f32"
 unit = "FPU"
 ok = true
-rel = 0.000976562523260327
-digest = "f8238e813432b5d7"
+rel = 0.0025338468057043094
+digest = "79de7474008eb275"
 
 [[verdicts]]
 op = "sqrt"
@@ -368,12 +366,28 @@ rel = 5.418703968372901e-06
 digest = "6c83506ab53f678c"
 
 [[verdicts]]
+op = "mma"
+dtype = "bf16"
+unit = "FPU"
+ok = true
+rel = 0.005800305279225222
+digest = "ab192fd1903b6541"
+
+[[verdicts]]
+op = "reduce_add"
+dtype = "f32"
+unit = "FPU"
+ok = true
+rel = 0.000976562523260327
+digest = "ab7849d3a8a25f39"
+
+[[verdicts]]
 op = "reduce_add"
 dtype = "bf16"
 unit = "FPU"
 ok = true
 rel = 0.006251516339849335
-digest = "94c2edb38327786d"
+digest = "586d87d5084107ad"
 
 [[verdicts]]
 op = "reduce_max"
@@ -381,7 +395,7 @@ dtype = "f32"
 unit = "FPU"
 ok = true
 rel = 0.0
-digest = "8a2074f106f98b48"
+digest = "1a60b91c9359d442"
 
 [[verdicts]]
 op = "reduce_max"
@@ -389,7 +403,7 @@ dtype = "bf16"
 unit = "FPU"
 ok = true
 rel = 0.0
-digest = "ec351ca9711eba9b"
+digest = "1062ff663a0d8576"
 
 [[verdicts]]
 op = "reduce_add_row"
@@ -397,7 +411,7 @@ dtype = "f32"
 unit = "FPU"
 ok = true
 rel = 0.0011617405207662186
-digest = "53f5483fed596e7b"
+digest = "4ea1ade981027562"
 
 [[verdicts]]
 op = "reduce_add_row"
@@ -405,7 +419,7 @@ dtype = "bf16"
 unit = "FPU"
 ok = true
 rel = 0.005770084332001775
-digest = "7fd382532e9b31c1"
+digest = "68cbec1975d50fff"
 
 [[verdicts]]
 op = "reduce_add_col"
@@ -413,7 +427,7 @@ dtype = "f32"
 unit = "FPU"
 ok = true
 rel = 0.001013338308322327
-digest = "1da7b6f436f1aa8b"
+digest = "eea0ae736e6e9502"
 
 [[verdicts]]
 op = "reduce_add_col"
@@ -421,7 +435,7 @@ dtype = "bf16"
 unit = "FPU"
 ok = true
 rel = 0.0031545741324921135
-digest = "b23ff29c11f2f8d3"
+digest = "2766b1a265a11de1"
 
 [[verdicts]]
 op = "reduce_max_row"
@@ -429,23 +443,7 @@ dtype = "f32"
 unit = "FPU"
 ok = true
 rel = 0.0006771559450308703
-digest = "e3527c3e84b1619e"
-
-[[verdicts]]
-op = "reduce_max_row"
-dtype = "bf16"
-unit = "FPU"
-ok = true
-rel = 0.0
-digest = "fa5fb151c789a786"
-
-[[verdicts]]
-op = "reduce_max_col"
-dtype = "f32"
-unit = "FPU"
-ok = true
-rel = 0.0004882837200619087
-digest = "8f194aa4c2985376"
+digest = "c953062119d06d9d"
 
 [[verdicts]]
 op = "sqrt"
@@ -456,12 +454,28 @@ rel = 0.007722123286332286
 digest = "2bf7f3774f3eaf56"
 
 [[verdicts]]
+op = "reduce_max_row"
+dtype = "bf16"
+unit = "FPU"
+ok = true
+rel = 0.0
+digest = "93aaede2843e099f"
+
+[[verdicts]]
+op = "reduce_max_col"
+dtype = "f32"
+unit = "FPU"
+ok = true
+rel = 0.0004882837200619087
+digest = "7dfb5339193322f1"
+
+[[verdicts]]
 op = "reduce_max_col"
 dtype = "bf16"
 unit = "FPU"
 ok = true
 rel = 0.0
-digest = "f789272adff752fc"
+digest = "a77843e0f68f5fe4"
 
 [[verdicts]]
 op = "scan_add"
@@ -512,20 +526,20 @@ rel = 0.0
 digest = "30244909fc9e28fd"
 
 [[verdicts]]
-op = "transpose"
-dtype = "bf16"
-unit = "unpack"
-ok = true
-rel = 0.0
-digest = "a753bfe33f70de95"
-
-[[verdicts]]
 op = "rsqrt"
 dtype = "f32"
 unit = "SFPU"
 ok = true
 rel = 7.266438827037315e-08
 digest = "9179754eb123f771"
+
+[[verdicts]]
+op = "transpose"
+dtype = "bf16"
+unit = "unpack"
+ok = true
+rel = 0.0
+digest = "a753bfe33f70de95"
 
 [[verdicts]]
 op = "tilize"
@@ -550,6 +564,22 @@ unit = "pack"
 ok = true
 rel = 0.0
 digest = "d36786178a4215d3"
+
+[[verdicts]]
+op = "copy"
+dtype = "f32"
+unit = "noc"
+ok = true
+rel = 0.0
+digest = "a085b9a4ab7c8ef3"
+
+[[verdicts]]
+op = "copy"
+dtype = "bf16"
+unit = "noc"
+ok = true
+rel = 0.0
+digest = "1e88f9fdb60974ed"
 
 [[verdicts]]
 op = "rsqrt"
@@ -590,35 +620,3 @@ unit = "unpack"
 ok = false
 error = "no verdict: ERROR: UndefinedBehavior: tensix_unpacr: unpack_to_dst=0 in_data_format=0 out_data_format=0"
 digest = "457fdb30d1bec1f1"
-
-[[verdicts]]
-op = "broadcast"
-dtype = "f32"
-unit = "noc"
-ok = true
-rel = 0.0
-digest = "f5d4dfd80249f729"
-
-[[verdicts]]
-op = "broadcast"
-dtype = "bf16"
-unit = "noc"
-ok = true
-rel = 0.0
-digest = "6e259ec98ef888d8"
-
-[[verdicts]]
-op = "copy"
-dtype = "f32"
-unit = "noc"
-ok = true
-rel = 0.0
-digest = "a085b9a4ab7c8ef3"
-
-[[verdicts]]
-op = "copy"
-dtype = "bf16"
-unit = "noc"
-ok = true
-rel = 0.0
-digest = "1e88f9fdb60974ed"

@@ -170,7 +170,7 @@ def descriptor(ttnn, folder, cfg, core, cb_plan, tensors, out, reader_rt, writer
     config = ttnn.ComputeConfigDescriptor()
     config.fp32_dest_acc_en = bool(cfg.get("fp32_dest_acc_en", True))
     config.math_approx_mode = bool(cfg.get("math_approx_mode", False))
-    config.math_fidelity = getattr(ttnn.MathFidelity, cfg.get("math_fidelity", "HiFi4"))
+    config.math_fidelity = getattr(ttnn.MathFidelity, cfg.get("math_fidelity", "HiFi2"))
     modes = [unpack_mode(ttnn).Default] * 32
     for i in cfg.get("unpack_to_dest_fp32", []):
         modes[int(i)] = unpack_mode(ttnn).UnpackToDestFp32

@@ -113,7 +113,13 @@ know.
 | SFPU scan (`cumsum_tile`, 2 tiles of a column) | 5.7e-7 | 7.5e-3 |
 
 Full f32 needs `fp32_dest_acc_en`, and `UnpackToDestFp32` for tiles copied into DST. Without them f32 data passes
-DST at bf16 precision (2^-9). The FPU error does not improve at the `HiFi4` fidelity, because SrcA and SrcB hold TF32.
+DST at bf16 precision (2^-9). SrcA and SrcB hold TF32, so even `HiFi4` keeps about 1e-3 on f32.
+
+The math fidelity sets how many passes the FPU multiplier takes over each product's mantissa slices (LoFi 1, HiFi4
+4); the SFPU reads the same at any fidelity. On ttsim with tt-metal 0.63, LoFi misses the 1e-2 bound on every FPU
+product (f32 matmul 0.42, mul 6.8e-2) and on f32 reductions, and HiFi2 misses it on f32 matmul (1.1e-2) and mul
+(1.6e-2). Alloy answers HiFi2, and HiFi3 for an f32 `mul_tiles` or `matmul_tiles` (`tensix.fidelity`); each FPU
+row's error at every fidelity is in `alloy/isa/tensix_fidelity.toml`, and `lookup` prints it.
 
 tt-metal renamed the kernel scaffolding between 0.6x and 0.8x. In 0.63 (the Blackhole card's SDK, `[v06]`) a compute kernel has `namespace NAMESPACE { void MAIN }`, includes `compute_kernel_api/common.h`, `compute_kernel_api/tile_move_copy.h`, `compute_kernel_api/eltwise_unary/eltwise_unary.h` for `init_sfpu`, and `compute_kernel_api/eltwise_binary.h` for `binary_op_init_common`, uses `mm_init` and 6-arg `matmul_tiles(..., false)`, and a reader/writer kernel uses `void kernel_main()` and `#include "dataflow_api.h"` (which declares `TensorAccessor` without `tensor_accessor.h`); 0.8x (the ttsim image) has `kernel_main()`, `compute_kernel_hw_startup`, `copy_init`, and `api/compute/` paths. A row whose call was renamed holds both spellings (`add_tiles_init` in 0.6x, `add_init` in 0.8x); `lookup`, `ask`, and `ask-all` answer in `0.63` (`[v06]`), while the harness builds either version.
 

@@ -619,3 +619,18 @@ def test_the_stock_graupel_composition_needs_no_negative_pow_and_matches_the_fro
     got = torch.cat(sut.e3_graupel_ops(card, tiles), dim=0)
 
     assert sut.e3_verdict("graupel", got, want)["ok"]
+
+
+def test_tensix_build_check_runs_a_config_without_a_fidelity_at_hifi2(tmp_path: pathlib.Path) -> None:
+    # Reproducer (12-04, v0.1.7): a config.json without math_fidelity ran at HiFi4, while alloy answers HiFi2.
+    build_check = loaded(AGENTS / "tensix" / "agents" / "build_check.py")
+    sub = tmp_path / "sub"
+    sub.mkdir()
+    for name in ("reader.cpp", "writer.cpp", "compute.cpp"):
+        (sub / name).write_text("// stub\n")
+    gen = tmp_path / "gen"
+    gen.mkdir()
+
+    build_check.genfiles(gen, sub, {"fp32_dest_acc_en": True}, task="e3_gemm")
+
+    assert "MATH_FIDELITY = 2;" in (gen / "compute" / "chlkc_math_fidelity.h").read_text()
