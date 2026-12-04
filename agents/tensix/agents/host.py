@@ -192,14 +192,37 @@ def descriptor(ttnn, folder, cfg, core, cb_plan, tensors, out, reader_rt, writer
     return ttnn.ProgramDescriptor(kernels=kernels, semaphores=[], cbs=cbs)
 
 
-def run(dev, folder: pathlib.Path) -> dict:
+#: The grader's fidelities, fewest FPU multiplier passes first.
+LADDER = ("LoFi", "HiFi2", "HiFi3", "HiFi4")
+
+
+def config_of(folder: pathlib.Path, fidelity: "str | None") -> dict:
+    """The folder's config.json, its math_fidelity replaced by ``fidelity`` when the grader picks one."""
+    cfg = json.loads((folder / "config.json").read_text())
+    return cfg | ({"math_fidelity": fidelity} if fidelity else {})
+
+
+def graded(dev, folder: pathlib.Path) -> dict:
+    """An agent submission's verdict at the first fidelity of LADDER that passes (the grader picks the fidelity, as
+    alloy hides it; the config's own is ignored), else its verdict at HiFi4. Stock, reference, probe and generated
+    folders keep their config."""
+    if folder.parent.name != "submissions":
+        return run(dev, folder)
+    for level in LADDER:
+        verdict = run(dev, folder, level)
+        if verdict["ok"]:
+            break
+    return {**verdict, "fidelity": level}
+
+
+def run(dev, folder: pathlib.Path, fidelity: "str | None" = None) -> dict:
     import torch
     import ttnn  # pyright: ignore[reportMissingImports] -- only inside the tt-metal image
 
     kernel = kernel_of(folder.name)
     if kernel in TASKS:
-        return task_run(dev, folder, TASKS[kernel])
-    cfg = json.loads((folder / "config.json").read_text())
+        return task_run(dev, folder, TASKS[kernel], fidelity)
+    cfg = config_of(folder, fidelity)
     xs, want = operands(kernel)
     core = ttnn.CoreRangeSet([ttnn.CoreRange(ttnn.CoreCoord(0, 0), ttnn.CoreCoord(0, 0))])
     mem = ttnn.DRAM_MEMORY_CONFIG
@@ -561,7 +584,7 @@ def e3_stock_run(dev, kind: str) -> dict:
     return {**e3_verdict(kind, got, want), "ms": timed(call, dev), "stock": True}
 
 
-def e3_task_run(dev, folder: pathlib.Path, task: dict) -> dict:
+def e3_task_run(dev, folder: pathlib.Path, task: dict, fidelity: "str | None" = None) -> dict:
     """Run one of the four frozen Blackhole E3 tasks (SPEC.md 'E3 tasks') on one Tensix core."""
     if folder.parent.name == "stock":
         return e3_stock_run(dev, task["kind"])
@@ -571,7 +594,7 @@ def e3_task_run(dev, folder: pathlib.Path, task: dict) -> dict:
     xs, want = e3_operands(kind)
     core = ttnn.CoreRangeSet([ttnn.CoreRange(ttnn.CoreCoord(0, 0), ttnn.CoreCoord(0, 0))])
     mem = ttnn.DRAM_MEMORY_CONFIG
-    cfg = json.loads((folder / "config.json").read_text())
+    cfg = config_of(folder, fidelity)
     if kind == "gemm_epilogue":
         dtypes = (ttnn.bfloat16, ttnn.bfloat16, ttnn.float32)
         cb_plan = {0: (2, "bfloat16"), 1: (2, "bfloat16"), 2: (2, "float32"), OUT_CB: (2, "float32")}
@@ -623,11 +646,11 @@ def e3_task_run(dev, folder: pathlib.Path, task: dict) -> dict:
     }
 
 
-def task_run(dev, folder: pathlib.Path, task: dict) -> dict:
+def task_run(dev, folder: pathlib.Path, task: dict, fidelity: "str | None" = None) -> dict:
     """An eval task: the agent's kernels under the contract of SPEC.md, or (a folder under stock/) the program in
     ttnn's stock ops, the baseline and the reference solution every eval task must have before the freeze."""
     if task["kind"] in E3_KINDS:
-        return e3_task_run(dev, folder, task)
+        return e3_task_run(dev, folder, task, fidelity)
     import ttnn  # pyright: ignore[reportMissingImports]
 
     xs, want = task_operands(task)
@@ -641,7 +664,7 @@ def task_run(dev, folder: pathlib.Path, task: dict) -> dict:
         arrays = {n: t for (n, *_), t in zip(task["inputs"], tensors)}
         got = ttnn.to_torch(evaluate(task, arrays, calls))
         return {**verdict_of(task, got, want), "ms": timed(lambda: evaluate(task, arrays, calls), dev), "stock": True}
-    cfg = json.loads((folder / "config.json").read_text())
+    cfg = config_of(folder, fidelity)
     grid = dev.compute_with_storage_grid_size()
     cores = [(x, y) for y in range(grid.y) for x in range(grid.x)]  # core index = y * grid.x + x
     described = folder / "program.json"  # a generated program's cores (options.cores, 0 the whole grid) and placement
@@ -707,7 +730,7 @@ def main() -> int:
             if not folder.is_dir() or (names and not {folder.name, f"{folder.parent.name}/{folder.name}"} & set(names)):
                 continue
             try:
-                verdict = run(dev, folder)
+                verdict = graded(dev, folder)
             except Exception as err:
                 verdict = {
                     "ok": False,
