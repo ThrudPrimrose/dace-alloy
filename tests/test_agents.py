@@ -636,7 +636,9 @@ def test_tensix_build_check_runs_a_config_without_a_fidelity_at_hifi2(tmp_path: 
     assert "MATH_FIDELITY = 2;" in (gen / "compute" / "chlkc_math_fidelity.h").read_text()
 
 
-def test_tensix_submission_is_graded_at_the_first_fidelity_that_passes(tmp_path: pathlib.Path) -> None:
+def test_tensix_submission_is_graded_at_the_first_fidelity_that_passes(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     # Reproducer (12-04): a submission that set LoFi failed the 1e-2 bound on an FPU multiply although HiFi3 passes;
     # the grader now owns the fidelity and climbs LoFi, HiFi2, HiFi3, HiFi4.
     sut = loaded(AGENTS / "tensix" / "agents" / "host.py")
@@ -644,11 +646,11 @@ def test_tensix_submission_is_graded_at_the_first_fidelity_that_passes(tmp_path:
     folder.mkdir(parents=True)
     tried: list[str | None] = []
 
-    def card(dev: object, path: pathlib.Path, fidelity: str | None = None) -> dict:
+    def card(dev: object, path: pathlib.Path, fidelity: str | None = None) -> dict[str, object]:
         tried.append(fidelity)
         return {"ok": fidelity in ("HiFi3", "HiFi4"), "ms": 1.0}
 
-    sut.run = card
+    monkeypatch.setattr(sut, "run", card)
 
     verdict = sut.graded(None, folder)
 
@@ -656,17 +658,17 @@ def test_tensix_submission_is_graded_at_the_first_fidelity_that_passes(tmp_path:
     assert verdict == {"ok": True, "ms": 1.0, "fidelity": "HiFi3"}
 
 
-def test_tensix_stock_folder_keeps_its_own_fidelity(tmp_path: pathlib.Path) -> None:
+def test_tensix_stock_folder_keeps_its_own_fidelity(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
     sut = loaded(AGENTS / "tensix" / "agents" / "host.py")
     folder = tmp_path / "stock" / "e3_gemm"
     folder.mkdir(parents=True)
     tried: list[str | None] = []
 
-    def card(dev: object, path: pathlib.Path, fidelity: str | None = None) -> dict:
+    def card(dev: object, path: pathlib.Path, fidelity: str | None = None) -> dict[str, object]:
         tried.append(fidelity)
         return {"ok": False, "ms": 1.0}
 
-    sut.run = card
+    monkeypatch.setattr(sut, "run", card)
 
     verdict = sut.graded(None, folder)
 
