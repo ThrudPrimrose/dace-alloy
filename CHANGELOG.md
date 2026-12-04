@@ -2,8 +2,10 @@
 
 # Changelog
 
-## Unreleased
+## 0.1.8 (2026-12-05)
 
+- agents tensix: the grader owns the math fidelity and climbs LoFi, HiFi2, HiFi3, HiFi4 to the first that passes
+  the bound, on the card and on ttsim (`grade_one`); a stock folder keeps its own fidelity
 - isa tiles: 64-bit row offsets in the CPU, CDNA and Hopper `mma` tiles (`row * N` overflowed `int` past 2^31
   elements), and the CDNA and Hopper pipelines issue no first-stage load when K has no full block
 - evaluate verify: an `exact` comparison also requires the same dtype (an int32 0 and a float32 0.0 compared equal)
