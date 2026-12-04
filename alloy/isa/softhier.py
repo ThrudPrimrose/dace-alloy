@@ -69,6 +69,8 @@ PLANTED = {
         "flex_dma_async_2d(dst, src, row_bytes, src_stride, dst_stride, rows)",
     ),
     "planted_barrier_global_removed": ("barrier_global", "flex_global_barrier_xy();", ";"),
+    "planted_broadcast_noc_masks_swapped": ("broadcast_noc", "bytes, row_mask, col_mask);", "bytes, col_mask, row_mask);"),
+    "planted_reduce_add_noc_is_max": ("reduce_add_noc", "COLLECTIVE_REDADD_FP_16", "COLLECTIVE_REDMAX_FP_16"),
     "planted_reduce_add_without_tail": ("reduce_add", "i < n;", "i + __riscv_vsetvlmax_e${b}m8() <= n;"),
     "planted_reduce_max_without_tail": ("reduce_max", "i < n;", "i + __riscv_vsetvlmax_e${b}m8() <= n;"),
     "planted_reduce_min_without_tail": ("reduce_min", "i < n;", "i + __riscv_vsetvlmax_e${b}m8() <= n;"),
@@ -149,7 +151,7 @@ def code(row: Row, dtype: str) -> str:
 
 def function(row: Row, dtype: str) -> str:
     """The function of ``row``'s code the check calls by name (vector and barrier rows)."""
-    return f"alloy_{row.op}_{dtype}" if dtype in C_TYPES else f"alloy_{row.key()}"
+    return f"alloy_{row.op}_{dtype}" if dtype in C_TYPES and row.unit != "idma" else f"alloy_{row.key()}"
 
 
 def tolerance(row: Row, dtype: str) -> float:

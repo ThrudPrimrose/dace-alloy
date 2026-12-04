@@ -175,7 +175,6 @@ header = "eltwise_binary_sfpu.h"
 init = { v06 = "sub_binary_tile_init(); ltz_tile_init()", v08 = "lt_binary_tile_init()" }
 call = { v06 = "sub_binary_tile(0, 1, 0); ltz_tile(0)", v08 = "lt_binary_tile(0, 1, 0)" }
 domain = [-8.0, 8.0]
-pending = true
 note = "tt-metal 0.63 has no lt_binary_tile: subtract (sub_binary_tile) and test the sign (ltz_tile, compute_kernel_api/eltwise_unary/comp.h). Exact for finite inputs whose difference is normal: a rounded a - b keeps the sign of a - b, and Tensix flushes a subnormal difference to 0."
 
 [[ops.gt]]
@@ -185,7 +184,6 @@ header = "eltwise_binary_sfpu.h"
 init = { v06 = "sub_binary_tile_init(); gtz_tile_init()", v08 = "gt_binary_tile_init()" }
 call = { v06 = "sub_binary_tile(0, 1, 0); gtz_tile(0)", v08 = "gt_binary_tile(0, 1, 0)" }
 domain = [-8.0, 8.0]
-pending = true
 note = "tt-metal 0.63 has no gt_binary_tile: subtract (sub_binary_tile) and test the sign (gtz_tile, compute_kernel_api/eltwise_unary/comp.h). Exact for finite inputs whose difference is normal: a rounded a - b keeps the sign of a - b, and Tensix flushes a subnormal difference to 0."
 
 [[ops.le]]
@@ -195,7 +193,6 @@ header = "eltwise_binary_sfpu.h"
 init = { v06 = "sub_binary_tile_init(); lez_tile_init()", v08 = "le_binary_tile_init()" }
 call = { v06 = "sub_binary_tile(0, 1, 0); lez_tile(0)", v08 = "le_binary_tile(0, 1, 0)" }
 domain = [-8.0, 8.0]
-pending = true
 note = "tt-metal 0.63 has no le_binary_tile: subtract (sub_binary_tile) and test the sign (lez_tile, compute_kernel_api/eltwise_unary/comp.h). Exact for finite inputs whose difference is normal: a rounded a - b keeps the sign of a - b, and Tensix flushes a subnormal difference to 0."
 
 [[ops.ge]]
@@ -205,7 +202,6 @@ header = "eltwise_binary_sfpu.h"
 init = { v06 = "sub_binary_tile_init(); gez_tile_init()", v08 = "ge_binary_tile_init()" }
 call = { v06 = "sub_binary_tile(0, 1, 0); gez_tile(0)", v08 = "ge_binary_tile(0, 1, 0)" }
 domain = [-8.0, 8.0]
-pending = true
 note = "tt-metal 0.63 has no ge_binary_tile: subtract (sub_binary_tile) and test the sign (gez_tile, compute_kernel_api/eltwise_unary/comp.h). Exact for finite inputs whose difference is normal: a rounded a - b keeps the sign of a - b, and Tensix flushes a subnormal difference to 0."
 
 # m ? t : f per lane on three DST tiles, the condition a tile of 0.0 and nonzero (a comparison's result).
@@ -473,3 +469,26 @@ init = "pack_untilize_init<1, 1>(c0, c16)"
 call = "pack_untilize_block<1, 1>(c0, 1, c16)"
 domain = [-8.0, 8.0]
 note = "One tile in CB c0 into one row-major 32x32 block in CB c16 (32 rows of 32 elements), after cb_wait_front(c0, 1) and cb_reserve_back(c16, 1); the call acquires DST and packs itself. The template arguments are the block's and the full row's width in tiles; pack_untilize_uninit(c16) before the CB packs tiles again."
+
+# NoC moves between cores (the remote level of the abstract machine): a dataflow kernel writes bytes of its L1 into
+# another core's L1, addressed by that core's NoC coordinates (on the host: device->worker_core_from_logical_core).
+# The harness runs the sender on core (0, 0) and the receivers on cores (1, 0) to (3, 0): the sender reads tiles from
+# DRAM into CB 0 and writes them to CB 0's address on the receivers, then raises their semaphore 0; each receiver
+# waits on it and writes what landed to DRAM, which must equal the input bit for bit. Tensix has no NoC reduction.
+[[ops.copy]]
+kind = "noc_unicast"
+unit = "noc"
+header = "dataflow_api.h"
+init = "uint64_t dst = get_noc_addr(x, y, l1_addr)"
+call = "noc_async_write(get_read_ptr(cb), dst, bytes)"
+domain = [-8.0, 8.0]
+note = "A dataflow kernel (void kernel_main()) writes to core (x, y)'s L1 at l1_addr; x, y are NoC coordinates, not logical ones. noc_async_write_barrier() (wait on=noc_write) completes the write; then noc_semaphore_inc(get_noc_addr(x, y, get_semaphore(id)), 1) and noc_async_atomic_barrier() tell the receiver, which noc_semaphore_wait()s on its semaphore before it reads. A read from another core is noc_async_read(get_noc_addr(x, y, l1_addr), dst_l1, bytes) and noc_async_read_barrier()."
+
+[[ops.broadcast]]
+kind = "noc_multicast"
+unit = "noc"
+header = "dataflow_api.h"
+init = "uint64_t dst = get_noc_multicast_addr(x_start, y_start, x_end, y_end, l1_addr)"
+call = "noc_async_write_multicast(get_read_ptr(cb), dst, bytes, cores)"
+domain = [-8.0, 8.0]
+note = "One write to every core of a NoC rectangle, NoC coordinates, cores of them (the sender outside it; noc_async_write_multicast_loopback_src includes it). The corners follow the kernel's NoC: tt-metal's multicast examples swap start and end on NOC_1, and ttsim ran the checked sender with the larger corner as start (it refuses the smaller corner first: UnsupportedFunctionality noc_cmd_ctrl). noc_async_write_barrier() (wait on=noc_write) completes it; then set a local semaphore word to 1 and noc_semaphore_set_multicast(get_semaphore(id), get_noc_multicast_addr(x_start, y_start, x_end, y_end, get_semaphore(id)), cores) so each receiver's noc_semaphore_wait() returns."

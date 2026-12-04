@@ -403,6 +403,77 @@ void alloy_wait_idma(void) {
 }
 """
 
+# NoC rows (the remote level of the abstract machine): iDMA between the TCDMs of the mesh's clusters. A point-to-point
+# copy names the other cluster's TCDM as remote_cid(cid, offset). The collectives select clusters by mesh position: a
+# cluster is selected when the bits set in row_mask of its x and the bits set in col_mask of its y equal the issuing
+# cluster's, so (0, 0) selects the whole mesh, (0, num_cluster_y - 1) the issuer's mesh row, and (num_cluster_x - 1, 0)
+# its column, the issuer always included (measured on GVSoC 12-04). One cluster issues a collective; the others call
+# nothing. A broadcast pushes the issuer's bytes to the selected clusters; a reduction pulls their elements and writes
+# the elementwise sum into the issuer's TCDM. No max row: GVSoC's iDMA max reduction (COLLECTIVE_REDMAX_FP_16) starts
+# from 0, so elements that are negative in every selected cluster give 0 (measured 12-04). Both complete with `wait on=idma`, and `barrier kind=global` orders
+# them with the other clusters' reads and writes.
+[[ops.copy]]
+name = "copy_remote"
+unit = "idma"
+kind = "dma_remote"
+dtypes = ["bytes"]
+call = "flex_dma_async_1d(remote_cid(cid, offset), local(offset), bytes)"
+note = "remote_cid(cid, offset) is cluster cid's TCDM: a push names it as dst, a pull as src; the other cluster's cores call nothing, so order the copy with them by barrier kind=global (before: the data is ready; after: it landed); at most 16 transfers in flight per DMA core (idma_outstand_txn), and the wait completes all of them"
+code = """
+#include "flex_dma_pattern.h"
+// issue a copy of `bytes` contiguous bytes from src to dst, 64-bit addresses: local(offset) for this cluster's TCDM,
+// remote_cid(cid, offset) for cluster cid's; every core of the cluster calls it, the DMA core issues
+void alloy_copy_1d(uint64_t dst, uint64_t src, size_t bytes) {
+    if (flex_is_dm_core()) flex_dma_async_1d(dst, src, bytes);
+}
+// wait on=idma: the DMA core waits for every transfer it issued (other cores return at once); before another core
+// reads what landed, the cluster meets (barrier kind=cluster), and another cluster after barrier kind=global
+void alloy_wait_idma(void) {
+    if (flex_is_dm_core()) flex_dma_async_wait_all();
+}
+"""
+
+[[ops.broadcast]]
+name = "broadcast_noc"
+unit = "idma"
+kind = "noc_broadcast"
+dtypes = ["bytes"]
+call = "flex_dma_async_broadcast(dst_offset, src_offset, bytes, row_mask, col_mask)"
+note = "the issuing cluster's TCDM bytes at src_offset land at dst_offset in every selected cluster's TCDM, its own included: row_mask, col_mask = 0, 0 for the whole mesh, 0, num_cluster_y - 1 for the issuer's mesh row, num_cluster_x - 1, 0 for its column; offsets, not addresses (no local()); one cluster calls it"
+code = """
+#include "flex_dma_pattern.h"
+// issue a broadcast of `bytes` bytes at TCDM offset src_offset of this cluster to TCDM offset dst_offset of every
+// cluster the masks select (this one too); every core of the issuing cluster calls it, its DMA core issues
+void alloy_broadcast_noc(uint32_t dst_offset, uint32_t src_offset, size_t bytes, uint16_t row_mask, uint16_t col_mask) {
+    if (flex_is_dm_core()) flex_dma_async_broadcast(dst_offset, src_offset, bytes, row_mask, col_mask);
+}
+// wait on=idma: the DMA core waits for every transfer it issued (other cores return at once)
+void alloy_wait_idma(void) {
+    if (flex_is_dm_core()) flex_dma_async_wait_all();
+}
+"""
+
+[[ops.reduce_add]]
+name = "reduce_add_noc"
+unit = "idma"
+kind = "noc_reduce"
+dtypes = ["f16"]
+call = "flex_dma_async_reduction(dst_offset, src_offset, count * 2, COLLECTIVE_REDADD_FP_16, row_mask, col_mask)"
+note = "the elementwise f16 sum over the selected clusters (the issuer's own included) of count elements at TCDM offset src_offset lands at dst_offset in the issuer's TCDM; row_mask, col_mask = 0, 0 for the whole mesh; f16 only (the iDMA reduces 16-bit elements: COLLECTIVE_REDADD_FP_16); one cluster calls it, after the others wrote src (barrier kind=global)"
+code = """
+#include "flex_dma_pattern.h"
+// issue dst[i] = the sum of src[i] over every cluster the masks select (this one too), i < count, f16 at TCDM
+// offsets; every core of the issuing cluster calls it, its DMA core issues
+void alloy_reduce_add_noc(uint32_t dst_offset, uint32_t src_offset, size_t count, uint16_t row_mask, uint16_t col_mask) {
+    if (flex_is_dm_core())
+        flex_dma_async_reduction(dst_offset, src_offset, count * 2, COLLECTIVE_REDADD_FP_16, row_mask, col_mask);
+}
+// wait on=idma: the DMA core waits for every transfer it issued (other cores return at once)
+void alloy_wait_idma(void) {
+    if (flex_is_dm_core()) flex_dma_async_wait_all();
+}
+"""
+
 # The waits are checked inside the programs of the rows that issue the work (`checked_by`), whose code holds them.
 [[ops.wait]]
 name = "wait_idma"

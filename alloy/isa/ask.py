@@ -55,7 +55,7 @@ __all__ = [
 ]
 
 STRICT = ConfigDict(extra="forbid", strict=True, frozen=True)
-Space = Literal["register", "vector", "tile_register", "shared", "global", "constant"]
+Space = Literal["register", "vector", "tile_register", "shared", "remote", "global", "constant"]
 Layout = Literal["row_major", "col_major"]
 Swizzle = Literal["none", "b32", "b64", "b128", "xor:8"]
 SPACES, LAYOUTS, SWIZZLES = get_args(Space), get_args(Layout), get_args(Swizzle)
@@ -63,7 +63,8 @@ SPACES, LAYOUTS, SWIZZLES = get_args(Space), get_args(Layout), get_args(Swizzle)
 #: Tensix circular buffers); an operand may use either. Per target, since one word differs: CUDA's local memory is
 #: thread-private global memory, while SoftHier's ``local`` and CDNA's local data share are the shared scratchpad.
 GPU_SPACES = {"smem": "shared", "shmem": "shared", "gmem": "global", "hbm": "global", "dram": "global",
-              "reg": "register", "registers": "register", "const": "constant", "cmem": "constant"}  # fmt: skip
+              "reg": "register", "registers": "register", "const": "constant", "cmem": "constant", "dsmem": "remote",
+              "distributed_shared": "remote"}  # fmt: skip
 CPU_SPACES = {"memory": "global", "mem": "global", "ram": "global", "dram": "global", "reg": "register",
               "registers": "register", "simd": "vector", "vreg": "vector"}  # fmt: skip
 SPACE_NAMES: dict[str, dict[str, str]] = {
@@ -76,8 +77,10 @@ SPACE_NAMES: dict[str, dict[str, str]] = {
     **dict.fromkeys(tile.CDNA, GPU_SPACES | {"lds": "shared", "local": "shared", "vgpr": "register", "sgpr": "register",
                                              "agpr": "tile_register", "acc": "tile_register", "vram": "global"}),
     "tensix": {"cb": "shared", "circular_buffer": "shared", "l1": "shared", "sram": "shared", "dram": "global",
+               "remote_l1": "remote", "remote_cb": "remote",
                "dst": "tile_register", "dest": "tile_register", "srca": "tile_register", "srcb": "tile_register"},
     "softhier": {"tcdm": "shared", "local": "shared", "l1": "shared", "spm": "shared", "hbm": "global",
+                 "remote_tcdm": "remote",
                  "dram": "global", "l2": "global", "vreg": "vector"},
 }  # fmt: skip
 
@@ -677,12 +680,21 @@ def bounded_answer(request: Request) -> Answer | None:
     return None
 
 
-def answered(request: Request, verify: bool) -> Answer:
+def misnamed(request: Request) -> Answer | None:
+    """The refusal of a request whose target or unit does not exist, else None."""
     if request.target not in UNITS:
         return bad(request, Why.TARGET, f"no target {request.target!r}", *(f"target {t}" for t in TARGETS))
     if request.unit and request.unit not in UNITS[request.target]:
         units = (f"unit {u}" for u in UNITS[request.target])
         return bad(request, Why.UNIT_NAME, f"{request.target} has no unit {request.unit!r}", *units)
+    return None
+
+
+def answered(request: Request, verify: bool) -> Answer:
+    if (refused := misnamed(request)) is not None:
+        return refused
+    if any(o.space == "remote" for o in request.operands.values()):
+        return remote_answer(request)
     if request.target == "softhier":
         return softhier_op(request)
     if request.op == "wait":
@@ -1356,7 +1368,7 @@ def ttsim_check(row: tensix.Row, dtype: str) -> Check | str:
 def tensix_rows(request: Request, dtype: str) -> list[tensix.Row] | Infeasible:
     """The Tensix rows of the request's operation on the unit it asks (any unit if none), the SFPU first for f32."""
     op = f"{request.op}_{request.dim}" if request.dim in ("row", "col") else request.op
-    rows = [r for r in tensix.rows() if r.op == op]
+    rows = [r for r in tensix.rows() if r.op == op and r.unit != "noc"]  # NoC rows answer remote operands only
     if not rows and request.op == "reduce_min":
         return no(request, Why.NO_ROW, "Tensix reduce_tile pools SUM, AVG, and MAX; it has no MIN", "tensix neg",
                   "tensix reduce_max",
@@ -2538,6 +2550,28 @@ def spatz_extent(request: Request, row: softhier.Row) -> int | Answer:
     return n
 
 
+def softhier_copy_refusal(request: Request, near: str) -> Answer | None:
+    """The refusal of a SoftHier copy the iDMA rows cannot do (types, spaces, swizzles, TCDM size), else None."""
+    src, dst = request.operands["src"], request.operands["dst"]
+    if src.dtype != dst.dtype:
+        return bad(request, Why.MIXED_TYPES, f"a copy converts nothing: src is {src.dtype}, dst is {dst.dtype}", near)
+    if {src.space, dst.space} not in ({"global", "shared"}, {"shared", "remote"}):
+        return no(request, Why.SPACE, f"the checked iDMA rows copy between HBM (global) and TCDM (shared), or between "
+                  f"this cluster's TCDM and another's (remote), not {src.space} to {dst.space}", near,
+                  spell(src=Operand("shared", src.dtype, (4096,)), dst=Operand("remote", src.dtype, (4096,))))  # fmt: skip
+    if src.dtype not in SOFTHIER_BYTES:
+        return no(request, Why.ELEMENT_TYPE, f"no element size for {src.dtype}", near)
+    if swizzled(src) or swizzled(dst) or src.layout != dst.layout:
+        return no(request, Why.SWIZZLE if swizzled(src) or swizzled(dst) else Why.LAYOUT,
+                  "iDMA copies bytes in order: no swizzle, no transpose", near)  # fmt: skip
+    size = SOFTHIER_BYTES[src.dtype]
+    tcdm = dst if dst.space != "global" else src
+    if math.prod(tcdm.shape or (1,)) * size > softhier.config()["cluster_tcdm_size"]:
+        return no(request, Why.SHAPE, f"{tcdm.spelled()} does not fit the cluster's TCDM "
+                  f"({softhier.config()['cluster_tcdm_size'] // 1024} KiB)", near)  # fmt: skip
+    return None
+
+
 def softhier_copy(request: Request) -> Answer:
     """A copy between HBM (global) and the cluster's TCDM (shared) on the iDMA: one contiguous run (1D), or a block of
     rows of a larger row-major matrix (2D, a stride on each side). Asynchronous: wait on=idma completes it."""
@@ -2546,26 +2580,15 @@ def softhier_copy(request: Request) -> Answer:
         return bad(request, Why.OPERANDS, "copy takes operands src and dst")
     src, dst = ops["src"], ops["dst"]
     near = spell(src=Operand("global", src.dtype, (64, 64)), dst=Operand("shared", src.dtype, (32, 64)))
-    if src.dtype != dst.dtype:
-        return bad(request, Why.MIXED_TYPES, f"a copy converts nothing: src is {src.dtype}, dst is {dst.dtype}", near)
-    if {src.space, dst.space} != {"global", "shared"}:
-        return no(request, Why.SPACE, f"the checked iDMA rows copy between HBM (global) and TCDM (shared), not "
-                  f"{src.space} to {dst.space}", near)  # fmt: skip
-    if src.dtype not in SOFTHIER_BYTES:
-        return no(request, Why.ELEMENT_TYPE, f"no element size for {src.dtype}", near)
-    if swizzled(src) or swizzled(dst) or src.layout != dst.layout:
-        return no(request, Why.SWIZZLE if swizzled(src) or swizzled(dst) else Why.LAYOUT,
-                  "iDMA copies bytes in order: no swizzle, no transpose", near)  # fmt: skip
+    if (refused := softhier_copy_refusal(request, near)) is not None:
+        return refused
     size = SOFTHIER_BYTES[src.dtype]
-    tcdm = dst if dst.space == "shared" else src
-    if math.prod(tcdm.shape or (1,)) * size > softhier.config()["cluster_tcdm_size"]:
-        return no(request, Why.SHAPE, f"{tcdm.spelled()} does not fit the cluster's TCDM "
-                  f"({softhier.config()['cluster_tcdm_size'] // 1024} KiB)", near)  # fmt: skip
     hbm = "hbm_west(node, offset)"
-    where = {"global": hbm, "shared": "local(offset)"}
+    where = {"global": hbm, "shared": "local(offset)", "remote": "remote_cid(cid, offset)"}
+    remote = "remote" in (src.space, dst.space)
     if math.prod(src.shape or (1,)) == math.prod(dst.shape or (1,)):  # the whole operand, packed on both sides: one run
         nbytes = math.prod(src.shape or (1,)) * size
-        row = softhier_row("copy_1d")
+        row = softhier_row("copy_remote" if remote else "copy_1d")
         call = f"alloy_copy_1d({where[dst.space]}, {where[src.space]}, {nbytes})"
         notes: tuple[str, ...] = (f"{nbytes} bytes in one transfer",)
     else:
@@ -2574,6 +2597,9 @@ def softhier_copy(request: Request) -> Answer:
         if len(block) != 2 or len(matrix) != 2 or block[0] > matrix[0] or block[1] > matrix[1]:
             return no(request, Why.SHAPE, f"a copy of a part moves a block of rows of a row-major matrix, both named "
                       f"rows x cols: {small.spelled()} is no block of {large.spelled()}", near)  # fmt: skip
+        if remote:
+            return no(request, Why.SHAPE, "the checked copy between clusters moves the whole operand in one run",
+                      spell(src=Operand(src.space, src.dtype, large.shape), dst=Operand(dst.space, src.dtype, large.shape)))  # fmt: skip
         rows_, row_bytes, strided = block[0], block[1] * size, matrix[1] * size
         if block[1] == matrix[1]:  # whole rows: one run that starts at row row0
             row = softhier_row("copy_1d")
@@ -2591,10 +2617,191 @@ def softhier_copy(request: Request) -> Answer:
             call = f"alloy_copy_2d({dst_at}, {src_at}, {row_bytes}, {dst_stride}, {src_stride}, {rows_})"
             notes = ((f"{rows_} rows of {row_bytes} bytes; the block's corner (row0, col0) in the {matrix[0]} x "
                      f"{matrix[1]} matrix"),)  # fmt: skip
-    notes += ((f"HBM of v1: {hbm} or hbm_south(node, offset), node 0 or 1; every core calls the function, the DMA core "
-              "(flex_is_dm_core(), the last) issues"),)  # fmt: skip
+    if remote:
+        notes += ((f"cid is the other cluster's id (flex_get_cluster_id(), cid = y * {softhier.config()['num_cluster_x']} "
+                  "+ x); every core of this cluster calls the function, its DMA core issues; before: barrier "
+                  "kind=global if the other cluster writes what is copied; after the wait: barrier kind=global before "
+                  "it reads what landed"),)  # fmt: skip
+    else:
+        notes += ((f"HBM of v1: {hbm} or hbm_south(node, offset), node 0 or 1; every core calls the function, the DMA "
+                  "core (flex_is_dm_core(), the last) issues"),)  # fmt: skip
     steps = (Step("idma", call),)
     return softhier_feasible(request, row, "bytes", steps, notes, Completion("idma", "wait on=idma"))
+
+
+#: Where the targets without a checked remote row reach another block's scratchpad: the reason, and how instead.
+REMOTE_ELSEWHERE: dict[str, tuple[str, str]] = {
+    "sm90": (
+        "Alloy has no checked row for Hopper's distributed shared memory yet",
+        (
+            "launch the kernel as thread block clusters (__cluster_dims__, or cudaLaunchKernelEx with a cluster "
+            "dimension); cooperative_groups::this_cluster().map_shared_rank(ptr, rank) gives another block's shared "
+            "memory (PTX mapa, then ld/st.shared::cluster), after cluster.sync(); TMA copies one tile into every block "
+            "of the cluster with cp.async.bulk.tensor .multicast::cluster"
+        ),
+    ),
+    **dict.fromkeys(
+        tile.CDNA,
+        (
+            "a CDNA workgroup cannot address another workgroup's LDS",
+            "exchange through global memory, ordered by separate kernel launches",
+        ),
+    ),
+}
+CPU_REMOTE = (
+    "a CPU has no scratchpad: its cores share data through coherent caches and global memory",
+    "name the data in global memory",
+)
+
+
+def remote_answer(request: Request) -> Answer:
+    """A request with an operand in another core's, block's, or cluster's scratchpad (``remote``), reached over the
+    network on chip: iDMA between SoftHier cluster TCDMs, NoC writes between Tensix cores' L1."""
+    if request.target == "softhier":
+        return softhier_remote(request)
+    if request.target == "tensix":
+        return tensix_remote(request)
+    reason, fix = REMOTE_ELSEWHERE.get(request.target, CPU_REMOTE)
+    return no(request, Why.SPACE, reason, fix=fix)
+
+
+def collective_operands(request: Request, src_space: str, dst_space: str, near: str) -> tuple[Operand, int] | Answer:
+    """A collective's src and dst: the spaces it moves between, one element type, one shape. The operand in this
+    cluster's or core's scratchpad and its element count."""
+    ops = request.operands
+    if not {"src", "dst"} <= ops.keys():
+        return bad(request, Why.OPERANDS, f"{request.op} over the network takes operands src and dst", near)
+    src, dst = ops["src"], ops["dst"]
+    if src.dtype != dst.dtype:
+        return bad(request, Why.MIXED_TYPES, f"src is {src.dtype}, dst is {dst.dtype}", near)
+    if (src.space, dst.space) != (src_space, dst_space):
+        return no(request, Why.SPACE, f"{request.target} {request.op} over the network goes from {src_space} to "
+                  f"{dst_space}, not {src.space} to {dst.space}", near)  # fmt: skip
+    if src.shape != dst.shape:
+        return no(request, Why.SHAPE, f"src and dst hold one shape, not {src.spelled()} and {dst.spelled()}", near)
+    return (src if src_space == "shared" else dst), math.prod(src.shape or (1,))
+
+
+def softhier_remote(request: Request) -> Answer:
+    """SoftHier's network on chip: a copy to or from another cluster's TCDM, a broadcast from this cluster's TCDM to
+    the mesh, and an elementwise f16 sum over the mesh into this cluster's TCDM, all on the iDMA."""
+    if request.op == "copy":
+        return softhier_copy(request)
+    if request.op not in ("broadcast", "reduce_add"):
+        reason = {
+            "reduce_max": "GVSoC's iDMA max reduction (COLLECTIVE_REDMAX_FP_16) starts from 0: elements negative in "
+            "every cluster give 0 (measured 12-04)",
+            "reduce_min": "the iDMA reduces with add and max only",
+        }.get(request.op, f"the network on chip copies, broadcasts, and sums; it does not {request.op}")
+        dtype = next(iter(request.operands.values())).dtype
+        return no(request, Why.NO_ROW, reason,
+                  spell(src=Operand("remote", "f16", (4096,)), dst=Operand("shared", "f16", (4096,))),
+                  spell(src=Operand("remote", dtype, (4096,)), dst=Operand("shared", dtype, (4096,))),
+                  fix="copy each cluster's elements into one TCDM (copy --src remote --dst shared), then reduce them "
+                  "there on Spatz")  # fmt: skip
+    dtype = next(iter(request.operands.values())).dtype
+    if request.op == "broadcast":
+        near = spell(src=Operand("shared", dtype, (4096,)), dst=Operand("remote", dtype, (4096,)))
+        found = collective_operands(request, "shared", "remote", near)
+        if not isinstance(found, tuple):
+            return found
+        local_, count = found
+        if dtype not in SOFTHIER_BYTES:
+            return no(request, Why.ELEMENT_TYPE, f"no element size for {dtype}", near)
+        nbytes, row = count * SOFTHIER_BYTES[dtype], softhier_row("broadcast_noc")
+        call = f"alloy_broadcast_noc(dst_offset, src_offset, {nbytes}, 0, 0)"
+        what = f"{nbytes} bytes from this cluster's TCDM to the same TCDM offset dst_offset in every cluster"
+        kind = "bytes"
+    else:
+        near = spell(src=Operand("remote", "f16", (4096,)), dst=Operand("shared", "f16", (4096,)))
+        found = collective_operands(request, "remote", "shared", near)
+        if not isinstance(found, tuple):
+            return found
+        local_, count = found
+        if dtype != "f16":
+            return no(request, Why.ELEMENT_TYPE, "the iDMA sums 16-bit elements: f16 (COLLECTIVE_REDADD_FP_16)", near)
+        row, kind = softhier_row("reduce_add_noc"), "f16"
+        call = f"alloy_reduce_add_noc(dst_offset, src_offset, {count}, 0, 0)"
+        what = f"dst[i] = the sum of every cluster's src[i] (TCDM offset src_offset), {count} f16 elements"
+    if math.prod(local_.shape or (1,)) * SOFTHIER_BYTES.get(dtype, 1) > softhier.config()["cluster_tcdm_size"]:
+        return no(request, Why.SHAPE, f"{local_.spelled()} does not fit the cluster's TCDM", near)
+    notes = (what, ("masks 0, 0 select the whole mesh; 0, num_cluster_y - 1 this cluster's mesh row; num_cluster_x - 1, "
+             "0 its column"), ("one cluster calls it (if (flex_get_cluster_id() == root)); before it, barrier kind=global "
+             "so the source data is written; after wait on=idma, barrier kind=global before the other clusters read"))  # fmt: skip
+    return softhier_feasible(request, row, kind, (Step("idma", call),), notes, Completion("idma", "wait on=idma"))
+
+
+def tensix_remote(request: Request) -> Answer:
+    """Tensix's network on chip: a write of whole tiles from this core's L1 into another core's (copy), or into every
+    core of a rectangle (broadcast, a multicast)."""
+    ops = request.operands
+    if request.op not in ("copy", "broadcast"):
+        return no(request, Why.NO_ROW, f"the Tensix NoC writes and multicasts; it has no {request.op}",
+                  spell(src=Operand("shared", "f32", (32, 32)), dst=Operand("remote", "f32", (32, 32))), fix="gather the tiles in one core (copy --src shared --dst remote from "
+                  "each core), then combine them there with the FPU (add_tiles) or the SFPU")  # fmt: skip
+    dtype = next(iter(ops.values())).dtype
+    tile_ = Operand("shared", dtype if dtype in tensix.dtypes() else "f32", (32, 32))
+    near = spell(src=tile_, dst=dataclasses.replace(tile_, space="remote"))
+    found = collective_operands(request, "shared", "remote", near)
+    if not isinstance(found, tuple):
+        if isinstance(found, Infeasible) and found.why == Why.SPACE and ops["src"].space == "remote":
+            return no(request, Why.NOT_COVERED, "the checked Tensix NoC rows write from the core that holds the tiles",
+                      near, fix="send from that core (copy --src shared --dst remote); a pull is noc_async_read("
+                      "get_noc_addr(x, y, l1_addr), dst_l1, bytes), then noc_async_read_barrier(), unchecked")  # fmt: skip
+        return found
+    local_, _ = found
+    if dtype not in tensix.dtypes():
+        return no(request, Why.ELEMENT_TYPE, f"Tensix moves {', '.join(tensix.dtypes())} tiles", near)
+    if len(local_.shape) != 2 or any(e % TENSIX_TILE for e in local_.shape):
+        return no(request, Why.SHAPE, "the NoC moves whole 32 x 32 tiles", near, block=(TENSIX_TILE, TENSIX_TILE))
+    row = next(r for r in tensix.rows() if r.op == request.op and r.unit == "noc")
+    check = ttsim_check(row, dtype)
+    if isinstance(check, str):
+        return no(request, Why.CHECK_FAILED, check)
+    tiles = local_.shape[0] * local_.shape[1] // TENSIX_TILE**2
+    if request.op == "copy":
+        to = "uint64_t dst = get_noc_addr(x, y, l1);  // core (x, y), NoC coordinates"
+        send = "noc_async_write(l1, dst, bytes);"
+        tell = (
+            "noc_semaphore_inc(get_noc_addr(x, y, get_semaphore(sem)), 1);  // the receiver may read\n"
+            "noc_async_atomic_barrier();"
+        )
+    else:
+        to = (
+            "uint64_t dst = get_noc_multicast_addr(x_start, y_start, x_end, y_end, l1);  // a rectangle of cores, "
+            "NoC coordinates"
+        )
+        send = "noc_async_write_multicast(l1, dst, bytes, cores);"
+        tell = (
+            "volatile tt_l1_ptr uint32_t* flag = reinterpret_cast<volatile tt_l1_ptr uint32_t*>(get_semaphore(sem));\n"
+            "*flag = 1;\nnoc_semaphore_set_multicast(get_semaphore(sem), get_noc_multicast_addr(x_start, y_start, "
+            "x_end, y_end, get_semaphore(sem)), cores);  // the receivers may read\nnoc_async_write_barrier();"
+        )
+    code = (
+        f"// sender, a dataflow kernel: {tiles} tile(s) in its CB cb land at the same L1 address on the receiver(s)\n"
+        "uint32_t l1 = get_read_ptr(cb), bytes = n * get_tile_size(cb);\n"
+        f"{to}\n{send}\nnoc_async_write_barrier();  // wait on=noc_write\n{tell}\n"
+        "// receiver, a dataflow kernel on each receiving core: the tiles are in its CB cb after\n"
+        "noc_semaphore_wait(reinterpret_cast<volatile tt_l1_ptr uint32_t*>(get_semaphore(sem)), 1);\n"
+    )
+    setup = {
+        "header": f'#include "{tensix_harness.dataflow_include(False)}"',
+        "scaffolding": "reader/writer dataflow kernels: void kernel_main() { ... }",
+        "host": "the CB at one index and size on the sender and the receivers (so its address matches); "
+        "CreateSemaphore(program, cores, 0) over them, its id passed as sem; NoC coordinates from "
+        "device->worker_core_from_logical_core(CoreCoord(x, y)) as runtime arguments",
+    }
+    steps = (
+        Step("noc", spelled_call)
+        for spelled_call in (
+            tensix.spelled(row.init, "v06"),
+            tensix.spelled(row.call, "v06"),
+            "noc_async_write_barrier()",
+        )
+    )
+    return Feasible(
+        request, "noc", tuple(steps), setup, code, check, (row.note,), Completion("noc_write", "wait on=noc_write")
+    )
 
 
 def softhier_mma(request: Request) -> Answer:

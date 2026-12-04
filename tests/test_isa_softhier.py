@@ -679,7 +679,8 @@ def test_a_copy_needs_no_element_type_and_names_its_address_forms(capsys: pytest
 
     printed = capsys.readouterr().out
     assert code == 0 and "copy_1d on idma" in printed and "copy_2d on idma" in printed
-    assert printed.count("local(offset) for this cluster's TCDM") == 2
+    assert "copy_remote on idma" in printed  # the copy to or from another cluster's TCDM (remote_cid)
+    assert printed.count("local(offset) for this cluster's TCDM") == 3
     assert "the kernel's in0, in1, in2 or out plus a byte offset" in printed
 
 

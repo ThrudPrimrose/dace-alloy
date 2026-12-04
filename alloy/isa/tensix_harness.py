@@ -450,7 +450,164 @@ def reference(op: str, xs: list["torch.Tensor"], call: str = "") -> "torch.Tenso
     return {"add": x + y, "sub": x - y, "mul": x * y, "div": x / y, "max": torch.maximum(x, y)}[op]
 
 
+#: NoC rows (unit noc): the logical cores that receive. A unicast row writes to one core; a multicast row writes to a
+#: row of cores, one NoC rectangle, in one transfer.
+NOC_RECEIVERS = {"noc_unicast": ((1, 0),), "noc_multicast": ((1, 0), (2, 0), (3, 0))}
+
+
+def noc_sender(kind: str, new: bool) -> str:
+    """The sender of a NoC row: it reads the tiles from DRAM into CB 0, writes CB 0's bytes to the same L1 address on
+    the receivers (one core: noc_async_write; a rectangle of cores: noc_async_write_multicast), then raises their
+    semaphore 0. Runtime arguments: tiles, the input's address, then the receivers' NoC coordinates (x, y; a
+    rectangle's start and end)."""
+    if kind == "noc_unicast":
+        send = """
+    uint32_t x = get_arg_val<uint32_t>(2), y = get_arg_val<uint32_t>(3);
+    noc_async_write(l1, get_noc_addr(x, y, l1), bytes);  // the row
+    noc_async_write_barrier();  // wait on=noc_write
+    noc_semaphore_inc(get_noc_addr(x, y, get_semaphore(0)), 1);  // the receiver may read
+    noc_async_atomic_barrier();"""
+    else:
+        send = """
+    uint32_t x0 = get_arg_val<uint32_t>(2), y0 = get_arg_val<uint32_t>(3);
+    uint32_t x1 = get_arg_val<uint32_t>(4), y1 = get_arg_val<uint32_t>(5), cores = get_arg_val<uint32_t>(6);
+    noc_async_write_multicast(l1, get_noc_multicast_addr(x0, y0, x1, y1, l1), bytes, cores);  // the row
+    noc_async_write_barrier();  // wait on=noc_write
+    volatile tt_l1_ptr uint32_t* flag = reinterpret_cast<volatile tt_l1_ptr uint32_t*>(get_semaphore(0));
+    *flag = 1;
+    noc_semaphore_set_multicast(get_semaphore(0), get_noc_multicast_addr(x0, y0, x1, y1, get_semaphore(0)), cores);
+    noc_async_write_barrier();  // the receivers may read"""
+    return f"""
+#include <stdint.h>
+#include "{dataflow_include(new)}"
+void kernel_main() {{
+    uint32_t num_tiles = get_arg_val<uint32_t>(0);
+    constexpr uint32_t cb = 0;
+    const uint32_t tile = get_tile_size(cb), bytes = num_tiles * tile;
+    const auto s = TensorAccessor(TensorAccessorArgs<0>(), get_arg_val<uint32_t>(1), tile);
+    cb_reserve_back(cb, num_tiles);
+    uint32_t l1 = get_write_ptr(cb);
+    for (uint32_t t = 0; t < num_tiles; ++t) noc_async_read_tile(t, s, l1 + t * tile);
+    noc_async_read_barrier();{send}
+}}
+"""
+
+
+def noc_receiver(new: bool) -> str:
+    """A receiver of a NoC row: it waits on its semaphore 0, then writes the bytes that landed in its CB 0 to its slot
+    of the DRAM output. Runtime arguments: tiles, the output's address, the slot."""
+    return f"""
+#include <stdint.h>
+#include "{dataflow_include(new)}"
+void kernel_main() {{
+    uint32_t num_tiles = get_arg_val<uint32_t>(0), slot = get_arg_val<uint32_t>(2);
+    constexpr uint32_t cb = 0;
+    const uint32_t tile = get_tile_size(cb);
+    const auto s = TensorAccessor(TensorAccessorArgs<0>(), get_arg_val<uint32_t>(1), tile);
+    noc_semaphore_wait(reinterpret_cast<volatile tt_l1_ptr uint32_t*>(get_semaphore(0)), 1);
+    uint32_t l1 = get_write_ptr(cb);
+    for (uint32_t t = 0; t < num_tiles; ++t) noc_async_write_tile(slot * num_tiles + t, s, l1 + t * tile);
+    noc_async_write_barrier();
+}}
+"""
+
+
+def per_core(module: ModuleType, values: dict[tuple[int, int], list[int]]) -> object:
+    """Runtime arguments of several cores: ``values`` by logical (x, y)."""
+    try:
+        args = module.RuntimeArgs()
+    except AttributeError:
+        width = max(x for x, _ in values) + 1
+        height = max(y for _, y in values) + 1
+        return [[values.get((x, y), []) for y in range(height)] for x in range(width)]
+    for (x, y), v in values.items():
+        args[x][y] = v
+    return args
+
+
+def noc_xy(dev: "ttnn.MeshDevice", x: int, y: int) -> tuple[int, int]:
+    """The NoC coordinates of logical worker core (x, y): the device's translation in tt-metal 0.8x; 0.63's Python
+    binds none, so there the Blackhole p150 rule that 0.8x gives for the harness's cores."""
+    try:
+        core = dev.worker_core_from_logical_core(ttnn_core(x, y))
+    except AttributeError:
+        # shortcut: logical columns 0-6 are NoC x 1-7 and rows are NoC y 2-11 on an unharvested p150 (0.8x on ttsim,
+        # 12-04); a harvested card or a column past 6 needs the C++ worker_core_from_logical_core
+        return x + 1, y + 2
+    return core.x, core.y
+
+
+def ttnn_core(x: int, y: int) -> object:
+    import ttnn  # pyright: ignore[reportMissingImports] -- only inside the tt-metal image
+
+    return ttnn.CoreCoord(x, y)
+
+
+def semaphore(module: ModuleType, cores: object) -> object:
+    """Semaphore 0 on ``cores``, starting at 0: 0.8x numbers semaphores by ``id``, 0.63 by their order."""
+    try:
+        return module.SemaphoreDescriptor(id=0, core_ranges=cores, initial_value=0)
+    except TypeError:
+        return module.SemaphoreDescriptor(core_ranges=cores, initial_value=0)
+
+
+def run_noc(dev: "ttnn.MeshDevice", row: Json, new: bool) -> Json:
+    """A NoC row: core (0, 0) sends TILES tiles from DRAM to the receivers' L1; each receiver writes what landed to its
+    own slot of the output, which must hold the input once per receiver, bit for bit."""
+    import torch
+    import ttnn  # pyright: ignore[reportMissingImports] -- only inside the tt-metal image
+
+    tt_dtype, torch_dtype, page = {
+        "f32": (ttnn.float32, torch.float32, 4096),
+        "bf16": (ttnn.bfloat16, torch.bfloat16, 2048),
+    }[row["dtype"]]
+    receivers = NOC_RECEIVERS[row["kind"]]
+    x = torch.linspace(-8, 8, TILES * TILE, dtype=torch.float32).to(torch_dtype).reshape(TILES * 32, 32)
+    memory = ttnn.DRAM_MEMORY_CONFIG
+    src = ttnn.from_torch(x, dtype=tt_dtype, layout=ttnn.TILE_LAYOUT, device=dev, memory_config=memory)
+    out = ttnn.allocate_tensor_on_device(ttnn.Shape([len(receivers) * TILES * 32, 32]), tt_dtype, ttnn.TILE_LAYOUT,
+                                         dev, memory)  # fmt: skip
+    every = ttnn.CoreRangeSet([ttnn.CoreRange(ttnn.CoreCoord(0, 0), ttnn.CoreCoord(max(r[0] for r in receivers), 0))])
+    sender = ttnn.CoreRangeSet([ttnn.CoreRange(ttnn.CoreCoord(0, 0), ttnn.CoreCoord(0, 0))])
+    receiving = ttnn.CoreRangeSet([ttnn.CoreRange(ttnn.CoreCoord(*r), ttnn.CoreCoord(*r)) for r in receivers])
+    noc = [noc_xy(dev, *r) for r in receivers]
+    if row["kind"] == "noc_unicast":
+        where = [*noc[0]]
+    else:  # the larger corner first: ttsim refuses the smaller one first (UnsupportedFunctionality noc_cmd_ctrl)
+        where = [*noc[-1], *noc[0], len(receivers)]
+    cbs = [ttnn.CBDescriptor(total_size=TILES * page, core_ranges=every,
+                             format_descriptors=[ttnn.CBFormatDescriptor(buffer_index=0, data_format=tt_dtype,
+                                                                         page_size=page)])]  # fmt: skip
+    source = source_code(ttnn)
+    kernels = [
+        ttnn.KernelDescriptor(
+            kernel_source=noc_sender(row["kind"], new), source_type=source, core_ranges=sender,
+            compile_time_args=ttnn.TensorAccessorArgs(src).get_compile_time_args(),
+            runtime_args=per_core(ttnn, {(0, 0): [TILES, src.buffer_address(), *where]}),
+            config=ttnn.WriterConfigDescriptor(),
+        ),
+        ttnn.KernelDescriptor(
+            kernel_source=noc_receiver(new), source_type=source, core_ranges=receiving,
+            compile_time_args=ttnn.TensorAccessorArgs(out).get_compile_time_args(),
+            runtime_args=per_core(ttnn, {r: [TILES, out.buffer_address(), k] for k, r in enumerate(receivers)}),
+            config=ttnn.WriterConfigDescriptor(),
+        ),
+    ]  # fmt: skip
+    semaphores = [semaphore(ttnn, every)]
+    program = ttnn.ProgramDescriptor(kernels=kernels, semaphores=semaphores, cbs=cbs)
+    got = ttnn.to_torch(ttnn.generic_op([src, out], program))
+    want = x.repeat(len(receivers), 1)
+    wrong = int((got.reshape(want.shape) != want).sum().item())
+    return {
+        "ok": wrong == 0,
+        "rel": 0.0 if wrong == 0 else 1.0,
+        **({"error": f"{wrong} elements differ"} if wrong else {}),
+    }
+
+
 def run(dev: "ttnn.MeshDevice", row: Json, new: bool) -> Json:
+    if row["kind"] in NOC_RECEIVERS:
+        return run_noc(dev, row, new)
     import torch
     import ttnn  # pyright: ignore[reportMissingImports] -- only inside the tt-metal image
 

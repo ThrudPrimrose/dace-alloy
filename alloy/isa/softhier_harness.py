@@ -121,7 +121,7 @@ def dump(offset: int, width: int, count: int) -> str:
 
 def program(row: dict) -> tuple[str, list[int]]:
     """The test program of ``row``, its code first, and the result words it must print, in order."""
-    kind, op, dtype, name = row["kind"], row["op"], row["dtype"], row["name"]
+    kind, op, dtype = row["kind"], row["op"], row["dtype"]
     data, body = "", ""
     if kind in ("binary", "fma", "move", "reduction", "unary"):
         width = WORD[dtype][2]
@@ -239,7 +239,87 @@ def program(row: dict) -> tuple[str, list[int]]:
             f"    if (cid == 0 && flex_get_core_id() == 0) {{\n{dump(TCDM[1], 32, clusters)}    }}\n"
         )
         return frame(row["code"], '#include "flex_dma_pattern.h"\n' + data, body), [1, 2, 3, 4]
-    raise KeyError(f"{name}: no driver for kind {kind!r}")
+    return noc_program(row)
+
+
+#: The NoC rows' kinds: their programs run on every cluster of the 2 x 2 mesh and print bit-exact words.
+NOC_KINDS = ("dma_remote", "noc_broadcast", "noc_reduce")
+#: The clusters of softhier.toml's mesh, x-major (cid = y * 2 + x), and the words each NoC check moves per cluster.
+CLUSTERS, MESH_X, NOC_WORDS = 4, 2, 64
+
+
+def gather(offset: int, width: int, count: int) -> str:
+    """Cluster 0's DMA core reads ``count`` words at ``offset`` of every cluster's TCDM into its own, cluster after
+    cluster from TCDM[3], after a global barrier; core 0 prints them."""
+    nbytes = count * width // 8
+    reads = "".join(
+        f"        flex_dma_async_1d(local(0x{TCDM[3]:x} + {c * nbytes}), remote_cid({c}, 0x{offset:x}), {nbytes});\n"
+        for c in range(CLUSTERS)
+    )
+    return (
+        "    flex_global_barrier_xy();  // barrier kind=global: every cluster's TCDM is final\n"
+        f"    if (cid == 0 && flex_is_dm_core()) {{\n{reads}        flex_dma_async_wait_all();\n    }}\n"
+        "    flex_intra_cluster_sync();\n"
+        f"    if (cid == 0 && flex_get_core_id() == 0) {{\n{dump(TCDM[3], width, CLUSTERS * count)}    }}\n"
+    )
+
+
+def noc_program(row: dict) -> tuple[str, list[int]]:
+    """A NoC row's program on the whole mesh and the words cluster 0 prints. A copy: each cluster pushes its words to
+    the next cluster's TCDM[1], and cluster 0 pulls every TCDM[1]. A broadcast: cluster 0 sends its words to the whole
+    mesh (masks 0, 0) and then to its mesh row (0, num_cluster_y - 1). A reduction: cluster 0 sums every cluster's
+    elements, then its row's; the elements are multiples of 1/8 below 8 in magnitude, so f16 sums are exact in any
+    order."""
+    kind, fn = row["kind"], row["fn"]
+    head = "    uint32_t cid = flex_get_cluster_id();\n"
+    zero = "".join(f"        for (int i = 0; i < {CLUSTERS * NOC_WORDS}; ++i) ((volatile uint32_t*)local(0x{TCDM[k]:x}))[i] = 0;\n"
+                   for k in (1, 2))  # fmt: skip
+    if kind == "dma_remote":
+        rng = random.Random(9)
+        words = [rng.getrandbits(32) for _ in range(CLUSTERS * NOC_WORDS)]
+        nbytes = NOC_WORDS * 4
+        body = (
+            head + f"    if (flex_get_core_id() == 0) {{\n{zero}"
+            f"        for (int i = 0; i < {NOC_WORDS}; ++i) ((volatile uint32_t*)local(0x{TCDM[0]:x}))[i] = IN0[cid * {NOC_WORDS} + i];\n    }}\n"
+            "    flex_global_barrier_xy();\n"
+            f"    alloy_copy_1d(remote_cid((cid + 1) % {CLUSTERS}, 0x{TCDM[1]:x}), local(0x{TCDM[0]:x}), {nbytes});  // push\n"
+            "    alloy_wait_idma();\n" + gather(TCDM[1], 32, NOC_WORDS)
+        )
+        expected = [w for c in range(CLUSTERS) for w in words[((c - 1) % CLUSTERS) * NOC_WORDS :][:NOC_WORDS]]
+        return frame(row["code"], c_array("IN0", words, 32), body), expected
+    if kind == "noc_broadcast":
+        rng = random.Random(10)
+        words = [rng.getrandbits(32) for _ in range(NOC_WORDS)]
+        nbytes = NOC_WORDS * 4
+        body = (
+            head + f"    if (flex_get_core_id() == 0) {{\n{zero}"
+            f"        for (int i = 0; i < {NOC_WORDS}; ++i) ((volatile uint32_t*)local(0x{TCDM[0]:x}))[i] = IN0[i];\n    }}\n"
+            "    flex_global_barrier_xy();\n"
+            f"    if (cid == 0) {{\n        {fn}(0x{TCDM[1]:x}, 0x{TCDM[0]:x}, {nbytes}, 0, 0);  // the whole mesh\n"
+            "        alloy_wait_idma();\n"
+            f"        {fn}(0x{TCDM[2]:x}, 0x{TCDM[0]:x}, {nbytes}, 0, ARCH_NUM_CLUSTER_Y - 1);  // cluster 0's mesh row\n"
+            "        alloy_wait_idma();\n    }\n" + gather(TCDM[1], 32, NOC_WORDS) + gather(TCDM[2], 32, NOC_WORDS)
+        )
+        row_of = [words if c // MESH_X == 0 else [0] * NOC_WORDS for c in range(CLUSTERS)]
+        return frame(row["code"], c_array("IN0", words, 32), body), words * CLUSTERS + [w for ws in row_of for w in ws]
+    if kind != "noc_reduce":
+        raise KeyError(f"{row['name']}: no driver for kind {kind!r}")
+    values = [[((c * 37 + i * 11) % 127 - 63) / 8 for i in range(NOC_WORDS)] for c in range(CLUSTERS)]
+    whole = [bits(sum(values[c][i] for c in range(CLUSTERS)), "f16") for i in range(NOC_WORDS)]
+    row0 = [bits(sum(values[c][i] for c in range(MESH_X)), "f16") for i in range(NOC_WORDS)]
+    data = c_array("IN0", [bits(v, "f16") for vs in values for v in vs], 16)
+    body = (
+        head + f"    if (flex_get_core_id() == 0) {{\n"
+        f"        for (int i = 0; i < {NOC_WORDS}; ++i) ((volatile uint16_t*)local(0x{TCDM[0]:x}))[i] = IN0[cid * {NOC_WORDS} + i];\n    }}\n"
+        "    flex_global_barrier_xy();  // barrier kind=global: every cluster wrote its elements\n"
+        f"    if (cid == 0) {{\n        {fn}(0x{TCDM[1]:x}, 0x{TCDM[0]:x}, {NOC_WORDS}, 0, 0);  // the whole mesh\n"
+        "        alloy_wait_idma();\n"
+        f"        {fn}(0x{TCDM[2]:x}, 0x{TCDM[0]:x}, {NOC_WORDS}, 0, ARCH_NUM_CLUSTER_Y - 1);  // cluster 0's mesh row\n"
+        "        alloy_wait_idma();\n    }\n"
+        "    flex_intra_cluster_sync();\n"
+        f"    if (cid == 0 && flex_get_core_id() == 0) {{\n{dump(TCDM[1], 16, NOC_WORDS)}{dump(TCDM[2], 16, NOC_WORDS)}    }}\n"
+    )
+    return frame(row["code"], data, body), whole + row0
 
 
 def cluster0(body: str) -> str:
@@ -294,7 +374,7 @@ def reference(row: dict) -> list[float]:
 def compare(row: dict, words: list[int], exact: list[int]) -> tuple[bool, float | None, str]:
     """Whether the printed ``words`` match: bit-exact for a copy or a sync, within ``tol`` (max error over max
     reference) for arithmetic."""
-    if row["kind"] in ("dma_1d", "dma_2d", "sync_cluster", "barrier_global"):
+    if row["kind"] in ("dma_1d", "dma_2d", "sync_cluster", "barrier_global", *NOC_KINDS):
         if len(words) != len(exact):
             return False, None, f"printed {len(words)} words, expected {len(exact)}"
         wrong = [i for i, (w, e) in enumerate(zip(words, exact, strict=True)) if w != e]

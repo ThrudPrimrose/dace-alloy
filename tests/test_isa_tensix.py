@@ -633,8 +633,13 @@ def test_every_tensix_v06_header_and_card_function_exists_in_pinned_tt_metal_063
         for path in manifest["packets"]["tensix"]["pages"]["tt-metal-compute-api"]["sources"]
     }
     compute_api = (SKILLS / "tt-metal-compute-api" / "SKILL.md").read_text(encoding="utf-8")
+    dataflow_api = (SKILLS / "tt-metal-dataflow-api" / "SKILL.md").read_text(encoding="utf-8")
 
     for row in tensix.rows():
+        if row.unit == "noc":  # a dataflow call, not a compute one: declared in the 0.63 dataflow API
+            fn_name = tensix.card_spelled(row, "call").split("(")[0].strip()
+            assert re.search(rf"\b(?:inline|FORCE_INLINE)\s+void\s+{re.escape(fn_name)}\s*\(", dataflow_api), row.op
+            continue
         headers = tensix_harness.compute_headers({"op": row.op, "kind": row.kind, "header": row.header}, False)
         assert all(header in v063_headers for header in headers), (row.op, headers)
         for field in ("init", "call"):
