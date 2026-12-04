@@ -106,14 +106,31 @@ def median_ci(samples: list[float]) -> tuple[float, float, float]:
 MAX_GROWTH = 1 << 24
 
 
+def parsed_containers(containers: Iterable[dace.data.Data]) -> tuple[tuple[Any, frozenset[str], int], ...]:
+    return tuple(
+        (
+            d.total_size,
+            frozenset(str(s) for s in dace.symbolic.pystr_to_symbolic(str(d.total_size)).free_symbols),
+            d.dtype.bytes,
+        )
+        for d in containers
+    )
+
+
+def bytes_of_parsed(parsed: tuple[tuple[Any, frozenset[str], int], ...], sizes: Parameters) -> int:
+    numeric: dict[dace.symbol | str, int | float] = {
+        n: v for n, v in sizes.items() if isinstance(v, int | float) and not isinstance(v, bool)
+    }
+    return sum(
+        int(dace.symbolic.evaluate(total_size, numeric)) * elem_bytes
+        for total_size, syms, elem_bytes in parsed
+        if syms <= numeric.keys()
+    )
+
+
 def bytes_at(containers: Iterable[dace.data.Data], sizes: Parameters) -> int:
     """Bytes of those of ``containers`` whose size ``sizes`` decides."""
-    numeric: dict[dace.symbol | str, int | float] = {n: v for n, v in sizes.items() if isinstance(v, int | float)}
-    return sum(
-        int(dace.symbolic.evaluate(d.total_size, numeric)) * d.dtype.bytes
-        for d in containers
-        if {str(s) for s in dace.symbolic.pystr_to_symbolic(str(d.total_size)).free_symbols} <= numeric.keys()
-    )
+    return bytes_of_parsed(parsed_containers(containers), sizes)
 
 
 def footprint(sdfg: dace.SDFG, sizes: Parameters) -> int:
@@ -133,14 +150,15 @@ def sized(sdfg: dace.SDFG, program: dace.SDFG, base: dict[str, int], target: flo
         return {k: max(1, round(v * factor)) if k in extents else v for k, v in base.items()}
 
     def reaching(g: dace.SDFG, goal: float) -> float:
+        parsed = parsed_containers(g.arrays.values())
         low, high = 0.0, 1.0
-        while footprint(g, scaled(high)) < goal:
+        while bytes_of_parsed(parsed, scaled(high)) < goal:
             high *= 2
             if high > MAX_GROWTH:  # the extents do not reach this goal: it does not bound the factor
                 return math.inf
         for _ in range(40):
             mid = (low + high) / 2
-            low, high = (mid, high) if footprint(g, scaled(mid)) < goal else (low, mid)
+            low, high = (mid, high) if bytes_of_parsed(parsed, scaled(mid)) < goal else (low, mid)
         return high
 
     factor = min(reaching(sdfg, target), reaching(program, cap))

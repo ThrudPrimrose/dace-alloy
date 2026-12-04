@@ -4,10 +4,12 @@ scope's entry; a stub keeps the program's signature but stops after one scope, s
 
 import copy
 import hashlib
+import os
 import pathlib
 import shlex
 import shutil
 import subprocess
+import threading
 from contextlib import ExitStack
 from dataclasses import dataclass
 
@@ -263,14 +265,23 @@ class Linker:
         obj = self.out / "link" / f"{name}.o"
         source = obj.with_suffix(".cpp")
         if not obj.is_file() or not source.is_file() or source.read_text() != text:
-            source.write_text(text)
             usable, skipped = self.matrix.usable_compilers()
             compiler = next((comp.executables["cpp"] for comp in usable.values() if "cpp" in comp.executables), None)
             if compiler is None:
                 raise RuntimeError(f"no usable C++ compiler builds {name}: {skipped}")
             include = pathlib.Path(dace.__file__).parent / "runtime" / "include"
             command = [compiler, self.matrix.languages["cpp"].std, *self.matrix.build_flags, f"-I{include}"]
-            subprocess.run([*command, "-c", str(source), "-o", str(obj)], check=True)
+            stamp = f"{os.getpid()}_{threading.get_ident()}"
+            tmp_src = self.out / "link" / f".{name}.{stamp}.cpp"
+            tmp_obj = self.out / "link" / f".{name}.{stamp}.o"
+            try:
+                tmp_src.write_text(text)
+                subprocess.run([*command, "-c", str(tmp_src), "-o", str(tmp_obj)], check=True)
+                os.replace(tmp_src, source)
+                os.replace(tmp_obj, obj)
+            finally:
+                tmp_src.unlink(missing_ok=True)
+                tmp_obj.unlink(missing_ok=True)
         return obj
 
     def compile_default(self) -> pathlib.Path:

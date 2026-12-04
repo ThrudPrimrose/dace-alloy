@@ -70,7 +70,11 @@ def test_cases(program: Program, manifest: Manifest | None) -> verify.Cases | No
 def known_sizes(program: Program, running: dict[str, int] | None) -> dict[str, int] | None:
     """The sizes the program will run at: what the caller declares over the constants of its SDFG; ``None`` while a
     free symbol stays open (a manifest's presets say what may run, not what will)."""
-    constants = {k: int(v) for k, v in program.original.constants.items() if isinstance(v, numbers.Integral)}
+    constants = {
+        k: int(v)
+        for k, v in program.original.constants.items()
+        if not isinstance(v, bool) and isinstance(v, numbers.Integral)
+    }
     sizes = {**constants, **(running or {})}
     return sizes if program.original.free_symbols <= sizes.keys() else None
 

@@ -153,6 +153,7 @@ def load_prims() -> Json:
     return prims
 
 
+@functools.lru_cache(maxsize=1, typed=True)
 def functions() -> tuple[str, ...]:
     """The functions with kernels, in table order."""
     return tuple(dict.fromkeys(fn for fn, _, _ in load_kernels()))
@@ -248,10 +249,16 @@ class Renderer:
         return expand(self.ops[op], self.fields, args)
 
     def constant(self, node: ast.Constant | ast.UnaryOp) -> str:
-        operand = node.operand if isinstance(node, ast.UnaryOp) else node
-        if not isinstance(operand, ast.Constant) or not isinstance(operand.value, int | float):
+        if isinstance(node, ast.UnaryOp) and not isinstance(node.op, ast.USub | ast.UAdd):
             raise ValueError(f"{ast.unparse(node)}: not a numeric literal")
-        value = -operand.value if isinstance(node, ast.UnaryOp) else operand.value
+        operand = node.operand if isinstance(node, ast.UnaryOp) else node
+        if (
+            not isinstance(operand, ast.Constant)
+            or not isinstance(operand.value, int | float)
+            or isinstance(operand.value, bool)
+        ):
+            raise ValueError(f"{ast.unparse(node)}: not a numeric literal")
+        value = -operand.value if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub) else operand.value
         if isinstance(value, int):
             return self.call("seti", f"{value}LL" if self.dtype == "f64" else str(value))
         return self.call("set", literal(value, self.dtype))
@@ -366,6 +373,7 @@ def refuse_reassociation(advice: str, level: str = "strict") -> tuple[str, ...]:
 NO_REASSOCIATION = ("#if defined(__clang__)", "#pragma clang fp reassociate(off)", "#endif")
 
 
+@functools.lru_cache(maxsize=None, typed=True)
 def render(k: Kernel, isa: str) -> Spelled:
     """``k`` as a C function for ``isa``."""
     r = Renderer(isa, k.dtype)

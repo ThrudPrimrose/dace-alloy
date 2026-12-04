@@ -16,11 +16,8 @@ from alloy.configuration_matrix import Matrix
 OPENMP_SYMBOL = re.compile(r"^(GOMP_|__kmpc_|omp_|kmp_|__kmp_)")
 
 
-def driver_path(executable: str, soname: str) -> pathlib.Path | None:
-    """``lib<soname>.so`` as the driver resolves it: ``-print-file-name``, else ``../lib`` beside its ``bin`` (nvc)."""
-    found = shutil.which(executable)
-    if found is None:
-        return None
+@functools.lru_cache(maxsize=None, typed=True)
+def driver_path_of(found: str, soname: str) -> pathlib.Path | None:
     query = subprocess.run(
         [found, f"-print-file-name=lib{soname}.so"], capture_output=True, text=True, check=False, timeout=60
     )
@@ -29,6 +26,12 @@ def driver_path(executable: str, soname: str) -> pathlib.Path | None:
         return named
     beside = pathlib.Path(found).resolve().parent.parent / "lib" / f"lib{soname}.so"
     return beside if beside.is_file() else None
+
+
+def driver_path(executable: str, soname: str) -> pathlib.Path | None:
+    """``lib<soname>.so`` as the driver resolves it: ``-print-file-name``, else ``../lib`` beside its ``bin`` (nvc)."""
+    found = shutil.which(executable)
+    return None if found is None else driver_path_of(found, soname)
 
 
 @functools.lru_cache(maxsize=None, typed=True)

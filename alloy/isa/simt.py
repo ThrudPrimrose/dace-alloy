@@ -101,6 +101,7 @@ def table(path: pathlib.Path = ROWS_PATH) -> Json:
     return tomllib.loads(path.read_text())
 
 
+@functools.lru_cache(maxsize=1, typed=True)
 def rows() -> tuple[Row, ...]:
     return tuple(Row(op=op, **row) for op, row in table()["ops"].items())
 
@@ -117,6 +118,7 @@ def digest(row: Row, dialect: str) -> str:
     return hashlib.sha256(json.dumps(checked).encode()).hexdigest()[:16]
 
 
+@functools.lru_cache(maxsize=None, typed=True)
 def verdicts(path: pathlib.Path = VERDICTS_PATH) -> dict[tuple[str, str], Verdict]:
     """The recorded verdict of each row as it is now: a record of a row changed since its check is stale and left
     out, so the row is unverified until it runs again."""
@@ -325,6 +327,7 @@ def verify() -> list[Verdict]:
     found = [merged(v, kept.get((v.op, v.dialect))) for v in found]
     VERDICTS_PATH.write_text(verdicts_text(found))
     recorded.cache_clear()
+    verdicts.cache_clear()
     return found
 
 

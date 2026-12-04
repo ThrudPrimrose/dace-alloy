@@ -2,6 +2,7 @@
 """The candidate space for one scope, swept one factor at a time from the matrix's defaults."""
 
 import ctypes.util
+import functools
 from dataclasses import dataclass, field
 
 from alloy import machine
@@ -125,9 +126,14 @@ class Candidate:
         )
 
 
+@functools.lru_cache(maxsize=64, typed=True)
+def has_library(probe: str) -> bool:
+    return ctypes.util.find_library(probe) is not None
+
+
 def available_veclibs(matrix: Matrix, comp: Compiler) -> tuple[str, ...]:
     """Vector math libraries ``comp`` has flags for and this machine can link."""
-    return tuple(lib for lib in comp.veclib if ctypes.util.find_library(matrix.veclibs[lib].probe))
+    return tuple(lib for lib in comp.veclib if has_library(matrix.veclibs[lib].probe))
 
 
 def fp_levels(matrix: Matrix, scope: Scope, *, finite_inputs: bool) -> tuple[str, ...]:
@@ -231,12 +237,14 @@ def vector_options(matrix: Matrix, cpu_flags: frozenset[str]) -> list[VectorOpti
     return out
 
 
-def one_factor_at_a_time(matrix: Matrix, scope: Scope, *, finite_inputs: bool = False) -> list[Candidate]:
+def one_factor_at_a_time(
+    matrix: Matrix, scope: Scope, *, finite_inputs: bool = False, offer: intrinsics.Offer | None = None
+) -> list[Candidate]:
     """:func:`flips` for every language and every usable compiler (on PATH, spelling the default runtime)."""
     usable, _ = matrix.usable_compilers()
     isas = matrix.host_isas(machine.cpu_flags())
     cut = bool(fission.cuts(scope.sdfg, fission.vector_registers()))
-    cells = intrinsics.offer(matrix, scope.sdfg, isas).cells
+    cells = (offer if offer is not None else intrinsics.offer(matrix, scope.sdfg, isas)).cells
     return [
         c
         for lang in matrix.languages

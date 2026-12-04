@@ -7,6 +7,7 @@ hidden), then an innermost dimension of at least a warp (coalesced accesses), th
 A map's roofline time (its work and traffic) is the same for every shape, so it orders maps, never the shapes of one
 map; the compiler's register, spill and shared-memory counts are what a shape changes."""
 
+import functools
 import re
 import shutil
 import subprocess
@@ -350,6 +351,7 @@ def descend(
     return shapes
 
 
+@functools.lru_cache(maxsize=1, typed=True)
 def amd_gfx() -> str:
     """The ``gfx`` target of this machine's first AMD GPU, "" when it has none: ``amdgpu-arch``, else the first gfx
     agent ``rocminfo`` lists (ROCm 7's ``amdgpu-arch`` prints nothing for a gfx906, which still runs HIP)."""
@@ -363,6 +365,7 @@ def amd_gfx() -> str:
     return ""
 
 
+@functools.lru_cache(maxsize=1, typed=True)
 def native_dialect() -> str:
     """The dialect whose compiler report describes this machine's first GPU: ``cuda`` where ``nvidia-smi`` lists a
     device, else ``hip`` where :func:`amd_gfx` names one; RuntimeError when neither does."""
@@ -375,6 +378,7 @@ def native_dialect() -> str:
     raise RuntimeError("no GPU here: nvidia-smi lists none and amdgpu-arch and rocminfo name none")
 
 
+@functools.lru_cache(maxsize=4, typed=True)
 def native_arch(dialect: str) -> str:
     """The compute capability (``nvidia-smi``) or ``gfx`` target (:func:`amd_gfx`) of this machine's first device."""
     if dialect != "cuda":

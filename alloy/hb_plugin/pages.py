@@ -295,9 +295,9 @@ def chapters(outline: list[tuple[int, str, int]], end: int, cover: str = "") -> 
 def pdf_outline(path: pathlib.Path) -> list[Chapter]:
     import pymupdf  # type: ignore[import-not-found,unused-ignore]
 
-    doc = pymupdf.open(path)
-    toc = [(lv, title, page - 1) for lv, title, page in doc.get_toc(simple=True)]
-    return chapters(toc, doc.page_count, doc.metadata.get("title") or "")
+    with pymupdf.open(path) as doc:
+        toc = [(lv, title, page - 1) for lv, title, page in doc.get_toc(simple=True)]
+        return chapters(toc, doc.page_count, doc.metadata.get("title") or "")
 
 
 #: A fenced code block's opening or closing line (not an inline ```code``` span).
@@ -385,13 +385,13 @@ def pdf_markdown(path: pathlib.Path, outline: list[Chapter]) -> dict[int, str]:
     import pymupdf  # type: ignore[import-not-found,unused-ignore]
     import pymupdf4llm  # type: ignore[import-not-found,unused-ignore]
 
-    doc = pymupdf.open(path)
-    pages = sorted({number for chapter in outline for number in chapter_pages(chapter)})
-    for number in pages:
-        show_hidden_text(doc[number])
-    chunks = [chunk for i in range(0, len(pages), BATCH)
-              for chunk in pymupdf4llm.to_markdown(doc, pages=pages[i : i + BATCH], page_chunks=True,
-                                                   show_progress=False)]  # fmt: skip
+    with pymupdf.open(path) as doc:
+        pages = sorted({number for chapter in outline for number in chapter_pages(chapter)})
+        for number in pages:
+            show_hidden_text(doc[number])
+        chunks = [chunk for i in range(0, len(pages), BATCH)
+                  for chunk in pymupdf4llm.to_markdown(doc, pages=pages[i : i + BATCH], page_chunks=True,
+                                                       show_progress=False)]  # fmt: skip
     texts = [
         LOST_LIGATURE.sub("fi", PAGE_BREAK.sub("", CONTINUATION.sub("", t)).replace("\u2215", "/"))
         for t in without_running(chunks)

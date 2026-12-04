@@ -228,14 +228,19 @@ def in_child[T](
     receive, send = ctx.Pipe(duplex=False)
     team = len(cpus) if threads is None else threads
     child = ctx.Process(target=child_main, args=(target, args, cpus, team, share, send))
-    child.start()
-    send.close()
+    try:
+        child.start()
+    finally:
+        send.close()
     result: T | None = None
-    if receive.poll(timeout):
-        try:
-            result = receive.recv()
-        except EOFError:  # the child died before sending: the exit code below says how
-            result = None
+    try:
+        if receive.poll(timeout):
+            try:
+                result = receive.recv()
+            except EOFError:  # the child died before sending: the exit code below says how
+                result = None
+    finally:
+        receive.close()
     child.join(timeout=JOIN_GRACE_S if result is None else timeout)
     if child.is_alive():
         child.kill()
@@ -315,7 +320,7 @@ def compare(
     forgive it."""
     rounds = bool(np.issubdtype(ref.dtype, np.inexact))
     if tolerance == "exact" or not (rounds or grading.mismatch_fraction):
-        same = ref.shape == val.shape and canonical_bytes(ref) == canonical_bytes(val)
+        same = ref.dtype == val.dtype and ref.shape == val.shape and canonical_bytes(ref) == canonical_bytes(val)
         return Verdict("exact") if same else Verdict("fail", detail="not bit-identical to the reference")
     require_bench()
     from hpcagent_bench.frameworks.utilities import compare_arrays

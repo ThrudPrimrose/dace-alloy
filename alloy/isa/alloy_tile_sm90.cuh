@@ -129,10 +129,10 @@ template <int E, bool BT = false> __device__ __forceinline__ void alloy_wgmma(fl
 // C inside the M x N matrix: a partial tile at the edge reads zeros past it and writes nothing there, while TMA
 // zero-fills the A and B boxes that cross the edge (OOB_FILL_NONE) and still counts their bytes on the mbarrier.
 __device__ __forceinline__ float alloy_c_at(const float* C, int M, int N, int r, int c) {
-  return r < M && c < N ? C[r * N + c] : 0.0f;
+  return r < M && c < N ? C[static_cast<size_t>(r) * N + c] : 0.0f;
 }
 __device__ __forceinline__ void alloy_c_put(float* C, int M, int N, int r, int c, float v) {
-  if (r < M && c < N) C[r * N + c] = v;
+  if (r < M && c < N) C[static_cast<size_t>(r) * N + c] = v;
 }
 // alloy-end
 
@@ -215,9 +215,11 @@ __global__ void __launch_bounds__(128) alloy_gemm_64x64_2stage(const __grid_cons
     alloy_mbar_init(&bar[0], 1);
     alloy_mbar_init(&bar[1], 1);
     asm volatile("fence.proxy.async.shared::cta;" ::: "memory");
-    alloy_mbar_arrive_expect_tx(&bar[0], (ALLOY_BM + ALLOY_BN) * ALLOY_ROW);  // stage 0: K block 0
-    alloy_tma_load_2d(sA[0], &tmA, &bar[0], 0, m0);
-    alloy_tma_load_2d(sB[0], &tmB, &bar[0], BT ? n0 : 0, BT ? 0 : n0);
+    if (blocks > 0) {
+      alloy_mbar_arrive_expect_tx(&bar[0], (ALLOY_BM + ALLOY_BN) * ALLOY_ROW);  // stage 0: K block 0
+      alloy_tma_load_2d(sA[0], &tmA, &bar[0], 0, m0);
+      alloy_tma_load_2d(sB[0], &tmB, &bar[0], BT ? n0 : 0, BT ? 0 : n0);
+    }
   }
   __syncthreads();
   uint32_t phase[2] = {0, 0};

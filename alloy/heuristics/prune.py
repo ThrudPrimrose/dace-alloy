@@ -17,7 +17,7 @@ from alloy.backend.build import Build
 from alloy.backend.candidates import Candidate
 from alloy.configuration_matrix import Matrix
 from alloy.frontend.scopes import Scope
-from alloy.heuristics.ranges import Interval, proof_gap
+from alloy.heuristics.ranges import Interval, proof_gap, scope_calls
 from alloy.isa import approximation
 from alloy.isa.ops import called_name
 
@@ -123,6 +123,14 @@ def float_dtypes(scope: Scope) -> tuple[str, ...]:
     return tuple(name for name, t in (("f64", dace.float64), ("f32", dace.float32)) if t in types) or ("f64",)
 
 
+def rung_gaps(scope: Scope, ranges: Mapping[str, Interval]) -> tuple[tuple[str, str], ...]:
+    """Why each approximation rung above the first is not proven for ``scope``'s libm calls; empty without any."""
+    if not scope.calls_libm:
+        return ()
+    calls, dtypes = scope_calls(scope, ranges), float_dtypes(scope)  # one range proof serves every rung
+    return tuple((level, proof_gap(calls, level, dtypes)) for level in approximation.LEVELS[1:])
+
+
 def facts(scope: Scope, ranges: Mapping[str, Interval] | None = None) -> Facts:
     """``scope``'s static facts (see :class:`Facts`); ``ranges`` are the inputs' declared ranges."""
     contracts = approximates = sets_errno = divisions = False
@@ -143,11 +151,7 @@ def facts(scope: Scope, ranges: Mapping[str, Interval] | None = None) -> Facts:
         divisions=divisions,
         trip_counts=trip_counts(scope.sdfg),
         element_bytes=smallest_element(scope.sdfg),
-        rung_gaps=tuple(
-            (level, proof_gap(scope, ranges or {}, level, float_dtypes(scope)))
-            for level in approximation.LEVELS[1:]
-            if scope.calls_libm
-        ),
+        rung_gaps=rung_gaps(scope, ranges or {}),
     )
 
 

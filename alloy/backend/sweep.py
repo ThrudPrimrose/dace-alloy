@@ -80,12 +80,14 @@ def swept_scope(
     """One scope's builds in the three stages of :func:`run` under ``folder``; ``source`` is an edited translation
     unit in place of the scope's rendering."""
     renders: dict[RenderKey, pathlib.Path] = {}
+    texts: dict[tuple[str, str], pathlib.Path] = {}
 
     def built(cands: list[Candidate]) -> list[Build]:
-        sources = [write_source(scope, cand, matrix, folder, renders) for cand in cands]
+        sources = [write_source(scope, cand, matrix, folder, renders, texts) for cand in cands]
         return list(pool.map(lambda s, c: compile_source(s, c, matrix), sources, cands))
 
-    candidates = one_factor_at_a_time(matrix, scope, finite_inputs=finite_inputs)
+    offered = intrinsics.offer(matrix, scope.sdfg, host_isas)
+    candidates = one_factor_at_a_time(matrix, scope, finite_inputs=finite_inputs, offer=offered)
     facts = prune.facts(scope, ranges)
     natives = [c for c in candidates if prune.is_native(c)]
     first = dict(zip(natives, built(natives), strict=True))
@@ -107,9 +109,8 @@ def swept_scope(
     pruned = pruned + pruned_vector
     seen: dict[str, str] = {}
     ordered = [first.get(c) or later[c] for c in candidates if c in first or c in later]
-    note = intrinsics.offer(matrix, scope.sdfg, host_isas).note
     kept_builds = tuple(deduplicated(b, seen) for b in reference_first(ordered))
-    return ScopeReport(scope, kept_builds, tuple(pruned), note)
+    return ScopeReport(scope, kept_builds, tuple(pruned), offered.note)
 
 
 def edited(

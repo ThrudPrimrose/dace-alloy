@@ -2,6 +2,26 @@
 
 # Changelog
 
+## Unreleased
+
+- isa tiles: 64-bit row offsets in the CPU, CDNA and Hopper `mma` tiles (`row * N` overflowed `int` past 2^31
+  elements), and the CDNA and Hopper pipelines issue no first-stage load when K has no full block
+- evaluate verify: an `exact` comparison also requires the same dtype (an int32 0 and a float32 0.0 compared equal)
+- isa mathcheck: the ulp spacing at FLT_MAX/DBL_MAX is finite (it was INF, which graded any finite error as 0 ulp)
+- isa mathkernels: a unary `+` literal is no longer negated; other unary operators and bools are refused
+- heuristics ranges: sinh/cbrt and odd powers overflow to -inf below zero, log at 0 and log1p at -1 and sin/cos of an
+  unbounded argument are unproven, inf - inf spans every value, contracts read negative exponents and negative upper
+  bounds, and a tasklet the proof cannot read clears the ranges of what it writes
+- heuristics predict: AArch64 `#imm` operands survive comment stripping, decimal displacements parse, and each
+  rendered variant and tasklet source is computed once per sweep instead of once per build
+- heuristics load: a map with a negative trip count counts zero iterations, and a team never divides by less than 1
+- machine: sysfs cache sizes in M and G, `OMP_STACKSIZE` with a `B` suffix (`8MB`), `lscpu` under `LC_ALL=C`
+- backend build: one rendered source is shared only between candidates of the same language; a scalar under a nested
+  SVE map is refused too
+- evaluate link: the link stub compiles to a temporary and renames, so concurrent builds never read a half object
+- caching: the matrices, compiler banners, verdict tables, Tensix API and fidelity tables, and CPU facts are read once
+  per process (verdict caches clear when `verify` rewrites them); the source digest covers the ISA headers
+
 ## 0.1.7 (2026-12-04)
 
 - isa tensix: one math fidelity rule, HiFi2, and HiFi3 for an f32 FPU multiply (`mul_tiles`, `matmul_tiles`); `ask`

@@ -112,10 +112,11 @@ def flat_maps(state: dace.SDFGState) -> list[nodes.MapEntry]:
 def cut_level(b: Body) -> int:
     """The level to cut after: the one leaving the least pressure in either piece, then the fewest values crossing
     (each a store and a load more per element), then the most even work."""
-    total = sum(work(n) for n in b.levels)
+    costs = {n: work(n) for n in b.levels}
+    total = sum(costs.values())
 
     def key(d: int) -> tuple[int, int, int]:
-        before = sum(work(n) for n, lv in b.levels.items() if lv <= d)
+        before = sum(costs[n] for n, lv in b.levels.items() if lv <= d)
         return max(b.pressure(1, d), b.pressure(d + 1, b.depth)), b.crossing(d, 1, b.depth), abs(total - 2 * before)
 
     return min(range(1, b.depth), key=key)

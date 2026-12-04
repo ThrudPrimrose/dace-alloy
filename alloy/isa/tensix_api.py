@@ -6,6 +6,7 @@ with its exact signature and header, so `reverse matmul_tiles` answers the arity
     python -m alloy.isa.tensix_api <tt-metal tree> > alloy/isa/tensix_api063.toml   # once per tt-metal release
 """
 
+import functools
 import json
 import pathlib
 import re
@@ -48,6 +49,7 @@ def scanned(root: pathlib.Path) -> dict[str, dict[str, str]]:
     return found
 
 
+@functools.lru_cache(maxsize=1, typed=True)
 def api() -> dict[str, dict[str, str]]:
     return tomllib.loads(PATH.read_text()) if PATH.exists() else {}
 

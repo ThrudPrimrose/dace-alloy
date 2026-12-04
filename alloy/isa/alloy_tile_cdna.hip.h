@@ -66,7 +66,7 @@ __global__ __launch_bounds__(256) void alloy_gemm_64x64(const void* __restrict__
   alloy_floatx16 acc;
 #pragma unroll
   for (int g = 0; g < 16; ++g)  // the accumulators start as C: D = A x B + C
-    acc[g] = C[(m0 + 32 * wm + 8 * (g / 4) + 4 * (lane / 32) + g % 4) * N + n0 + 32 * wn + lane % 32];
+    acc[g] = C[static_cast<size_t>(m0 + 32 * wm + 8 * (g / 4) + 4 * (lane / 32) + g % 4) * N + n0 + 32 * wn + lane % 32];
   for (int k0 = 0; k0 < K; k0 += block) {
 #pragma unroll
     for (int it = 0; it < 2; ++it) {  // 512 chunks per operand / 256 threads
@@ -93,7 +93,7 @@ __global__ __launch_bounds__(256) void alloy_gemm_64x64(const void* __restrict__
   for (int g = 0; g < 16; ++g) {
     const int row = m0 + 32 * wm + 8 * (g / 4) + 4 * (lane / 32) + g % 4;
     const int col = n0 + 32 * wn + lane % 32;
-    C[row * N + col] = acc[g];
+    C[static_cast<size_t>(row) * N + col] = acc[g];
   }
 }
 // alloy-end
@@ -117,7 +117,7 @@ __global__ __launch_bounds__(256) void alloy_gemm_64x64_2stage(const void* __res
   alloy_floatx16 acc;
 #pragma unroll
   for (int g = 0; g < 16; ++g)  // the accumulators start as C: D = A x B + C
-    acc[g] = C[(m0 + 32 * wm + 8 * (g / 4) + 4 * (lane / 32) + g % 4) * N + n0 + 32 * wn + lane % 32];
+    acc[g] = C[static_cast<size_t>(m0 + 32 * wm + 8 * (g / 4) + 4 * (lane / 32) + g % 4) * N + n0 + 32 * wn + lane % 32];
   alloy_long2 nextA[2], nextB[2];
   const auto fetch = [&](int k0) {  // this thread's 2 chunks per operand of the K block at k0
 #pragma unroll
@@ -136,10 +136,12 @@ __global__ __launch_bounds__(256) void alloy_gemm_64x64_2stage(const void* __res
       sB[s][r * 8 + (c ^ (r & 7))] = nextB[it];
     }
   };
-  fetch(0);
-  stage(0);
-  __syncthreads();
   const int blocks = K / block;
+  if (blocks > 0) {
+    fetch(0);
+    stage(0);
+    __syncthreads();
+  }
   for (int kb = 0; kb < blocks; ++kb) {
     const int s = kb & 1;
     if (kb + 1 < blocks) fetch((kb + 1) * block);  // in flight during the MFMAs below
@@ -159,7 +161,7 @@ __global__ __launch_bounds__(256) void alloy_gemm_64x64_2stage(const void* __res
   for (int g = 0; g < 16; ++g) {
     const int row = m0 + 32 * wm + 8 * (g / 4) + 4 * (lane / 32) + g % 4;
     const int col = n0 + 32 * wn + lane % 32;
-    C[row * N + col] = acc[g];
+    C[static_cast<size_t>(row) * N + col] = acc[g];
   }
 }
 // alloy-end
@@ -186,7 +188,7 @@ __global__ __launch_bounds__(256) void alloy_gemm_64x64_f64(const double* __rest
     for (int tj = 0; tj < 2; ++tj)
 #pragma unroll
       for (int i = 0; i < 4; ++i)  // the accumulators start as C: D = A x B + C
-        acc[ti][tj][i] = C[(m0 + 32 * wm + 16 * ti + 4 * q + i) * N + n0 + 32 * wn + 16 * tj + r16];
+        acc[ti][tj][i] = C[static_cast<size_t>(m0 + 32 * wm + 16 * ti + 4 * q + i) * N + n0 + 32 * wn + 16 * tj + r16];
   for (int k0 = 0; k0 < K; k0 += 16) {
 #pragma unroll
     for (int it = 0; it < 2; ++it) {  // 512 chunks of 16 bytes per operand / 256 threads
@@ -220,6 +222,6 @@ __global__ __launch_bounds__(256) void alloy_gemm_64x64_f64(const double* __rest
     for (int tj = 0; tj < 2; ++tj)
 #pragma unroll
       for (int i = 0; i < 4; ++i)
-        C[(m0 + 32 * wm + 16 * ti + 4 * q + i) * N + n0 + 32 * wn + 16 * tj + r16] = acc[ti][tj][i];
+        C[static_cast<size_t>(m0 + 32 * wm + 16 * ti + 4 * q + i) * N + n0 + 32 * wn + 16 * tj + r16] = acc[ti][tj][i];
 }
 // alloy-end

@@ -144,10 +144,6 @@
         "complexity": 17
       },
       {
-        "name": "binary",
-        "complexity": 20
-      },
-      {
         "name": "sweep",
         "complexity": 25
       }

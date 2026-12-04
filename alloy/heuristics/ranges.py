@@ -75,9 +75,9 @@ def declared(domains: Mapping[str, object]) -> dict[str, Interval]:
     return out
 
 
-BOUND = re.compile(r"^\|x\| <= ([0-9.e+-]+)$")
-SPAN = re.compile(r"^(-?[0-9.e+]+) <= x <= ([0-9.e+]+)$")
-ABOVE = re.compile(r"^x > (-?[0-9.e+]+)$")
+BOUND = re.compile(r"^\|x\| <= ([0-9.eE+-]+)$")
+SPAN = re.compile(r"^(-?[0-9.eE+-]+) <= x <= (-?[0-9.eE+-]+)$")
+ABOVE = re.compile(r"^x > (-?[0-9.eE+-]+)$")
 
 
 def contract(text: str, dtype: str) -> Interval | None:
@@ -102,20 +102,28 @@ def contract(text: str, dtype: str) -> Interval | None:
     raise ValueError(f"contract {text!r} is in no form the range proof reads")
 
 
-def safe(f: Callable[[float], float], x: float) -> float:
+def safe(f: Callable[[float], float], x: float, neg_overflow: bool = False) -> float:
     try:
         return f(x)
     except OverflowError:
-        return math.inf
+        return -math.inf if neg_overflow and x < 0 else math.inf
     except ValueError:
         return math.nan
 
 
-def monotone(f: Callable[[float], float], x: Interval, low: float = -math.inf) -> Interval | None:
-    """``f`` over ``x`` for an increasing ``f`` defined from ``low`` on."""
-    if x.lo < low:
+def monotone(
+    f: Callable[[float], float],
+    x: Interval,
+    low: float = -math.inf,
+    *,
+    open_low: bool = False,
+    neg_overflow: bool = False,
+) -> Interval | None:
+    """``f`` over ``x`` for an increasing ``f`` defined from ``low`` on (strictly above ``low`` when ``open_low``)."""
+    if x.lo < low or (open_low and x.lo <= low):
         return None
-    return Interval(safe(f, x.lo), safe(f, x.hi))
+    lo, hi = safe(f, x.lo, neg_overflow), safe(f, x.hi, neg_overflow)
+    return None if math.isnan(lo) or math.isnan(hi) else Interval(lo, hi)
 
 
 def product(a: Interval, b: Interval) -> Interval:
@@ -124,19 +132,19 @@ def product(a: Interval, b: Interval) -> Interval:
 
 
 #: Calls the proof evaluates: monotone increasing ones from where they are defined, and bounded ones.
-INCREASING: dict[str, tuple[Callable[[float], float], float]] = {
-    "exp": (math.exp, -math.inf),
-    "exp2": (lambda v: 2.0**v, -math.inf),
-    "expm1": (math.expm1, -math.inf),
-    "log": (math.log, 0.0),
-    "log2": (math.log2, 0.0),
-    "log10": (math.log10, 0.0),
-    "log1p": (math.log1p, -1.0),
-    "sqrt": (math.sqrt, 0.0),
-    "cbrt": (lambda v: math.copysign(abs(v) ** (1 / 3), v), -math.inf),
-    "tanh": (math.tanh, -math.inf),
-    "atan": (math.atan, -math.inf),
-    "sinh": (math.sinh, -math.inf),
+INCREASING: dict[str, tuple[Callable[[float], float], float, bool, bool]] = {
+    "exp": (math.exp, -math.inf, False, False),
+    "exp2": (lambda v: 2.0**v, -math.inf, False, False),
+    "expm1": (math.expm1, -math.inf, False, False),
+    "log": (math.log, 0.0, True, False),
+    "log2": (math.log2, 0.0, True, False),
+    "log10": (math.log10, 0.0, True, False),
+    "log1p": (math.log1p, -1.0, True, False),
+    "sqrt": (math.sqrt, 0.0, False, False),
+    "cbrt": (lambda v: math.copysign(abs(v) ** (1 / 3), v), -math.inf, False, True),
+    "tanh": (math.tanh, -math.inf, False, False),
+    "atan": (math.atan, -math.inf, False, False),
+    "sinh": (math.sinh, -math.inf, False, True),
 }
 BOUNDED = {"sin": Interval(-1.0, 1.0), "cos": Interval(-1.0, 1.0)}
 IDENTITY = frozenset({"float", "double", "float64", "float32"})
@@ -173,15 +181,32 @@ def expression(e: ast.expr, ev: Evaluation) -> Interval | None:
     return None
 
 
+def int_power(a: Interval, k: int) -> Interval:
+    """Closed-form interval for ``a ** k`` (``k >= 0`` integer) without O(k) iteration or ``0 * inf`` NaN."""
+    if k == 0:
+        return Interval(1.0, 1.0)
+    lo = safe(lambda v: v**k, a.lo, neg_overflow=k % 2 == 1)
+    hi = safe(lambda v: v**k, a.hi, neg_overflow=k % 2 == 1)
+    if k % 2 == 0:
+        return Interval(0.0, max(lo, hi)) if a.lo <= 0.0 <= a.hi else Interval(min(lo, hi), max(lo, hi))
+    return Interval(lo, hi)
+
+
+def int_exponent(e: ast.BinOp) -> int | None:
+    """The literal integer exponent of a power, None for any other operation or exponent."""
+    k = e.right.value if isinstance(e.op, ast.Pow) and isinstance(e.right, ast.Constant) else None
+    return k if isinstance(k, int) and not isinstance(k, bool) else None
+
+
+def spanned(lo: float, hi: float) -> Interval:
+    """``[lo, hi]``, or every value when an infinite sum left an end NaN."""
+    return EVERYTHING if math.isnan(lo) or math.isnan(hi) else Interval(lo, hi)
+
+
 def binary(e: ast.BinOp, ev: Evaluation) -> Interval | None:
     a = expression(e.left, ev)
-    if isinstance(e.op, ast.Pow) and isinstance(e.right, ast.Constant) and isinstance(e.right.value, int):
-        if a is None or e.right.value < 0:
-            return None
-        result = Interval(1.0, 1.0)
-        for _ in range(e.right.value):
-            result = product(result, a)
-        return Interval(0.0, result.hi) if e.right.value % 2 == 0 and a.lo < 0 < a.hi else result
+    if (k := int_exponent(e)) is not None:
+        return None if a is None or k < 0 else int_power(a, k)
     b = expression(e.right, ev)
     if isinstance(e.op, ast.Pow):  # a non-integer power renders as a pow call
         ev.calls.append(("pow", (a, b)))
@@ -189,9 +214,9 @@ def binary(e: ast.BinOp, ev: Evaluation) -> Interval | None:
     if a is None or b is None:
         return None
     if isinstance(e.op, ast.Add):
-        return Interval(a.lo + b.lo, a.hi + b.hi)
+        return spanned(a.lo + b.lo, a.hi + b.hi)
     if isinstance(e.op, ast.Sub):
-        return Interval(a.lo - b.hi, a.hi - b.lo)
+        return spanned(a.lo - b.hi, a.hi - b.lo)
     if isinstance(e.op, ast.Mult):
         return product(a, b)
     if isinstance(e.op, ast.Div) and (b.lo > 0 or b.hi < 0):
@@ -212,16 +237,20 @@ def called(e: ast.Call, ev: Evaluation) -> Interval | None:
     if name in ("min", "fmin", "max", "fmax"):
         pick = min if "min" in name else max
         return Interval(pick(a.lo for a in known), pick(a.hi for a in known))
-    (x,) = known
+    return unary(name, known[0])
+
+
+def unary(name: str, x: Interval) -> Interval | None:
+    """One-argument call ``name`` over ``x``; None when the proof does not evaluate it."""
     if name in IDENTITY:
         return x
     if name in ("abs", "fabs"):
         return Interval(0.0 if x.lo <= 0 <= x.hi else min(abs(x.lo), abs(x.hi)), max(abs(x.lo), abs(x.hi)))
     if name in BOUNDED:
-        return BOUNDED[name]
+        return BOUNDED[name] if math.isfinite(x.lo) and math.isfinite(x.hi) else None
     if name in INCREASING:
-        f, low = INCREASING[name]
-        return monotone(f, x, low)
+        f, low, open_low, neg_overflow = INCREASING[name]
+        return monotone(f, x, low, open_low=open_low, neg_overflow=neg_overflow)
     return None
 
 
@@ -258,12 +287,16 @@ def tasklet_ranges(
     if any(name not in known for _, name in reads):
         return None
     ev = evaluate(node, {conn: known[name] for conn, name in reads})
-    if ev is None:
-        return unread_calls(node), []
-    writes = [
-        (target, None if e.src_conn is None else ev.names.get(e.src_conn))  # pyright: ignore[reportUnnecessaryComparison] -- DaCe types it without None
+    out_targets = [
+        (e.src_conn, target)
         for e in state.out_edges(node)
         if (target := state.memlet_path(e)[-1].data.data) is not None  # pyright: ignore[reportUnnecessaryComparison] -- DaCe types it without None
+    ]
+    if ev is None:
+        return unread_calls(node), [(target, None) for _, target in out_targets]
+    writes = [
+        (target, None if conn is None else ev.names.get(conn))  # pyright: ignore[reportUnnecessaryComparison] -- DaCe types it without None
+        for conn, target in out_targets
     ]
     return [(node, fn, args) for fn, args in ev.calls], writes
 
@@ -335,11 +368,17 @@ def scope_ranges(sdfg: dace.SDFG, ranges: Mapping[str, Interval]) -> tuple[dict[
     return known | unsettled, calls + [c for t in skipped for c in unread_calls(t)]
 
 
-def proof_gap(scope: Scope, ranges: Mapping[str, Interval], level: str, dtypes: tuple[str, ...]) -> str:
-    """Why rung ``level`` is not proven for ``scope``'s calls at every one of ``dtypes``, or ``""`` when it is."""
+def scope_calls(scope: Scope, ranges: Mapping[str, Interval]) -> Calls | None:
+    """``scope``'s libm calls with their argument ranges; None when a nested SDFG hides values from the proof."""
     if any(isinstance(n, nodes.NestedSDFG) for n, _ in scope.sdfg.all_nodes_recursive()):
+        return None
+    return scope_ranges(scope.sdfg, ranges)[1]
+
+
+def proof_gap(calls: Calls | None, level: str, dtypes: tuple[str, ...]) -> str:
+    """Why rung ``level`` is not proven for the calls of :func:`scope_calls` at every one of ``dtypes``, or ``""``."""
+    if calls is None:
         return "a nested SDFG's values have no proven range"
-    _, calls = scope_ranges(scope.sdfg, ranges)
     if not calls:
         return "no libm call the proof can read"
     for tasklet, fn, args in calls:

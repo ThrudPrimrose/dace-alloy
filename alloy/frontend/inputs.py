@@ -260,7 +260,7 @@ def derived_draw(sdfg: dace.SDFG, iteration: int) -> Draw:
     sizes = {name: DERIVED_SIZES[(iteration + i) % len(DERIVED_SIZES)] for i, name in enumerate(symbols)}
     # a size symbol specialized to a constant still names array extents
     constants: dict[dace.symbol | str, int | float] = {
-        k: int(v) for k, v in sdfg.constants.items() if isinstance(v, (int, np.integer))
+        k: int(v) for k, v in sdfg.constants.items() if isinstance(v, (int, np.integer)) and not isinstance(v, bool)
     }
     numeric: dict[dace.symbol | str, int | float] = {**constants, **sizes}
     rng = np.random.default_rng(iteration)

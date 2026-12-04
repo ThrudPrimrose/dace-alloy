@@ -23,16 +23,21 @@ CHILD_THREADS = 4
 COMPILE_BYTES = 1 << 30
 
 
-def physical_cores() -> tuple[int, ...]:
-    """The lowest usable CPU of every physical core among the usable CPUs (what ``nproc`` counts)."""
+@functools.lru_cache(maxsize=8, typed=True)
+def physical_cores_of(affinity: frozenset[int]) -> tuple[int, ...]:
     seen: set[str] = set()
     cores: list[int] = []
-    for cpu in sorted(os.sched_getaffinity(0)):
+    for cpu in sorted(affinity):
         siblings = pathlib.Path(f"/sys/devices/system/cpu/cpu{cpu}/topology/thread_siblings_list").read_text()
         if siblings not in seen:
             seen.add(siblings)
             cores.append(cpu)
     return tuple(cores)
+
+
+def physical_cores() -> tuple[int, ...]:
+    """The lowest usable CPU of every physical core among the usable CPUs (what ``nproc`` counts)."""
+    return physical_cores_of(frozenset(os.sched_getaffinity(0)))
 
 
 def cpu_list(text: str) -> set[int]:
@@ -44,26 +49,39 @@ def cpu_list(text: str) -> set[int]:
     return cpus
 
 
-def cache_instances() -> list[tuple[int, int]]:
-    """The largest cache level among the usable CPUs: ``(bytes, usable physical cores sharing it)`` per instance,
-    the instance of the first usable core first; empty when sysfs lists no cache with a size."""
-    sizes: dict[tuple[str, str], int] = {}
-    for cpu in os.sched_getaffinity(0):
+SYSFS_SIZE_UNITS = {"K": 1 << 10, "M": 1 << 20, "G": 1 << 30}
+
+
+def parse_sysfs_size(text: str, label: object = "size") -> int:
+    """A Linux sysfs cache size such as ``32K``, ``16M``, or ``1G`` in bytes."""
+    size = text.strip().upper()
+    if len(size) < 2 or size[-1] not in SYSFS_SIZE_UNITS:
+        raise ValueError(f"{label}: {text!r} is not in K/M/G")
+    return int(size[:-1]) * SYSFS_SIZE_UNITS[size[-1]]
+
+
+@functools.lru_cache(maxsize=8, typed=True)
+def cache_instances_of(affinity: frozenset[int]) -> tuple[tuple[int, int], ...]:
+    sizes: dict[tuple[int, str], int] = {}
+    for cpu in sorted(affinity):
         for index in pathlib.Path(f"/sys/devices/system/cpu/cpu{cpu}/cache").glob("index*"):
             if not (index / "size").is_file():  # some arm64 kernels list a cache with no size: sysconf below
                 continue
-            size = (index / "size").read_text().strip()
-            if not size.endswith("K"):  # sysfs reports KiB on Linux
-                raise ValueError(f"{index}/size: {size!r} is not in KiB")
-            key = ((index / "level").read_text().strip(), (index / "shared_cpu_list").read_text().strip())
-            sizes[key] = int(size[:-1]) * 1024
+            key = (int((index / "level").read_text().strip()), (index / "shared_cpu_list").read_text().strip())
+            sizes[key] = parse_sysfs_size((index / "size").read_text(), f"{index}/size")
     if not sizes:
-        return []
+        return ()
     top = max(level for level, _ in sizes)
-    cores = physical_cores()
+    core_set = set(physical_cores_of(affinity))
     instances = [(size, cpu_list(shared)) for (level, shared), size in sizes.items() if level == top]
-    instances.sort(key=lambda inst: min(inst[1] & set(cores), default=1 << 30))
-    return [(size, len(shared & set(cores))) for size, shared in instances]
+    instances.sort(key=lambda inst: min(inst[1] & core_set, default=1 << 30))
+    return tuple((size, len(shared & core_set)) for size, shared in instances)
+
+
+def cache_instances() -> list[tuple[int, int]]:
+    """The largest cache level among the usable CPUs: ``(bytes, usable physical cores sharing it)`` per instance,
+    the instance of the first usable core first; empty when sysfs lists no cache with a size."""
+    return list(cache_instances_of(frozenset(os.sched_getaffinity(0))))
 
 
 def largest_cache_bytes(threads: int | None = None) -> int:
@@ -83,6 +101,7 @@ def largest_cache_bytes(threads: int | None = None) -> int:
     return total
 
 
+@functools.lru_cache(maxsize=1, typed=True)
 def cpu_flags() -> frozenset[str]:
     """The CPU feature flags ``/proc/cpuinfo`` lists: ``flags`` on x86, ``Features`` on aarch64 (first core's line)."""
     for line in pathlib.Path("/proc/cpuinfo").read_text().splitlines():
@@ -115,6 +134,8 @@ def openmp_stack_bytes() -> int:
     units = {"B": 1, "K": 1 << 10, "M": 1 << 20, "G": 1 << 30}
     if not text:
         return 4 << 20
+    if len(text) >= 2 and text.endswith("B") and text[-2] in ("K", "M", "G"):
+        text = text[:-1]
     return int(text[:-1]) * units[text[-1]] if text[-1] in units else int(text) << 10
 
 
@@ -175,8 +196,8 @@ def memory_devices_file() -> pathlib.Path:
     return pathlib.Path(os.environ.get(MEMORY_DEVICES_VARIABLE, cache / "alloy" / "dmidecode-17.txt"))
 
 
-def memory_devices_text() -> str:
-    saved = memory_devices_file()
+@functools.lru_cache(maxsize=4, typed=True)
+def memory_devices_text_at(saved: pathlib.Path) -> str:
     if saved.is_file():
         return saved.read_text()
     try:
@@ -184,6 +205,10 @@ def memory_devices_text() -> str:
     except FileNotFoundError:
         return ""
     return run.stdout if run.returncode == 0 else ""
+
+
+def memory_devices_text() -> str:
+    return memory_devices_text_at(memory_devices_file())
 
 
 def theoretical_bandwidth(text: str) -> float | None:
@@ -274,7 +299,14 @@ def lscpu_fields(entries: list[dict[str, object]]) -> dict[str, str]:
 
 def lscpu_hz() -> float | None:
     try:
-        run = subprocess.run(["lscpu", "--json"], capture_output=True, text=True, check=False, timeout=30)
+        run = subprocess.run(
+            ["lscpu", "--json"],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=30,
+            env={**os.environ, "LC_ALL": "C"},
+        )
     except FileNotFoundError:
         return None
     if run.returncode != 0:

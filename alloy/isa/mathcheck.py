@@ -70,7 +70,8 @@ static double max_ulp = 0, max_abs = 0, worst_x = 0, worst_y = 0;
 static long special = 0;
 static double spacing(ref_t r) {
     lane m = (lane)fabsl((long double)r);
-    return (double)(nextafter@SUFFIX@(m, (lane)INFINITY) - m);
+    lane up = nextafter@SUFFIX@(m, (lane)INFINITY);
+    return isfinite(up) ? (double)(up - m) : (double)(m - nextafter@SUFFIX@(m, (lane)0));
 }
 static void compare(lane v, ref_t r, lane x, lane y) {
     double ulp, a = 0;
@@ -143,8 +144,9 @@ static double ulps(float v, double r) {
     float rounded = (float)r;
     if ((isnan(rounded) && isnan(v)) || v == rounded) return 0;
     if (isnan(v) || isnan(rounded) || isinf(v) || isinf(rounded)) return INFINITY;
-    float m = fabsf(rounded);
-    return fabs((double)v - r) / (double)(nextafterf(m, INFINITY) - m);
+    float m = fabsf(rounded), up = nextafterf(m, INFINITY);
+    double sp = isfinite(up) ? (double)(up - m) : (double)(m - nextafterf(m, 0.0f));
+    return fabs((double)v - r) / sp;
 }
 int main(void) {
     int lanes = alloy_lanes();

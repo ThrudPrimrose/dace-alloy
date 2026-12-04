@@ -74,7 +74,8 @@ def in_order(graph: AbstractControlFlowRegion | SDFGState) -> list[Any]:
             indegree[id(edge.dst)] -= 1
             if indegree[id(edge.dst)] == 0:
                 heapq.heappush(ready, rank[id(edge.dst)])
-    ordered += [n for n in all_nodes if not any(n is o for o in ordered)]  # blocks on a cycle keep their rank
+    seen = {id(o) for o in ordered}
+    ordered += [n for n in all_nodes if id(n) not in seen]  # blocks on a cycle keep their rank
     return ordered
 
 
@@ -88,9 +89,10 @@ def exclusive_end(end_text: str, delta: int) -> str:
 
 def render_range(begin: object, end: object, step: object) -> str:
     """``begin:end:step`` as ``range`` reads it: the end one past the last value, a unit step left off."""
-    delta = -1 if dace.symbolic.pystr_to_symbolic(str(step)).is_negative is True else 1
+    step_text = str(step)
+    delta = 1 if step_text == "1" else (-1 if dace.symbolic.pystr_to_symbolic(step_text).is_negative is True else 1)
     text = f"{begin}:{exclusive_end(str(end), delta)}"
-    return text if str(step) == "1" else f"{text}:{step}"
+    return text if step_text == "1" else f"{text}:{step_text}"
 
 
 def loop_detail(loop: LoopRegion) -> str:

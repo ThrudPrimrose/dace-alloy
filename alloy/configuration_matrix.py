@@ -3,6 +3,7 @@
 unknown or missing keys and wrong types, then checks that every cross reference names a declared entry."""
 
 import dataclasses
+import functools
 import pathlib
 import shutil
 import tomllib
@@ -271,12 +272,15 @@ def gathered(raw: dict[str, Any]) -> dict[str, Any]:
     return {**raw, "compilers": compilers}
 
 
-def load(path: pathlib.Path = DEFAULT_PATH) -> Matrix:
-    """Parse and check the matrix at ``path``."""
-    with path.open("rb") as fh:
-        f = TypeAdapter(MatrixFile).validate_python(gathered(tomllib.load(fh)))
+MATRIX_ADAPTER = TypeAdapter(MatrixFile)
+
+
+@functools.lru_cache(maxsize=16, typed=True)
+def load_at(resolved: pathlib.Path, mtime_ns: int, size: int) -> Matrix:
+    with resolved.open("rb") as fh:
+        f = MATRIX_ADAPTER.validate_python(gathered(tomllib.load(fh)))
     matrix = Matrix(
-        path=path,
+        path=resolved,
         defaults=f.defaults,
         build_flags=f.build.flags,
         libm_calls=f.gating.libm_calls,
@@ -293,6 +297,14 @@ def load(path: pathlib.Path = DEFAULT_PATH) -> Matrix:
     )
     check_consistency(matrix)
     return matrix
+
+
+def load(path: pathlib.Path = DEFAULT_PATH) -> Matrix:
+    """Parse and check the matrix at ``path`` (cached per file stat)."""
+    resolved = path.resolve()
+    st = resolved.stat()
+    matrix = load_at(resolved, st.st_mtime_ns, st.st_size)
+    return matrix if matrix.path == path else dataclasses.replace(matrix, path=path)
 
 
 #: The FP levels the C reference's build honors: -O3 contracts and skips errno, and never reassociates or relaxes.

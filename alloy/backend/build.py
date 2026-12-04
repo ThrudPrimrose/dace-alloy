@@ -7,6 +7,7 @@ import pathlib
 import re
 import subprocess
 import threading
+from collections.abc import Mapping
 from contextlib import ExitStack
 from dataclasses import dataclass, replace
 
@@ -110,13 +111,26 @@ def sve_loops(sdfg: dace.SDFG) -> dace.SDFG:
     """A copy of ``sdfg`` with every map SVEVectorization takes rendered as an explicit SVE predicated loop."""
     vectorized = copy.deepcopy(sdfg)
     vectorized.apply_transformations_repeated(SVEVectorization)
-    for node, state in vectorized.all_nodes_recursive():
-        # a scalar holds one lane: CPF would broadcast the first element to every lane of the vector
-        if isinstance(node, nodes.AccessNode) and isinstance(node.desc(vectorized), dace.data.Scalar):
-            parent = state.scope_dict()[node] if isinstance(state, dace.SDFGState) else None
-            if isinstance(parent, nodes.MapEntry) and parent.map.schedule == dace.ScheduleType.SVE_Map:
+    for state in vectorized.all_control_flow_blocks(recursive=True):
+        if not isinstance(state, dace.SDFGState):
+            continue
+        owner = state.sdfg
+        scopes = state.scope_dict()
+        for node in state.data_nodes():
+            # a scalar holds one lane: CPF would broadcast the first element to every lane of the vector
+            if isinstance(node.desc(owner), dace.data.Scalar) and inside_sve_map(node, scopes):
                 raise NotImplementedError(f"scalar {node.data} inside an SVE map")
     return vectorized
+
+
+def inside_sve_map(node: nodes.Node, scopes: Mapping[nodes.Node, nodes.Node | None]) -> bool:
+    """Whether any map enclosing ``node`` (``scopes`` is its state's scope_dict) is an SVE map."""
+    parent = scopes.get(node)
+    while parent is not None:
+        if isinstance(parent, nodes.MapEntry) and parent.map.schedule == dace.ScheduleType.SVE_Map:
+            return True
+        parent = scopes.get(parent)
+    return False
 
 
 def masked_lines(listing: str) -> int:
@@ -177,18 +191,32 @@ def rendered_or_error(scope: Scope, candidate: Candidate, matrix: Matrix) -> str
 
 
 def write_source(
-    scope: Scope, candidate: Candidate, matrix: Matrix, folder: pathlib.Path, renders: dict[RenderKey, pathlib.Path]
+    scope: Scope,
+    candidate: Candidate,
+    matrix: Matrix,
+    folder: pathlib.Path,
+    renders: dict[RenderKey, pathlib.Path],
+    texts: dict[tuple[str, str], pathlib.Path] | None = None,
 ) -> pathlib.Path:
     """``candidate``'s code variant, rendered and written the first time its key appears in ``renders``."""
     key = candidate.variant_key(matrix)
     if key not in renders:
         variants = folder / "variants"
         variants.mkdir(parents=True, exist_ok=True)
+        suffix = matrix.languages[candidate.language].suffix
         text = rendered_or_error(scope, candidate, matrix)
-        same = next((path for path in renders.values() if path.read_text() == text), None)
-        source = same or variants / f"v{len(renders)}.{matrix.languages[candidate.language].suffix}"
+        if texts is not None:
+            same = texts.get((suffix, text))
+        else:
+            same = next(
+                (path for path in renders.values() if path.suffix == f".{suffix}" and path.read_text() == text),
+                None,
+            )
+        source = same or variants / f"v{len(renders)}.{suffix}"
         if same is None:
             source.write_text(text)
+            if texts is not None:
+                texts[suffix, text] = source
         renders[key] = source
     return renders[key]
 
@@ -218,12 +246,13 @@ def compile_source(source: pathlib.Path, candidate: Candidate, matrix: Matrix) -
             remarks,
             error=(proc.stderr.strip() or proc.stdout.strip() or f"exit status {proc.returncode}")[-2000:],
         )
-    if missing := runtime.unresolved(obj, runtime.default_library(matrix)):
+    needs = runtime.openmp_needs(obj)
+    if missing := sorted(needs - runtime.exported(runtime.default_library(matrix))):
         error = f"the {matrix.defaults.openmp_runtime} runtime does not export {', '.join(missing)}"
         return Build(candidate, name, params, source, None, flags, "", remarks, error=error)
     # such a call would count a team whose region the build dropped
-    if candidate.serial and (calls := runtime.openmp_needs(obj)):
-        error = f"a serial build still calls {', '.join(sorted(calls))}"
+    if candidate.serial and needs:
+        error = f"a serial build still calls {', '.join(sorted(needs))}"
         return Build(candidate, name, params, source, None, flags, "", remarks, error=error)
     linked = obj
     if candidate.veclib != "none" and matrix.veclibs[candidate.veclib].private:

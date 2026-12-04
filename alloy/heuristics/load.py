@@ -66,8 +66,9 @@ def at(expr: SymbolicType | None, values: dict[str, float]) -> float:
 def of_map(entry: nodes.MapEntry, state: dace.SDFGState, children: dict[Any, list[nodes.Node]], where: Where) -> Load:
     count, values = 1.0, dict(where.values)
     for param, (begin, end, step) in zip(entry.map.params, entry.map.range, strict=True):
-        low, high = at(begin, values), at(end, values)
-        count *= (high - low) / at(step, values) + 1
+        low, high, stride = at(begin, values), at(end, values), at(step, values)
+        trips = (high - low) / stride + 1
+        count *= trips if math.isnan(trips) else max(0.0, trips)
         values[param] = (low + high) / 2
     shares = where.forks and entry.map.schedule in WORKSHARING
     inner = dataclasses.replace(where, values=values, forks=where.forks and not shares)
@@ -75,7 +76,8 @@ def of_map(entry: nodes.MapEntry, state: dace.SDFGState, children: dict[Any, lis
     if entry.map.schedule == ScheduleType.CPU_Persistent:
         return Load(regions=float(where.forks)) + body
     whole = body.repeated(count)
-    return Load(1.0, whole.elements, whole.elements / min(where.cores, count)) if shares and count > 0 else whole
+    active = max(1.0, min(float(where.cores), count))
+    return Load(1.0, whole.elements, whole.elements / active) if shares and count > 0 else whole
 
 
 def of_library(node: nodes.LibraryNode, state: dace.SDFGState, where: Where) -> Load:

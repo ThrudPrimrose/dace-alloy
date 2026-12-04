@@ -187,6 +187,7 @@ def run_line() -> str:
     return f"SOFTHIER_ARCH_FILE=alloy_v1.py gvsoc --target={TARGET} --binary softhier.elf run"
 
 
+@functools.lru_cache(maxsize=1, typed=True)
 def pins() -> dict[str, str]:
     """softhier_pins.toml as the verdict file records it: one line per source."""
     found = tomllib.loads(PINS_PATH.read_text())
@@ -203,12 +204,26 @@ def pins() -> dict[str, str]:
     }
 
 
+@functools.lru_cache(maxsize=1, typed=True)
+def harness_digest(harness: pathlib.Path) -> str:
+    return hashlib.sha256(harness.read_bytes()).hexdigest()
+
+
 def digest(row: Row, dtype: str) -> str:
     """What a run of ``row`` at ``dtype`` checked: its code and the code of the waits its program runs, kind, unit,
     the configuration, the flags, the bound, and the harness that drew the inputs and compared the results."""
     waits = [code(w, dtype) for w in rows() if w.checked_by == row.key()]
-    harness = hashlib.sha256(HARNESS.read_bytes()).hexdigest()
-    checked = [code(row, dtype), waits, row.kind, row.unit, dtype, config(), FLAGS, tolerance(row, dtype), harness]
+    checked = [
+        code(row, dtype),
+        waits,
+        row.kind,
+        row.unit,
+        dtype,
+        config(),
+        FLAGS,
+        tolerance(row, dtype),
+        harness_digest(HARNESS),
+    ]
     return hashlib.sha256(json.dumps(checked).encode()).hexdigest()[:16]
 
 
@@ -220,8 +235,13 @@ def recorded(path: pathlib.Path = VERDICTS_PATH) -> Json:
 def verdicts(path: pathlib.Path = VERDICTS_PATH) -> dict[tuple[str, str], Verdict]:
     """``(name, dtype)`` -> the recorded verdict of that row as it is now: a record of a row changed since its run, or
     a record made on other pins, is stale and left out, so the row is unverified until it runs again."""
+    return verdicts_under(path, tuple(pins().items()))
+
+
+@functools.lru_cache(maxsize=None, typed=True)
+def verdicts_under(path: pathlib.Path, pinned: tuple[tuple[str, str], ...]) -> dict[tuple[str, str], Verdict]:
     record = recorded(path)
-    if any(record.get(key) != value for key, value in pins().items()):
+    if any(record.get(key) != value for key, value in pinned):
         return {}
     current = {(r.key(), d): digest(r, d) for r in rows() for d in r.dtypes}
     found = (Verdict(**v) for v in record.get("verdicts", []))
@@ -310,6 +330,7 @@ def record(output: str, image: str = "") -> tuple[list[Verdict], list[Verdict]]:
     today = datetime.datetime.now(datetime.UTC).date().isoformat()
     VERDICTS_PATH.write_text(verdicts_text(found, wrong, today, image))
     recorded.cache_clear()
+    verdicts_under.cache_clear()
     return found, wrong
 
 

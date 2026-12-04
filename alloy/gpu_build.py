@@ -5,6 +5,7 @@
 build the judge makes of the same source. A candidate whose compiler or flags this machine does not take fails its
 build and drops out (discovery by building), and one whose device object equals an earlier one is a duplicate."""
 
+import functools
 import hashlib
 import pathlib
 import shutil
@@ -102,9 +103,9 @@ class GpuBuild:
     duplicate_of: str = field(default="")
 
 
-def load(path: pathlib.Path = GPU_MATRIX) -> dict[str, GpuCompiler]:
-    """Every device compiler of ``path``, by name, in file order."""
-    with path.open("rb") as handle:
+@functools.lru_cache(maxsize=16, typed=True)
+def load_at(resolved: pathlib.Path, mtime_ns: int, size: int) -> dict[str, GpuCompiler]:
+    with resolved.open("rb") as handle:
         raw = tomllib.load(handle)["compilers"]
     return {
         name: GpuCompiler(
@@ -120,6 +121,13 @@ def load(path: pathlib.Path = GPU_MATRIX) -> dict[str, GpuCompiler]:
         )
         for name, entry in raw.items()
     }
+
+
+def load(path: pathlib.Path = GPU_MATRIX) -> dict[str, GpuCompiler]:
+    """Every device compiler of ``path``, by name, in file order (cached per file stat)."""
+    resolved = path.resolve()
+    st = resolved.stat()
+    return dict(load_at(resolved, st.st_mtime_ns, st.st_size))
 
 
 def candidates(compilers: dict[str, GpuCompiler], dialect: str, accumulates: bool) -> list[GpuCandidate]:

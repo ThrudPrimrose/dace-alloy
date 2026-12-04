@@ -125,6 +125,7 @@ def table(path: pathlib.Path = ROWS_PATH) -> Json:
     return tomllib.loads(path.read_text())
 
 
+@functools.lru_cache(maxsize=1, typed=True)
 def rows() -> tuple[Row, ...]:
     return tuple(Row(op=op, **row) for op, entries in table()["ops"].items() for row in entries)
 
@@ -175,6 +176,7 @@ def digest(row: Row, dtype: str) -> str:
     return hashlib.sha256(json.dumps(checked).encode()).hexdigest()[:16]
 
 
+@functools.lru_cache(maxsize=None, typed=True)
 def current(path: pathlib.Path) -> dict[tuple[str, str, str], Verdict]:
     """``(op, dtype, unit)`` -> the verdict recorded in ``path`` of that row as it is now: a record of a row changed
     since its run is stale and left out, so the row is unverified until it runs again."""
@@ -235,6 +237,7 @@ def record063(lines: list[str], release: str) -> list[Verdict]:
         body += ["[[verdicts]]", *(f"{k} = {json.dumps(x)}" for k, x in fields.items() if x is not None), ""]
     TTSIM063_PATH.write_text("\n".join(head + body))
     recorded.cache_clear()
+    current.cache_clear()
     return found
 
 
@@ -275,12 +278,16 @@ def fidelity(row: "Row", dtype: str) -> str:
     return "HiFi3" if dtype == "f32" and row.unit == "FPU" and row.op in ("mul", "mma") else "HiFi2"
 
 
-@functools.lru_cache(maxsize=None, typed=True)
+@functools.lru_cache(maxsize=1, typed=True)
+def fidelity_table() -> dict[tuple[str, str], dict[str, float]]:
+    found = tomllib.loads(FIDELITY_PATH.read_text())["fpu"]
+    return {(e["op"], e["dtype"]): dict(e["rel"]) for e in found}
+
+
 def fidelity_errors(op: str, dtype: str) -> dict[str, float]:
     """FPU row ``op`` at ``dtype``: math fidelity -> its max relative error on ttsim with tt-metal 0.63; empty for a
     row off the FPU, which reads the same at every fidelity."""
-    found = tomllib.loads(FIDELITY_PATH.read_text())["fpu"]
-    return next((dict(e["rel"]) for e in found if e["op"] == op and e["dtype"] == dtype), {})
+    return dict(fidelity_table().get((op, dtype), {}))
 
 
 def fidelity_line(row: "Row", dtype: str) -> str:
@@ -387,6 +394,7 @@ def verify(cache: pathlib.Path, image: str = IMAGE, ops: tuple[str, ...] = ()) -
         kept = [Verdict(**v) for v in record.get("verdicts", []) if v["op"] not in ops]
     VERDICTS_PATH.write_text(verdicts_text([*kept, *found], library, image))
     recorded.cache_clear()
+    current.cache_clear()
     return found
 
 

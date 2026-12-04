@@ -7,7 +7,6 @@ import math
 import pathlib
 import re
 import subprocess
-from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass as plain
 from typing import Any
@@ -81,7 +80,9 @@ STACK = re.compile(r"%rsp|%rbp|\[sp\b|\[x29\b")
 NO_ACCESS = re.compile(r"^(lea|nop|prfm|prefetch)")
 VECTOR_MOVE = re.compile(r"^vmov")
 #: An AT&T memory operand: its displacement and its registers.
-MEMORY = re.compile(r"^(-?(?:0x[0-9a-f]+)?)\((%[^)]+)\)$")
+MEMORY = re.compile(r"^(-?(?:0x[0-9a-f]+|[0-9]+))?\((%[^)]+)\)$")
+#: A trailing disassembly comment: ``//`` (aarch64) or whitespace + ``#`` + whitespace/EOL (x86), never an aarch64 ``#imm``.
+COMMENT = re.compile(r"(?:\s+#(?:\s|$)|//).*$")
 SVE_LENGTH = pathlib.Path("/proc/sys/abi/sve_default_vector_length")
 #: The CPU names in gcc's ``-Q --help=target`` listing: ``-march=`` on x86-64, ``-mcpu=`` on aarch64 (no extensions).
 TARGET_CPU = re.compile(r"^\s+-m(?:arch|cpu)=[ \t]+([\w.-]+)", re.MULTILINE)
@@ -164,7 +165,7 @@ def disassembly(archive: pathlib.Path, source: pathlib.Path) -> dict[str, list[I
                 last = current[-1]
                 current[-1] = Instruction(last.address, last.mnemonic, last.operands, reloc.group(1), last.line)
         elif (insn := LINE.match(line)) is not None:
-            operands = insn.group(3).split("#", 1)[0].split("//", 1)[0].strip()
+            operands = COMMENT.sub("", insn.group(3)).strip()
             current.append(Instruction(int(insn.group(1), 16), insn.group(2), operands, line=source_line))
     return functions
 
@@ -211,7 +212,7 @@ def innermost_spans(code: list[Instruction]) -> list[tuple[int, int]]:
 def moved_memory(i: Instruction, operand: str) -> tuple[int, str] | None:
     """``(displacement, registers)`` of a vector move's memory ``operand``; a stack slot is a spill, no array."""
     place = MEMORY.match(operand) if VECTOR_MOVE.match(i.mnemonic) and not STACK.search(operand) else None
-    return None if place is None else (int(place.group(1) or "0", 16), place.group(2))
+    return None if place is None else (int(place.group(1) or "0", 0), place.group(2))
 
 
 def forwarded(body: tuple[Instruction, ...]) -> tuple[Instruction, ...]:
@@ -467,14 +468,25 @@ def hot_calls(loop: Loop, elements: float) -> int:
 
 
 def loop_cost(
-    loop: Loop, tasklets: tuple[str, ...], maps: dict[str, MapFacts], scope: Scope, cpu: str
+    loop: Loop,
+    tasklets: tuple[str, ...],
+    maps: dict[str, MapFacts],
+    scope: Scope,
+    cpu: str,
+    *,
+    fallback_accesses: int | None = None,
+    width: int | None = None,
 ) -> LoopCost | None:
     cycles = mca_cycles("\n".join(f"{i.mnemonic} {i.operands}" for i in loop.body) + "\n", cpu)
     if cycles is None:
         return None
     known = [maps[t] for t in tasklets if t in maps]
-    accesses = max((f.accesses for f in known), default=accesses_per_element(scope))
-    width = prune.smallest_element(scope.sdfg)
+    accesses = (
+        max(f.accesses for f in known)
+        if known
+        else (fallback_accesses if fallback_accesses is not None else accesses_per_element(scope))
+    )
+    width = width if width is not None else prune.smallest_element(scope.sdfg)
     per_element = width * accesses
     elements = max(1.0, data_bytes(loop) / per_element)
     cycles += GATHER_LANE_CYCLES * sum(element_lanes(i, width) for i in loop.body if GATHER.match(i.mnemonic))
@@ -501,9 +513,13 @@ def hot_copies(
     """Each source loop's hot copy: the most elements per iteration, then the fewest cycles. None at all when
     llvm-mca accepts no copy of some source loop: the build's cost would leave that loop out."""
     groups: dict[frozenset[MapFacts] | tuple[str, ...], LoopCost | None] = {}
+    width = prune.smallest_element(scope.sdfg)
+    fallback_accesses: int | None = None
     for loop in machine_loops:
         tasklets = tuple(sorted({labels[n] for n in loop.lines if n in labels}))
-        cost = loop_cost(loop, tasklets, maps, scope, cpu)
+        if fallback_accesses is None and not any(t in maps for t in tasklets):
+            fallback_accesses = accesses_per_element(scope)
+        cost = loop_cost(loop, tasklets, maps, scope, cpu, fallback_accesses=fallback_accesses, width=width)
         key = source_loop(tasklets, maps)
         held = groups.get(key)
         if cost is None:
@@ -514,18 +530,6 @@ def hot_copies(
         del groups[()]
     accepted = {key: cost for key, cost in groups.items() if cost is not None}
     return accepted if len(accepted) == len(groups) else {}
-
-
-def weighted(
-    costs: Iterable[LoopCost], maps: dict[str, MapFacts], scope: Scope, sizes: dict[str, int] | None
-) -> tuple[LoopCost, ...]:
-    largest = max(
-        (v for f in innermost_maps(scope.sdfg).values() if (v := evaluated(f.volume, sizes)) is not None), default=0.0
-    )
-    return tuple(
-        LoopCost(c.tasklets, c.cycles, c.elements, c.calls, c.bytes, weight(c.tasklets, maps, sizes, largest), c.atomic)
-        for c in costs
-    )
 
 
 def region_ns(matrix: Matrix) -> float:
@@ -549,11 +553,37 @@ def team_of(archive: pathlib.Path, load: Load | None, cores: int) -> tuple[float
 def memory_term(loops: tuple[LoopCost, ...], footprint: int, team: float, cores: int) -> float:
     """Cycles per element on ``team / cores`` of the bandwidth, once ``footprint`` bytes leave the cache the team's
     cores reach (one L3 of an EPYC for a serial build, all of them for a full team)."""
+    if team <= 0 or cores <= 0:
+        return 0.0
     share = team / cores
     if footprint <= CACHE_RESIDENT * machine.largest_cache_bytes(math.ceil(team)):
         return 0.0
     bandwidth = share * machine.memory_bandwidth().bytes_per_second / machine.max_frequency_hz()
     return sum(c.weight * c.bytes for c in loops) / bandwidth
+
+
+@plain(slots=True, frozen=True)
+class VariantCache:
+    """Per-(scope, render-variant) facts shared across every candidate compiling the same rendered SDFG."""
+
+    rendered: dace.SDFG
+    maps: dict[str, MapFacts]
+    load: Load | None
+    footprint: int
+    largest: float
+
+
+def variant_cache(
+    scope: Scope, build: Build, matrix: Matrix, sizes: dict[str, int] | None, *, running: bool, cores: int
+) -> VariantCache:
+    rendered = rendering(scope, build.candidate, matrix)[0].sdfg
+    maps = innermost_maps(rendered)
+    load = load_of(rendered, sizes or {}, cores) if running else None
+    footprint = timing.footprint(scope.sdfg, sizes) + temporaries(rendered, sizes) if sizes else 0
+    largest = max(
+        (v for f in innermost_maps(scope.sdfg).values() if (v := evaluated(f.volume, sizes)) is not None), default=0.0
+    )
+    return VariantCache(rendered, maps, load, footprint, largest)
 
 
 def predict(
@@ -563,6 +593,8 @@ def predict(
     sizes: dict[str, int] | None = None,
     *,
     running: bool = False,
+    cached: VariantCache | None = None,
+    labels: dict[int, str] | None = None,
 ) -> Prediction | None:
     """``build``'s predicted cycles per element of ``scope`` (:class:`Prediction`), each source loop weighted by its
     maps' iterations at ``sizes``; llvm-mca models the CPU the build targets (:func:`target_cpu`). The maps come from
@@ -571,31 +603,40 @@ def predict(
     for a serial build at a size that does not decide the scope."""
     if build.archive is None:
         return None
-    rendered = rendering(scope, build.candidate, matrix)[0].sdfg
     cores = len(machine.physical_cores())
-    load = load_of(rendered, sizes or {}, cores) if running else None
-    if build.candidate.serial and load is None:
+    info = cached if cached is not None else variant_cache(scope, build, matrix, sizes, running=running, cores=cores)
+    if build.candidate.serial and info.load is None:
         return None
     machine_loops = [
         loop for code in disassembly(build.archive, build.source).values() for loop in innermost_loops(code)
     ]
-    maps = innermost_maps(rendered)
     gcc = matrix.compilers["gcc"].executables.get("c", "gcc") if "gcc" in matrix.compilers else "gcc"
     cpu = target_cpu(gcc, build.flags)
-    groups = hot_copies(machine_loops, tasklet_lines(build.source), maps, scope, cpu)
+    source_labels = labels if labels is not None else tasklet_lines(build.source)
+    groups = hot_copies(machine_loops, source_labels, info.maps, scope, cpu)
     if not groups:
         return None
-    loops = weighted(groups.values(), maps, scope, sizes)
-    regions, team = team_of(build.archive, load, cores)
-    elements = load.elements if load is not None else 0.0
+    loops = tuple(
+        LoopCost(
+            c.tasklets,
+            c.cycles,
+            c.elements,
+            c.calls,
+            c.bytes,
+            weight(c.tasklets, info.maps, sizes, info.largest),
+            c.atomic,
+        )
+        for c in groups.values()
+    )
+    regions, team = team_of(build.archive, info.load, cores)
+    elements = info.load.elements if info.load is not None else 0.0
     compute = sum(
         c.weight * (c.cycles + CALL_CYCLES * c.calls) / c.elements / (1.0 if c.atomic else team) for c in loops
     )
     region = region_ns(matrix) if regions > 0 else 0.0
     if regions > 0:
         compute += regions * region * 1e-9 * machine.max_frequency_hz() / elements
-    footprint = timing.footprint(scope.sdfg, sizes) + temporaries(rendered, sizes) if sizes else 0
-    memory = memory_term(loops, footprint, team, cores)
+    memory = memory_term(loops, info.footprint, team, cores)
     return Prediction(max(compute, memory), compute, memory, loops, len(machine_loops), regions, elements, region)
 
 
@@ -615,10 +656,24 @@ def predictions(
         for b in rep.builds
         if not (b.error or b.duplicate_of or (b.candidate.serial and not running))
     ]
+    cores = len(machine.physical_cores())
+    variants: dict[tuple[str, object], VariantCache] = {}
+    sources: dict[pathlib.Path, dict[int, str]] = {}
+    for rep, b in jobs:
+        if b.archive is None:
+            continue
+        vkey = (rep.scope.symbol, b.candidate.variant_key(matrix))
+        if vkey not in variants:
+            variants[vkey] = variant_cache(rep.scope, b, matrix, sizes, running=running, cores=cores)
+        if b.source not in sources:
+            sources[b.source] = tasklet_lines(b.source)
 
     def score(job: tuple[ScopeReport, Build]) -> Prediction | None:
         rep, b = job
-        return predict(b, rep.scope, matrix, sizes, running=running)
+        if b.archive is None:
+            return None
+        vkey = (rep.scope.symbol, b.candidate.variant_key(matrix))
+        return predict(b, rep.scope, matrix, sizes, running=running, cached=variants[vkey], labels=sources[b.source])
 
     with ThreadPoolExecutor(max_workers=machine.compile_jobs()) as pool:
         scored = list(pool.map(score, jobs))

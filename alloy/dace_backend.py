@@ -9,6 +9,7 @@ processes re-import ``__main__``, and the worker's is this module. A build is ke
 
 import copy
 import dataclasses
+import functools
 import hashlib
 import importlib.metadata
 import json
@@ -60,15 +61,19 @@ def build(job: pathlib.Path) -> None:
         program.compile(return_program_handle=False)
 
 
-def compiler_version(executable: str) -> str:
-    """Where ``executable`` resolves and the banner it prints; empty when it is absent, which changes the sweep too."""
-    path = shutil.which(executable)
-    if path is None:
-        return ""
+@functools.lru_cache(maxsize=64, typed=True)
+def compiler_banner(path: str) -> str:
     banner = subprocess.run([path, "--version"], capture_output=True, text=True, check=False)
     return f"{path} {banner.stdout}"
 
 
+def compiler_version(executable: str) -> str:
+    """Where ``executable`` resolves and the banner it prints; empty when it is absent, which changes the sweep too."""
+    path = shutil.which(executable)
+    return "" if path is None else compiler_banner(path)
+
+
+@functools.lru_cache(maxsize=16, typed=True)
 def installed(package: str) -> str:
     """``package``'s version and pinned commit, empty when it is absent (the bench is an optional extra)."""
     try:
@@ -78,12 +83,18 @@ def installed(package: str) -> str:
     return f"{distribution.version} {distribution.read_text('direct_url.json')}"
 
 
+SOURCE_SUFFIXES = frozenset({".py", ".toml", ".h", ".cuh", ".c"})
+
+
 def alloy_sources() -> str:
-    """A digest of Alloy's own code and tables: an editable install names no commit."""
+    """A digest of Alloy's own code, headers and tables: an editable install names no commit."""
     digest = hashlib.sha256()
     root = pathlib.Path(__file__).parent
-    for path in sorted(p for p in root.rglob("*") if p.suffix in (".py", ".toml")):
+    for path in sorted(p for p in root.rglob("*") if p.suffix in SOURCE_SUFFIXES and p.is_file()):
+        digest.update(path.relative_to(root).as_posix().encode())
+        digest.update(b"\0")
         digest.update(path.read_bytes())
+        digest.update(b"\0")
     return digest.hexdigest()
 
 
