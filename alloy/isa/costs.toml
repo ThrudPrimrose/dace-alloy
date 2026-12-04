@@ -3096,6 +3096,181 @@ uops = 1
 latency = 2
 rthroughput = 0.25
 
+[[rows."rvv/f16/abs"]]
+cpu = "sifive-x280"
+instruction = "vfabs.v v8, v8"
+uops = 1
+latency = 4
+rthroughput = 2.0
+
+[[rows."rvv/f16/add"]]
+cpu = "sifive-x280"
+instruction = "vfadd.vv v8, v8, v9"
+uops = 1
+latency = 8
+rthroughput = 2.0
+
+[[rows."rvv/f16/broadcast"]]
+cpu = "sifive-x280"
+instruction = "ld a1, 0(a4)"
+uops = 1
+latency = 3
+rthroughput = 1.0
+
+[[rows."rvv/f16/broadcast"]]
+cpu = "sifive-x280"
+instruction = "vsetvli zero, a1, e16, m1, ta, ma"
+uops = 1
+latency = 3
+rthroughput = 1.0
+
+[[rows."rvv/f16/broadcast"]]
+cpu = "sifive-x280"
+instruction = "vlse16.v v8, (a0), zero"
+uops = 1
+latency = 35
+rthroughput = 32.0
+
+[[rows."rvv/f16/broadcast"]]
+cpu = "sifive-x280"
+instruction = "vse16.v v8, (a3)"
+uops = 1
+latency = 1
+rthroughput = 2.0
+
+[[rows."rvv/f16/div"]]
+cpu = "sifive-x280"
+instruction = "vfdiv.vv v8, v8, v9"
+uops = 1
+latency = 120
+rthroughput = 120.0
+
+[[rows."rvv/f16/fma"]]
+cpu = "sifive-x280"
+instruction = "vfmadd.vv v10, v9, v8"
+uops = 1
+latency = 8
+rthroughput = 2.0
+
+[[rows."rvv/f16/gen_mask"]]
+cpu = "sifive-x280"
+instruction = "vid.v v8"
+uops = 1
+latency = 4
+rthroughput = 2.0
+
+[[rows."rvv/f16/gen_mask"]]
+cpu = "sifive-x280"
+instruction = "vmsltu.vx v0, v8, a1"
+uops = 1
+latency = 5
+rthroughput = 2.0
+
+[[rows."rvv/f16/load"]]
+cpu = "sifive-x280"
+instruction = "vle16.v v8, (a0)"
+uops = 1
+latency = 4
+rthroughput = 2.0
+
+[[rows."rvv/f16/max"]]
+cpu = "sifive-x280"
+instruction = "vfmax.vv v8, v8, v9"
+uops = 1
+latency = 4
+rthroughput = 2.0
+
+[[rows."rvv/f16/min"]]
+cpu = "sifive-x280"
+instruction = "vfmin.vv v8, v8, v9"
+uops = 1
+latency = 4
+rthroughput = 2.0
+
+[[rows."rvv/f16/mul"]]
+cpu = "sifive-x280"
+instruction = "vfmul.vv v8, v8, v9"
+uops = 1
+latency = 8
+rthroughput = 2.0
+
+[[rows."rvv/f16/neg"]]
+cpu = "sifive-x280"
+instruction = "vfneg.v v8, v8"
+uops = 1
+latency = 4
+rthroughput = 2.0
+
+[[rows."rvv/f16/select"]]
+cpu = "sifive-x280"
+instruction = "ld a4, 0(a4)"
+uops = 1
+latency = 3
+rthroughput = 1.0
+
+[[rows."rvv/f16/select"]]
+cpu = "sifive-x280"
+instruction = "vsetvli zero, a4, e16, m1, ta, mu"
+uops = 1
+latency = 3
+rthroughput = 1.0
+
+[[rows."rvv/f16/select"]]
+cpu = "sifive-x280"
+instruction = "vle16.v v8, (a0)"
+uops = 1
+latency = 4
+rthroughput = 2.0
+
+[[rows."rvv/f16/select"]]
+cpu = "sifive-x280"
+instruction = "vle16.v v9, (a2)"
+uops = 1
+latency = 4
+rthroughput = 2.0
+
+[[rows."rvv/f16/select"]]
+cpu = "sifive-x280"
+instruction = "vmflt.vv v0, v9, v8"
+uops = 1
+latency = 5
+rthroughput = 2.0
+
+[[rows."rvv/f16/select"]]
+cpu = "sifive-x280"
+instruction = "vle16.v v8, (a1), v0.t"
+uops = 1
+latency = 4
+rthroughput = 2.0
+
+[[rows."rvv/f16/select"]]
+cpu = "sifive-x280"
+instruction = "vse16.v v8, (a3)"
+uops = 1
+latency = 1
+rthroughput = 2.0
+
+[[rows."rvv/f16/sqrt"]]
+cpu = "sifive-x280"
+instruction = "vfsqrt.v v8, v8"
+uops = 1
+latency = 120
+rthroughput = 120.0
+
+[[rows."rvv/f16/store"]]
+cpu = "sifive-x280"
+instruction = "vse16.v v8, (a3)"
+uops = 1
+latency = 1
+rthroughput = 2.0
+
+[[rows."rvv/f16/sub"]]
+cpu = "sifive-x280"
+instruction = "vfsub.vv v8, v8, v9"
+uops = 1
+latency = 8
+rthroughput = 2.0
+
 [[rows."rvv/f32/abs"]]
 cpu = "sifive-x280"
 instruction = "vfabs.v v8, v8"
