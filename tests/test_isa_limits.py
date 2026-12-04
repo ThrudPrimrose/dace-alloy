@@ -13,7 +13,7 @@ SKILLS = pathlib.Path(limits.__file__).resolve().parent.parent / "hb_plugin" / "
 
 
 def budget(target: str, name: str) -> int:
-    return next(limit["bytes"] for limit in limits.LIMITS[target]["limit"] if limit["name"] == name)
+    return int(next(limit["bytes"] for limit in limits.LIMITS[target]["limit"] if limit["name"] == name))
 
 
 def test_gh200_budgets_are_the_cuda_guides_48_kb_static_and_227_kb_opt_in() -> None:
