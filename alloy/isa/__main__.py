@@ -424,7 +424,9 @@ def sdk_rows(isa: str) -> Sequence[softhier.Row | tensix.Row | simt.Row]:
     """The rows of a target whose rows spell SDK calls (SoftHier, Tensix, CUDA and HIP), else none."""
     if isa in simt.DIALECTS:
         return simt.rows()
-    return {SOFTHIER: softhier.rows(), TENSIX: tensix.rows()}.get(isa, ())
+    if isa == SOFTHIER:
+        return softhier.rows()
+    return tensix.rows() if isa == TENSIX else ()
 
 
 def row_op(row: softhier.Row | tensix.Row | simt.Row) -> str:

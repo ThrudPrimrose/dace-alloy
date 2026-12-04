@@ -18,7 +18,7 @@ dependencies = [
     "numpy",
     "pydantic>=2",
     # DaCe extended (import name dace); its `alloy` extra names dace-alloy back.
-    "dace-extended>=1.0.5",
+    "dace-extended>=1.0.8",
     "sympy",
     "pydantic-core",
     # C to NumPy (alloy.frontend.cnumpy) parses C with tree-sitter's grammar
@@ -69,7 +69,6 @@ alloy = ["configuration_matrix.toml", "gpu_matrix.toml", "isa/*.h", "isa/*.cuh",
 [tool.uv.sources]
 # build_check (bench #283) is in no bench release yet: the bench and its agent package at the workspace's bench pin
 # (`python sync.py update` moves it). shortcut: back to PyPI once a bench release carries build_check.
-hpcagent-bench = { git = "https://github.com/spcl/HPCAgent-Bench.git", rev = "56883f3a458aedb6bf4eb9fd87450e671166f5e5" }
 hpcagent-agent = { git = "https://github.com/spcl/HPCAgent-Bench.git", rev = "56883f3a458aedb6bf4eb9fd87450e671166f5e5", subdirectory = "agent" }
 
 [tool.uv]
