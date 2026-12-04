@@ -2,7 +2,7 @@
 
 # Changelog
 
-## Unreleased
+## 0.1.6 (2026-12-04)
 
 - isa: `lookup gfx90a mfma f64` (any GPU matrix lookup at f64) asks with an f64 accumulator (it asked f32 and was refused); `reverse` answers an RVV intrinsic at register group m2/m4/m8/mf2.. (`__riscv_vfmacc_vv_f32m2`) with its m1 row; `lookup softhier load_f16` / `alloy_store_f32` (a row's typed function name, 171 logged E3 requests) answers that row at that type
 - isa remote: the abstract machine has a `remote` space, another core's, block's or cluster's scratchpad over the network on chip (`dsmem`/`distributed_shared` on sm90, `remote_l1`/`remote_cb` on tensix, `remote_tcdm` on softhier). SoftHier answers `copy` to or from another cluster (`remote_cid`), `broadcast` (`flex_dma_async_broadcast`) and f16 `reduce_add` (`flex_dma_async_reduction`) from rows that ran on GVSoC (38/38 programs, 16/16 planted faults caught, 2 of them new: swapped broadcast masks, max in place of add); a NoC `reduce_max` is refused because GVSoC's iDMA max reduction starts from 0 (all-negative elements came back 0; tests/test_isa_remote.py reproducer). Tensix answers `copy` (`noc_async_write` + semaphore) and `broadcast` (`noc_async_write_multicast`, larger corner first, which ttsim requires) from rows that passed bit-exact at f32 and bf16 on ttsim with tt-metal 0.8x and 0.63; a pull or a NoC reduction is refused with the read or gather-then-`add_tiles` fix. sm90 is refused with the cluster spelling (`map_shared_rank`, `ld.shared::cluster`, TMA multicast), CDNA and CPUs with why. `model` and model.md list the remote level
