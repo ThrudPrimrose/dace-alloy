@@ -1266,11 +1266,11 @@ requires-dist = [
     { name = "dace-alloy", extras = ["bench", "mcp"], marker = "extra == 'dev'" },
     { name = "dace-alloy", extras = ["dev", "amdgpu"], marker = "extra == 'dev-amd'" },
     { name = "dace-alloy", extras = ["dev", "nvgpu"], marker = "extra == 'dev-nvidia'" },
-    { name = "dace-extended", specifier = ">=1.0.5" },
+    { name = "dace-extended", specifier = ">=1.0.8" },
     { name = "dace-relayout", specifier = ">=0.1.2" },
     { name = "hjson", marker = "extra == 'softhier'", specifier = "==3.1.0" },
     { name = "hpcagent-agent", marker = "extra == 'bench'", git = "https://github.com/spcl/HPCAgent-Bench.git?subdirectory=agent&rev=56883f3a458aedb6bf4eb9fd87450e671166f5e5" },
-    { name = "hpcagent-bench", marker = "extra == 'bench'", git = "https://github.com/spcl/HPCAgent-Bench.git?rev=56883f3a458aedb6bf4eb9fd87450e671166f5e5" },
+    { name = "hpcagent-bench", marker = "extra == 'bench'", specifier = ">=1.0.5" },
     { name = "html2text", marker = "extra == 'softhier'", specifier = "==2025.4.15" },
     { name = "lz4", marker = "extra == 'softhier'", specifier = "==4.4.5" },
     { name = "mako", marker = "extra == 'softhier'", specifier = "==1.4.3" },
@@ -1310,7 +1310,7 @@ provides-extras = ["bench", "mcp", "nvgpu", "amdgpu", "dev", "softhier", "dev-nv
 
 [[package]]
 name = "dace-extended"
-version = "1.0.5"
+version = "1.0.8"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "astunparse" },
@@ -1334,9 +1334,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "z3-solver" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/6a/0c/d48057d1aa5d07acd41320685a0a98606877fff6dfb9e3f029050f8a1d57/dace_extended-1.0.5.tar.gz", hash = "sha256:92414339eee929057545ccf3577f011f2a43eae70a2829677d87d24f25a6fa78", size = 9378021, upload-time = "2026-11-27T16:23:21.699Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/89/98/e4021b2b4a1d6e835b746bf939fe65d80cbf40fe072dd4e3c140aadaf6f8/dace_extended-1.0.8.tar.gz", hash = "sha256:f024306e9309885973d9feac06935bd3c305aae401c33c97be4edbcdc2f192e7", size = 9658429, upload-time = "2026-12-03T20:09:16.043Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f4/25/1d5cc2fae5af5147d5bddd9341052c26e770f90c8dfbcebe9f939381d81b/dace_extended-1.0.5-py3-none-any.whl", hash = "sha256:7af3c8bccc569ddf3883be890157584dbec6ef240addea95738bfd2e496258a4", size = 10283774, upload-time = "2026-11-27T16:23:19.188Z" },
+    { url = "https://files.pythonhosted.org/packages/99/57/58a361d80bec5509403f6d4ef38f1715246dfe2a9e9655eb7ad669943f33/dace_extended-1.0.8-py3-none-any.whl", hash = "sha256:5da043d95ccbaa20e839d17a49142332d509f82622633c0228e5044f2751e1e2", size = 10608217, upload-time = "2026-12-03T20:09:13.308Z" },
 ]
 
 [[package]]
@@ -1924,7 +1924,7 @@ dependencies = [
 [[package]]
 name = "hpcagent-bench"
 version = "1.0.5"
-source = { git = "https://github.com/spcl/HPCAgent-Bench.git?rev=56883f3a458aedb6bf4eb9fd87450e671166f5e5#56883f3a458aedb6bf4eb9fd87450e671166f5e5" }
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "accelerate" },
     { name = "anthropic" },
@@ -1975,6 +1975,10 @@ dependencies = [
     { name = "uvicorn" },
     { name = "xgboost" },
     { name = "z3-solver" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/16/ae/cef79fcbbb29a9c45122e76393aa6ab4e1ac98d66b83c3244ac11fdf167c/hpcagent_bench-1.0.5.tar.gz", hash = "sha256:c63a04860214790d9665674ecc506ef6897534fedb7c4dc56b75e8322fadc0df", size = 7025352, upload-time = "2026-11-27T17:15:28.716Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ad/02/27989234cca732930c59654f2fbfff4adb134c238e58c05e44b2529c5310/hpcagent_bench-1.0.5-py3-none-any.whl", hash = "sha256:e98b0f9cbdcf55932d3ab4d9e652a3375250aac3cc92e7f4b39f0be0967661de", size = 6745554, upload-time = "2026-11-27T17:15:23.537Z" },
 ]
 
 [[package]]
