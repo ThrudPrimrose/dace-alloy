@@ -140,16 +140,13 @@ def test_alloy_full_runs_the_build_each_scope_timing_named(
     assert sut.program.arms["alloy_full"].verdict.status == "fail"
 
 
-def test_a_scope_reached_after_the_deadline_is_not_timed_and_links_its_reference(
-    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_a_scope_reached_after_the_deadline_is_not_timed_and_links_its_reference(tmp_path: pathlib.Path) -> None:
     program, cases = program_and_cases(tmp_path, "scale", SCALE_MANIFEST)
     (scope,) = program.scopes
     good = build(scope, Candidate("c", "gcc"), FEW_REPS, tmp_path / "good", {})
     wrong = handwritten_archive(tmp_path, scope, "for (int64_t i = 0; i < N; ++i) out[i] = 3.0 * a[i];")
     report = ScopeReport(scope, (good, dataclasses.replace(good, name="wrong", archive=wrong, object_hash="wrong")))
     verification = verify.verify(program, FEW_REPS, [report], cases, tmp_path / "out")
-    monkeypatch.setattr(timing, "time_scope", lambda *_: timing.ScopeTiming({}, {}, "wrong", {"N": 64}, {"N": 64}))
     manifest = write_manifest(tmp_path, "scale", SCALE_MANIFEST)
 
     sut = timing.time_program(
@@ -213,3 +210,32 @@ def test_a_failed_candidate_never_wins() -> None:
     final = {timing.REFERENCE: measured(1.0), "wrong": measured(0.1, status="fail")}
 
     assert timing.winner_of(final, ["wrong"]) == timing.REFERENCE
+
+
+# Reproducer: ls3df_scf's screen grew Lb 21 -> 54 for the cache, the reference timed out there and the whole search
+# ended with no timing (ault 931330)
+def test_a_scope_whose_reference_fails_at_the_grown_size_is_timed_at_its_preset(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(machine, "largest_cache_bytes", lambda: 8 << 20)
+    program, cases = program_and_cases(tmp_path, "scale", SCALE_MANIFEST)
+    (scope,) = program.scopes
+    good = build(scope, Candidate("c", "gcc"), FEW_REPS, tmp_path / "good", {})
+    contract = build(scope, Candidate("c", "gcc", fp_level="contract"), FEW_REPS, tmp_path / "contract", {})
+    report = ScopeReport(scope, (good, contract))
+    verification = verify.verify(program, FEW_REPS, [report], cases, tmp_path / "out")
+    real = timing.measure
+
+    def slow_past_the_preset(arms: timing.Arms, draw: inputs.Draw, *rest: object) -> dict[str, timing.Measured]:
+        if draw.sizes["N"] > 512:  # SCALE_MANIFEST's one preset
+            raise timing.ReferenceFailed(f"the reference crashed at {draw.sizes}: timed out")
+        return real(arms, draw, *rest)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(timing, "measure", slow_past_the_preset)
+    manifest = write_manifest(tmp_path, "scale", SCALE_MANIFEST)
+
+    sut = timing.time_scope(Linker(program, FEW_REPS, tmp_path / "out"), report, verification, manifest)
+
+    assert sut is not None
+    assert (dict(sut.screen_sizes), dict(sut.final_sizes)) == ({"N": 512}, {"N": 512})
+    assert set(sut.screen) == {timing.REFERENCE, contract.name}

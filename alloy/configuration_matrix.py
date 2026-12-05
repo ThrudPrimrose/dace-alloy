@@ -112,6 +112,7 @@ class Timing:
     final_cache_factor: float
     max_program_cache_factor: float
     screen_reps: int
+    screen_chunk: int
     final_reps: int
     top: int
     speculative_margin: float

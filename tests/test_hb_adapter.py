@@ -426,3 +426,17 @@ def test_a_kernels_manifest_is_found_where_its_folder_and_module_names_differ() 
     sut = adapter.manifest_of(spec, Precision.FP64)
 
     assert sut.path.name == "ls3df_rayleigh_ritz_rotation.yaml"
+
+
+def test_a_resume_folder_keeps_one_search_folder_per_kernel_and_reference_fp(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(adapter.RESUME_ENV, str(tmp_path))
+    spec, task = BenchSpec.load("tsvc_2_vpv"), Task("tsvc_2_vpv", SourceMode.ANY, Language.C)
+
+    first = adapter.search_folder(spec, task, "canon", False)
+    again = adapter.search_folder(spec, task, "canon", False)
+    reference_fp = adapter.search_folder(spec, task, "canon", True)
+
+    assert first == again != reference_fp
+    assert first.parent == reference_fp.parent == tmp_path

@@ -300,6 +300,21 @@ def refuse_restricted(task: Task) -> None:
         raise NotImplementedError(f"Alloy submits a C/C++ library; got {task.language.text}/{task.source_mode.text}")
 
 
+#: A folder that keeps profile mode's builds, linked programs and screened timings between runs of one kernel, so a
+#: search stopped by its budget or its job resumes where it stopped; one folder per Alloy version.
+RESUME_ENV = "ALLOY_RESUME_DIR"
+
+
+def search_folder(spec: BenchSpec, task: Task, pipeline: str, reference_fp: bool) -> pathlib.Path:
+    """``$ALLOY_RESUME_DIR/<kernel>-<precision>-<pipeline>[-reference_fp]`` when set, else a scratch folder."""
+    root = os.environ.get(RESUME_ENV)
+    if not root:
+        return scratch_folder(spec)
+    out = pathlib.Path(root) / f"{spec.short_name}-{task.precision.value}-{pipeline}{'-reference_fp' * reference_fp}"
+    out.mkdir(parents=True, exist_ok=True)
+    return out
+
+
 def scratch_folder(spec: BenchSpec) -> pathlib.Path:
     """A folder that lasts as long as the process: the library links its archives statically."""
     out = pathlib.Path(tempfile.mkdtemp(prefix=f"alloy_{spec.short_name}_"))
@@ -328,7 +343,7 @@ def optimize(
         submission = rendered(task, spec, sdfg, deliver)
         record_episode(keep, Mode.PROFILE.value, task, started)
         return submission
-    out, judge = scratch_folder(spec), judge_client()
+    out, judge = search_folder(spec, task, pipeline, reference_fp), judge_client()
     # the plain program's grade first: the pick is compared to it, and its cost is what the pick's grade will take
     scoring = time.monotonic()
     plain_grade = public_grade(judge, plain(task, spec, pipeline, deliver), task.kernel)

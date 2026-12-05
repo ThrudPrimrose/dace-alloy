@@ -172,11 +172,22 @@ def code_hash(obj: pathlib.Path) -> str:
 def compile_candidate(
     source: pathlib.Path, obj: pathlib.Path, candidate: Candidate, matrix: Matrix, flags: tuple[str, ...]
 ) -> subprocess.CompletedProcess[str]:
-    """Compile ``source`` with ``flags`` and the compiler's remark flags to ``obj``."""
+    """Compile ``source`` with ``flags`` and the compiler's remark flags to ``obj``; a resumed sweep reuses the
+    compile ``obj.with_suffix('.key')`` records for the same source bytes and command."""
     compiler = matrix.compilers[candidate.compiler]
     executable, remarks = compiler.executables[candidate.language], compiler.remarks
     command = [executable, *flags, *remarks, "-c", str(source), "-o", str(obj)]
-    return subprocess.run(command, capture_output=True, text=True, check=False)
+    key = hashlib.sha256("\0".join(command).encode() + source.read_bytes()).hexdigest()
+    stamp, log = obj.with_suffix(".key"), obj.with_suffix(".log")
+    if stamp.is_file() and log.is_file():
+        recorded, _, code = stamp.read_text().partition(" ")
+        if recorded == key and (code != "0" or obj.is_file()):
+            return subprocess.CompletedProcess(command, int(code), stdout="", stderr=log.read_text())
+    stamp.unlink(missing_ok=True)
+    proc = subprocess.run(command, capture_output=True, text=True, check=False)
+    log.write_text(proc.stderr)
+    stamp.write_text(f"{key} {proc.returncode}")  # written last: a compile killed midway leaves no stamp
+    return proc
 
 
 def rendered_or_error(scope: Scope, candidate: Candidate, matrix: Matrix) -> str:
@@ -230,7 +241,6 @@ def compile_source(source: pathlib.Path, candidate: Candidate, matrix: Matrix) -
     builds.mkdir(parents=True, exist_ok=True)
     obj = builds / f"{name}.o"
     proc = compile_candidate(source, obj, candidate, matrix, flags)
-    obj.with_suffix(".log").write_text(proc.stderr)
     remarks = parse_remarks(proc.stderr, source)
     if not matrix.compilers[candidate.compiler].remarks:
         remarks = replace(remarks, vectorized=UNKNOWN_LOOPS)

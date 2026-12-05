@@ -131,3 +131,14 @@ def test_a_preset_carries_the_manifests_first_configuration_the_initializer_read
 
     assert all(sizes["K"] == 1 for sizes in sut)
     assert inputs.at(manifest, min(sut, key=lambda sizes: sizes["LEN_1D"])).values["a"].shape == (512,)
+
+
+# Reproducer: graupel's reference crashed on 'Missing program argument "ivstart"' (E1 per-scope, ault 931370)
+def test_an_argument_the_manifest_fixes_to_a_value_reaches_the_program() -> None:
+    spec = BenchSpec.load("icon_aes_graupel")
+    manifest = inputs.load(paths.BENCHMARKS / spec.relative_path / "icon_aes_graupel.yaml")
+
+    sut = inputs.at(manifest, {"nvec": 128, "ke": 90, "nsteps": 3, "dt": 60.0})
+
+    assert (sut.sizes["ivstart"], sut.sizes["kstart"]) == (1, 10)
+    assert sut.values["t"].shape == (90, 128)

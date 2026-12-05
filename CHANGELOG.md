@@ -2,6 +2,16 @@
 
 # Changelog
 
+## Unreleased
+
+- profile mode resumes: compiles, linked programs and screened timings are reused when their inputs are unchanged;
+  the screen runs in checkpointed rounds of 8 candidates (`screen_chunk`) and checks the deadline between rounds;
+  `ALLOY_RESUME_DIR` keeps the bench plugin's search folder between runs
+- evaluate timing: a stage whose reference fails at the size grown for the cache (a timeout, a crash) is timed at
+  the largest preset instead of ending the search (ls3df_scf grew `Lb` 21 to 54 and timed out)
+- frontend inputs: a manifest argument with a fixed value (graupel's `ivstart`) reaches the program as a symbol, as
+  the bench binds it (the reference crashed on `Missing program argument "ivstart"`)
+
 ## 0.1.8 (2026-12-05)
 
 - agents tensix: the grader owns the math fidelity and climbs LoFi, HiFi2, HiFi3, HiFi4 to the first that passes

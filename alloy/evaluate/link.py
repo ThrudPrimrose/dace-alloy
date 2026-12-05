@@ -65,6 +65,16 @@ def cmake_args(matrix: Matrix) -> str:
     return f"-DOpenMP_CXX_LIB_NAMES={soname} -DOpenMP_{soname}_LIBRARY={runtime.default_library(matrix)}"
 
 
+def link_key(name: str, flags: list[str], link: pathlib.Path) -> str:
+    """Hash of a program's name, link flags and every archive's members (``ar p``: the members' bytes without the
+    archive's own timestamps)."""
+    digest = hashlib.sha256("\0".join([name, *flags]).encode())
+    for archive in sorted(link.glob("lib*.a")):
+        digest.update(archive.name.encode())
+        digest.update(subprocess.run(["ar", "p", str(archive)], capture_output=True, check=True).stdout)
+    return digest.hexdigest()
+
+
 def built(build: Build) -> pathlib.Path:
     """``build``'s archive; a failed build has none and raises with its error."""
     if build.error or build.archive is None:
@@ -166,7 +176,8 @@ class Linker:
         self, archives: dict[str, pathlib.Path], tag: str, candidates: frozenset[Candidate] = frozenset()
     ) -> pathlib.Path:
         """The program with ``archives[symbol]`` linked for each scope, built under a name of its own so no cache
-        or loaded library of another candidate can stand in for it."""
+        or loaded library of another candidate can stand in for it. A resumed run reuses the program its folder's
+        ``alloy.stamp`` records for the same archive members and link flags (one resume folder per Alloy version)."""
         safe = f"p{hashlib.sha256(tag.encode()).hexdigest()[:12]}"  # candidate names carry '-', SDFG names may not
         link = self.out / "link" / safe  # one folder per program: programs build in parallel
         link.mkdir(parents=True, exist_ok=True)
@@ -181,6 +192,11 @@ class Linker:
             subprocess.run(["ar", "rs", str(fixed), str(self.timer(scopes[call.symbol]))], check=True)
             call.implementation, call.lib_path = "ExternCall", str(fixed)
             call.link_flags = [*flags, f"-Wl,--wrap={call.symbol}"]
+        folder = pathlib.Path(sdfg.build_folder)
+        stamp, key = folder / "alloy.stamp", link_key(sdfg.name, flags, link)
+        if stamp.is_file() and stamp.read_text() == key and (folder / "build" / f"lib{sdfg.name}.so").is_file():
+            return folder
+        stamp.unlink(missing_ok=True)
         with ExitStack() as stack:
             for path, value in (
                 (("compiler", "build_plugin"), ""),
@@ -190,7 +206,8 @@ class Linker:
             ):
                 stack.enter_context(set_temporary(*path, value=value))
             sdfg.compile(return_program_handle=False)  # the timer's child loads it: its BLAS team fits the child
-        return pathlib.Path(sdfg.build_folder)
+        stamp.write_text(key)  # written last: a link killed midway leaves no stamp
+        return folder
 
     def write_best(self, winners: dict[str, Build]) -> Best:
         """``out/best/``: each scope's winning source, the CPF program calling them, and a Makefile that builds each

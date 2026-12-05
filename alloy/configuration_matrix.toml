@@ -18,6 +18,8 @@ final_cache_factor = 2.0
 # Scope sizes share symbols with the rest of the program: never let the program touch more than this x the cache.
 max_program_cache_factor = 16.0
 screen_reps = 11
+# Candidates screened per round with the reference; each round is checkpointed, so a stopped run resumes after it.
+screen_chunk = 8
 final_reps = 31
 top = 3
 # Speculative mode leaves a scope's default build only for a build predicted this fraction faster; with the default

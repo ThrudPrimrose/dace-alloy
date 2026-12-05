@@ -154,8 +154,15 @@ it, without recompiling. Sizes, cores and repetitions come from `[timing]` in th
 - Cores: the usable CPUs (`os.sched_getaffinity`, what `nproc` counts), one hardware thread per physical core
   (`thread_siblings_list`); SMT siblings are never used. `OMP_PLACES` lists the slot's CPUs, `OMP_PROC_BIND=close`,
   `OMP_NUM_THREADS` = the physical cores used.
-- Screen on 4 physical cores at the 2-4x working set.
+- Screen on 4 physical cores at the 2-4x working set, in rounds of the reference and 8 candidates (`screen_chunk`).
+- Resume: each screened round is saved to `timing/<symbol>.json` with the stamp of every program it timed; a compile
+  keeps `builds/<name>.key` (source and command hash) and a linked program `programs/<p>/alloy.stamp` (archive
+  members and link flags). A rerun in the same folder skips each step whose inputs are unchanged, so a search
+  stopped by its deadline or its job continues with the candidates it had not reached. The bench plugin keeps the
+  folder under `$ALLOY_RESUME_DIR` (one per Alloy version); without it the folder is temporary.
 - Re-time the top 3 per scope on every physical core at full size.
+- A stage whose reference fails at the grown size (a call past its timeout, a crash) is timed at the largest preset
+  that fits instead: work can grow faster than the footprint (ls3df_scf's fragment box).
 - Variants are ranked by their screened time; the re-timed time is reported beside it.
 - Before timing, one draw at the timing size is compared to the reference: the fuzz draws are capped small, and a
   candidate can break only at large sizes (int32 index overflow).

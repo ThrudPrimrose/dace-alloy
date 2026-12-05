@@ -35,7 +35,7 @@ from alloy.evaluate.verify import (
 from alloy.frontend import inputs
 from alloy.frontend.inputs import Draw, Grading, Manifest
 from alloy.frontend.scopes import Program
-from alloy.records import RECORD, Parameters
+from alloy.records import RECORD, Parameters, dumped_json, validated_json
 
 REFERENCE = "reference"
 
@@ -79,6 +79,21 @@ class Timings:
     def winner(self, symbol: str) -> str:
         """The scope's timed winner, the reference for a scope left untimed."""
         return self.scopes[symbol].winner if symbol in self.scopes else REFERENCE
+
+
+class ReferenceFailed(RuntimeError):
+    """The reference crashed or timed out at a timing size: no arm can be judged or timed there."""
+
+
+@pydantic.dataclasses.dataclass(slots=True, frozen=True, config=RECORD)
+class Checkpoint:
+    """``timing/<symbol>.json``: the arms screened so far at ``sizes``, each with the ``alloy.stamp`` of the program it
+    timed, and the scope's finished timing once there is one. A resumed run times only the arms not in it."""
+
+    sizes: Parameters
+    stamps: dict[str, str]
+    screen: dict[str, Measured]
+    timing: ScopeTiming | None = None
 
 
 @dataclass(slots=True, frozen=True)
@@ -165,6 +180,17 @@ def sized(sdfg: dace.SDFG, program: dace.SDFG, base: dict[str, int], target: flo
     return base if math.isinf(factor) else scaled(factor)
 
 
+def preset_size(sdfg: dace.SDFG, program: dace.SDFG, manifest: Manifest, cap_factor: float) -> dict[str, int]:
+    """The largest preset by ``sdfg``'s footprint among those whose program fits ``cap_factor`` x the largest cache
+    and the memory :func:`machine.timing_memory_cap` leaves (the smallest program when none fits)."""
+    cap = min(cap_factor * machine.largest_cache_bytes(), machine.timing_memory_cap())
+    presets = inputs.presets(manifest)
+    if not presets:
+        raise ValueError(f"{manifest.path}: no fixed size preset to time at")
+    fits = [s for s in presets if footprint(program, s) <= cap] or [min(presets, key=lambda s: footprint(program, s))]
+    return max(fits, key=lambda s: footprint(sdfg, s))
+
+
 def stage_sizes(
     sdfg: dace.SDFG, program: dace.SDFG, manifest: Manifest, factor: float, cap_factor: float, *, grow_only: bool
 ) -> dict[str, int]:
@@ -173,11 +199,7 @@ def stage_sizes(
     it is smaller."""
     cache = machine.largest_cache_bytes()
     cap = min(cap_factor * cache, machine.timing_memory_cap())
-    presets = inputs.presets(manifest)
-    if not presets:
-        raise ValueError(f"{manifest.path}: no fixed size preset to time at")
-    fits = [s for s in presets if footprint(program, s) <= cap] or [min(presets, key=lambda s: footprint(program, s))]
-    base = max(fits, key=lambda s: footprint(sdfg, s))
+    base = preset_size(sdfg, program, manifest, cap_factor)
     target = factor * cache
     if grow_only and footprint(sdfg, base) >= target:
         return base
@@ -221,7 +243,7 @@ def check(arms: Arms, draw: Draw, length: int) -> dict[str, Verdict]:
         first_name = next(iter(pending))
         first = pending.pop(first_name).result()
         if isinstance(first, str):
-            raise RuntimeError(f"the reference crashed at {draw.sizes}: {first}")
+            raise ReferenceFailed(f"the reference crashed at {draw.sizes}: {first}")
         ref = Reference([first[0]], arms.nondeterministic, arms.grading)
         verdicts = {first_name: Verdict("exact")}  # judged against itself a nondeterministic output would fail its band
         for name in list(pending):  # judged in turn, so each arm's outputs go before the next
@@ -239,7 +261,7 @@ def measure(arms: Arms, draw: Draw, length: int, cpus: tuple[int, ...], reps: in
         separate = {name: timed(arms, [name], args, cpus, reps) for name in passing}
         verdicts |= {n: Verdict("crashed", detail=t) for n, t in separate.items() if isinstance(t, str)}
         if not verdicts[passing[0]].ok:
-            raise RuntimeError(f"timing {arms.symbol or 'the program'} failed: {verdicts[passing[0]].detail}")
+            raise ReferenceFailed(f"timing {arms.symbol or 'the program'} failed: {verdicts[passing[0]].detail}")
         measured = {n: Measured(*median_ci(t[0]), verdicts[n]) for n, t in separate.items() if not isinstance(t, str)}
     else:
         measured = {name: Measured(*median_ci(t), verdicts[name]) for name, t in zip(passing, times or [], strict=True)}
@@ -263,9 +285,56 @@ def band_compared(program: Program, verification: Verification, outputs: tuple[s
     return frozenset(outputs) if any(s.has_reduction for s in program.scopes) else verification.nondeterministic
 
 
-def time_scope(linker: Linker, rep: ScopeReport, verification: Verification, manifest: Manifest) -> ScopeTiming:
+def stamp_of(folder: pathlib.Path) -> str:
+    """The ``alloy.stamp`` :meth:`Linker.compile` left in a program's folder, empty for a program without one."""
+    stamp = folder / "alloy.stamp"
+    return stamp.read_text() if stamp.is_file() else ""
+
+
+def resumed(path: pathlib.Path, sizes: Parameters, stamps: dict[str, str]) -> Checkpoint:
+    """The checkpoint at ``path`` cut to the arms whose program is unchanged, or an empty one at ``sizes``."""
+    empty = Checkpoint(sizes, {}, {})
+    if not path.is_file():
+        return empty
+    kept = validated_json(Checkpoint, path)
+    if dict(kept.sizes) != dict(sizes):
+        return empty
+    same = [n for n in kept.screen if stamps.get(n) and kept.stamps.get(n) == stamps[n]]
+    timing = kept.timing if set(same) == set(stamps) else None
+    return Checkpoint(sizes, {n: stamps[n] for n in same}, {n: kept.screen[n] for n in same}, timing)
+
+
+def screened(
+    arms: Arms, draw: Draw, length: int, cpus: tuple[int, ...], reps: int, chunk: int, path: pathlib.Path,
+    deadline: float | None,
+) -> Checkpoint | None:  # fmt: skip
+    """Every arm screened in chunks of the reference and ``chunk`` candidates, each chunk saved to ``path`` as it
+    finishes; ``None`` when ``deadline`` passes first."""
+    stamps = {n: stamp_of(f) for n, f in arms.folders.items()}
+    done = resumed(path, draw.sizes, stamps)
+    left = [n for n in arms.folders if n != REFERENCE and n not in done.screen]
+    # a scope with no candidate left still screens its reference once
+    starts = range(0, len(left), chunk) if left else range(int(REFERENCE not in done.screen))
+    for start in starts:
+        if deadline is not None and time.monotonic() >= deadline:
+            return None
+        part = [REFERENCE, *left[start : start + chunk]]
+        measured = measure(
+            dataclasses.replace(arms, folders={n: arms.folders[n] for n in part}), draw, length, cpus, reps
+        )
+        screen = {**done.screen, **measured}
+        done = Checkpoint(draw.sizes, {n: stamps[n] for n in screen}, screen)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(dumped_json(done))
+    return done
+
+
+def time_scope(
+    linker: Linker, rep: ScopeReport, verification: Verification, manifest: Manifest, deadline: float | None = None
+) -> ScopeTiming | None:
     """Screen every verified distinct candidate, re-time the fastest on every core, and pick the winner: the
-    fastest whose CI lies below the reference's, else the reference."""
+    fastest whose CI lies below the reference's, else the reference. The screen resumes from
+    ``out/timing/<symbol>.json``; ``None`` when ``deadline`` passes before the scope is timed."""
     matrix, symbol = linker.matrix, rep.scope.symbol
     verified = [
         b
@@ -284,14 +353,31 @@ def time_scope(linker: Linker, rep: ScopeReport, verification: Verification, man
     original, cap = linker.program.original, t.max_program_cache_factor
     screen_sizes = stage_sizes(rep.scope.sdfg, original, manifest, t.screen_cache_factor, cap, grow_only=False)
     final_sizes = stage_sizes(rep.scope.sdfg, original, manifest, t.final_cache_factor, cap, grow_only=True)
-    screen = measure(
-        arms, inputs.at(manifest, screen_sizes), length(linker, screen_sizes), cores[: t.screen_cores], t.screen_reps
-    )
+    path, preset = linker.out / "timing" / f"{symbol}.json", preset_size(rep.scope.sdfg, original, manifest, cap)
+
+    def screen_at(sizes: dict[str, int]) -> Checkpoint | None:
+        draw, cpus = inputs.at(manifest, sizes), cores[: t.screen_cores]
+        return screened(arms, draw, length(linker, sizes), cpus, t.screen_reps, t.screen_chunk, path, deadline)
+
+    try:
+        done = screen_at(screen_sizes)
+    except ReferenceFailed:  # grown past what the reference runs (ls3df_scf's Lb 21 -> 54 timed out): the preset
+        screen_sizes = final_sizes = preset
+        done = screen_at(preset)
+    if done is None or done.timing is not None:
+        return None if done is None else done.timing
+    screen = {n: done.screen[n] for n in arms.folders}
     ranked = sorted((n for n in screen if n != REFERENCE and screen[n].verdict.ok), key=lambda n: screen[n].median)
     keep = [REFERENCE, *ranked[: t.top]]
     top = dataclasses.replace(arms, folders={n: arms.folders[n] for n in keep})
-    final = measure(top, inputs.at(manifest, final_sizes), length(linker, final_sizes), cores, t.final_reps)
-    return ScopeTiming(screen, final, winner_of(final, ranked[: t.top]), screen_sizes, final_sizes)
+    try:
+        final = measure(top, inputs.at(manifest, final_sizes), length(linker, final_sizes), cores, t.final_reps)
+    except ReferenceFailed:
+        final_sizes = preset
+        final = measure(top, inputs.at(manifest, preset), length(linker, preset), cores, t.final_reps)
+    timing = ScopeTiming(screen, final, winner_of(final, ranked[: t.top]), screen_sizes, final_sizes)
+    path.write_text(dumped_json(dataclasses.replace(done, timing=timing)))
+    return timing
 
 
 def winner_of(final: dict[str, Measured], names: list[str]) -> str:
@@ -316,9 +402,10 @@ def time_program(
     regardless, since it guards the mix of FP levels."""
     scopes: dict[str, ScopeTiming] = {}
     for rep in reports:
-        if deadline is not None and time.monotonic() >= deadline:
+        timing = time_scope(linker, rep, verification, manifest, deadline)
+        if timing is None:
             break
-        scopes[rep.scope.symbol] = time_scope(linker, rep, verification, manifest)
+        scopes[rep.scope.symbol] = timing
     winners = {
         rep.scope.symbol: winning_build(
             rep, scopes[rep.scope.symbol].winner if rep.scope.symbol in scopes else REFERENCE
@@ -337,7 +424,12 @@ def time_program(
     )
     t, original = linker.matrix.timing, linker.program.original
     sizes = stage_sizes(original, original, manifest, t.final_cache_factor, t.max_program_cache_factor, grow_only=True)
-    program = measure(arms, inputs.at(manifest, sizes), length(linker, sizes), machine.physical_cores(), t.final_reps)
+    cores = machine.physical_cores()
+    try:
+        program = measure(arms, inputs.at(manifest, sizes), length(linker, sizes), cores, t.final_reps)
+    except ReferenceFailed:  # DaCe's default failed at the grown size: compare at the preset
+        sizes = preset_size(original, original, manifest, t.max_program_cache_factor)
+        program = measure(arms, inputs.at(manifest, sizes), length(linker, sizes), cores, t.final_reps)
     return Timings(scopes, ProgramTiming(program, sizes))
 
 

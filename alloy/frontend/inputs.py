@@ -146,6 +146,8 @@ def at(manifest: Manifest, sizes: dict[str, Any], seed: int = 0) -> Draw:
     spec = manifest.spec
     if spec.init is None:
         raise ValueError(f"{manifest.path}: no init block, so there are no inputs to draw")
+    # an args entry with a fixed value (graupel's ivstart) reaches the program as a symbol, as the bench binds it
+    sizes = {**spec.init.scalars, **sizes}
     if manifest.path.resolve().is_relative_to(paths.BENCHMARKS.resolve()):
         data = Benchmark(spec.short_name).get_data(
             preset=Preset.FUZZED, datatype=manifest.datatype, input_seed=seed, params_override=sizes
