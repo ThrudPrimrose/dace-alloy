@@ -154,6 +154,25 @@ def test_docs_facts_gives_the_docs_tools_and_names_the_catalog_page(monkeypatch:
     assert "alloy/FACTS.md" not in run_agent.brief("e3_gemm", "docs", 1, 1)
 
 
+def test_tool_nocheck_keeps_the_lookup_and_refuses_only_the_sequence_check(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    sys.path.insert(0, str(AGENTS))
+    run_agent = loaded(AGENTS / "run_agent.py")
+    monkeypatch.setattr(run_agent, "STUDY", run_agent.STUDIES["softhier"])
+    monkeypatch.setattr(run_agent, "SEQUENCE_CHECK", False)
+    monkeypatch.setenv("SOFTHIER_IMAGE", "softhier.sif")
+    monkeypatch.setenv("ALLOY_REPO", str(AGENTS.parent))
+
+    def names(config: str) -> list[str]:
+        return [t["function"]["name"] for t in run_agent.tools_for("softhier", config)]
+
+    assert names("tool-nocheck") == names("tool")
+    assert "no `ask ask-all`" in run_agent.brief("e3_gemm", "tool-nocheck", 1, 1)
+    assert run_agent.call("ask", {"args": "ask-all softhier"}, tmp_path, "e3_gemm")[0].startswith("error: this")
+    assert "redmule" in run_agent.call("ask", {"args": "lookup softhier mma f16"}, tmp_path, "e3_gemm")[0]
+
+
 def test_the_facts_page_holds_the_catalogs_softhier_rows_and_the_blocking_wait() -> None:
     sys.path.insert(0, str(AGENTS / "tools"))
     facts = loaded(AGENTS / "tools" / "facts.py")

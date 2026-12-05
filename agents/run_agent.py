@@ -12,7 +12,8 @@ card) and softhier (agents/softhier: in the docs and tool configurations the `bu
 kernel.c with the SDK in the SoftHier v1 image, SOFTHIER_IMAGE). Episodes are blind (frozen E3 protocol, 12-01): no
 tool runs the kernel or tells its correctness or time; the folder is graded after every episode is in.
 CONFIG: none | tool (ask) | docs | docs-facts (docs over FACTS_TREE: the vendor pages plus alloy/FACTS.md, the Alloy
-catalog's rows of the target as text, agents/tools/facts.py; no ask). ALLOY_REPO: the Alloy checkout (tool);
+catalog's rows of the target as text, agents/tools/facts.py; no ask) | tool-nocheck (tool without `ask-all`, the
+sequence check: each request is checked alone). ALLOY_REPO: the Alloy checkout (tool);
 DOCS_TREE: the vendor tree of `docs` (tensix: the tt-metal tree; softhier: the docs-md-softhier pages).
 endpoint.json names its key by file (``key_file``, a vLLM job of ours) or by environment variable (``key_env``, a
 hosted service): ``NAME*`` takes every set NAME and NAME_<n>, dropping one whose key an earlier one holds, and the
@@ -119,8 +120,15 @@ def base(config: str) -> str:
 
 
 def family(config: str) -> str:
-    """The tools and help a configuration starts from: docs-facts (and docs-facts-score) -> docs."""
-    return base(config).removesuffix("-facts")
+    """The tools and help a configuration starts from: docs-facts (and docs-facts-score) -> docs, tool-nocheck -> tool."""
+    return base(config).removesuffix("-facts").removesuffix("-nocheck")
+
+
+#: tool-nocheck: `ask-all` refused, so a gain of tool over tool-nocheck is the sequence check's.
+SEQUENCE_CHECK = True
+NOCHECK_HELP = """
+This configuration has no `ask ask-all`: each `ask` request is checked alone, and no tool checks a sequence of them.
+"""
 
 
 #: docs-facts: the help's line on the Alloy catalog page in the docs tree.
@@ -246,7 +254,7 @@ def tools_for(study: str, config: str) -> list[dict]:
     if scored and study != "softhier":
         raise SystemExit("the -score configurations run on softhier only (GVSoC in the image)")
     if family(config) != base(config) and study != "softhier":
-        raise SystemExit("docs-facts runs on softhier only (e3_episodes.sh builds its FACTS_TREE there)")
+        raise SystemExit(f"{config} runs on softhier only (e3_episodes.sh builds its FACTS_TREE there)")
     tools = blind_tools(study, family(config))
     return tools + [SCORE] if scored and os.environ.get("SOFTHIER_IMAGE") else tools
 
@@ -302,11 +310,18 @@ def call(name: str, args: dict, out: pathlib.Path, task: str = "") -> tuple[str,
     if name in ("read_file", "write_file"):
         return file_tool(name, args, out), False
     if name in ("ask", "docs"):
-        request = helptool.request(name, args)
-        answer = helptool.capped((helptool.ask(request) if name == "ask" else helptool.docs(request))[0])
-        helptool.log("asks.log" if name == "ask" else "docs.log", request, answer)
-        return answer, False
+        return help_call(name, args), False
     return f"error: no tool {name}", False
+
+
+def help_call(name: str, args: dict) -> str:
+    """The answer of an `ask` or `docs` call, logged; tool-nocheck refuses `ask-all`."""
+    request = helptool.request(name, args)
+    if name == "ask" and not SEQUENCE_CHECK and "ask-all" in request:
+        return "error: this configuration has no ask-all; check each request with `ask ask`"
+    answer = helptool.capped((helptool.ask(request) if name == "ask" else helptool.docs(request))[0])
+    helptool.log("asks.log" if name == "ask" else "docs.log", request, answer)
+    return answer
 
 
 #: Seconds before resending a refused request: doubling from the first to the last. The ETH proxy refuses in bursts
@@ -580,7 +595,7 @@ def brief(task: str, config: str, tokens: int, output: int) -> str:
 def blind_brief(task: str, config: str, tokens: int, output: int) -> str:
     help_text = text(STUDY / "briefs" / f"help-{family(config)}.md")
     if family(config) != base(config):
-        help_text = help_text.rstrip("\n") + "\n" + FACTS_HELP
+        help_text = help_text.rstrip("\n") + "\n" + (FACTS_HELP if base(config).endswith("-facts") else NOCHECK_HELP)
     if config != base(config):
         help_text = help_text.rstrip("\n") + SCORE_HELP
     eval_tasks = {t["name"] for f in ("tasks.json", "e3/tasks.json") if (STUDY / f).is_file()
@@ -620,7 +635,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("task")
     parser.add_argument(
-        "config", choices=("none", "tool", "docs", "docs-facts", "docs-score", "tool-score", "docs-facts-score")
+        "config",
+        choices=("none", "tool", "docs", "docs-facts", "docs-score", "tool-score", "docs-facts-score", "tool-nocheck"),
     )
     parser.add_argument("out", type=pathlib.Path)
     parser.add_argument("--endpoint", type=pathlib.Path, required=True)
@@ -629,13 +645,14 @@ def main() -> int:
     parser.add_argument("--tokens", type=int, default=50_000_000)
     parser.add_argument("--output", type=int, default=12_000_000)
     args = parser.parse_args()
-    global STUDY
+    global STUDY, SEQUENCE_CHECK
     STUDY = STUDIES[args.study]
+    SEQUENCE_CHECK = not args.config.endswith("-nocheck")
     endpoint = json.loads(args.endpoint.read_text())
     pool = endpoint_keys(endpoint)
     args.out.mkdir(parents=True, exist_ok=True)
     os.environ["AGENT_SUBMISSION"] = str(args.out)
-    if family(args.config) != base(args.config):
+    if base(args.config).endswith("-facts"):
         os.environ["DOCS_TREE"] = os.environ["FACTS_TREE"]
     messages: list[dict] = [{"role": "user", "content": brief(args.task, args.config, args.tokens, args.output)}]
     tools = tools_for(args.study, args.config)
