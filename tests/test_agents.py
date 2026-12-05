@@ -584,6 +584,8 @@ def test_card_batches_split_the_correct_episodes_by_name_and_an_index_past_the_l
     ({"ok": False, "error": "no verdict (exit 1, see .ttsim.log)"},
      "[87011] ERROR: UnsupportedFunctionality: tensix_execute_sfploadmacro: macro_index=1", "simulator"),
     ({"ok": False, "error": "no verdict (exit 124, see .ttsim.log)"}, "", "crash"),
+    ({"ok": False, "error": "RuntimeError: TT_THROW @ program.cpp:904: circular buffers grow to 3857472 B, beyond max L1"},
+     "", "crash"),
 ])  # fmt: skip
 def test_a_ttsim_verdict_is_classed_by_its_log_and_only_judged_or_unjudgeable_ones_go_to_the_card(
     tmp_path: pathlib.Path, verdict: dict[str, object], log: str, kind: str
@@ -595,7 +597,7 @@ def test_a_ttsim_verdict_is_classed_by_its_log_and_only_judged_or_unjudgeable_on
     found = sut.classes([run])
 
     assert list(found.values()) == [kind]
-    assert (sut.correct([run]) != []) == (kind in ("ok", "simulator", "crash"))
+    assert (sut.correct([run]) != []) == (kind in ("ok", "simulator"))
 
 
 # Reproducer: the stock E3 graupel baseline raised TT_FATAL on the card's ttnn 0.63 (pow of a negative exponent,

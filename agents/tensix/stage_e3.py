@@ -9,7 +9,7 @@
 
 ttsim (functional, not cycle accurate) grades every episode first: RUN/submissions/<name>.ttsim holds its verdict and
 <name>.ttsim.log its log. Each verdict falls in one class (:func:`verdict_class`). The card times the episodes ttsim
-found correct and the ones it cannot judge (a simulator limit or an unexplained crash), never the ones that do not
+found correct and the ones it cannot judge (a simulator limit), never the ones that crash with ttsim intact, do not
 build, compute a wrong result, or trip ttsim's undefined-behaviour checks. The card's workflow has 55 minutes, so a push carries SIZE
 submissions: batch k (from 0) is the k-th SIZE of the correct ones, sorted by name. TREE/agents keeps the four E3
 stock baselines (stock/e3_*) and the batch, nothing else, so the workflow's ``job.py run stock reference generated
@@ -25,8 +25,9 @@ SIZE = 40
 #: What the card's host reads from an episode folder (RUN.json: the run record, when the episode has one).
 KEEP = ("reader.cpp", "compute.cpp", "writer.cpp", "config.json", "RUN.json")
 NEEDED = KEEP[:4]
-#: Classes the card runs: correct on ttsim, or not judged by it.
-TO_CARD = ("ok", "simulator", "crash")
+#: Classes the card runs: correct on ttsim, or a ttsim limit (owner, 12-05). A crash with ttsim intact (an L1 overflow,
+#: a missing file, a hang) is the kernel's fault and stays off the card.
+TO_CARD = ("ok", "simulator")
 #: Log marks of each failing class, first match wins: a build error (tt-metal 0.63 may segfault after one), then
 #: ttsim's own error categories (docs/sim_error_handling.md of ttsim).
 MARKS = (
@@ -38,7 +39,7 @@ MARKS = (
 
 def verdict_class(verdict: dict, log: str) -> str:
     """ok, wrong (ran, wrong result), build, undefined (ttsim caught undefined behaviour), simulator (a ttsim limit:
-    the card must judge it), or crash (anything else, also judged on the card)."""
+    the card must judge it), or crash (anything else: the kernel failed with ttsim intact, so the card skips it)."""
     if verdict.get("ok") is True:
         return "ok"
     for name, marks in MARKS:
