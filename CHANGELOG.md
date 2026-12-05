@@ -2,7 +2,7 @@
 
 # Changelog
 
-## Unreleased
+## 0.1.9 (2026-12-05)
 
 - profile mode resumes: compiles, linked programs and screened timings are reused when their inputs are unchanged;
   the screen runs in checkpointed rounds of 8 candidates (`screen_chunk`) and checks the deadline between rounds;
