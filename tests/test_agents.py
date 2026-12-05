@@ -173,6 +173,28 @@ def test_tool_nocheck_keeps_the_lookup_and_refuses_only_the_sequence_check(
     assert "redmule" in run_agent.call("ask", {"args": "lookup softhier mma f16"}, tmp_path, "e3_gemm")[0]
 
 
+def test_tool_raw_names_the_instructions_but_drops_the_notes_and_the_code(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    sys.path.insert(0, str(AGENTS))
+    run_agent = loaded(AGENTS / "run_agent.py")
+    monkeypatch.setattr(run_agent, "STUDY", run_agent.STUDIES["softhier"])
+    monkeypatch.setattr(run_agent, "RAW", True)
+    monkeypatch.setenv("SOFTHIER_IMAGE", "softhier.sif")
+    monkeypatch.setenv("ALLOY_REPO", str(AGENTS.parent))
+    request = {"args": "ask softhier mma --a shared:f16:64x64 --b shared:f16:64x64 --c shared:f16:64x64"}
+
+    answer = run_agent.call("ask", request, tmp_path, "e3_gemm")[0]
+
+    assert "flex_redmule_trigger(" in answer
+    assert "flex_redmule_wait() blocks" not in answer
+    assert "#include" not in answer
+    assert "write the operand preparation and the waits yourself" in run_agent.brief("e3_gemm", "tool-raw", 1, 1)
+    assert [t["function"]["name"] for t in run_agent.tools_for("softhier", "tool-raw")] == [
+        t["function"]["name"] for t in run_agent.tools_for("softhier", "tool")
+    ]
+
+
 def test_the_facts_page_holds_the_catalogs_softhier_rows_and_the_blocking_wait() -> None:
     sys.path.insert(0, str(AGENTS / "tools"))
     facts = loaded(AGENTS / "tools" / "facts.py")

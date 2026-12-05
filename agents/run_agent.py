@@ -13,7 +13,8 @@ kernel.c with the SDK in the SoftHier v1 image, SOFTHIER_IMAGE). Episodes are bl
 tool runs the kernel or tells its correctness or time; the folder is graded after every episode is in.
 CONFIG: none | tool (ask) | docs | docs-facts (docs over FACTS_TREE: the vendor pages plus alloy/FACTS.md, the Alloy
 catalog's rows of the target as text, agents/tools/facts.py; no ask) | tool-nocheck (tool without `ask-all`, the
-sequence check: each request is checked alone). ALLOY_REPO: the Alloy checkout (tool);
+sequence check: each request is checked alone) | tool-raw (tool whose answers keep the instruction lines and drop
+the notes and the code: the raw-instruction granularity). ALLOY_REPO: the Alloy checkout (tool);
 DOCS_TREE: the vendor tree of `docs` (tensix: the tt-metal tree; softhier: the docs-md-softhier pages).
 endpoint.json names its key by file (``key_file``, a vLLM job of ours) or by environment variable (``key_env``, a
 hosted service): ``NAME*`` takes every set NAME and NAME_<n>, dropping one whose key an earlier one holds, and the
@@ -120,8 +121,9 @@ def base(config: str) -> str:
 
 
 def family(config: str) -> str:
-    """The tools and help a configuration starts from: docs-facts (and docs-facts-score) -> docs, tool-nocheck -> tool."""
-    return base(config).removesuffix("-facts").removesuffix("-nocheck")
+    """The tools and help a configuration starts from: docs-facts (and docs-facts-score) -> docs, tool-nocheck and
+    tool-raw -> tool."""
+    return base(config).removesuffix("-facts").removesuffix("-nocheck").removesuffix("-raw")
 
 
 #: tool-nocheck: `ask-all` refused, so a gain of tool over tool-nocheck is the sequence check's.
@@ -129,6 +131,24 @@ SEQUENCE_CHECK = True
 NOCHECK_HELP = """
 This configuration has no `ask ask-all`: each `ask` request is checked alone, and no tool checks a sequence of them.
 """
+#: tool-raw: an answer keeps its verdict and instruction lines (and setup), not its notes or code, so a gain of tool
+#: over tool-raw is the operand preparation, protocol notes and template code of a row.
+RAW = False
+RAW_HELP = """
+In this configuration an `ask` answer names the instructions and SDK calls of a feasible request and how to build,
+but carries no notes and no code: write the operand preparation and the waits yourself.
+"""
+
+
+def raw(answer: str) -> str:
+    """An ask answer at the raw-instruction granularity: the verdict line and its indented lines except notes."""
+    kept: list[str] = []
+    for line in answer.splitlines():
+        if kept and not line.startswith("  "):  # the code template after the indented block
+            break
+        if not line.startswith("  note:"):
+            kept.append(line)
+    return "\n".join(kept)
 
 
 #: docs-facts: the help's line on the Alloy catalog page in the docs tree.
@@ -320,6 +340,8 @@ def help_call(name: str, args: dict) -> str:
     if name == "ask" and not SEQUENCE_CHECK and "ask-all" in request:
         return "error: this configuration has no ask-all; check each request with `ask ask`"
     answer = helptool.capped((helptool.ask(request) if name == "ask" else helptool.docs(request))[0])
+    if name == "ask" and RAW:
+        answer = raw(answer)
     helptool.log("asks.log" if name == "ask" else "docs.log", request, answer)
     return answer
 
@@ -595,7 +617,8 @@ def brief(task: str, config: str, tokens: int, output: int) -> str:
 def blind_brief(task: str, config: str, tokens: int, output: int) -> str:
     help_text = text(STUDY / "briefs" / f"help-{family(config)}.md")
     if family(config) != base(config):
-        help_text = help_text.rstrip("\n") + "\n" + (FACTS_HELP if base(config).endswith("-facts") else NOCHECK_HELP)
+        extra = {"-facts": FACTS_HELP, "-nocheck": NOCHECK_HELP, "-raw": RAW_HELP}
+        help_text = help_text.rstrip("\n") + "\n" + next(v for k, v in extra.items() if base(config).endswith(k))
     if config != base(config):
         help_text = help_text.rstrip("\n") + SCORE_HELP
     eval_tasks = {t["name"] for f in ("tasks.json", "e3/tasks.json") if (STUDY / f).is_file()
@@ -636,7 +659,17 @@ def main() -> int:
     parser.add_argument("task")
     parser.add_argument(
         "config",
-        choices=("none", "tool", "docs", "docs-facts", "docs-score", "tool-score", "docs-facts-score", "tool-nocheck"),
+        choices=(
+            "none",
+            "tool",
+            "docs",
+            "docs-facts",
+            "docs-score",
+            "tool-score",
+            "docs-facts-score",
+            "tool-nocheck",
+            "tool-raw",
+        ),
     )
     parser.add_argument("out", type=pathlib.Path)
     parser.add_argument("--endpoint", type=pathlib.Path, required=True)
@@ -645,9 +678,10 @@ def main() -> int:
     parser.add_argument("--tokens", type=int, default=50_000_000)
     parser.add_argument("--output", type=int, default=12_000_000)
     args = parser.parse_args()
-    global STUDY, SEQUENCE_CHECK
+    global STUDY, SEQUENCE_CHECK, RAW
     STUDY = STUDIES[args.study]
     SEQUENCE_CHECK = not args.config.endswith("-nocheck")
+    RAW = args.config.endswith("-raw")
     endpoint = json.loads(args.endpoint.read_text())
     pool = endpoint_keys(endpoint)
     args.out.mkdir(parents=True, exist_ok=True)
