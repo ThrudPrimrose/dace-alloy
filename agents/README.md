@@ -1,3 +1,5 @@
+<!-- Copyright 2026 ETH Zurich and the Alloy authors. SPDX-License-Identifier: GPL-3.0-or-later -->
+
 # agents: the agent studies on targets outside the training data
 
 One runner (`run_agent.py`), one pair of help tools (`tools/`: `ask` is the Alloy ISA lookup, `docs` a vendor
@@ -10,7 +12,7 @@ documentation tree), and one folder per study with its SPEC.md, tasks.json, brie
 
     python agents/run_agent.py TASK CONFIG OUT --endpoint ENDPOINT.json --study tensix|softhier --tokens 2500000
 
-Configurations: `none`, `docs`, `tool` (and `facts` for the Tenstorrent pilot). The E3 ablation's budget is 2.5M
+Configurations: `none`, `docs`, `tool`; on SoftHier also `docs-facts` (`docs` over the vendor pages plus `alloy/FACTS.md`, the catalog's rows as text from `agents/tools/facts.py`, no `ask`) and the feedback configurations `docs-score` and `tool-score`. The Tenstorrent pilot's `facts` configuration is retired: its `page` command is gone. The E3 ablation's budget is 2.5M
 tokens per run for every configuration (owner, 11-23). `python agents/test_run_agent.py` is the runner's self-check.
 
 `agents/e3.sh softhier|tensix ENDPOINT [TASKS...]` runs the whole E3 grid of one model (`MODEL`) for one study as one
