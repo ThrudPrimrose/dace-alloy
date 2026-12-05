@@ -40,7 +40,10 @@ JOBS=${JOBS:-20}
 # ault's amdrtx limit is one day: the job stops its episodes 30 min before and submits itself again while it made
 # progress or waited on the service, so a throttled service (HTTP 429, waited out without limit) delays the run
 # but never ends it.
-# NODES: extra sbatch node flags (e.g. "-x ault41,ault43"), kept by every resubmission.
+# NODES: extra sbatch node flags (e.g. "-x ault41,ault43", or "-p amda100 -t 4:00:00 -w ault25"), kept by every
+# resubmission. AGENT_TIMEOUT ends the episodes before the job's limit so the job can submit itself again: 23.5h
+# for the default one-day limit, about 3.5h on a 4-hour partition.
+AGENT_TIMEOUT=${AGENT_TIMEOUT:-23.5h}
 SBATCH="sbatch --parsable -A g34 -p amdrtx -t 1-00:00:00 -J e3-$STUDY-$MODEL ${NODES:-}"
 # feedback configurations (docs-score, tool-score) get their own study folder, never mixed with blind runs
 SCORED=$(case " $CONFIGS " in *-score\ *) echo -score;; esac)
@@ -91,7 +94,7 @@ PYTHON=$RUN/venv/bin/python GRADE=0 SOFTHIER_IMAGE=${SOFTHIER_IMAGE:-/scratch/yb
   TENSIX_IMAGE=${TENSIX_IMAGE:-/scratch/ybudanaz/tensix/image/tt-metalium-v0.63.0.sif} \\
   NVIDIA_IMAGE=${NVIDIA_IMAGE:-/scratch/ybudanaz/ce-images/hpcagent_bench-judge-nvidia-x86_64-latest.sif} \\
   ROCM_IMAGE=${ROCM_IMAGE:-/scratch/ybudanaz/rocm72/rocm72.sif} ${TT_DOCS_TREE:+TT_DOCS_TREE="$TT_DOCS_TREE"} CONFIGS="$CONFIGS" TOKENS=$TOKENS REPEATS=$REPEATS \\
-  MODEL=$MODEL JOBS=$JOBS timeout 23.5h bash alloy/agents/e3_episodes.sh $STUDY $RUN $ENDPOINT
+  MODEL=$MODEL JOBS=$JOBS timeout $AGENT_TIMEOUT bash alloy/agents/e3_episodes.sh $STUDY $RUN $ENDPOINT
 left=0; while read -r task config rep; do [ -s submissions/\$task-$MODEL-\$config-r\${rep:-1}/run.json ] || left=\$((left + 1)); done < episodes.txt
 waited=\$(find submissions -name '*.log' -newer .job-start -exec grep -l '^retry:' {} + | wc -l)
 echo "episodes left: \$left, finished or graded this job: \$((\$(done_files) - before)), episodes that waited on the service: \$waited"
