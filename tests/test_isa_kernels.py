@@ -15,7 +15,7 @@ from alloy import configuration_matrix
 from alloy.isa import load
 from alloy.isa.__main__ import main
 from alloy.isa.hints import kernel_summary
-from alloy.isa.mathcheck import Measured, inside, judged, measure, validate_kernel
+from alloy.isa.mathcheck import Measured, inside, judged, kernel_ids, measure, validate_kernel
 from alloy.isa.mathkernels import (
     LEVELS,
     NO_LIBRARY,
@@ -584,3 +584,12 @@ def test_the_gate_holds_a_kernel_to_its_record_without_slack() -> None:
 
     assert judged(k, Measured(k.error_ulp, 0.0, 0.0, 0.0, 0), "").ok
     assert not judged(k, Measured(k.error_ulp * 1.01, 0.0, 0.0, 0.0, 0), "").ok
+
+
+def test_validate_everything_renders_kernels_only_for_targets_with_a_primitive_table() -> None:
+    """Reproducer: `validate` with no arguments stopped with KeyError 'avx512_fp16' (an alias with no table)."""
+    targets = {isa for *_, isa in kernel_ids()}
+    assert "avx512_fp16" not in targets
+    assert {"avx2", "avx512", "neon", "sve", "rvv", "scalar"} <= targets
+    fn, dtype, level, _ = kernel_ids()[0]
+    assert validate_kernel(fn, dtype, level, "avx512", samples=64).ok is not False

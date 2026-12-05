@@ -13,6 +13,7 @@ import subprocess
 import tempfile
 
 from alloy.isa.mathkernels import Grid, Kernel, Renderer, functions, kernel, ladder, literal, render
+from alloy.isa.table import ALIASES
 from alloy.isa.validate import (
     COMPILE_TIMEOUT,
     CROSS,
@@ -394,15 +395,22 @@ def judged(k: Kernel, seen: Measured, basis: str) -> Verdict:
     return Verdict(ok, basis, f"{seen.ulp:.4g} ulp (recorded {k.error_ulp:.4g}){specials}")
 
 
-def validate_kernels() -> list[tuple[str, Verdict]]:
-    """Every kernel on every ISA; (id, verdict) pairs."""
-    ids = [
+def kernel_ids() -> list[tuple[str, str, str, str]]:
+    """Every (function, dtype, level, isa) a kernel is rendered for; an alias such as avx512_fp16 shares its base
+    ISA's kernels and has no primitive table of its own."""
+    return [
         (fn, dtype, k.level, isa)
         for fn in functions()
         for dtype in ("f64", "f32")
         for k in ladder(fn, dtype)
         for isa in HEADERS
+        if isa not in ALIASES
     ]
+
+
+def validate_kernels() -> list[tuple[str, Verdict]]:
+    """Every kernel on every ISA; (id, verdict) pairs."""
+    ids = kernel_ids()
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
         verdicts = list(pool.map(lambda key: validate_kernel(*key), ids))
     return [("/".join(key), verdict) for key, verdict in zip(ids, verdicts, strict=True)]

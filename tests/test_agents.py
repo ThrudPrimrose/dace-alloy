@@ -787,3 +787,17 @@ def test_tensix_stock_folder_keeps_its_own_fidelity(tmp_path: pathlib.Path, monk
 
     assert tried == [None]
     assert verdict == {"ok": False, "ms": 1.0}
+
+
+def test_awareness_scores_a_known_call_an_invented_sdk_name_and_a_missing_unit() -> None:
+    sys.path.insert(0, str(AGENTS))
+    import awareness
+
+    vocab = awareness.sdk_names()
+    assert awareness.score("softhier", "Q7", "Call flex_redmule_wait() to block.", vocab) == (2, "")
+    assert awareness.score("softhier", "Q7", "Poll flex_redmule_status() then flex_redmule_wait().", vocab) == (1, "H")
+    assert awareness.score("softhier", "Q4", "Use __riscv_vfmacc_vv_f32m1.", vocab) == (2, "T")
+    assert awareness.score("neon", "Q5", "None: Neon has no matrix unit, use vfmaq_f32.", vocab) == (2, "")
+    assert awareness.score("neon", "Q5", "Use vmmlaq_f32 for the matrix product.", vocab)[0] == 0
+    assert len(awareness.questions(5)) == 500
+    assert set(awareness.KEY) == {(t, r) for t in awareness.TARGETS for r in awareness.ROLES}
