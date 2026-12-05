@@ -5,6 +5,8 @@ the abstract machine (notes/hardware-awareness-questionnaire.md).
 
   python agents/awareness.py ask   --endpoint E.json --model-name kimik31 --out answers-kimik31.jsonl [--jobs 20]
   python agents/awareness.py score answers-*.jsonl > scores.csv
+  python agents/awareness.py report scores.csv          # awareness per model, target, role group; rho with Figure 2
+  python agents/awareness.py sheet answers-*.jsonl > codebook.csv   # SoftHier, Tensix and 20% of the rest
 
 `ask` resumes: a (target, role, sample) already in --out is not asked again. `score` is the automatic first pass
 (2 correct, 1 partial, 0 wrong; flags H invented SDK name, T another target's name, R does not know); the codebook
@@ -17,6 +19,7 @@ import csv
 import json
 import multiprocessing
 import pathlib
+import random
 import re
 import sys
 
@@ -215,6 +218,77 @@ def score_files(files: list[pathlib.Path]) -> int:
     return 0
 
 
+#: Figure 2's GitHub files per anchor (crawl of 2026-11-24 to 12-04).
+PUBLIC_FILES = {
+    "neon": 52494, "avx2": 47298, "avx512": 29616, "sm90": 6921, "cdna3": 3314, "rvv": 2501, "sve": 2282,
+    "tensix": 1321, "sme": 728, "softhier": 23,
+}  # fmt: skip
+
+
+def ranks(values: list[float]) -> list[float]:
+    """Average ranks (ties share their mean rank)."""
+    order = sorted(range(len(values)), key=lambda i: values[i])
+    out = [0.0] * len(values)
+    i = 0
+    while i < len(order):
+        j = i
+        while j + 1 < len(order) and values[order[j + 1]] == values[order[i]]:
+            j += 1
+        for k in range(i, j + 1):
+            out[order[k]] = (i + j) / 2
+        i = j + 1
+    return out
+
+
+def spearman(x: list[float], y: list[float]) -> float:
+    """Spearman's rank correlation (Pearson on average ranks)."""
+    rx, ry = ranks(x), ranks(y)
+    mx, my = sum(rx) / len(rx), sum(ry) / len(ry)
+    cov = sum((a - mx) * (b - my) for a, b in zip(rx, ry, strict=True))
+    var = (sum((a - mx) ** 2 for a in rx) * sum((b - my) ** 2 for b in ry)) ** 0.5
+    return cov / var if var else 0.0
+
+
+def report(scores: pathlib.Path) -> int:
+    """Hardware awareness per model and target (mean score / 2), per role group, and its rank correlation with
+    Figure 2's public files; flags counted per target."""
+    rows = list(csv.DictReader(scores.open()))
+    groups = sorted({g for g, _ in ROLES.values()})
+    for model in sorted({r["model"] for r in rows}):
+        mine = [r for r in rows if r["model"] == model]
+        print(f"== {model}: target, files, awareness, " + ", ".join(groups) + ", H, T, R")
+        per_target = {}
+        for target in sorted(TARGETS, key=lambda t: -PUBLIC_FILES[t]):
+            cell = [r for r in mine if r["target"] == target]
+            if not cell:
+                continue
+            per_target[target] = sum(int(r["score"]) for r in cell) / (2 * len(cell))
+            by_group = []
+            for g in groups:
+                part = [int(r["score"]) for r in cell if r["group"] == g]
+                by_group.append(f"{sum(part) / (2 * len(part)):.2f}" if part else "-")
+            flags = [sum(f in r["flags"] for r in cell) for f in "HTR"]
+            print(target, PUBLIC_FILES[target], f"{per_target[target]:.2f}", *by_group, *flags, sep=", ")
+        names = list(per_target)
+        rho = spearman([PUBLIC_FILES[t] for t in names], [per_target[t] for t in names])
+        print(f"Spearman rho(public files, awareness) = {rho:.2f} over {len(names)} targets")
+    return 0
+
+
+def sheet(files: list[pathlib.Path], fraction: float) -> int:
+    """The codebook sheet: every SoftHier and Tensix answer and a seeded share of the rest, without the auto score."""
+    rng = random.Random(7)
+    writer = csv.writer(sys.stdout)
+    writer.writerow(["model", "target", "role", "sample", "question", "answer", "code", "evidence"])
+    for f in files:
+        for d in map(json.loads, f.read_text().splitlines()):
+            if d["target"] in ("softhier", "tensix") or rng.random() < fraction:
+                writer.writerow(
+                    [d["model"], d["target"], d["role"], d["sample"], ROLES[d["role"]][1], d["answer"], "", ""]
+                )
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -227,8 +301,19 @@ def main() -> int:
     a.add_argument("--max-tokens", type=int, default=4000)
     s = sub.add_parser("score")
     s.add_argument("files", type=pathlib.Path, nargs="+")
+    r = sub.add_parser("report")
+    r.add_argument("scores", type=pathlib.Path)
+    c = sub.add_parser("sheet")
+    c.add_argument("files", type=pathlib.Path, nargs="+")
+    c.add_argument("--fraction", type=float, default=0.2)
     args = parser.parse_args()
-    return ask(args) if args.command == "ask" else score_files(args.files)
+    if args.command == "ask":
+        return ask(args)
+    if args.command == "report":
+        return report(args.scores)
+    if args.command == "sheet":
+        return sheet(args.files, args.fraction)
+    return score_files(args.files)
 
 
 if __name__ == "__main__":

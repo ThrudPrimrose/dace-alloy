@@ -849,3 +849,22 @@ def test_awareness_asks_every_question_once_from_parallel_workers(
     lines = [json.loads(line) for line in out.read_text().splitlines()]
     assert len(lines) == 100
     assert {(d["target"], d["role"]) for d in lines} == {(t, r) for t in awareness.TARGETS for r in awareness.ROLES}
+
+
+def test_awareness_report_ranks_targets_against_public_files(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    sys.path.insert(0, str(AGENTS))
+    import awareness
+
+    scores = tmp_path / "scores.csv"
+    rows = ["model,target,role,group,sample,score,flags"]
+    rows += [f"m,{t},Q1,movement,0,{s},{'H' if s == 0 else ''}" for t, s in (("neon", 2), ("sm90", 1), ("softhier", 0))]
+    scores.write_text("\n".join(rows) + "\n")
+
+    awareness.report(scores)
+
+    out = capsys.readouterr().out
+    assert "softhier, 23, 0.00" in out
+    assert "rho(public files, awareness) = 1.00 over 3 targets" in out
+    assert awareness.spearman([1, 2, 3], [3, 2, 1]) == -1.0
