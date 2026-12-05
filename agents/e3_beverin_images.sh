@@ -18,8 +18,10 @@ declare -A SIF=(
   [rocm72]=/scratch/ybudanaz/rocm72/rocm72.sif
 )
 # A build_check container sees only the study folders (the run's alloy tree and submissions): not the serve key in
-# ROOT/.key, not the rest of /capstor or /iopsstor.
-MOUNTS=$(for study in softhier tensix mi300a gh200 avx512; do printf '%s ' "$ROOT/e3-$study"; done)
+# ROOT/.key, not the rest of /capstor or /iopsstor. e3_beverin.sh writes runs under ROOT-v2, and the feedback
+# configurations (-score) under their own study folder, so each needs its mount or host.py is missing in the episode.
+MOUNTS=$(for study in softhier softhier-score tensix mi300a gh200 avx512; do
+  printf '%s ' "$ROOT/e3-$study" "$ROOT-v2/e3-$study"; done)
 ssh beverin "mkdir -p $IMAGES $ROOT/.key $MOUNTS && chmod 700 $ROOT/.key && setfacl -b -k $ROOT/.key
   [ -s $ROOT/.key/e3-serve.key ] || (umask 077; openssl rand -hex 32 > $ROOT/.key/e3-serve.key)"
 for name in "${!SIF[@]}"; do
