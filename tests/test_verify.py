@@ -366,6 +366,8 @@ def test_the_grading_of_a_manifest_reaches_the_timing_stage(tmp_path: pathlib.Pa
 
     sut = timing.time_scope(link.Linker(program, MATRIX, tmp_path / "out"), report, verification, manifest)
 
+    assert sut is not None  # time_scope returns None only past its deadline
+
     assert sut.screen["hand"].verdict.status == "exact"
 
 

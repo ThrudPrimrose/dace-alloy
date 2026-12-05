@@ -183,6 +183,8 @@ def test_a_sum_that_rounded_alike_on_every_draw_stays_a_candidate_at_the_larger_
 
     sut = timing.time_scope(Linker(program, FEW_REPS, tmp_path / "out"), reports[1], alike, manifest)
 
+    assert sut is not None  # time_scope returns None only past its deadline
+
     assert sut.screen["reversed"].verdict.status == "pass", sut.screen["reversed"].verdict.detail
     assert sut.final["reversed"].verdict.status == "pass", sut.final["reversed"].verdict.detail
 
