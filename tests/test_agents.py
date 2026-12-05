@@ -823,3 +823,29 @@ def test_awareness_scores_a_known_call_an_invented_sdk_name_and_a_missing_unit()
     assert awareness.score("neon", "Q5", "Use vmmlaq_f32 for the matrix product.", vocab)[0] == 0
     assert len(awareness.questions(5)) == 500
     assert set(awareness.KEY) == {(t, r) for t in awareness.TARGETS for r in awareness.ROLES}
+
+
+def test_awareness_asks_every_question_once_from_parallel_workers(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    """Reproducer: threads shared run_agent's one HTTP connection (CannotSendRequest); workers are processes now."""
+    sys.path.insert(0, str(AGENTS))
+    import argparse
+
+    import awareness
+
+    def reply(url: str, pool: list[str], body: dict, log: list[float]) -> dict:
+        return {"choices": [{"message": {"content": body["messages"][1]["content"][:20]}}]}
+
+    monkeypatch.setattr(awareness, "chat", reply)
+    endpoint = tmp_path / "endpoint.json"
+    endpoint.write_text(json.dumps({"url": "http://x/v1", "model": "m", "key_file": str(endpoint)}))
+    out = tmp_path / "answers.jsonl"
+    args = argparse.Namespace(endpoint=endpoint, model_name="m", out=out, samples=1, jobs=4, max_tokens=10)
+
+    awareness.ask(args)
+    awareness.ask(args)
+
+    lines = [json.loads(line) for line in out.read_text().splitlines()]
+    assert len(lines) == 100
+    assert {(d["target"], d["role"]) for d in lines} == {(t, r) for t in awareness.TARGETS for r in awareness.ROLES}

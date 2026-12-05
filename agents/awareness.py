@@ -15,10 +15,10 @@ import argparse
 import concurrent.futures
 import csv
 import json
+import multiprocessing
 import pathlib
 import re
 import sys
-import threading
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from run_agent import chat, endpoint_keys
@@ -170,6 +170,21 @@ def questions(samples: int) -> list[tuple[str, str, int]]:
     return [(t, r, s) for t in TARGETS for r in ROLES for s in range(samples)]
 
 
+def answer(endpoint: dict, pool: list[str], model_name: str, max_tokens: int, q: tuple[str, str, int]) -> dict:
+    """One question's answer line; runs in its own process, since run_agent keeps one HTTP connection per process."""
+    target, role, sample = q
+    prompt = TEMPLATE.format(target=TARGETS[target], question=ROLES[role][1])
+    messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}]
+    reply = chat(
+        endpoint["url"], list(pool), {"model": endpoint["model"], "messages": messages, "max_tokens": max_tokens}, []
+    )
+    message = reply["choices"][0]["message"]
+    return {
+        "model": model_name, "target": target, "role": role, "sample": sample, "prompt": prompt,
+        "answer": message.get("content") or "", "usage": reply.get("usage", {}),
+    }  # fmt: skip
+
+
 def ask(args: argparse.Namespace) -> int:
     endpoint = json.loads(args.endpoint.read_text())
     pool = endpoint_keys(endpoint)
@@ -177,25 +192,14 @@ def ask(args: argparse.Namespace) -> int:
     if args.out.exists():
         done = {(d["target"], d["role"], d["sample"]) for d in map(json.loads, args.out.read_text().splitlines())}
     todo = [q for q in questions(args.samples) if q not in done]
-    lock = threading.Lock()
-
-    def one(q: tuple[str, str, int]) -> None:
-        target, role, sample = q
-        prompt = TEMPLATE.format(target=TARGETS[target], question=ROLES[role][1])
-        messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}]
-        body = {"model": endpoint["model"], "messages": messages, "max_tokens": args.max_tokens}
-        reply = chat(endpoint["url"], list(pool), body, [])
-        message = reply["choices"][0]["message"]
-        line = {
-            "model": args.model_name, "target": target, "role": role, "sample": sample, "prompt": prompt,
-            "answer": message.get("content") or "", "usage": reply.get("usage", {}),
-        }  # fmt: skip
-        with lock, args.out.open("a") as f:
-            f.write(json.dumps(line) + "\n")
-
-    with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool_:
-        for future in concurrent.futures.as_completed([pool_.submit(one, q) for q in todo]):
-            future.result()
+    with (
+        concurrent.futures.ProcessPoolExecutor(args.jobs, mp_context=multiprocessing.get_context("fork")) as workers,
+        args.out.open("a") as out,
+    ):
+        futures = [workers.submit(answer, endpoint, pool, args.model_name, args.max_tokens, q) for q in todo]
+        for future in concurrent.futures.as_completed(futures):
+            out.write(json.dumps(future.result()) + "\n")
+            out.flush()
     print(f"{len(todo)} asked, {len(done)} already there", file=sys.stderr)
     return 0
 
