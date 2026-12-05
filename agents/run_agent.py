@@ -129,6 +129,8 @@ ACCEL_DOCS = {"gh200": "CUDA 13.4 / PTX ISA (Hopper sm_90a)", "mi300a": "HIP 7.2
               "avx512": "Intel intrinsics and x86 vector ISA (AVX-512)"}  # fmt: skip
 #: The judge's longest build, with the image's start.
 CHECK_TIMEOUT = 600
+#: softhier/host.py score: its build (BUILD_TIMEOUT 300 s) and simulation (RUN_TIMEOUT 600 s), with the image's start.
+SCORE_TIMEOUT = 960
 
 
 def in_image(image: str, binds: list[pathlib.Path], argv: list[str]) -> list[str]:
@@ -147,15 +149,15 @@ class StepError(RuntimeError):
     """A build_check step Slurm or the Container Engine refused: the machine's fault, never shown to the model."""
 
 
-def run_check(argv: list[str]) -> str:
+def run_check(argv: list[str], timeout: int = CHECK_TIMEOUT, stage: str = "the build") -> str:
     """The build's output for the model. A Container Engine step (srun) that Slurm refused (srun's own error lines
     and none of the build's) is tried again, then stops the episode without run.json, so it is rerun, never scored as
     the model's failure."""
     for wait in (*STEP_WAITS, None):
         try:
-            done = subprocess.run(argv, capture_output=True, text=True, check=False, timeout=CHECK_TIMEOUT)
+            done = subprocess.run(argv, capture_output=True, text=True, check=False, timeout=timeout)
         except subprocess.TimeoutExpired:
-            return f"error: the build ran past {CHECK_TIMEOUT} s"
+            return f"error: {stage} ran past {timeout} s"
         text = (done.stdout + done.stderr).strip()
         refused = (
             argv[0] == "srun" and done.returncode != 0 and not done.stdout.strip() and "srun: error" in done.stderr
@@ -183,7 +185,8 @@ def score_softhier(task: str, out: pathlib.Path) -> str:
     image = os.environ.get("SOFTHIER_IMAGE", "")
     if not image:
         return "error: SOFTHIER_IMAGE is not set in this environment (files-only run)"
-    return run_check(in_image(image, [out, STUDY], ["python3", str(STUDY / "host.py"), "score", task, str(out)]))
+    argv = in_image(image, [out, STUDY], ["python3", str(STUDY / "host.py"), "score", task, str(out)])
+    return run_check(argv, SCORE_TIMEOUT, "the build and simulation")
 
 
 def check_tensix(task: str, out: pathlib.Path) -> str:

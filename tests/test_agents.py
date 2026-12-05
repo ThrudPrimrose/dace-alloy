@@ -7,6 +7,7 @@ import json
 import math
 import pathlib
 import struct
+import subprocess
 import sys
 from types import ModuleType
 
@@ -96,6 +97,28 @@ def test_the_reference_carries_its_own_math_since_the_cores_cannot_run_libm(host
 
     assert "alloy_ref_logf(x[i])" in kernel and "alloy_ref_cosf(t[i])" in kernel and "alloy_ref_sinf(t[i])" in kernel
     assert "#include <math.h>" not in kernel
+
+
+def test_the_score_tool_waits_for_a_full_build_and_simulation_and_names_both(
+    host: ModuleType, tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Reproducer (12-05 run 931616): a simulation hang reached the 600 s build limit and read "the build ran past"."""
+    sys.path.insert(0, str(AGENTS))
+    run_agent = loaded(AGENTS / "run_agent.py")
+    monkeypatch.setattr(run_agent, "STUDY", run_agent.STUDIES["softhier"])
+    monkeypatch.setenv("SOFTHIER_IMAGE", "softhier.sif")
+    limits: list[float] = []
+
+    def hang(argv: list[str], **kwargs: float) -> None:
+        limits.append(kwargs["timeout"])
+        raise subprocess.TimeoutExpired(argv, kwargs["timeout"])
+
+    monkeypatch.setattr(run_agent.subprocess, "run", hang)
+
+    answer = run_agent.score_softhier("e3_gemm", tmp_path)
+
+    assert limits[0] > host.BUILD_TIMEOUT + host.RUN_TIMEOUT
+    assert answer == f"error: the build and simulation ran past {limits[0]} s"
 
 
 def test_the_runner_reads_each_studys_spec_and_tasks(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
