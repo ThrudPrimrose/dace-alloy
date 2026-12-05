@@ -94,6 +94,29 @@ SOFTHIER_DOCS = tool("docs", "The SoftHier vendor documentation (softhier-sdk RE
 #: never a run, a correctness or a time, so the episode stays blind.
 BUILD_CHECK = tool("build_check", "Build kernel.c of your folder with the SoftHier SDK: the compiler's errors, or "
                    '"build ok". It does not run the kernel.')  # fmt: skip
+#: The feedback configurations (docs-score, tool-score; SoftHier only): their base configuration's tools and brief plus
+#: `score`, which runs the kernel on GVSoC on sample inputs, so the episode is no longer blind.
+SCORE = tool("score", "Build kernel.c of your folder and run it on SoftHier (GVSoC) on fixed sample inputs: correct, "
+             "the simulated time in ns, and the speed over the expert kernel, or the first error. The final grade "
+             "uses other inputs.")  # fmt: skip
+SCORE_HELP = """
+
+`score` builds and runs your folder's kernel.c on GVSoC with sample inputs and answers one JSON line: `correct`, the
+error ratio, the simulated time `ns`, `speedup_vs_expert` (1.0 matches the expert kernel), or the first error. The final
+grade runs other inputs. Use it as often as you like.
+
+    score                        # build, run, and time kernel.c
+"""
+#: brief.md's blind sentence (wrapped over lines there), replaced by SCORED in the feedback configurations
+BLIND = re.compile(r"No\s+tool runs your kernel or tells you its correctness or time\s+during the run\.")
+SCORED = "The `score` tool runs your kernel on sample inputs during the run; the grade uses other inputs."
+
+
+def base(config: str) -> str:
+    """The configuration a feedback configuration extends: docs-score -> docs."""
+    return config.removesuffix("-score")
+
+
 #: Blackhole's offline compile-only check (validates config.json + cross-compiles reader/writer/compute against
 #: tt-metal v0.63.0 and tt-llk headers for BRISC/NCRISC/TRISC0-2; never runs on hardware).
 TENSIX_BUILD_CHECK = tool(
@@ -155,6 +178,14 @@ def check_softhier(task: str, out: pathlib.Path) -> str:
     return run_check(argv)
 
 
+def score_softhier(task: str, out: pathlib.Path) -> str:
+    """host.py score on the folder, inside the SoftHier image: one JSON line (correct, ns, speed over the expert)."""
+    image = os.environ.get("SOFTHIER_IMAGE", "")
+    if not image:
+        return "error: SOFTHIER_IMAGE is not set in this environment (files-only run)"
+    return run_check(in_image(image, [out, STUDY], ["python3", str(STUDY / "host.py"), "score", task, str(out)]))
+
+
 def check_tensix(task: str, out: pathlib.Path) -> str:
     """Offline Blackhole build_check via TENSIX_IMAGE (singularity) or local TT_METAL_HOME + TT_RISCV_CXX."""
     image = os.environ.get("TENSIX_IMAGE", "")
@@ -193,7 +224,15 @@ def accel_tools(study: str, config: str, tools: list[dict]) -> list[dict]:
 
 
 def tools_for(study: str, config: str) -> list[dict]:
-    """Tool declarations exposed to the agent for ``study`` and ``config``."""
+    """Tool declarations exposed to the agent for ``study`` and ``config``: a -score configuration adds ``score``."""
+    scored = config != base(config)
+    if scored and study != "softhier":
+        raise SystemExit("the -score configurations run on softhier only (GVSoC in the image)")
+    tools = blind_tools(study, base(config))
+    return tools + [SCORE] if scored and os.environ.get("SOFTHIER_IMAGE") else tools
+
+
+def blind_tools(study: str, config: str) -> list[dict]:
     tools = FILE_TOOLS + HELP_TOOLS.get(config, [])
     if study == "softhier":
         tools = [SOFTHIER_DOCS if t is HELP_TOOLS["docs"][0] else t for t in tools]
@@ -234,6 +273,10 @@ def call(name: str, args: dict, out: pathlib.Path, task: str = "") -> tuple[str,
         checker = check_accel if STUDY.name in ACCEL else check_tensix if STUDY == STUDIES["tensix"] else check_softhier
         answer = helptool.capped(checker(task, out))
         helptool.log("checks.log", [task], answer)
+        return answer, False
+    if name == "score":
+        answer = helptool.capped(score_softhier(task, out))
+        helptool.log("scores.log", [task], answer)
         return answer, False
     if name == "list_files":
         return "\n".join(sorted(p.name for p in out.iterdir() if p.is_file())), False
@@ -510,7 +553,15 @@ def text(path: pathlib.Path) -> str:
 
 
 def brief(task: str, config: str, tokens: int, output: int) -> str:
-    help_text = text(STUDY / "briefs" / f"help-{config}.md")
+    """The first message: brief.md with the configuration's help; a feedback configuration swaps the blind sentence."""
+    message = blind_brief(task, config, tokens, output)
+    return message if config == base(config) else BLIND.sub(SCORED, message, count=1)
+
+
+def blind_brief(task: str, config: str, tokens: int, output: int) -> str:
+    help_text = text(STUDY / "briefs" / f"help-{base(config)}.md")
+    if config != base(config):
+        help_text = help_text.rstrip("\n") + SCORE_HELP
     eval_tasks = {t["name"] for f in ("tasks.json", "e3/tasks.json") if (STUDY / f).is_file()
                   for t in json.loads((STUDY / f).read_text())}  # fmt: skip
     kernel = f"Eval tasks, task {task}" if task in eval_tasks else task  # dev kernels have their own SPEC section
@@ -547,7 +598,7 @@ def model_turn(endpoint: dict, pool: list[str], messages: list[dict], tools: lis
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("task")
-    parser.add_argument("config", choices=("none", "tool", "docs", "facts"))
+    parser.add_argument("config", choices=("none", "tool", "docs", "facts", "docs-score", "tool-score"))
     parser.add_argument("out", type=pathlib.Path)
     parser.add_argument("--endpoint", type=pathlib.Path, required=True)
     parser.add_argument("--study", choices=tuple(STUDIES), default="tensix")

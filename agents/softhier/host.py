@@ -7,6 +7,7 @@ verdict: ok, the error, and the simulated time of the kernel call. Standalone: p
 
     python3 host.py grade TASK FOLDER          # FOLDER/kernel.c; the verdict on stdout and in FOLDER/verdict.json
     python3 host.py check TASK FOLDER          # the agents' build_check: builds FOLDER/kernel.c, no run, no verdict
+    python3 host.py score TASK FOLDER          # the agents' score: a grade on sample inputs (SCORE_SEED), no verdict file
     python3 host.py reference TASK FOLDER      # writes the scalar reference kernel.c of TASK (the baseline)
     python3 host.py tasks                      # the task names
 
@@ -43,6 +44,9 @@ HALF = {"gemm": (GEMM * GEMM, GEMM * GEMM, GEMM), "gemm_epilogue": (GEMM * GEMM,
         "dual_gemm": (GEMM * GEMM, 2 * GEMM * GEMM, GEMM), "attention": (SEQ * HEAD_DIM, SEQ * HEAD_DIM, SEQ)}  # fmt: skip
 CLUSTERS = 4
 SEED = 2026
+#: The score tool's inputs: drawn like the graded ones from another seed, so a kernel cannot fit the graded inputs
+#: (graupel reads one fixed state, so its score runs on the graded state).
+SCORE_SEED = 7
 #: |got - ref| <= ABS + REL |ref| per element (map, the Tensix study's bound); a sum may also drift by
 #: 2^-23 sqrt(N) |ref| (fp32 reassociation); the f16 GEMM: max |got - ref| / max |ref| <= MMA (softhier.toml mma_f16).
 ABS, REL, MMA = 1e-5, 1e-3, 1e-3
@@ -111,12 +115,12 @@ def words32(xs: list[float]) -> list[int]:
     return [struct.unpack("<I", struct.pack("<f", x))[0] for x in xs]
 
 
-def inputs(task: dict) -> dict[str, list[float]]:
+def inputs(task: dict, seed: int = SEED) -> dict[str, list[float]]:
     """The task's inputs by name: float32 (f16 for the GEMM) drawn uniformly from each input's range, seeded by name."""
     if task["kind"] == "graupel":
         raw = (HERE / "e3" / "graupel_state.f32").read_bytes()
         return {"state": list(struct.unpack(f"<{len(raw) // 4}f", raw))}
-    draw = random.Random(f"{task['name']}-{SEED}")
+    draw = random.Random(f"{task['name']}-{seed}")
     count = HALF[task["kind"]][0] if task["kind"] in HALF else N
     cast = f16 if task["kind"] in HALF else f32
     return {name: [cast(draw.uniform(lo, hi)) for _ in range(count)] for name, lo, hi in task["inputs"]}
@@ -327,13 +331,13 @@ def check(name: str, folder: pathlib.Path) -> str:
     return f"build: {problem}" if problem else "build ok"
 
 
-def grade(name: str, folder: pathlib.Path) -> dict:
+def grade(name: str, folder: pathlib.Path, seed: int = SEED) -> dict:
     task = TASKS[name]
     verdict: dict = {"task": name, "ok": False, "error_ratio": None, "ns": None, "error": ""}
     kernel = folder / "kernel.c"
     if not kernel.is_file():
         return verdict | {"error": "no kernel.c"}
-    data = inputs(task)
+    data = inputs(task, seed)
     with tempfile.TemporaryDirectory(prefix="softhier_grade_") as tmp:
         work = pathlib.Path(tmp)
         if problem := toolchain(work, program(task, kernel.read_text(), data)):
@@ -445,17 +449,35 @@ void alloy_kernel({", ".join(params)}, uint64_t out_hbm, uint32_t n) {{
     )
 
 
+def score(name: str, folder: pathlib.Path) -> dict:
+    """The score tool's answer: correct on the sample inputs, the simulated time, and the speed over the expert kernel
+    (baseline_fast_ns.json); the first error when it failed. Writes nothing into the folder."""
+    verdict = grade(name, folder, SCORE_SEED)
+    expert = json.loads((HERE / "baseline_fast_ns.json").read_text()).get(name)
+    fast = verdict["ok"] and verdict["ns"] and expert
+    return {
+        "correct": verdict["ok"],
+        "error_ratio": verdict["error_ratio"],
+        "ns": verdict["ns"],
+        "speedup_vs_expert": round(expert / verdict["ns"], 4) if fast else None,
+        "error": verdict["error"][:1500],
+    }
+
+
 def main(argv: list[str]) -> int:
     if argv[:1] == ["tasks"]:
         print("\n".join(TASKS))
         return 0
-    if len(argv) != 3 or argv[0] not in ("grade", "check", "reference") or argv[1] not in TASKS:
+    if len(argv) != 3 or argv[0] not in ("grade", "check", "reference", "score") or argv[1] not in TASKS:
         print(__doc__, file=sys.stderr)
         return 64
     folder = pathlib.Path(argv[2])
     folder.mkdir(parents=True, exist_ok=True)
     if argv[0] == "reference":
         (folder / "kernel.c").write_text(reference_kernel(TASKS[argv[1]]))
+        return 0
+    if argv[0] == "score":
+        print(json.dumps(score(argv[1], folder)))
         return 0
     if argv[0] == "check":
         answer = check(argv[1], folder)

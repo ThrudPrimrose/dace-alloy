@@ -17,8 +17,9 @@
 # which grades and times each submission on GVSoC (submissions/<name>.verdict). tensix: files only; copy submissions/
 # into agents/tensix/agents/submissions, export (agents/tensix/export.sh) and push the agents branch of
 # alloy-tenstorrent, which grades and times them on the card.
-# CONFIGS="none docs tool" and TOKENS=2500000 by default. Ships alloy at HEAD (committed files only), builds its
-# environment in the job, and prints the job id and the run folder. The serve job must be running. RESUME=<run folder>
+# CONFIGS="none docs tool" and TOKENS=2500000 by default (softhier also takes docs-score and tool-score: the score tool
+# runs the kernel on GVSoC, so those episodes are not blind and go to the study folder e3-softhier-score).
+# Ships alloy at HEAD (committed files only), builds its environment in the job, and prints the job id and the run folder. The serve job must be running. RESUME=<run folder>
 # submits that run's job again (finished episodes kept). HOLD=1 submits a new run's first job held (scontrol release
 # starts it); its resubmissions are not held.
 set -euo pipefail
@@ -57,7 +58,9 @@ if [[ -n ${RESUME:-} ]]; then  # RESUME=<run folder>: submit its job again, keep
   exit
 fi
 # v2 (12-04): runs start afresh under agents-v2; the v1 runs stay in /scratch/ybudanaz/agents/e3-*, kept, not used
-RUN=/scratch/ybudanaz/agents-v2/e3-$STUDY/$MODEL-$(date +%Y%m%d-%H%M%S)-$(git -C "$HERE" rev-parse --short HEAD)
+# feedback configurations (docs-score, tool-score) get their own study folder, never mixed with blind runs
+SCORED=$(case " $CONFIGS " in *-score\ *) echo -score;; esac)
+RUN=/scratch/ybudanaz/agents-v2/e3-$STUDY$SCORED/$MODEL-$(date +%Y%m%d-%H%M%S)-$(git -C "$HERE" rev-parse --short HEAD)
 on_ault "mkdir -p $RUN"
 [[ $ENDPOINT != swissai-* ]] || ENDPOINT=$RUN/alloy/agents/endpoints/$ENDPOINT.json
 git -C "$HERE" archive --prefix=alloy/ HEAD | on_ault "tar xf - -C $RUN"

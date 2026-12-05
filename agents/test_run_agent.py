@@ -298,6 +298,26 @@ ld_stderr = (
 extracted = softhier_host.extract_errors(ld_stderr)
 assert "undefined reference to `expf'" in extracted and "collect2: error:" in extracted, extracted
 
+# The feedback configurations (12-05): docs-score and tool-score add `score` to their base configuration's tools and
+# swap only the brief's blind sentence; the blind configurations keep their tools and brief.
+r.STUDY = r.STUDIES["softhier"]
+os.environ["SOFTHIER_IMAGE"] = "/tmp/softhier-v1.sif"
+for config in ("docs", "tool"):
+    blind = {t["function"]["name"] for t in r.tools_for("softhier", config)}
+    assert {t["function"]["name"] for t in r.tools_for("softhier", f"{config}-score")} == blind | {"score"}
+    assert "score" not in blind
+    assert r.BLIND.search(r.brief("e3_gemm", config, 2_500_000, 1_000_000))
+    scored_brief = r.brief("e3_gemm", f"{config}-score", 2_500_000, 1_000_000)
+    assert not r.BLIND.search(scored_brief) and r.SCORED in scored_brief and "speedup_vs_expert" in scored_brief
+# The score inputs differ from the graded ones, and a score never leaves a verdict in the folder.
+gemm = softhier_host.TASKS["e3_gemm"]
+assert softhier_host.inputs(gemm, softhier_host.SCORE_SEED) != softhier_host.inputs(gemm)
+empty = out / "score-empty"
+empty.mkdir()
+answer = softhier_host.score("e3_gemm", empty)
+assert answer["correct"] is False and answer["error"] == "no kernel.c" and answer["speedup_vs_expert"] is None, answer
+assert not (empty / "verdict.json").exists()
+
 # Reproducer: helptool.docs_tree resolves DOCS_TREE dynamically after module import.
 prior_docs = os.environ.get("DOCS_TREE")
 dyn_dir = out / "dyn-docs"
