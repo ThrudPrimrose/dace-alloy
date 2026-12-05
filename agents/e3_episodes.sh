@@ -40,6 +40,9 @@ if [ -n "${ACCEL_DOCS[$STUDY]:-}" ]; then
   mkdir -p docs && cp -r "$ALLOY"/alloy/hb_plugin/skills/docs-md-"${ACCEL_DOCS[$STUDY]}"-* docs/ && export DOCS_TREE=$RUN/docs
 elif [ "$STUDY" = softhier ]; then  # docs: the bench's docs-md-softhier pages
   mkdir -p docs && cp -r "$ALLOY"/alloy/hb_plugin/skills/docs-md-softhier-* docs/ && export DOCS_TREE=$RUN/docs
+  # docs-facts: the same pages plus the Alloy catalog page of the target
+  mkdir -p docs-facts/alloy && cp -r docs/. docs-facts/ \
+    && "$PYTHON" "$ALLOY/agents/tools/facts.py" softhier > docs-facts/alloy/FACTS.md && export FACTS_TREE=$RUN/docs-facts
 elif [ -n "${TT_DOCS_TREE:-}" ]; then  # explicit legacy raw tt-metal tree override
   export TT_DOCS_TREE
   "$PYTHON" "$ALLOY/agents/tools/helptool.py" docs fetch

@@ -11,8 +11,9 @@ Studies: tensix (agents/tensix/agents: files only, no judge or compiler here; ag
 card) and softhier (agents/softhier: in the docs and tool configurations the `build_check` tool builds the folder's
 kernel.c with the SDK in the SoftHier v1 image, SOFTHIER_IMAGE). Episodes are blind (frozen E3 protocol, 12-01): no
 tool runs the kernel or tells its correctness or time; the folder is graded after every episode is in.
-CONFIG: none | tool (ask) | docs | facts (FACTS.md = python -m alloy.isa page <study>). ALLOY_REPO: the Alloy checkout
-(tool, facts); DOCS_TREE: the vendor tree of `docs` (tensix: the tt-metal tree; softhier: the docs-md-softhier pages).
+CONFIG: none | tool (ask) | docs | docs-facts (docs over FACTS_TREE: the vendor pages plus alloy/FACTS.md, the Alloy
+catalog's rows of the target as text, agents/tools/facts.py; no ask). ALLOY_REPO: the Alloy checkout (tool);
+DOCS_TREE: the vendor tree of `docs` (tensix: the tt-metal tree; softhier: the docs-md-softhier pages).
 endpoint.json names its key by file (``key_file``, a vLLM job of ours) or by environment variable (``key_env``, a
 hosted service): ``NAME*`` takes every set NAME and NAME_<n>, dropping one whose key an earlier one holds, and the
 episode starts on key KEY_SLOT modulo their count; a key the service throttles (429) hands the request to the next
@@ -115,6 +116,19 @@ SCORED = "The `score` tool runs your kernel on sample inputs during the run; the
 def base(config: str) -> str:
     """The configuration a feedback configuration extends: docs-score -> docs."""
     return config.removesuffix("-score")
+
+
+def family(config: str) -> str:
+    """The tools and help a configuration starts from: docs-facts (and docs-facts-score) -> docs."""
+    return base(config).removesuffix("-facts")
+
+
+#: docs-facts: the help's line on the Alloy catalog page in the docs tree.
+FACTS_HELP = """
+The pages also hold `alloy/FACTS.md`: the Alloy catalog's entries for this target (the machine model, the scratchpad
+limit, and every operation's tested code with how it was checked and its notes). Read it with `docs grep` and `docs read`.
+Where the page names an `ask` request, the page itself holds the answer: this configuration has no `ask` tool.
+"""
 
 
 #: Blackhole's offline compile-only check (validates config.json + cross-compiles reader/writer/compute against
@@ -231,7 +245,9 @@ def tools_for(study: str, config: str) -> list[dict]:
     scored = config != base(config)
     if scored and study != "softhier":
         raise SystemExit("the -score configurations run on softhier only (GVSoC in the image)")
-    tools = blind_tools(study, base(config))
+    if family(config) != base(config) and study != "softhier":
+        raise SystemExit("docs-facts runs on softhier only (e3_episodes.sh builds its FACTS_TREE there)")
+    tools = blind_tools(study, family(config))
     return tools + [SCORE] if scored and os.environ.get("SOFTHIER_IMAGE") else tools
 
 
@@ -562,7 +578,9 @@ def brief(task: str, config: str, tokens: int, output: int) -> str:
 
 
 def blind_brief(task: str, config: str, tokens: int, output: int) -> str:
-    help_text = text(STUDY / "briefs" / f"help-{base(config)}.md")
+    help_text = text(STUDY / "briefs" / f"help-{family(config)}.md")
+    if family(config) != base(config):
+        help_text = help_text.rstrip("\n") + "\n" + FACTS_HELP
     if config != base(config):
         help_text = help_text.rstrip("\n") + SCORE_HELP
     eval_tasks = {t["name"] for f in ("tasks.json", "e3/tasks.json") if (STUDY / f).is_file()
@@ -601,7 +619,9 @@ def model_turn(endpoint: dict, pool: list[str], messages: list[dict], tools: lis
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("task")
-    parser.add_argument("config", choices=("none", "tool", "docs", "facts", "docs-score", "tool-score"))
+    parser.add_argument(
+        "config", choices=("none", "tool", "docs", "docs-facts", "docs-score", "tool-score", "docs-facts-score")
+    )
     parser.add_argument("out", type=pathlib.Path)
     parser.add_argument("--endpoint", type=pathlib.Path, required=True)
     parser.add_argument("--study", choices=tuple(STUDIES), default="tensix")
@@ -615,8 +635,8 @@ def main() -> int:
     pool = endpoint_keys(endpoint)
     args.out.mkdir(parents=True, exist_ok=True)
     os.environ["AGENT_SUBMISSION"] = str(args.out)
-    if args.config == "facts":
-        (args.out / "FACTS.md").write_text(helptool.ask(["page", args.study])[0])
+    if family(args.config) != base(args.config):
+        os.environ["DOCS_TREE"] = os.environ["FACTS_TREE"]
     messages: list[dict] = [{"role": "user", "content": brief(args.task, args.config, args.tokens, args.output)}]
     tools = tools_for(args.study, args.config)
     used, out_used, cached, turn, no_tool_streak, ended = 0, 0, 0, 0, 0, ""

@@ -139,6 +139,30 @@ def test_the_score_tool_waits_for_a_full_build_and_simulation_and_names_both(
     assert answer == f"error: the build and simulation ran past {limits[0]} s"
 
 
+def test_docs_facts_gives_the_docs_tools_and_names_the_catalog_page(monkeypatch: pytest.MonkeyPatch) -> None:
+    sys.path.insert(0, str(AGENTS))
+    run_agent = loaded(AGENTS / "run_agent.py")
+    monkeypatch.setattr(run_agent, "STUDY", run_agent.STUDIES["softhier"])
+    monkeypatch.setenv("SOFTHIER_IMAGE", "softhier.sif")
+    names = lambda config: [t["function"]["name"] for t in run_agent.tools_for("softhier", config)]
+
+    assert names("docs-facts") == names("docs")
+    assert "ask" not in names("docs-facts")
+    assert "alloy/FACTS.md" in run_agent.brief("e3_gemm", "docs-facts", 1, 1)
+    assert "alloy/FACTS.md" not in run_agent.brief("e3_gemm", "docs", 1, 1)
+
+
+def test_the_facts_page_holds_the_catalogs_softhier_rows_and_the_blocking_wait() -> None:
+    sys.path.insert(0, str(AGENTS / "tools"))
+    facts = loaded(AGENTS / "tools" / "facts.py")
+
+    page = facts.page("softhier")
+
+    assert "flex_redmule_wait() blocks" in page
+    assert "softhier/f16/mma: mma on redmule" in page
+    assert "1048576 B" in page
+
+
 def test_the_runner_reads_each_studys_spec_and_tasks(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
     sys.path.insert(0, str(AGENTS))
     run_agent = loaded(AGENTS / "run_agent.py")
