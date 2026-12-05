@@ -4,6 +4,9 @@
 
 ## 0.1.9 (2026-12-05)
 
+- evaluate verify: a child returns its outputs as pickle protocol 5 out-of-band buffers, sent from the arrays'
+  own memory; a plain send pickled one more full copy, which broke the child's memory cap at large sizes (ICON
+  velocity tendencies: MemoryError in the reference, ending the per-scope search after one scope)
 - profile mode resumes: compiles, linked programs and screened timings are reused when their inputs are unchanged;
   the screen runs in checkpointed rounds of 8 candidates (`screen_chunk`) and checks the deadline between rounds;
   `ALLOY_RESUME_DIR` keeps the bench plugin's search folder between runs

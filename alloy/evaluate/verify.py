@@ -12,6 +12,7 @@ import itertools
 import multiprocessing
 import os
 import pathlib
+import pickle
 import queue
 import re
 import time
@@ -22,7 +23,7 @@ from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass
 from multiprocessing.connection import Connection
 from multiprocessing.context import ForkServerContext
-from typing import Any, Literal, Self
+from typing import Any, Literal, Self, cast
 
 import numpy as np
 import pydantic.dataclasses
@@ -130,9 +131,32 @@ def child_main(
     set_team(threads)
     try:
         machine.limit_memory(share, threads)
-        conn.send(target(*args))
+        send_result(conn, target(*args))
     except Exception:  # a crash is a value: the caller reports why, not an exit code
-        conn.send("raised: " + "".join(traceback.format_exc().splitlines(keepends=True)[-6:]))
+        send_result(conn, "raised: " + "".join(traceback.format_exc().splitlines(keepends=True)[-6:]))
+
+
+def send_result(conn: Connection, value: object) -> None:
+    """``value`` with each contiguous array sent from its own memory (pickle protocol 5, out-of-band buffers): a
+    plain ``send`` pickles every output into one more full-size copy, which broke the child's memory cap at large
+    sizes (ICON velocity tendencies: MemoryError in the reference)."""
+    buffers: list[pickle.PickleBuffer] = []
+    header = pickle.dumps(value, protocol=5, buffer_callback=buffers.append)
+    views = [b.raw() for b in buffers]
+    conn.send((header, [v.nbytes for v in views]))
+    for view in views:
+        conn.send_bytes(view)
+
+
+def receive_result(conn: Connection) -> object:
+    """What :func:`send_result` sent, its arrays in writable buffers of their own."""
+    header, sizes = conn.recv()
+    buffers = []
+    for size in sizes:
+        buffer = bytearray(size)
+        conn.recv_bytes_into(buffer)
+        buffers.append(buffer)
+    return pickle.loads(header, buffers=buffers)
 
 
 def call_program(folder: str, args: dict[str, Any], outputs: tuple[str, ...]) -> list[Outputs]:
@@ -236,7 +260,7 @@ def in_child[T](
     try:
         if receive.poll(timeout):
             try:
-                result = receive.recv()
+                result = cast(T, receive_result(receive))
             except EOFError:  # the child died before sending: the exit code below says how
                 result = None
     finally:
