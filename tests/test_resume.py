@@ -112,7 +112,7 @@ def test_a_resumed_sweep_reuses_a_compile_of_the_same_source_and_redoes_a_change
     flags = candidate.flags(MATRIX)
     first = build.compile_candidate(source, obj, candidate, MATRIX, flags)
     spy = RunSpy()
-    monkeypatch.setattr(build.subprocess, "run", spy)
+    monkeypatch.setattr(subprocess, "run", spy)  # build calls subprocess.run through the module
 
     again = build.compile_candidate(source, obj, candidate, MATRIX, flags)
     source.write_text("double f(double x) { return 3.0 * x; }\n")
@@ -140,7 +140,7 @@ def test_a_resumed_link_reuses_the_program_of_the_same_archives_and_relinks_a_ch
 
     def counted(sdfg: object, **kwargs: object) -> object:
         links.append("link")
-        return real(sdfg, **kwargs)  # type: ignore[arg-type]
+        return real(sdfg, **kwargs)  # pyright: ignore[reportArgumentType]
 
     monkeypatch.setattr(sdfg_type, "compile", counted)
 
