@@ -99,6 +99,24 @@ def test_the_reference_carries_its_own_math_since_the_cores_cannot_run_libm(host
     assert "#include <math.h>" not in kernel
 
 
+def test_a_simulation_past_its_limit_leaves_no_simulator_running(
+    host: ModuleType, tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Reproducer (12-05 run 931616): gvsoc's simulator, a grandchild, kept running after the timeout ended gvsoc."""
+    launcher = tmp_path / "install" / "bin" / "gvsoc"
+    launcher.parent.mkdir(parents=True)
+    launcher.write_text(f"#!/bin/sh\nsh -c 'echo $$ > {tmp_path}/simulator; exec sleep 60'\n")
+    launcher.chmod(0o755)
+    monkeypatch.setenv("SOFTHIER_GVSOC", str(tmp_path))
+    monkeypatch.setattr(host, "RUN_TIMEOUT", 1)
+
+    with pytest.raises(subprocess.TimeoutExpired):
+        host.simulate(tmp_path)
+
+    stat = pathlib.Path(f"/proc/{int((tmp_path / 'simulator').read_text())}/stat")
+    assert not stat.exists() or stat.read_text().split(") ")[1][0] == "Z"  # gone, or killed and not yet reaped
+
+
 def test_the_score_tool_waits_for_a_full_build_and_simulation_and_names_both(
     host: ModuleType, tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

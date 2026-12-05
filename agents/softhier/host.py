@@ -25,6 +25,7 @@ import os
 import pathlib
 import random
 import re
+import signal
 import struct
 import subprocess
 import sys
@@ -315,8 +316,17 @@ def simulate(folder: pathlib.Path) -> tuple[str, int]:
     gvsoc = pathlib.Path(os.environ["SOFTHIER_GVSOC"], "install", "bin", "gvsoc")
     env = os.environ | {"SOFTHIER_ARCH_FILE": str(HERE / "alloy_v1.py")}
     argv = [str(gvsoc), f"--target={TARGET}", "--binary", "softhier.elf", "run", "--work-dir", str(folder)]
-    done = subprocess.run(argv, cwd=folder, env=env, capture_output=True, text=True, check=False, timeout=RUN_TIMEOUT)
-    return done.stdout + done.stderr, done.returncode
+    # gvsoc starts its simulator as a grandchild: a timeout ends the whole process group, or a hang outlives it.
+    with subprocess.Popen(
+        argv, cwd=folder, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True
+    ) as run:
+        try:
+            output = run.communicate(timeout=RUN_TIMEOUT)[0]
+        except subprocess.TimeoutExpired:
+            os.killpg(run.pid, signal.SIGKILL)
+            run.communicate()
+            raise
+    return output, run.returncode
 
 
 def check(name: str, folder: pathlib.Path) -> str:
