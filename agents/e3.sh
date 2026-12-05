@@ -42,9 +42,12 @@ JOBS=${JOBS:-20}
 # but never ends it.
 # NODES: extra sbatch node flags (e.g. "-x ault41,ault43"), kept by every resubmission.
 SBATCH="sbatch --parsable -A g34 -p amdrtx -t 1-00:00:00 -J e3-$STUDY-$MODEL ${NODES:-}"
+# feedback configurations (docs-score, tool-score) get their own study folder, never mixed with blind runs
+SCORED=$(case " $CONFIGS " in *-score\ *) echo -score;; esac)
 # Agent jobs only wait on the service and compile (build_check): 8 cores, 15G fit beside other jobs; grading
-# simulates one episode per core.
-AGENT_SBATCH="$SBATCH -c 8 --mem=15G"; GRADE_SBATCH="$SBATCH -c 64 --mem=128G"
+# simulates one episode per core. Feedback configurations run GVSoC inside the episode: 32 cores, 64G.
+SIZE="-c 8 --mem=15G"; [[ -z $SCORED ]] || SIZE="-c 32 --mem=64G"
+AGENT_SBATCH="$SBATCH $SIZE"; GRADE_SBATCH="$SBATCH -c 64 --mem=128G"
 # On ault itself the commands run here, so sbatch passes this shell's keys to the job; elsewhere through ssh.
 on_ault() { if [[ $(hostname) == ault* ]]; then bash -c "$1"; else ssh ault "$1"; fi; }
 if [[ -n ${GRADE_RUN:-} ]]; then  # GRADE_RUN=<run folder>: its grading job, after every episode is in
@@ -58,8 +61,6 @@ if [[ -n ${RESUME:-} ]]; then  # RESUME=<run folder>: submit its job again, keep
   exit
 fi
 # v2 (12-04): runs start afresh under agents-v2; the v1 runs stay in /scratch/ybudanaz/agents/e3-*, kept, not used
-# feedback configurations (docs-score, tool-score) get their own study folder, never mixed with blind runs
-SCORED=$(case " $CONFIGS " in *-score\ *) echo -score;; esac)
 RUN=/scratch/ybudanaz/agents-v2/e3-$STUDY$SCORED/$MODEL-$(date +%Y%m%d-%H%M%S)-$(git -C "$HERE" rev-parse --short HEAD)
 on_ault "mkdir -p $RUN"
 [[ $ENDPOINT != swissai-* ]] || ENDPOINT=$RUN/alloy/agents/endpoints/$ENDPOINT.json
