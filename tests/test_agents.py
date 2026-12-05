@@ -144,7 +144,9 @@ def test_docs_facts_gives_the_docs_tools_and_names_the_catalog_page(monkeypatch:
     run_agent = loaded(AGENTS / "run_agent.py")
     monkeypatch.setattr(run_agent, "STUDY", run_agent.STUDIES["softhier"])
     monkeypatch.setenv("SOFTHIER_IMAGE", "softhier.sif")
-    names = lambda config: [t["function"]["name"] for t in run_agent.tools_for("softhier", config)]
+
+    def names(config: str) -> list[str]:
+        return [t["function"]["name"] for t in run_agent.tools_for("softhier", config)]
 
     assert names("docs-facts") == names("docs")
     assert "ask" not in names("docs-facts")
