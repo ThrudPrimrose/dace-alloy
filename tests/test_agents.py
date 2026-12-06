@@ -883,6 +883,46 @@ def test_an_empty_awareness_answer_is_asked_again_and_never_scored(
     assert scored[1:] == ["m,softhier,Q10,sync,0,2,"]
 
 
+def test_awareness_with_docs_answers_after_reading_the_targets_manual(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """--docs asks only the accelerators; a `docs` call reads that target's own pages before the answer."""
+    sys.path.insert(0, str(AGENTS))
+    import argparse
+
+    import awareness
+
+    out = tmp_path / "answers.jsonl"
+
+    def reply(url: str, pool: list[str], body: dict, log: list[float]) -> dict:
+        tool_answers = [m["content"] for m in body["messages"] if m["role"] == "tool"]
+        if not tool_answers:
+            call = {
+                "id": "c1",
+                "function": {"name": "docs", "arguments": json.dumps({"args": "grep flex_redmule_wait"})},
+            }
+            return {"choices": [{"message": {"role": "assistant", "content": None, "tool_calls": [call]}}]}
+        found = "flex_redmule_wait" in tool_answers[0]
+        return {
+            "choices": [{"message": {"role": "assistant", "content": "Call flex_redmule_wait()." if found else ""}}]
+        }
+
+    monkeypatch.setattr(awareness, "chat", reply)
+    monkeypatch.setattr(awareness, "ROLES", {"Q10": awareness.ROLES["Q10"]})
+    endpoint = tmp_path / "endpoint.json"
+    endpoint.write_text(json.dumps({"url": "http://x/v1", "model": "m", "key_file": str(endpoint)}))
+    args = argparse.Namespace(endpoint=endpoint, model_name="m", out=out, samples=1, jobs=1, max_tokens=10, docs=True)
+
+    awareness.ask(args)
+    capsys.readouterr()
+    awareness.score_files([out])
+
+    lines = [json.loads(line) for line in out.read_text().splitlines()]
+    assert sorted(d["target"] for d in lines) == ["cdna3", "sm90", "softhier", "tensix"]
+    assert "m,softhier,Q10,sync,0,2," in capsys.readouterr().out.splitlines()
+    assert next(d for d in lines if d["target"] == "softhier")["docs_calls"] == 1
+
+
 def test_awareness_review_page_carries_every_reference_and_escapes_answers(
     tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

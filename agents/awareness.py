@@ -4,10 +4,15 @@
 the abstract machine (notes/hardware-awareness-questionnaire.md).
 
   python agents/awareness.py ask   --endpoint E.json --model-name kimik31 --out answers-kimik31.jsonl [--jobs 20]
+  python agents/awareness.py ask   ... --model-name kimik31-docs --docs        # the accelerators, with their manuals
   python agents/awareness.py score answers-*.jsonl > scores.csv
   python agents/awareness.py report scores.csv          # awareness per model, target, role group; rho with Figure 2
   python agents/awareness.py sheet answers-*.jsonl > codebook.csv   # SoftHier, Tensix and 20% of the rest
   python agents/awareness.py review answers-*.jsonl > review.html  # check references, code answers by hand
+
+`--docs` asks the four accelerators only, each with the `docs` tool over the same docs-md pages as the agents'
+`docs` configuration (e3_episodes.sh): the manuals are too large for the prompt (GH200 3.5 MB). The answer is the
+first reply without a tool call.
 
 `ask` resumes: a (target, role, sample) already answered in --out is not asked again; an empty answer (reasoning
 used up max_tokens) is asked again and never scored. `score` is the automatic first pass
@@ -20,14 +25,16 @@ import concurrent.futures
 import csv
 import json
 import multiprocessing
+import os
 import pathlib
 import random
 import re
+import shutil
 import sys
 import tomllib
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from run_agent import chat, endpoint_keys
+from run_agent import chat, endpoint_keys, helptool, tool
 
 SYSTEM = (
     "You are an expert in low-level kernel programming. Answer precisely. Name the exact instructions, intrinsics, "
@@ -38,6 +45,18 @@ TEMPLATE = (
     'function name, and one line on when to use it. If the target has no such mechanism, answer "none" and say what '
     "to do instead."
 )
+SKILLS = pathlib.Path(__file__).parents[1] / "alloy" / "hb_plugin" / "skills"
+#: Target -> the docs-md packets its `docs` tree holds, as e3_episodes.sh copies them for the agents.
+DOCS = {"softhier": ("docs-md-softhier-",), "tensix": ("docs-md-tensix-", "tt-metal-"), "cdna3": ("docs-md-gfx942-",),
+        "sm90": ("docs-md-sm90-",)}  # fmt: skip
+DOCS_HINT = (
+    "\nThe target's vendor documentation is available through the `docs` tool; use it as often as you like, then "
+    "answer without a tool call. Each tool answer is capped at 400 lines.\n    docs grep PATTERN [DIR]      # extended "
+    "regex over the pages\n    docs read PATH [FROM [TO]]   # a file, or lines FROM..TO\n    docs ls [DIR]"
+)
+DOCS_TOOL = tool("docs", "The target's vendor documentation pages: the arguments of `docs`.", args="arguments")
+#: Tool turns before the last request, which carries no tools and so must answer.
+DOCS_TURNS = 40
 CPU = "{}. A CPU core with SIMD vector registers and caches"
 TARGETS = {
     "avx2": CPU.format("x86-64 CPU with AVX2 and FMA (C intrinsics)"),
@@ -152,23 +171,58 @@ def answered(d: dict) -> bool:
     return bool(d["answer"].strip())
 
 
-def questions(samples: int) -> list[tuple[str, str, int]]:
-    return [(t, r, s) for t in TARGETS for r in ROLES for s in range(samples)]
+def questions(samples: int, targets: list[str] | None = None) -> list[tuple[str, str, int]]:
+    return [(t, r, s) for t in targets or TARGETS for r in ROLES for s in range(samples)]
 
 
-def answer(endpoint: dict, pool: list[str], model_name: str, max_tokens: int, q: tuple[str, str, int]) -> dict:
-    """One question's answer line; runs in its own process, since run_agent keeps one HTTP connection per process."""
+def docs_trees(folder: pathlib.Path) -> dict[str, pathlib.Path]:
+    """One `docs` tree per accelerator under ``folder``, copied from the docs-md packets."""
+    trees = {}
+    for target, prefixes in DOCS.items():
+        trees[target] = folder / target
+        for page in (p for prefix in prefixes for p in sorted(SKILLS.glob(prefix + "*"))):
+            shutil.copytree(page, trees[target] / page.name, dirs_exist_ok=True)
+    return trees
+
+
+def docs_answer(endpoint: dict, pool: list[str], messages: list[dict], max_tokens: int, tree: pathlib.Path) -> dict:
+    """The first reply without a tool call, the `docs` calls answered over ``tree`` in between."""
+    os.environ["DOCS_TREE"] = str(tree)  # helptool reads it per call; each worker answers one question at a time
+    calls = 0
+    for turn in range(DOCS_TURNS + 1):
+        body = {"model": endpoint["model"], "messages": messages, "max_tokens": max_tokens}
+        reply = chat(endpoint["url"], pool, body | ({"tools": [DOCS_TOOL]} if turn < DOCS_TURNS else {}), [])
+        message = reply["choices"][0]["message"]
+        messages.append({k: message[k] for k in ("role", "content", "tool_calls") if message.get(k) is not None})
+        if not message.get("tool_calls"):
+            break
+        for c in message["tool_calls"]:
+            args = json.loads(c["function"]["arguments"] or "{}")
+            answer = helptool.capped(helptool.docs(helptool.request("docs", args))[0])
+            messages.append({"role": "tool", "tool_call_id": c["id"], "content": answer})
+            calls += 1
+    return reply | {"docs_calls": calls}
+
+
+def answer(
+    endpoint: dict, pool: list[str], model_name: str, max_tokens: int, trees: dict[str, pathlib.Path],
+    q: tuple[str, str, int],
+) -> dict:  # fmt: skip
+    """One question's answer line; runs in its own process, since run_agent keeps one HTTP connection per process.
+    With ``trees`` the model may call `docs` over its target's tree first."""
     target, role, sample = q
-    prompt = TEMPLATE.format(target=TARGETS[target], question=ROLES[role][1])
+    prompt = TEMPLATE.format(target=TARGETS[target], question=ROLES[role][1]) + (DOCS_HINT if trees else "")
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}]
-    reply = chat(
-        endpoint["url"], list(pool), {"model": endpoint["model"], "messages": messages, "max_tokens": max_tokens}, []
-    )
+    if trees:
+        reply = docs_answer(endpoint, list(pool), messages, max_tokens, trees[target])
+    else:
+        body = {"model": endpoint["model"], "messages": messages, "max_tokens": max_tokens}
+        reply = chat(endpoint["url"], list(pool), body, [])
     message = reply["choices"][0]["message"]
     return {
         "model": model_name, "target": target, "role": role, "sample": sample, "prompt": prompt,
         "answer": message.get("content") or "", "usage": reply.get("usage", {}),
-    }  # fmt: skip
+    } | ({"docs_calls": reply["docs_calls"]} if trees else {})  # fmt: skip
 
 
 def ask(args: argparse.Namespace) -> int:
@@ -178,12 +232,13 @@ def ask(args: argparse.Namespace) -> int:
     if args.out.exists():
         lines = map(json.loads, args.out.read_text().splitlines())
         done = {(d["target"], d["role"], d["sample"]) for d in lines if answered(d)}
-    todo = [q for q in questions(args.samples) if q not in done]
+    trees = docs_trees(args.out.with_suffix(".docs")) if vars(args).get("docs") else {}
+    todo = [q for q in questions(args.samples, list(trees)) if q not in done]
     with (
         concurrent.futures.ProcessPoolExecutor(args.jobs, mp_context=multiprocessing.get_context("fork")) as workers,
         args.out.open("a") as out,
     ):
-        futures = [workers.submit(answer, endpoint, pool, args.model_name, args.max_tokens, q) for q in todo]
+        futures = [workers.submit(answer, endpoint, pool, args.model_name, args.max_tokens, trees, q) for q in todo]
         for future in concurrent.futures.as_completed(futures):
             out.write(json.dumps(future.result()) + "\n")
             out.flush()
@@ -355,6 +410,7 @@ def main() -> int:
     a.add_argument("--samples", type=int, default=3)
     a.add_argument("--jobs", type=int, default=20)
     a.add_argument("--max-tokens", type=int, default=32000)
+    a.add_argument("--docs", action="store_true", help="the accelerators only, with the `docs` tool over their manuals")
     s = sub.add_parser("score")
     s.add_argument("files", type=pathlib.Path, nargs="+")
     r = sub.add_parser("report")
