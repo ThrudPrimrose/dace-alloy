@@ -204,6 +204,15 @@ def docs_answer(endpoint: dict, pool: list[str], messages: list[dict], max_token
     return reply | {"docs_calls": calls}
 
 
+def opening(model: str, prompt: str, tools: bool) -> list[dict]:
+    """The first messages. vLLM's gpt-oss server answers a tool call with HTTP 500 ("unexpected tokens remaining in
+    message header") when the request also has a system message, so with tools gpt-oss gets SYSTEM in the user turn,
+    as run_agent sends its brief."""
+    if tools and "oss" in model.lower():  # gpt-oss-120b, served under several names
+        return [{"role": "user", "content": SYSTEM + "\n\n" + prompt}]
+    return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}]
+
+
 def answer(
     endpoint: dict, pool: list[str], model_name: str, max_tokens: int, trees: dict[str, pathlib.Path],
     q: tuple[str, str, int],
@@ -212,7 +221,7 @@ def answer(
     With ``trees`` the model may call `docs` over its target's tree first."""
     target, role, sample = q
     prompt = TEMPLATE.format(target=TARGETS[target], question=ROLES[role][1]) + (DOCS_HINT if trees else "")
-    messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}]
+    messages = opening(endpoint["model"], prompt, bool(trees))
     if trees:
         reply = docs_answer(endpoint, list(pool), messages, max_tokens, trees[target])
     else:
