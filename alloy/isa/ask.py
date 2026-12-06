@@ -240,6 +240,9 @@ class Request:
     dim: str = ""
     #: Maximum absolute error bound for an approximated math function.
     max_abs: float | None = None
+    #: The caller's compiler flags, comma-separated: floating-point flags other than the tested ones make the answer
+    #: ``unverified`` (:func:`flag_checked`).
+    flags: str = ""
 
     @property
     def bounded(self) -> bool:
@@ -519,7 +522,32 @@ def ask(request: Request, verify: bool = True) -> Answer:
     if isinstance(answer, Feasible) and request.unit and answer.unit != request.unit:
         reason = f"{request.target} {request.op} runs on {answer.unit}, not {request.unit}"
         return no(request, Why.UNIT, reason, f"unit {answer.unit}")
-    return answer
+    return flag_checked(request, answer)
+
+
+#: Flags that change floating-point results (sign of zero, NaN and Inf handling, reassociation, contraction): a test
+#: record holds only under the ones it was built with.
+FP_FLAG = re.compile(
+    r"-(Ofast|ffast-math|funsafe-math-optimizations|ffinite-math-only|fno-signed-zeros|freciprocal-math"
+    r"|fassociative-math|ffp-contract=\w+|fno-honor-\w+|fcx-limited-range)"
+)
+#: The floating-point flags each target's tests were built with (SoftHier: the SDK's own -ffast-math, softhier.FLAGS).
+TESTED_FP_FLAGS: dict[str, frozenset[str]] = {"softhier": frozenset(f for f in softhier.FLAGS if FP_FLAG.fullmatch(f))}
+
+
+def flag_checked(request: Request, answer: Answer) -> Answer:
+    """``answer`` under the caller's flags: its test record holds when the floating-point flags match the tested ones
+    (or the caller names none), else a feasible answer is ``unverified`` and says which flags differ."""
+    asked = frozenset(f for f in request.flags.split(",") if FP_FLAG.fullmatch(f.strip()))
+    tested = TESTED_FP_FLAGS.get(request.target, frozenset())
+    if not isinstance(answer, Feasible) or not request.flags or asked == tested:
+        return answer
+    spell = lambda flags: " ".join(sorted(flags)) or "none"
+    basis = (
+        f"tested with floating-point flags {spell(tested)}, asked with {spell(asked)}: these flags may change "
+        f"signed zeros, NaN and Inf handling, or rounding (-ffast-math folded a sign mask in atan on SoftHier)"
+    )
+    return dataclasses.replace(answer, check=Check("unverified", basis))
 
 
 #: Per target and completion token: the wait's spelling and what it waits for (isa-research/tensor.md 1.5, 3.3, 3.4,
@@ -2147,7 +2175,7 @@ def ask_all(requests: Sequence[Request], verify: bool = True) -> Combined | Infe
         answers[mmas[0]] = staged
     for i in fed:
         answers[i] = carried(answers[i], answers[mmas[0]].check, mmas[0])
-    order = ordering(requests, answers, fed, mmas)
+    order = checked_order(requests, answers, fed, mmas)
     if isinstance(order, Infeasible):
         return order
     weakest = min((a.check for a in answers), key=lambda c: STRENGTH[c.status])
@@ -2216,6 +2244,8 @@ def async_readers(requests: Sequence[Request], fed: dict[int, str], mmas: Sequen
     if source.target not in ("softhier", "tensix"):
         return []
     dst = source.operands.get("dst")
+    if source.op == "copy" and dst is not None and dst.space == "shared" and source.stage:
+        return []  # a later stage's buffer: the next iteration reads it; the list's requests read stage 0
     if source.op == "copy" and dst is not None and dst.space == "shared":
         return [
             j
@@ -2241,6 +2271,58 @@ def async_readers(requests: Sequence[Request], fed: dict[int, str], mmas: Sequen
             and src.space == "shared"
         ]
     return []
+
+
+def early_fix(requests: Sequence[Request], i: int, reader: int, wait: str) -> str:
+    """The fix of an early read: the wait before the reader, and for a copy the stage tag of a prefetch."""
+    prefetch = f", or give request {i} stage=1 if it prefetches the next tile" if requests[i].op == "copy" else ""
+    return f"put `{wait}` between requests {i} and {reader}{prefetch}"
+
+
+def checked_order(
+    requests: Sequence[Request], answers: Sequence[Feasible], fed: dict[int, str], mmas: Sequence[int]
+) -> tuple[str, ...] | Infeasible:
+    """:func:`ordering`, after refusing the first copy of an explicit list that writes a shared buffer an asynchronous
+    request still reads (a write after read)."""
+    explicit = any(r.op in ("wait", "fence") for r in requests)
+    found = [
+        (i, k)
+        for i in range(len(requests))
+        if explicit and (k := overwritten_in_flight(requests, answers, i)) is not None
+    ]
+    if not found:
+        return ordering(requests, answers, fed, mmas)
+    i, busy = found[0]
+    token = answers[busy].completion.token  # type: ignore[union-attr]
+    return no(
+        requests[i],
+        Why.ORDER,
+        f"request {i} (copy) overwrites shared memory that request {busy} "
+        f"({requests[busy].op}) still reads: no `wait on={token}` between them",
+        f"wait on={token}",
+        fix=f"put `wait on={token}` before request {i}, or give request {i} stage=1 to fill the other buffer",
+    )
+
+
+def overwritten_in_flight(requests: Sequence[Request], answers: Sequence[Feasible], i: int) -> int | None:
+    """The asynchronous request that still reads the shared buffer copy ``i`` writes (a write after read), or None.
+    SoftHier and Tensix only; a buffer is the copy's stage (0 unless tagged), and a reader reads stage 0. A reader is
+    retired by a wait on its token between it and the copy."""
+    copy = requests[i]
+    dst = copy.operands.get("dst")
+    if copy.target not in ("softhier", "tensix") or copy.op != "copy" or dst is None or dst.space != "shared":
+        return None
+    for k in range(i):
+        done, reader = answers[k].completion, requests[k]
+        reads_shared = any(
+            o.space == "shared" for name, o in reader.operands.items() if not (reader.op == "copy" and name == "dst")
+        )
+        if done is None or not reads_shared or reader.stage != copy.stage:
+            continue
+        if not any(r.op == "wait" and r.on == done.token and retired_by(answers, requests, k, j, done.token)
+                   for j, r in enumerate(requests[k + 1:i], k + 1)):  # fmt: skip
+            return k
+    return None
 
 
 def same_tile(dst: Operand, block: Operand) -> bool:
@@ -2289,8 +2371,7 @@ def ordering(
         early = [j for j in readers if explicit and j < waits[0]]
         if early:
             return no(requests[early[0]], Why.ORDER, f"request {early[0]} reads what request {i} ({requests[i].op}) "
-                      f"writes before `{done.wait}`", done.wait,
-                      fix=f"put `{done.wait}` between requests {i} and {early[0]}")  # fmt: skip
+                      f"writes before `{done.wait}`", done.wait, fix=early_fix(requests, i, early[0], done.wait))  # fmt: skip
         needed.append(f"{done.wait} after request {i}" + (f", before request {readers[0]}" if readers else ""))
     return () if explicit else tuple(needed)
 
@@ -2913,7 +2994,8 @@ def parsed_request(target: str, text: str) -> Request:
         raise KeyError("an empty request: op name=operand ...")
     op, *fields = text.split()
     operands: dict[str, Operand] = {}
-    words = dict.fromkeys(("unit", "on", "kind", "dim"), "")  # the fields that are a lowercase word
+    words = dict.fromkeys(("unit", "on", "kind", "dim", "flags"), "")  # the fields that are a lowercase word
+    flags = dict(field.partition("=")[::2] for field in fields).get("flags", "")  # compiler flags keep their case
     given: dict[str, str] = {}  # name_layout=JSON or @file: an operand's layout as relayout operations
     numbers: dict[str, float] = {}  # depth, stage, max_ulp
     for field in fields:
@@ -2921,7 +3003,7 @@ def parsed_request(target: str, text: str) -> Request:
         if not sep or not value:
             raise KeyError(
                 f"{field!r} in {text!r}: a field is name=operand, unit=U, max_ulp=X, on=TOKEN, kind=K, "
-                "depth=N, stage=S, dim=row|col|all, or name_layout=JSON|@file"
+                "depth=N, stage=S, dim=row|col|all, flags=F1,F2, or name_layout=JSON|@file"
             )
         if name in words:
             words[name] = value.lower()
@@ -2937,4 +3019,4 @@ def parsed_request(target: str, text: str) -> Request:
         operands[name] = dataclasses.replace(operands[name], relayout=layout)
     return Request(target, op.lower(), operands, words["unit"], numbers.get("max_ulp"), words["on"], words["kind"],
                    int(numbers.get("depth", 0)), int(numbers.get("stage", 0)), words["dim"],
-                   numbers.get("max_abs"))  # fmt: skip
+                   numbers.get("max_abs"), flags)  # fmt: skip

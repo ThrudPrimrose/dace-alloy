@@ -1872,3 +1872,47 @@ def test_operator_neutral_padding_hints_and_tensix_reduce_min_contract() -> None
     assert isinstance(gpu_min, Infeasible) and "INFINITY" in gpu_min.fix and "atomicAdd" not in gpu_min.fix
     assert isinstance(tt_max, Infeasible) and "-INFINITY" in tt_max.fix
     assert isinstance(tt_min, Infeasible) and "subnormals" in tt_min.fix
+
+
+SH_TILE = "shared:f16:64x64"
+SH_COPY = f"copy src=global:f16:64x64 dst={SH_TILE}"
+SH_MMA = f"mma a={SH_TILE} b={SH_TILE} c={SH_TILE}"
+SH_OUT = f"copy src={SH_TILE} dst=global:f16:64x64"
+
+
+def test_a_softhier_copy_into_the_buffer_an_inflight_mma_reads_is_refused() -> None:
+    """Reproducer (DeepReview B1d): ask_all accepted a copy that overwrote the mma's input before `wait on=redmule`."""
+    texts = (SH_COPY, "wait on=idma", SH_MMA, SH_COPY, "wait on=idma", "wait on=redmule", SH_OUT, "wait on=idma")
+
+    sut = ask_all(requests("softhier", *texts), verify=False)
+
+    assert isinstance(sut, Infeasible) and sut.why is Why.ORDER
+    assert "overwrites shared memory that request 2 (mma) still reads" in sut.reason
+
+
+def test_a_softhier_prefetch_into_stage_1_is_accepted_and_an_untagged_one_is_told_the_tag() -> None:
+    """Reproducer (DeepReview B1d): a valid prefetch of the next tile into a second buffer was refused as an early read."""
+    staged = (SH_COPY, "wait on=idma", f"{SH_COPY} stage=1", SH_MMA, "wait on=redmule", "wait on=idma", SH_OUT,
+              "wait on=idma")  # fmt: skip
+    untagged = tuple(t.replace(" stage=1", "") for t in staged)
+
+    sut = ask_all(requests("softhier", *staged), verify=False)
+    refused = ask_all(requests("softhier", *untagged), verify=False)
+
+    assert isinstance(sut, Combined), sut
+    assert isinstance(refused, Infeasible) and "give request 2 stage=1 if it prefetches" in refused.fix
+
+
+def test_an_answer_asked_with_other_floating_point_flags_than_its_test_is_unverified() -> None:
+    """Reproducer (DeepReview B2a): the test-record key held the SDK and compiler but not the flags, and -ffast-math
+    changes a primitive's results (it folded a sign mask in SoftHier atan)."""
+    [o3, o2, sdk] = requests(
+        "softhier", f"{SH_MMA} flags=-O3", f"{SH_MMA} flags=-O2", f"{SH_MMA} flags=-O3,-ffast-math"
+    )
+    cpu = requests("avx2", "exp x=register:f32:8 flags=-O2,-ffast-math")[0]
+
+    answers = [ask(r, verify=False) for r in (o3, o2, sdk, cpu)]
+
+    assert all(isinstance(a, Feasible) for a in answers), answers
+    assert [a.check.status == "unverified" for a in answers] == [True, True, False, True]  # type: ignore[union-attr]
+    assert "tested with floating-point flags -ffast-math, asked with none" in answers[0].check.basis  # type: ignore[union-attr]
