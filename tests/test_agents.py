@@ -114,7 +114,11 @@ def test_a_simulation_past_its_limit_leaves_no_simulator_running(
         host.simulate(tmp_path)
 
     stat = pathlib.Path(f"/proc/{int((tmp_path / 'simulator').read_text())}/stat")
-    assert not stat.exists() or stat.read_text().split(") ")[1][0] == "Z"  # gone, or killed and not yet reaped
+    try:  # the process may be reaped between a check and the read (flaky 12-06), so read once
+        state = stat.read_text().split(") ")[1][0]
+    except FileNotFoundError:
+        state = "gone"
+    assert state in ("gone", "Z")  # gone, or killed and not yet reaped
 
 
 def test_the_score_tool_waits_for_a_full_build_and_simulation_and_names_both(
@@ -247,6 +251,30 @@ def test_the_attention_rows_are_convex_combinations_of_v(host: ModuleType) -> No
     column = [data["V"][j * 64] for j in range(128)]
 
     assert len(out) == 128 * 64 and all(min(column) <= out[i * 64] <= max(column) for i in range(128))
+
+
+def test_a_larger_size_is_checked_on_a_prime_stride_sample_of_the_full_reference(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The size study regrades the 64 x 64 kernels at E3_N=1024: the judge prints and compares every 67th element,
+    and the sampled reference equals the full one at those elements."""
+    monkeypatch.setenv("E3_N", "256")
+    monkeypatch.setenv("E3_SEQ", "256")
+    sut = loaded(AGENTS / "softhier" / "host.py")
+    gemm, dual = sut.TASKS["e3_gemm"], sut.TASKS["e3_dual_gemm"]
+    data = sut.inputs(gemm)
+    step = sut.stride(sut.outputs(dual))
+
+    sampled = sut.reference(gemm, data, 7)
+    full_at = [
+        1.2 * data["C"][e] + 1.5 * sut.product(data["A"], data["B"], *divmod(e, 256)) for e in range(0, 256 * 256, 7)
+    ]
+    source = sut.program(dual, "void alloy_kernel(uint64_t a, uint64_t b, uint64_t c, uint64_t o, uint32_t n) {}",
+                         sut.inputs(dual))  # fmt: skip
+
+    assert (sut.stride(sut.outputs(gemm)), step) == (1, 11)  # 65,536 outputs whole; 131,072: the prime at or above 8
+    assert sampled == full_at
+    assert f"% {step}u == 0" in source and ", 256);" in source
 
 
 def test_graupel_is_graded_per_rate_against_the_bench_reference(host: ModuleType) -> None:

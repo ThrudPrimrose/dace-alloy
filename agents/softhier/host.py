@@ -35,10 +35,15 @@ HERE = pathlib.Path(__file__).resolve().parent
 TASKS = {
     t["name"]: t for path in (HERE / "tasks.json", HERE / "e3" / "tasks.json") for t in json.loads(path.read_text())
 }
-#: Elements of every input of a map or reduce task; the GEMM task is GEMM x GEMM x GEMM.
-N, GEMM = 65536, 64
-#: The E3 attention: SEQ queries and keys of one head of HEAD_DIM; the graupel task: CELLS cells of 9 state values.
-SEQ, HEAD_DIM, CELLS = 128, 64, 1024
+#: Elements of every input of a map or reduce task; the GEMM task is GEMM x GEMM x GEMM (E3_N regrades at another
+#: size, such as 1024, for the size study; the agents' SPEC is 64).
+N, GEMM = 65536, int(os.environ.get("E3_N", "64"))
+#: The E3 attention: SEQ queries and keys of one head of HEAD_DIM (E3_SEQ); the graupel task: CELLS cells of 9 state
+#: values.
+SEQ, HEAD_DIM, CELLS = int(os.environ.get("E3_SEQ", "128")), 64, 1024
+#: Outputs up to SAMPLED are printed and compared whole; a larger output is checked on every STRIDE-th element, a prime
+#: stride so the sample covers every row and column, with the reference computed for those elements only.
+SAMPLED = 65536
 #: Per E3 kind: elements of each input, elements of the output, the kernel's n. The f16 kinds are graded like the
 #: GEMM, max |got - ref| / max |ref| <= MMA (attention: 2 MMA, for the f16 output after an f32 softmax).
 HALF = {"gemm": (GEMM * GEMM, GEMM * GEMM, GEMM), "gemm_epilogue": (GEMM * GEMM, GEMM * GEMM, GEMM),
@@ -56,7 +61,7 @@ FLAGS = ["-mabi=ilp32d", "-mcmodel=medlow", "-march=rv32imafdv_zfh_zvfh", "-O3",
          "-fno-tree-vectorize", "-fno-common", "-ffunction-sections"]  # fmt: skip
 TARGET = "pulp.chips.soft_hier_old.flex_cluster"
 #: RUN_TIMEOUT: the slowest passing E3 kernel (17.8 ms simulated) takes 164 s on GVSoC (ault41, 12-03); 600 s ends hangs.
-BUILD_TIMEOUT, RUN_TIMEOUT = 300, 600
+BUILD_TIMEOUT, RUN_TIMEOUT = 300, int(os.environ.get("E3_RUN_TIMEOUT", "600"))
 # The tasks' calls in the reference's C. Newlib's libm reads tables and errno state that the linker places beside the
 # code, where the cores cannot load (the simulation stops at once), so the reference carries its own (REFERENCE_MATH)
 # and the judge links no libm.
@@ -127,25 +132,38 @@ def inputs(task: dict, seed: int = SEED) -> dict[str, list[float]]:
     return {name: [cast(draw.uniform(lo, hi)) for _ in range(count)] for name, lo, hi in task["inputs"]}
 
 
+def stride(count: int) -> int:
+    """Every how many output elements one is printed and compared: 1 up to SAMPLED, else the smallest prime at or
+    above count / 16384."""
+    if count <= SAMPLED:
+        return 1
+    step = count // 16384
+    while any(step % d == 0 for d in range(2, int(step**0.5) + 1)):
+        step += 1
+    return step
+
+
 def evaluate(expression: str, values: dict[str, float]) -> float:
     """One element of a task expression in float64 (names are the task's inputs; calls as in CALLS)."""
     scope = {"log": math.log, "sin": math.sin, "cos": math.cos, "sqrt": math.sqrt, "abs": abs} | values
     return float(eval(expression, {"__builtins__": {}}, scope))
 
 
-def reference(task: dict, data: dict[str, list[float]]) -> list[float]:
+def reference(task: dict, data: dict[str, list[float]], step: int = 1) -> list[float]:
     """The float64 result: a map's output array, a reduce's sum (one value), the GEMM's C + A x B, an E3 task's
-    output (the dual GEMM's C then E; graupel's 36 rate rows from e3/graupel_ref.f32)."""
+    output (the dual GEMM's C then E; graupel's 36 rate rows from e3/graupel_ref.f32). An f16 kind's output is taken
+    at every ``step``-th element only (:func:`stride`)."""
     kind = task["kind"]
+    picks = range(0, HALF[kind][1], step) if kind in HALF else range(0)
     if kind in ("gemm", "gemm_epilogue"):
         a, b, c = data["A"], data["B"], data["C"]
         alpha, beta = (1.0, 1.0) if kind == "gemm" else (1.5, 1.2)
-        return [beta * c[i * GEMM + j] + alpha * product(a, b, i, j) for i in range(GEMM) for j in range(GEMM)]
+        return [beta * c[e] + alpha * product(a, b, *divmod(e, GEMM)) for e in picks]
     if kind == "dual_gemm":
-        a = data["A"]
-        return [product(a, data[m], i, j) for m in ("B", "D") for i in range(GEMM) for j in range(GEMM)]
+        a, mats = data["A"], (data["B"], data["D"])
+        return [product(a, mats[e // (GEMM * GEMM)], *divmod(e % (GEMM * GEMM), GEMM)) for e in picks]
     if kind == "attention":
-        return attention(data["Q"], data["K"], data["V"])
+        return attention_at(data, picks)
     if kind == "graupel":
         raw = (HERE / "e3" / "graupel_ref.f32").read_bytes()
         return list(struct.unpack(f"<{len(raw) // 4}f", raw))
@@ -169,18 +187,27 @@ def product(a: list[float], b: list[float], i: int, j: int) -> float:
     return math.fsum(a[i * GEMM + p] * b[p * GEMM + j] for p in range(GEMM))
 
 
-def attention(q: list[float], k: list[float], v: list[float]) -> list[float]:
-    """softmax(Q K^T / sqrt(HEAD_DIM)) V over the keys, SEQ x HEAD_DIM row-major."""
+def attention_at(data: dict[str, list[float]], picks: range) -> list[float]:
+    """The attention output at the elements ``picks``, each needed row computed once."""
+    rows: dict[int, list[float]] = {}
     out = []
-    for i in range(SEQ):
-        row = q[i * HEAD_DIM : (i + 1) * HEAD_DIM]
-        scores = [math.fsum(x * y for x, y in zip(row, k[j * HEAD_DIM : (j + 1) * HEAD_DIM], strict=True))
-                  / math.sqrt(HEAD_DIM) for j in range(SEQ)]  # fmt: skip
-        top = max(scores)
-        weights = [math.exp(s - top) for s in scores]
-        total = math.fsum(weights)
-        out += [math.fsum(w * v[j * HEAD_DIM + d] for j, w in enumerate(weights)) / total for d in range(HEAD_DIM)]
+    for e in picks:
+        row, d = divmod(e, HEAD_DIM)
+        if row not in rows:
+            rows[row] = attention_row(data["Q"], data["K"], data["V"], row)
+        out.append(rows[row][d])
     return out
+
+
+def attention_row(q: list[float], k: list[float], v: list[float], i: int) -> list[float]:
+    """Row i of softmax(Q K^T / sqrt(HEAD_DIM)) V over the keys, SEQ x HEAD_DIM row-major."""
+    row = q[i * HEAD_DIM : (i + 1) * HEAD_DIM]
+    scores = [math.fsum(x * y for x, y in zip(row, k[j * HEAD_DIM : (j + 1) * HEAD_DIM], strict=True))
+              / math.sqrt(HEAD_DIM) for j in range(SEQ)]  # fmt: skip
+    top = max(scores)
+    weights = [math.exp(s - top) for s in scores]
+    total = math.fsum(weights)
+    return [math.fsum(w * v[j * HEAD_DIM + d] for j, w in enumerate(weights)) / total for d in range(HEAD_DIM)]
 
 
 def operands(task: dict) -> list[str]:
@@ -225,6 +252,7 @@ def program(task: dict, kernel: str, data: dict[str, list[float]]) -> str:
         # .data like the inputs: a zero-initialized array would go to .bss, which GVSoC can neither preload nor reach
         lines.append(f'__attribute__((section(".data"))) uint{width}_t alloy_out[{count}] = {{0}};')
     chunk = min(count * width // 8, 0x40000)
+    step = stride(count)
     return f"""#include <stdint.h>
 #include <stddef.h>
 #include "flex_runtime.h"
@@ -253,7 +281,8 @@ int main() {{
             flex_intra_cluster_sync();
             if (flex_is_first_core())
                 for (uint32_t i = 0; i < bytes / {width // 8}; ++i)
-                    printf("ALLOY %x\\n", (uint32_t)((volatile uint{width}_t*)local(0))[i]);
+                    if ((at / {width // 8}u + i) % {step}u == 0)
+                        printf("ALLOY %x\\n", (uint32_t)((volatile uint{width}_t*)local(0))[i]);
             flex_intra_cluster_sync();
         }}
     }}
@@ -362,7 +391,7 @@ def grade(name: str, folder: pathlib.Path, seed: int = SEED) -> dict:
     words = [int(line.split()[1], 16) for line in output.splitlines() if line.startswith("ALLOY ")]
     if not words:
         return verdict | {"error": f"no output printed; the simulator said: {output[-1500:]}"}
-    ok, ratio, why = compare(task, words, reference(task, data))
+    ok, ratio, why = compare(task, words, reference(task, data, stride(outputs(task))))
     return verdict | {"ok": ok, "error_ratio": ratio, "ns": int(timed.group(1)) if timed else None, "error": why}
 
 
