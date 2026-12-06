@@ -951,6 +951,39 @@ def test_awareness_with_docs_answers_after_reading_the_targets_manual(
     assert next(d for d in lines if d["target"] == "softhier")["docs_calls"] == 1
 
 
+def test_awareness_with_docs_keeps_reasoning_and_answers_a_missing_page(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    """gpt-oss on vLLM (beverin, 12-06): the next turn carries each reply's reasoning, else its harmony prompt holds bare
+    tool calls and the parser fails (HTTP 500); a `read` of a page the tree lacks is an answer, not a dead worker."""
+    sys.path.insert(0, str(AGENTS))
+    import awareness
+
+    sent: list[list[dict]] = []
+
+    def reply(url: str, pool: list[str], body: dict, log: list[float]) -> dict:
+        sent.append([dict(m) for m in body["messages"]])
+        if len(sent) == 1:
+            call = {
+                "id": "c1",
+                "function": {"name": "docs", "arguments": json.dumps({"args": "read softhier/SKILL.md"})},
+            }
+            message = {"role": "assistant", "content": None, "tool_calls": [call], "reasoning": "look it up"}
+            return {"choices": [{"message": message}]}
+        return {"choices": [{"message": {"role": "assistant", "content": "done"}}]}
+
+    monkeypatch.setattr(awareness, "chat", reply)
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    messages = [{"role": "user", "content": "q"}]
+
+    result = awareness.docs_answer({"url": "http://x/v1", "model": "m"}, [], messages, 10, tree)
+
+    assert result["docs_calls"] == 1
+    assert sent[1][1]["reasoning"] == "look it up"
+    assert sent[1][2]["content"].startswith("error: ")
+
+
 def test_awareness_review_page_carries_every_reference_and_escapes_answers(
     tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

@@ -193,12 +193,17 @@ def docs_answer(endpoint: dict, pool: list[str], messages: list[dict], max_token
         body = {"model": endpoint["model"], "messages": messages, "max_tokens": max_tokens}
         reply = chat(endpoint["url"], pool, body | ({"tools": [DOCS_TOOL]} if turn < DOCS_TURNS else {}), [])
         message = reply["choices"][0]["message"]
-        messages.append({k: message[k] for k in ("role", "content", "tool_calls") if message.get(k) is not None})
+        # gpt-oss on vLLM: without the reasoning, the next harmony prompt holds bare tool calls and parsing fails (500)
+        kept = ("role", "content", "tool_calls", "reasoning", "reasoning_content")
+        messages.append({k: message[k] for k in kept if message.get(k) is not None})
         if not message.get("tool_calls"):
             break
         for c in message["tool_calls"]:
             args = json.loads(c["function"]["arguments"] or "{}")
-            answer = helptool.capped(helptool.docs(helptool.request("docs", args))[0])
+            try:
+                answer = helptool.capped(helptool.docs(helptool.request("docs", args))[0])
+            except (ValueError, OSError) as err:  # a missing page or a path outside the tree, as helptool.main answers
+                answer = f"error: {err}"
             messages.append({"role": "tool", "tool_call_id": c["id"], "content": answer})
             calls += 1
     return reply | {"docs_calls": calls}
