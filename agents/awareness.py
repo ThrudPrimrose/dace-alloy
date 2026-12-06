@@ -169,8 +169,25 @@ def score(target: str, role: str, answer: str, vocab: dict[str, set[str]]) -> tu
 
 
 def answered(d: dict) -> bool:
-    """An answer line with text; a model that spends max_tokens on reasoning returns none, which is missing, not 0."""
-    return bool(d["answer"].strip())
+    """An answer line with text; a model that spends max_tokens on reasoning returns none, which is missing, not 0.
+    A tool call vLLM failed to parse and returned as content is missing too."""
+    return bool(d["answer"].strip()) and not leaked(d["answer"])
+
+
+def leaked(content: str) -> bool:
+    """gpt-oss's raw harmony tool-call text (``<|channel|>commentary to=functions.docs``) as the reply's content."""
+    return "<|channel|>" in content or "to=functions." in content
+
+
+def tool_turn(endpoint: dict, pool: list[str], body: dict) -> dict:
+    """One `docs` turn; a reply whose content is a leaked tool call is resampled like vLLM's header 500, and raises
+    HeaderError on the second (beverin, 12-06: 14 of 204 gpt-oss answers were leaked calls)."""
+    for _ in range(2):
+        reply = chat(endpoint["url"], pool, body, [], 2)
+        message = reply["choices"][0]["message"]
+        if message.get("tool_calls") or not leaked(message.get("content") or ""):
+            return reply
+    raise HeaderError("a tool call leaked into the content")
 
 
 def questions(samples: int, targets: list[str] | None = None) -> list[tuple[str, str, int]]:
@@ -209,7 +226,11 @@ def docs_answer(endpoint: dict, pool: list[str], messages: list[dict], max_token
             messages.append(DOCS_DONE)
         body = {"model": endpoint["model"], "messages": messages, "max_tokens": max_tokens}
         try:
-            reply = chat(endpoint["url"], pool, body | ({"tools": [DOCS_TOOL]} if turn < DOCS_TURNS else {}), [], 2)
+            reply = (
+                tool_turn(endpoint, pool, body | {"tools": [DOCS_TOOL]})
+                if turn < DOCS_TURNS
+                else chat(endpoint["url"], pool, body, [])
+            )
         except HeaderError:  # gpt-oss on vLLM (beverin, 12-06): long histories fail every resend; answer without tools
             cut = True
             messages.append(DOCS_DONE)  # body holds this same list

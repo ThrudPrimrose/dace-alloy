@@ -1039,6 +1039,32 @@ def test_awareness_with_docs_asks_for_the_answer_on_its_last_turn_and_survives_b
     assert last[2] == awareness.DOCS_DONE
 
 
+def test_awareness_with_docs_resamples_a_tool_call_leaked_into_the_answer(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    """gpt-oss on vLLM (beverin, 12-06): an unparsed tool call came back as content and was kept as the answer (14 of
+    204). It is resampled, then answered without tools, and a leaked line is never an answer."""
+    sys.path.insert(0, str(AGENTS))
+    import awareness
+
+    leak = '<|start|>assistant<|channel|>commentary to=functions.docs{"args":"grep matrix"}'
+    sends: list[bool] = []
+
+    def reply(url: str, pool: list[str], body: dict, log: list[float], header_tries: int = 0) -> dict:
+        sends.append("tools" in body)
+        content = leak if "tools" in body else "Call flex_redmule_wait()."
+        return {"choices": [{"message": {"role": "assistant", "content": content}}]}
+
+    monkeypatch.setattr(awareness, "chat", reply)
+
+    result = awareness.docs_answer({"url": "http://x/v1", "model": "m"}, [], [], 10, tmp_path)
+
+    assert sends == [True, True, False]
+    assert result["docs_cut"] is True
+    assert result["choices"][0]["message"]["content"] == "Call flex_redmule_wait()."
+    assert not awareness.answered({"answer": leak})
+
+
 def test_awareness_review_page_carries_every_reference_and_escapes_answers(
     tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
