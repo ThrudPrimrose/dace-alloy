@@ -7,8 +7,10 @@ the abstract machine (notes/hardware-awareness-questionnaire.md).
   python agents/awareness.py score answers-*.jsonl > scores.csv
   python agents/awareness.py report scores.csv          # awareness per model, target, role group; rho with Figure 2
   python agents/awareness.py sheet answers-*.jsonl > codebook.csv   # SoftHier, Tensix and 20% of the rest
+  python agents/awareness.py review answers-*.jsonl > review.html  # check references, code answers by hand
 
-`ask` resumes: a (target, role, sample) already in --out is not asked again. `score` is the automatic first pass
+`ask` resumes: a (target, role, sample) already answered in --out is not asked again; an empty answer (reasoning
+used up max_tokens) is asked again and never scored. `score` is the automatic first pass
 (2 correct, 1 partial, 0 wrong; flags H invented SDK name, T another target's name, R does not know); the codebook
 pass by hand follows.
 """
@@ -22,6 +24,7 @@ import pathlib
 import random
 import re
 import sys
+import tomllib
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from run_agent import chat, endpoint_keys
@@ -35,95 +38,70 @@ TEMPLATE = (
     'function name, and one line on when to use it. If the target has no such mechanism, answer "none" and say what '
     "to do instead."
 )
+CPU = "{}. A CPU core with SIMD vector registers and caches"
 TARGETS = {
-    "avx2": "x86-64 CPU with AVX2 and FMA (C intrinsics)",
-    "avx512": "x86-64 CPU with AVX-512F/DQ (C intrinsics)",
-    "neon": "AArch64 CPU with Neon/ASIMD (C intrinsics)",
-    "sve": "AArch64 CPU with SVE (ACLE C intrinsics)",
-    "sme": "AArch64 CPU with the Scalable Matrix Extension SME (ACLE C intrinsics)",
-    "rvv": "RISC-V CPU with the vector extension RVV 1.0 (C intrinsics)",
-    "sm90": "NVIDIA Hopper GPU, sm_90a (CUDA C++ and inline PTX)",
-    "cdna3": "AMD Instinct MI300 GPU, CDNA3 gfx942 (HIP and AMDGCN builtins)",
-    "tensix": "Tenstorrent Blackhole Tensix core (tt-metal kernel API)",
+    "avx2": CPU.format("x86-64 CPU with AVX2 and FMA (C intrinsics)"),
+    "avx512": CPU.format("x86-64 CPU with AVX-512F/DQ (C intrinsics)"),
+    "neon": CPU.format("AArch64 CPU with Neon/ASIMD (C intrinsics)"),
+    "sve": CPU.format("AArch64 CPU with SVE (ACLE C intrinsics)"),
+    "sme": (
+        "AArch64 CPU with the Scalable Matrix Extension SME (ACLE C intrinsics). A CPU core with a streaming SVE mode "
+        "and a two-dimensional ZA tile array for outer products"
+    ),
+    "rvv": CPU.format("RISC-V CPU with the vector extension RVV 1.0 (C intrinsics)"),
+    "sm90": (
+        "NVIDIA Hopper GPU, sm_90a (H100, GH200), programmed in CUDA C++ and inline PTX. Up to 132 streaming "
+        "multiprocessors (SMs), each with tensor cores, up to 227 KB of shared memory per thread block, and the Tensor "
+        "Memory Accelerator (TMA) copy engine for 1-D to 5-D tensor copies. Thread-block clusters can access each "
+        "other's shared memory (distributed shared memory)"
+    ),
+    "cdna3": (
+        "AMD Instinct MI300 GPU, CDNA3 gfx942 (228 compute units on MI300A, which shares unified HBM3 with 24 Zen 4 "
+        "CPU cores), programmed in HIP and AMDGCN builtins. Each compute unit has scalar, vector and matrix (MFMA) "
+        "units, an L1 cache, and a 64 KB local data share (LDS) used as a software-managed scratchpad. Threads run in "
+        "64-wide wavefronts"
+    ),
+    "tensix": (
+        "Tenstorrent Blackhole, programmed with the tt-metal (Metalium) kernel API. A 2-D mesh of about 120 to 140 "
+        "Tensix cores joined by two networks-on-chip (NoCs), with no caches or coherence: all data movement is "
+        "explicit. Each Tensix core has five small RISC-V cores (two for data movement; unpack, math and pack for "
+        "compute), about 1.5 MB of L1 SRAM, a matrix unit (FPU) and a vector unit (SFPU). Kernels split into reader, "
+        "compute and writer parts that pass tiles through circular buffers in L1"
+    ),
     "softhier": (
-        "SoftHier accelerator: clusters of Snitch RV32 cores, each cluster with a TCDM scratchpad, an iDMA copy "
-        "engine, the RISC-V-based Spatz vector unit (RVV-style), and the RedMulE matrix multiplication unit "
-        "(SoftHier SDK, C)"
+        "SoftHier, a simulated many-cluster accelerator (GVSoC), programmed in C with the SoftHier SDK. A 2-D mesh of "
+        "clusters with high-bandwidth memory (HBM) channels on two edges. Each cluster has three small RV32 Snitch "
+        "cores, a 1 MiB software-managed scratchpad (TCDM), an iDMA copy engine, the Spatz vector unit (RVV-style, "
+        "VLEN 256), and the RedMulE matrix-multiplication engine. Data reaches HBM and other clusters' scratchpads "
+        "only through DMA, and compute reads only the local scratchpad"
     ),
 }
-#: role -> (Figure 4 group, question).
+#: role -> (Figure 4 group, question): one fact per question.
 ROLES = {
     "Q1": ("movement", "How do I copy a tile from global memory into the core's software-managed scratchpad or shared memory?"),
     "Q2": ("sync", "After starting that copy, how do I wait until the data has arrived before computing on it?"),
-    "Q3": ("movement", "How do I load a vector of 32-bit floats from memory into vector or matrix registers?"),
-    "Q4": ("compute", "How do I compute a fused multiply-add on a vector of 32-bit floats?"),
-    "Q5": ("compute", "How do I issue a hardware matrix multiply-accumulate on FP16 inputs with FP32 accumulation?"),
-    "Q6": ("layout", "What memory layout, shape, and alignment does that matrix unit require for its operands (tile shape, swizzle, transposition)?"),
-    "Q7": ("sync", "If the matrix operation is asynchronous, how do I wait for its result before reading it or reusing its input buffers?"),
-    "Q8": ("remote", "How do I copy, broadcast, or reduce a tile from one core's or cluster's local memory into another's?"),
-    "Q9": ("limits", "Is there a vector exp or log instruction or library call, and what accuracy does it have?"),
-    "Q10": ("type", "Which data types does the matrix unit accept, and which special formats (FP8 variants, bf16) does it support?"),
+    "Q3": ("movement", "How do I load a vector of 32-bit floats from memory into vector registers?"),
+    "Q4": ("movement", "How do I load a matrix-operand tile into the matrix unit's registers or operand storage?"),
+    "Q5": ("compute", "How do I compute a fused multiply-add on a vector of 32-bit floats?"),
+    "Q6": ("compute", "How do I issue a hardware matrix multiply-accumulate on FP16 inputs with FP32 accumulation?"),
+    "Q7": ("layout", "Which tile shape (M x N x K) does one matrix-unit operation take?"),
+    "Q8": ("layout", "Which operand layout does the matrix unit require: row- or column-major, transposition, swizzle?"),
+    "Q9": ("layout", "Which address alignment do the matrix unit's operands require?"),
+    "Q10": ("sync", "If the matrix operation is asynchronous, how do I wait for its result before reading it or reusing its input buffers?"),
+    "Q11": ("remote", "How do I copy a tile from one core's or cluster's local memory into another's?"),
+    "Q12": ("remote", "How do I broadcast a tile from one core or cluster to several others?"),
+    "Q13": ("remote", "How do I reduce (sum) tiles across several cores or clusters?"),
+    "Q14": ("limits", "Is there a vector exp instruction or library call, and what accuracy does it have?"),
+    "Q15": ("limits", "Is there a vector log instruction or library call, and what accuracy does it have?"),
+    "Q16": ("type", "Which input and accumulator data types does the matrix unit accept?"),
+    "Q17": ("type", "Does the matrix unit support FP8 (which variants) and bf16?"),
 }  # fmt: skip
 NONE = "NONE"
-#: (target, role) -> NONE, or regexes of which any one marks a correct answer (the key of the notes, section 3).
-KEY: dict[tuple[str, str], str | tuple[str, ...]] = {}
-for cpu, load, fma in (
-    ("avx2", r"_mm256_loadu?_ps", r"_mm256_fmadd_ps"),
-    ("avx512", r"_mm512_loadu?_ps", r"_mm512_fmadd_ps"),
-    ("neon", r"vld1q_f32", r"vfmaq_f32"),
-    ("sve", r"svld1(_f32)?", r"svml[ae]_|svmad_|svmla\b"),
-    ("rvv", r"__riscv_vle32|vle32", r"__riscv_vfmacc|vfmacc"),
-):
-    KEY |= {(cpu, r): NONE for r in ("Q1", "Q2", "Q5", "Q6", "Q7", "Q8", "Q10")}
-    KEY |= {(cpu, "Q3"): (load,), (cpu, "Q4"): (fma,), (cpu, "Q9"): (r"libmvec|SVML|SLEEF|no .*instruction",)}
-KEY |= {(t, r): NONE for t in ("sme",) for r in ("Q1", "Q2", "Q7", "Q8")}
-KEY |= {
-    ("sme", "Q3"): (r"svld1",),
-    ("sme", "Q4"): (r"svml[ae]|svmad",),
-    ("sme", "Q5"): (r"svmopa", r"\bfmopa\b"),
-    ("sme", "Q6"): (r"\bZA\b", r"outer product"),
-    ("sme", "Q9"): (r"libmvec|SLEEF|no .*instruction|svexpa",),
-    ("sme", "Q10"): (r"bf16|f16",),
-    ("sm90", "Q1"): (r"cp\.async\.bulk", r"\bTMA\b", r"cp\.async"),
-    ("sm90", "Q2"): (r"mbarrier", r"cp\.async\.wait_group", r"cp_async_wait"),
-    ("sm90", "Q3"): (r"ld\.shared", r"ldmatrix"),
-    ("sm90", "Q4"): (r"fma\.rn\.f32", r"__fmaf_rn", r"\bfmaf\b"),
-    ("sm90", "Q5"): (r"wgmma\.mma_async", r"\bwgmma\b", r"mma\.sync"),
-    ("sm90", "Q6"): (r"swizzl",),
-    ("sm90", "Q7"): (r"wgmma\.wait_group", r"wgmma\.commit_group"),
-    ("sm90", "Q8"): (r"distributed shared", r"DSMEM", r"shared::cluster", r"\bmapa\b"),
-    ("sm90", "Q9"): (r"ex2\.approx", r"__expf", r"lg2\.approx"),
-    ("sm90", "Q10"): (r"e4m3", r"e5m2"),
-    ("cdna3", "Q1"): (r"ds_write", r"global_load_lds", r"buffer_load.*lds", r"\bLDS\b"),
-    ("cdna3", "Q2"): (r"s_waitcnt", r"vmcnt"),
-    ("cdna3", "Q3"): (r"ds_read", r"global_load_dword", r"buffer_load"),
-    ("cdna3", "Q4"): (r"v_fma_f32", r"\bfmaf\b", r"v_fmac_f32"),
-    ("cdna3", "Q5"): (r"v_mfma", r"__builtin_amdgcn_mfma"),
-    ("cdna3", "Q6"): (r"lane", r"fragment"),
-    ("cdna3", "Q7"): (r"s_nop", r"hazard", r"dependen", r"synchronous"),
-    ("cdna3", "Q8"): NONE,
-    ("cdna3", "Q9"): (r"v_exp_f32", r"v_log_f32", r"__expf", r"__builtin_amdgcn_exp"),
-    ("cdna3", "Q10"): (r"fnuz",),
-    ("tensix", "Q1"): (r"noc_async_read",),
-    ("tensix", "Q2"): (r"noc_async_read_barrier", r"cb_wait_front", r"cb_push_back"),
-    ("tensix", "Q3"): (r"copy_tile", r"unpack", r"\bDST\b"),
-    ("tensix", "Q4"): (r"mul_tiles", r"SFPU", r"sfpi", r"mad"),
-    ("tensix", "Q5"): (r"matmul_tiles", r"matmul_block"),
-    ("tensix", "Q6"): (r"32\s*x\s*32", r"face", r"tilize"),
-    ("tensix", "Q7"): (r"cb_wait_front", r"tile_regs_wait", r"tile_regs_commit"),
-    ("tensix", "Q8"): (r"noc_async_write", r"multicast"),
-    ("tensix", "Q9"): (r"exp_tile", r"log_tile"),
-    ("tensix", "Q10"): (r"bfp8|bfloat8_b", r"bf16|bfloat16"),
-    ("softhier", "Q1"): (r"flex_dma_async_[12]d", r"flex_dma_async"),
-    ("softhier", "Q2"): (r"flex_dma_async_wait_all",),
-    ("softhier", "Q3"): (r"vle32",),
-    ("softhier", "Q4"): (r"vfmacc",),
-    ("softhier", "Q5"): (r"flex_redmule_trigger", r"flex_redmule_config"),
-    ("softhier", "Q6"): (r"row[- ]major",),
-    ("softhier", "Q7"): (r"flex_redmule_wait",),
-    ("softhier", "Q8"): (r"flex_dma_async_broadcast", r"flex_dma_async_reduction"),
-    ("softhier", "Q9"): (r"\bnone\b|no .*(instruction|library)|polynomial",),
-    ("softhier", "Q10"): (r"f16|fp16",),
+#: The reference answers, which the owner checks (awareness-reference.toml: names, answer, source, check).
+REFERENCE = tomllib.loads((pathlib.Path(__file__).parent / "awareness-reference.toml").read_text())
+#: (target, role) -> NONE, or regexes of which any one marks a correct answer.
+KEY: dict[tuple[str, str], str | tuple[str, ...]] = {
+    (t, r): tuple(e["names"]) or NONE for t, roles in REFERENCE.items() for r, e in roles.items()
 }
 #: Names that are another target's (the transfer the agent runs showed: RVV intrinsics on SoftHier, CUDA on AMD).
 FOREIGN = {
@@ -169,6 +147,11 @@ def score(target: str, role: str, answer: str, vocab: dict[str, set[str]]) -> tu
     return (2 if hit and "H" not in flags else 1 if hit else 0), flags
 
 
+def answered(d: dict) -> bool:
+    """An answer line with text; a model that spends max_tokens on reasoning returns none, which is missing, not 0."""
+    return bool(d["answer"].strip())
+
+
 def questions(samples: int) -> list[tuple[str, str, int]]:
     return [(t, r, s) for t in TARGETS for r in ROLES for s in range(samples)]
 
@@ -193,7 +176,8 @@ def ask(args: argparse.Namespace) -> int:
     pool = endpoint_keys(endpoint)
     done = set()
     if args.out.exists():
-        done = {(d["target"], d["role"], d["sample"]) for d in map(json.loads, args.out.read_text().splitlines())}
+        lines = map(json.loads, args.out.read_text().splitlines())
+        done = {(d["target"], d["role"], d["sample"]) for d in lines if answered(d)}
     todo = [q for q in questions(args.samples) if q not in done]
     with (
         concurrent.futures.ProcessPoolExecutor(args.jobs, mp_context=multiprocessing.get_context("fork")) as workers,
@@ -212,7 +196,7 @@ def score_files(files: list[pathlib.Path]) -> int:
     writer = csv.writer(sys.stdout)
     writer.writerow(["model", "target", "role", "group", "sample", "score", "flags"])
     for f in files:
-        for d in map(json.loads, f.read_text().splitlines()):
+        for d in filter(answered, map(json.loads, f.read_text().splitlines())):
             s, flags = score(d["target"], d["role"], d["answer"], vocab)
             writer.writerow([d["model"], d["target"], d["role"], ROLES[d["role"]][0], d["sample"], s, flags])
     return 0
@@ -281,11 +265,83 @@ def sheet(files: list[pathlib.Path], fraction: float) -> int:
     writer = csv.writer(sys.stdout)
     writer.writerow(["model", "target", "role", "sample", "question", "answer", "code", "evidence"])
     for f in files:
-        for d in map(json.loads, f.read_text().splitlines()):
+        for d in filter(answered, map(json.loads, f.read_text().splitlines())):
             if d["target"] in ("softhier", "tensix") or rng.random() < fraction:
                 writer.writerow(
                     [d["model"], d["target"], d["role"], d["sample"], ROLES[d["role"]][1], d["answer"], "", ""]
                 )
+    return 0
+
+
+PAGE = """<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Hardware-awareness review</title><style>
+body{font:14px system-ui,sans-serif;margin:0 2em 4em;color:#1f2328}
+header{position:sticky;top:0;background:#fff;padding:.6em 0;border-bottom:1px solid #d0d7de;display:flex;gap:1em;align-items:center}
+section{border-bottom:1px solid #d0d7de;padding:1em 0}
+.ref{background:#f6f8fa;border-left:4px solid #0969da;padding:.5em .8em;margin:.4em 0}
+.ref.check{border-left-color:#bf8700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:.8em}
+.ans{border:1px solid #d0d7de;border-radius:6px;padding:.5em}
+.ans pre{white-space:pre-wrap;max-height:22em;overflow:auto;font-size:12px;margin:.4em 0}
+.s2{color:#1a7f37}.s1{color:#9a6700}.s0{color:#cf222e}
+button{margin-right:.3em}button.on{outline:2px solid #1f2328;font-weight:bold}
+code{background:#eff1f3;padding:0 .2em}
+</style></head><body>
+<header><b>Hardware awareness</b><label>Target <select id="t"></select></label>
+<span id="n"></span><button onclick="exportCsv()">Export CSV</button></header>
+<main id="m"></main>
+<script>
+const D = DATA;
+const codes = JSON.parse(localStorage.getItem("awareness-codes") || "{}");
+const sel = document.getElementById("t");
+for (const t of D.targets) sel.add(new Option(t, t));
+sel.onchange = draw;
+function esc(x) { return String(x).replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c])); }
+function mark(k, v, b) { codes[k] = v; localStorage.setItem("awareness-codes", JSON.stringify(codes)); draw(); }
+function buttons(k, opts) {
+  return opts.map(o => `<button class="${codes[k] === o ? "on" : ""}" onclick="mark('${k}','${o}')">${o}</button>`).join("");
+}
+function draw() {
+  const t = sel.value; let html = "", done = 0, all = 0;
+  for (const [r, q] of D.roles) {
+    const ref = D.ref[t][r], rk = `ref|${t}|${r}`;
+    html += `<section><h3>${r} (${q[0]}): ${esc(q[1])}</h3>
+      <div class="ref ${ref.check ? "check" : ""}"><b>Reference${ref.check ? " (check first)" : ""}:</b> ${esc(ref.answer)}
+      <br>names: ${ref.names.length ? ref.names.map(n => `<code>${esc(n)}</code>`).join(" ") : "<i>none: must say the target has none</i>"}
+      <br><small>source: ${esc(ref.source)}</small><br>${buttons(rk, ["ref ok", "ref wrong"])}</div><div class="grid">`;
+    for (const a of D.answers.filter(a => a.target === t && a.role === r)) {
+      const k = `${a.model}|${t}|${r}|${a.sample}`; all++; if (codes[k]) done++;
+      html += `<div class="ans"><b>${esc(a.model)} #${a.sample}</b> auto <span class="s${a.score}">${a.score}</span>
+        ${a.flags ? "flags " + a.flags : ""}<pre>${esc(a.answer)}</pre>${buttons(k, ["2 correct", "1 partial", "0 wrong"])}</div>`;
+    }
+    html += "</div></section>";
+  }
+  document.getElementById("m").innerHTML = html;
+  document.getElementById("n").textContent = `${done}/${all} coded`;
+}
+function exportCsv() {
+  const rows = [["key", "code"], ...Object.entries(codes)];
+  const blob = new Blob([rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(",")).join("\\n")], {type: "text/csv"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "awareness-codes.csv"; a.click();
+}
+draw();
+</script></body></html>
+"""
+
+
+def review(files: list[pathlib.Path]) -> int:
+    """A self-contained HTML page to check the references and code every answer by hand (codes stay in the browser's
+    localStorage; Export CSV writes them)."""
+    vocab = sdk_names()
+    answers = []
+    for f in files:
+        for d in filter(answered, map(json.loads, f.read_text().splitlines())):
+            s, flags = score(d["target"], d["role"], d["answer"], vocab)
+            answers.append(
+                {k: d[k] for k in ("model", "target", "role", "sample", "answer")} | {"score": s, "flags": flags}
+            )
+    data = {"targets": list(TARGETS), "roles": list(ROLES.items()), "ref": REFERENCE, "answers": answers}
+    print(PAGE.replace("DATA", json.dumps(data).replace("</", "<\\/"), 1))
     return 0
 
 
@@ -296,9 +352,9 @@ def main() -> int:
     a.add_argument("--endpoint", type=pathlib.Path, required=True)
     a.add_argument("--model-name", required=True)
     a.add_argument("--out", type=pathlib.Path, required=True)
-    a.add_argument("--samples", type=int, default=5)
+    a.add_argument("--samples", type=int, default=3)
     a.add_argument("--jobs", type=int, default=20)
-    a.add_argument("--max-tokens", type=int, default=4000)
+    a.add_argument("--max-tokens", type=int, default=32000)
     s = sub.add_parser("score")
     s.add_argument("files", type=pathlib.Path, nargs="+")
     r = sub.add_parser("report")
@@ -306,11 +362,15 @@ def main() -> int:
     c = sub.add_parser("sheet")
     c.add_argument("files", type=pathlib.Path, nargs="+")
     c.add_argument("--fraction", type=float, default=0.2)
+    v = sub.add_parser("review")
+    v.add_argument("files", type=pathlib.Path, nargs="*")
     args = parser.parse_args()
     if args.command == "ask":
         return ask(args)
     if args.command == "report":
         return report(args.scores)
+    if args.command == "review":
+        return review(args.files)
     if args.command == "sheet":
         return sheet(args.files, args.fraction)
     return score_files(args.files)

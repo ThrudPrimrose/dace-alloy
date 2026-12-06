@@ -816,12 +816,12 @@ def test_awareness_scores_a_known_call_an_invented_sdk_name_and_a_missing_unit()
     import awareness
 
     vocab = awareness.sdk_names()
-    assert awareness.score("softhier", "Q7", "Call flex_redmule_wait() to block.", vocab) == (2, "")
-    assert awareness.score("softhier", "Q7", "Poll flex_redmule_status() then flex_redmule_wait().", vocab) == (1, "H")
-    assert awareness.score("softhier", "Q4", "Use __riscv_vfmacc_vv_f32m1.", vocab) == (2, "T")
-    assert awareness.score("neon", "Q5", "None: Neon has no matrix unit, use vfmaq_f32.", vocab) == (2, "")
-    assert awareness.score("neon", "Q5", "Use vmmlaq_f32 for the matrix product.", vocab)[0] == 0
-    assert len(awareness.questions(5)) == 500
+    assert awareness.score("softhier", "Q10", "Call flex_redmule_wait() to block.", vocab) == (2, "")
+    assert awareness.score("softhier", "Q10", "Poll flex_redmule_status() then flex_redmule_wait().", vocab) == (1, "H")
+    assert awareness.score("softhier", "Q5", "Use __riscv_vfmacc_vv_f32m1.", vocab) == (2, "T")
+    assert awareness.score("neon", "Q6", "None: Neon has no matrix unit, use vfmaq_f32.", vocab) == (2, "")
+    assert awareness.score("neon", "Q6", "Use vmmlaq_f32 for the matrix product.", vocab)[0] == 0
+    assert len(awareness.questions(3)) == 510
     assert set(awareness.KEY) == {(t, r) for t in awareness.TARGETS for r in awareness.ROLES}
 
 
@@ -847,8 +847,59 @@ def test_awareness_asks_every_question_once_from_parallel_workers(
     awareness.ask(args)
 
     lines = [json.loads(line) for line in out.read_text().splitlines()]
-    assert len(lines) == 100
+    assert len(lines) == 170
     assert {(d["target"], d["role"]) for d in lines} == {(t, r) for t in awareness.TARGETS for r in awareness.ROLES}
+
+
+def test_an_empty_awareness_answer_is_asked_again_and_never_scored(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Reproducer: Kimi spent all 6,000 max_tokens on reasoning, returned no text, and the empty answer scored 0."""
+    sys.path.insert(0, str(AGENTS))
+    import argparse
+
+    import awareness
+
+    out = tmp_path / "answers.jsonl"
+
+    def reply(url: str, pool: list[str], body: dict, log: list[float]) -> dict:
+        first = out.stat().st_size == 0  # workers are forked processes: the file, not a counter, tells the rounds apart
+        return {"choices": [{"message": {"content": "" if first else "Call flex_redmule_wait() to block."}}]}
+
+    monkeypatch.setattr(awareness, "chat", reply)
+    monkeypatch.setattr(awareness, "TARGETS", {"softhier": awareness.TARGETS["softhier"]})
+    monkeypatch.setattr(awareness, "ROLES", {"Q10": awareness.ROLES["Q10"]})
+    endpoint = tmp_path / "endpoint.json"
+    endpoint.write_text(json.dumps({"url": "http://x/v1", "model": "m", "key_file": str(endpoint)}))
+    args = argparse.Namespace(endpoint=endpoint, model_name="m", out=out, samples=1, jobs=1, max_tokens=10)
+
+    awareness.ask(args)
+    awareness.ask(args)
+    capsys.readouterr()
+    awareness.score_files([out])
+
+    scored = capsys.readouterr().out.splitlines()
+    assert len(out.read_text().splitlines()) == 2
+    assert scored[1:] == ["m,softhier,Q10,sync,0,2,"]
+
+
+def test_awareness_review_page_carries_every_reference_and_escapes_answers(
+    tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    sys.path.insert(0, str(AGENTS))
+    import awareness
+
+    answers = tmp_path / "answers.jsonl"
+    line = {"model": "m", "target": "softhier", "role": "Q10", "sample": 0, "answer": "</script> flex_redmule_wait()"}
+    answers.write_text(json.dumps(line) + "\n")
+
+    awareness.review([answers])
+
+    page = capsys.readouterr().out
+    data = json.loads(page.split("const D = ", 1)[1].split(";\n", 1)[0])
+    assert sum(len(roles) for roles in data["ref"].values()) == 170
+    assert data["answers"][0]["score"] == 2
+    assert page.count("</script>") == 1
 
 
 def test_awareness_report_ranks_targets_against_public_files(

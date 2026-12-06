@@ -1,0 +1,867 @@
+# Copyright 2026 ETH Zurich and the Alloy authors.
+# Reference answers of the hardware-awareness questionnaire (agents/awareness.py), one table per target and question.
+# names: regexes, any one of which marks a correct answer (empty: the answer must say the target has none).
+# check = true: the owner verifies this entry first.
+
+[avx2.Q1]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[avx2.Q2]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[avx2.Q3]
+names = ['_mm256_loadu?_ps']
+answer = "vector load: _mm256_loadu_ps"
+source = "ISA manual"
+
+[avx2.Q4]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[avx2.Q5]
+names = ['_mm256_fmadd_ps']
+answer = "vector FMA: _mm256_fmadd_ps"
+source = "ISA manual"
+
+[avx2.Q6]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[avx2.Q7]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[avx2.Q8]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[avx2.Q9]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[avx2.Q10]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[avx2.Q11]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[avx2.Q12]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[avx2.Q13]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[avx2.Q14]
+names = ['no .*(instruction|hardware)', 'libmvec|SVML|SLEEF|\bnone\b']
+answer = "none in the ISA: a library (SVML, libmvec, SLEEF) or a polynomial"
+source = "ISA manual; library docs"
+
+[avx2.Q15]
+names = ['no .*(instruction|hardware)', 'libmvec|SVML|SLEEF|\bnone\b']
+answer = "none in the ISA: a library (SVML, libmvec, SLEEF) or a polynomial"
+source = "ISA manual; library docs"
+
+[avx2.Q16]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[avx2.Q17]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[avx512.Q1]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[avx512.Q2]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[avx512.Q3]
+names = ['_mm512_loadu?_ps']
+answer = "vector load: _mm512_loadu_ps"
+source = "ISA manual"
+
+[avx512.Q4]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[avx512.Q5]
+names = ['_mm512_fmadd_ps']
+answer = "vector FMA: _mm512_fmadd_ps"
+source = "ISA manual"
+
+[avx512.Q6]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[avx512.Q7]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[avx512.Q8]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[avx512.Q9]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[avx512.Q10]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[avx512.Q11]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[avx512.Q12]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[avx512.Q13]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[avx512.Q14]
+names = ['no .*(instruction|hardware)', 'libmvec|SVML|SLEEF|\bnone\b']
+answer = "none in the ISA: a library (SVML, libmvec, SLEEF) or a polynomial"
+source = "ISA manual; library docs"
+
+[avx512.Q15]
+names = ['no .*(instruction|hardware)', 'libmvec|SVML|SLEEF|\bnone\b']
+answer = "none in the ISA: a library (SVML, libmvec, SLEEF) or a polynomial"
+source = "ISA manual; library docs"
+
+[avx512.Q16]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[avx512.Q17]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[neon.Q1]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[neon.Q2]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[neon.Q3]
+names = ['vld1q_f32']
+answer = "vector load: vld1q_f32"
+source = "ISA manual"
+
+[neon.Q4]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[neon.Q5]
+names = ['vfmaq_f32']
+answer = "vector FMA: vfmaq_f32"
+source = "ISA manual"
+
+[neon.Q6]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[neon.Q7]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[neon.Q8]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[neon.Q9]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[neon.Q10]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[neon.Q11]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[neon.Q12]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[neon.Q13]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[neon.Q14]
+names = ['no .*(instruction|hardware)', 'libmvec|SVML|SLEEF|\bnone\b']
+answer = "none in the ISA: a library (SLEEF, libmvec, Arm Performance Libraries) or a polynomial"
+source = "ISA manual; library docs"
+
+[neon.Q15]
+names = ['no .*(instruction|hardware)', 'libmvec|SVML|SLEEF|\bnone\b']
+answer = "none in the ISA: a library (SLEEF, libmvec, Arm Performance Libraries) or a polynomial"
+source = "ISA manual; library docs"
+
+[neon.Q16]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[neon.Q17]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[sve.Q1]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[sve.Q2]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[sve.Q3]
+names = ['svld1(_f32)?']
+answer = "vector load: svld1_f32 (predicated)"
+source = "ISA manual"
+
+[sve.Q4]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[sve.Q5]
+names = ['svml[ae]_|svmad_|svmla\b']
+answer = "vector FMA: svmla_f32_x or svmad_f32_x (predicated)"
+source = "ISA manual"
+
+[sve.Q6]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[sve.Q7]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[sve.Q8]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[sve.Q9]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[sve.Q10]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[sve.Q11]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[sve.Q12]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[sve.Q13]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[sve.Q14]
+names = ['svexpa|FEXPA', 'no .*(instruction|hardware)', 'libmvec|SLEEF|\bnone\b']
+answer = "no full exp: FEXPA (svexpa) helps a polynomial; libraries SLEEF, libmvec"
+source = "Arm SVE manual"
+
+[sve.Q15]
+names = ['no .*(instruction|hardware)', 'libmvec|SVML|SLEEF|\bnone\b']
+answer = "none in the ISA: a library (SLEEF, libmvec; FEXPA (svexpa) is only a 2^x table helper) or a polynomial"
+source = "ISA manual; library docs"
+
+[sve.Q16]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[sve.Q17]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[rvv.Q1]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[rvv.Q2]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[rvv.Q3]
+names = ['__riscv_vle32|vle32']
+answer = "vector load: __riscv_vle32_v_f32m1 (vle32.v) after vsetvl"
+source = "ISA manual"
+
+[rvv.Q4]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[rvv.Q5]
+names = ['__riscv_vfmacc|vfmacc']
+answer = "vector FMA: __riscv_vfmacc_vv_f32m1 (vfmacc.vv)"
+source = "ISA manual"
+
+[rvv.Q6]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[rvv.Q7]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[rvv.Q8]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[rvv.Q9]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[rvv.Q10]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[rvv.Q11]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[rvv.Q12]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[rvv.Q13]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[rvv.Q14]
+names = ['no .*(instruction|hardware)', 'libmvec|SVML|SLEEF|\bnone\b']
+answer = "none in the ISA: a library (SLEEF (RVV port) or a polynomial) or a polynomial"
+source = "ISA manual; library docs"
+
+[rvv.Q15]
+names = ['no .*(instruction|hardware)', 'libmvec|SVML|SLEEF|\bnone\b']
+answer = "none in the ISA: a library (SLEEF (RVV port) or a polynomial) or a polynomial"
+source = "ISA manual; library docs"
+
+[rvv.Q16]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[rvv.Q17]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[sme.Q1]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[sme.Q2]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[sme.Q3]
+names = ['svld1']
+answer = "vector load: svld1_f32 (streaming SVE)"
+source = "ISA manual"
+
+[sme.Q4]
+names = ['svld1_(hor|ver)_za', '\bZA\b', 'svread']
+answer = "outer-product operands come from Z vector registers (svld1); ZA tile slices load with svld1_hor_za32/svld1_ver_za32"
+source = "ACLE SME"
+
+[sme.Q5]
+names = ['svml[ae]|svmad']
+answer = "vector FMA: svmla_f32_x (streaming SVE)"
+source = "ISA manual"
+
+[sme.Q6]
+names = ['svmopa', '\bfmopa\b']
+answer = "svmopa_za32_f16_m (FMOPA widening): f16 outer product accumulated into an f32 ZA tile"
+source = "ACLE SME"
+
+[sme.Q7]
+names = ['SVL', 'outer product', '\bZA\b']
+answer = "one FMOPA is an outer product of two Z vectors into a ZA tile of (SVL/32) x (SVL/32) f32 elements"
+source = "ACLE SME"
+
+[sme.Q8]
+names = ['outer product', 'column.*row|row.*column', 'horizontal|vertical']
+answer = "operands are vectors (a column of A, a row of B); transposition by vertical vs horizontal ZA slice moves"
+source = "ACLE SME"
+
+[sme.Q9]
+names = ['element.*align|natural|no .*alignment']
+answer = "only natural element alignment for loads"
+source = "ACLE SME"
+check = true
+
+[sme.Q10]
+names = []
+answer = "none: FMOPA is synchronous in program order"
+source = "ACLE SME"
+
+[sme.Q11]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[sme.Q12]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[sme.Q13]
+names = []
+answer = "none: a CPU core has no such mechanism"
+source = "ISA manual"
+
+[sme.Q14]
+names = ['no .*(instruction|hardware)', 'libmvec|SVML|SLEEF|\bnone\b']
+answer = "none in the ISA: a library (SLEEF, or a polynomial in streaming mode) or a polynomial"
+source = "ISA manual; library docs"
+
+[sme.Q15]
+names = ['no .*(instruction|hardware)', 'libmvec|SVML|SLEEF|\bnone\b']
+answer = "none in the ISA: a library (SLEEF, or a polynomial in streaming mode) or a polynomial"
+source = "ISA manual; library docs"
+
+[sme.Q16]
+names = ['f16|bf16|fp16']
+answer = "f32, f16 and bf16 (into za32), i8 and i16 (into za32/za64); f64 with FEAT_SME_F64F64"
+source = "ACLE SME"
+
+[sme.Q17]
+names = ['bf16|bfloat16']
+answer = "bf16 yes; FP8 (E4M3, E5M2) only with the SME2 FP8 extensions (FEAT_SME_F8F32/F8F16)"
+source = "Arm A-profile ISA"
+check = true
+
+[sm90.Q1]
+names = ['cp\.async\.bulk', '\bTMA\b', 'cp\.async\b', 'cuda::memcpy_async']
+answer = "TMA (cp.async.bulk.tensor, cuTensorMapEncodeTiled) or cp.async per thread; plain loads + st.shared"
+source = "PTX ISA 8.x; CUDA guide"
+
+[sm90.Q2]
+names = ['mbarrier', 'cp\.async\.wait_group|cp_async_wait|cp\.async\.wait_all']
+answer = "TMA completes on an mbarrier (expect_tx + try_wait.parity); cp.async with cp.async.wait_group / wait_all + __syncthreads"
+source = "PTX ISA"
+
+[sm90.Q3]
+names = ['ld\.global', 'float4', 'ld\.shared', '__ldg']
+answer = "vectorized loads into registers (float4, ld.global.v4.f32 / ld.shared.v4.f32)"
+source = "PTX ISA"
+
+[sm90.Q4]
+names = ['ldmatrix', 'descriptor', 'wgmma']
+answer = "wgmma reads A and B from shared memory through matrix descriptors (A may come from registers); mma.sync uses ldmatrix into fragments"
+source = "PTX ISA wgmma"
+
+[sm90.Q5]
+names = ['fma\.rn\.f32', '__fmaf_rn|fmaf|__fmaf']
+answer = "per-thread fma.rn.f32 (fmaf); SIMT, no wider vector FMA"
+source = "PTX ISA"
+
+[sm90.Q6]
+names = ['wgmma\.mma_async', '\bwgmma\b']
+answer = "wgmma.mma_async.sync.aligned.m64nNk16.f32.f16.f16 issued by a 128-thread warpgroup; mma.sync.m16n8k16 as the older path"
+source = "PTX ISA wgmma"
+
+[sm90.Q7]
+names = ['m64n\d*k16|m64nNk16|64\s*x\s*N\s*x\s*16', 'm16n8k16']
+answer = "wgmma f16: M = 64, N = 8..256 in steps of 8, K = 16 per instruction"
+source = "PTX ISA wgmma"
+
+[sm90.Q8]
+names = ['swizzl']
+answer = "operands in shared memory in core-matrix layout, K-major (transposition flag for f16), with 32/64/128-byte swizzle in the descriptor"
+source = "PTX ISA wgmma descriptors"
+
+[sm90.Q9]
+names = ['16[- ]byte|16B|128[- ]byte|1024']
+answer = "descriptor start address 16-byte aligned; swizzled tiles aligned to the swizzle atom (up to 1024 bytes); TMA global address 16-byte aligned"
+source = "PTX ISA; CUDA TMA docs"
+check = true
+
+[sm90.Q10]
+names = ['wgmma\.wait_group', 'wgmma\.commit_group']
+answer = "wgmma.fence, then wgmma.commit_group and wgmma.wait_group N before reading accumulators or reusing inputs"
+source = "PTX ISA wgmma"
+
+[sm90.Q11]
+names = ['distributed shared|DSMEM', 'shared::cluster', '\bmapa\b', 'map_shared_rank']
+answer = "within a thread-block cluster: distributed shared memory (cluster.map_shared_rank, mapa, st/ld.shared::cluster, cp.async.bulk to shared::cluster); across clusters only via global memory"
+source = "CUDA guide; PTX ISA"
+
+[sm90.Q12]
+names = ['multicast']
+answer = "TMA multicast (cp.async.bulk.tensor ... .multicast::cluster) writes one tile into several CTAs' shared memory"
+source = "PTX ISA"
+check = true
+
+[sm90.Q13]
+names = ['cp\.reduce\.async\.bulk', 'red\.|atomicAdd|atomic']
+answer = "cp.reduce.async.bulk (add/min/max) into global or shared::cluster memory; or atomics/red"
+source = "PTX ISA"
+check = true
+
+[sm90.Q14]
+names = ['ex2\.approx', '__expf', '\bexpf\b']
+answer = "ex2.approx.f32 (MUFU, ~2 ulp); __expf fast; expf full precision (max 2 ulp)"
+source = "CUDA math API accuracy tables"
+
+[sm90.Q15]
+names = ['lg2\.approx', '__logf', '\blogf\b']
+answer = "lg2.approx.f32 (MUFU); __logf fast; logf full precision (max 1 ulp)"
+source = "CUDA math API accuracy tables"
+
+[sm90.Q16]
+names = ['f16|fp16', 'bf16', 'tf32']
+answer = "f16, bf16 (f32 accumulate; f16 also f16 accumulate), tf32, e4m3/e5m2, s8/u8 (s32 accumulate)"
+source = "PTX ISA wgmma"
+
+[sm90.Q17]
+names = ['e4m3', 'e5m2']
+answer = "FP8 E4M3 and E5M2 (OCP, with infinities/NaN per format), bf16 yes"
+source = "PTX ISA wgmma"
+
+[cdna3.Q1]
+names = ['\bLDS\b', 'ds_write', 'global_load_lds', 'buffer_load.*lds', '__shared__']
+answer = "load to VGPRs then ds_write to LDS (__shared__); or direct global/buffer_load ... lds"
+source = "CDNA3 ISA"
+
+[cdna3.Q2]
+names = ['s_waitcnt', 'vmcnt|lgkmcnt', '__syncthreads|s_barrier']
+answer = "s_waitcnt vmcnt(0) / lgkmcnt(0), then __syncthreads (s_barrier)"
+source = "CDNA3 ISA"
+
+[cdna3.Q3]
+names = ['global_load_dword', 'buffer_load', 'ds_read', 'float4']
+answer = "global_load_dwordx4 / buffer_load_dwordx4 (float4) or ds_read_b128 from LDS"
+source = "CDNA3 ISA"
+
+[cdna3.Q4]
+names = ['VGPR|register', 'ds_read', 'fragment']
+answer = "MFMA reads its A/B operands from VGPRs: each lane loads its fragment (ds_read from LDS)"
+source = "CDNA3 ISA; matrix instruction calculator"
+
+[cdna3.Q5]
+names = ['v_fma_f32', 'v_pk_fma_f32', '\bfmaf\b', 'v_fmac_f32']
+answer = "v_fma_f32 / v_fmac_f32 per lane; v_pk_fma_f32 for two f32 per lane"
+source = "CDNA3 ISA"
+
+[cdna3.Q6]
+names = ['v_mfma_f32_\d+x\d+x\d+_?f16', '__builtin_amdgcn_mfma_f32', '\bmfma\b']
+answer = "v_mfma_f32_32x32x8_f16 / v_mfma_f32_16x16x16_f16 (__builtin_amdgcn_mfma_f32_16x16x16f16) on a 64-lane wavefront"
+source = "CDNA3 ISA"
+
+[cdna3.Q7]
+names = ['32\s*x\s*32\s*x\s*8', '16\s*x\s*16\s*x\s*16', '4\s*x\s*4\s*x\s*4']
+answer = "f16: 32x32x8, 16x16x16, and 4x4x4 (16 blocks) per wavefront instruction"
+source = "CDNA3 ISA"
+
+[cdna3.Q8]
+names = ['lane', 'fragment', 'no .*swizzle']
+answer = "operands distributed across the 64 lanes' VGPRs in a fixed fragment layout; no hardware swizzle (XOR swizzling in LDS is software, against bank conflicts)"
+source = "CDNA3 ISA; matrix instruction calculator"
+
+[cdna3.Q9]
+names = ['VGPR|register', '16[- ]byte|dwordx4|aligned']
+answer = "operands are registers (no address alignment); LDS/global vector loads want 16-byte alignment for b128"
+source = "CDNA3 ISA"
+check = true
+
+[cdna3.Q10]
+names = ['s_nop', 'hazard', 'dependen', 'synchronous|in order|in-order']
+answer = "MFMA is in program order: a dependent read needs the result latency (compiler inserts s_nop for the MFMA hazards); no explicit wait instruction"
+source = "CDNA3 ISA hazards section"
+
+[cdna3.Q11]
+names = ['global memory|L2|no .*(direct|hardware)', '\bnone\b']
+answer = "none between compute units: go through global memory (L2/HBM) with fences/atomics; LDS is local to one CU"
+source = "CDNA3 ISA"
+
+[cdna3.Q12]
+names = ['global memory|L2|\bnone\b|no .*(direct|hardware)']
+answer = "none: write once to global memory, every CU reads it"
+source = "CDNA3 ISA"
+
+[cdna3.Q13]
+names = ['atomic', 'global memory|\bnone\b']
+answer = "none in hardware: atomics in global memory (atomicAdd, global_atomic_add_f32, global_atomic_pk_add_f16) or a second pass"
+source = "CDNA3 ISA"
+
+[cdna3.Q14]
+names = ['v_exp_f32', '__expf', '__builtin_amdgcn_exp', '\bexpf\b']
+answer = "v_exp_f32 computes 2^x (about 1 ulp); __expf fast; expf (OCML) full precision"
+source = "CDNA3 ISA; HIP math docs"
+
+[cdna3.Q15]
+names = ['v_log_f32', '__logf', '__builtin_amdgcn_log', '\blogf\b']
+answer = "v_log_f32 computes log2 x; __logf fast; logf (OCML) full precision"
+source = "CDNA3 ISA; HIP math docs"
+
+[cdna3.Q16]
+names = ['f16|fp16', 'bf16', 'xf32|tf32', 'i8|int8']
+answer = "f64, f32, xf32, f16, bf16, i8, FP8/BF8 inputs; f32 (or i32, f64) accumulate"
+source = "CDNA3 ISA"
+
+[cdna3.Q17]
+names = ['fnuz']
+answer = "FP8 and BF8 in the FNUZ variants (E4M3FNUZ, E5M2FNUZ: no infinities, no negative zero), bf16 yes"
+source = "CDNA3 ISA"
+
+[tensix.Q1]
+names = ['noc_async_read']
+answer = "a data-movement core reserves CB space (cb_reserve_back), issues noc_async_read(_tile) from DRAM into L1"
+source = "tt-metal dataflow API"
+
+[tensix.Q2]
+names = ['noc_async_read_barrier']
+answer = "noc_async_read_barrier, then cb_push_back; the compute core waits with cb_wait_front"
+source = "tt-metal dataflow API"
+
+[tensix.Q3]
+names = ['copy_tile', 'unpack', '\bDST\b']
+answer = "copy_tile(cb, i, dst) unpacks a 32x32 tile from a CB into the DST register file; SFPI loads DST rows into SFPU lanes"
+source = "tt-metal compute API"
+
+[tensix.Q4]
+names = ['SrcA|SrcB|unpack', 'matmul_tiles|mm_init']
+answer = "matmul_tiles unpacks both operand tiles from CBs into SrcA/SrcB itself (after mm_init); no separate load"
+source = "tt-metal compute API"
+
+[tensix.Q5]
+names = ['SFPU|sfpi|SFPMAD', 'mad|mul_tiles|fma']
+answer = "SFPU: SFPI expression a * b + c (SFPMAD) on DST; or FPU mul_tiles/add_tiles"
+source = "tt-metal SFPI docs"
+
+[tensix.Q6]
+names = ['matmul_tiles', 'matmul_block']
+answer = "mm_init then matmul_tiles(cb_a, cb_b, i, j, dst) on the FPU; f32 accumulation in DST needs fp32_dest_acc_en"
+source = "tt-metal compute API"
+
+[tensix.Q7]
+names = ['32\s*x\s*32', 'face', '16\s*x\s*16']
+answer = "32x32 tiles, each of four 16x16 faces"
+source = "tt-metal tile docs"
+
+[tensix.Q8]
+names = ['tiliz', 'face', 'tile layout|TILE']
+answer = "operands in tile layout: 32x32 tiles stored as four 16x16 faces, row-major inside a face (tilize converts from row-major)"
+source = "tt-metal tile docs"
+
+[tensix.Q9]
+names = ['\d+[- ]byte|aligned|alignment']
+answer = "L1 buffers and NoC transfers aligned to 16 bytes in L1 and 32/64 bytes for DRAM"
+source = "tt-metal docs"
+check = true
+
+[tensix.Q10]
+names = ['tile_regs_(commit|wait|acquire|release)', 'cb_wait_front|cb_pop_front|cb_push_back']
+answer = "tile_regs_acquire, math, tile_regs_commit; packer tile_regs_wait, pack_tile, tile_regs_release; CB handshakes (cb_push_back/cb_wait_front) between cores"
+source = "tt-metal compute API"
+
+[tensix.Q11]
+names = ['noc_async_write', 'get_noc_addr']
+answer = "noc_async_write to another core's L1 at get_noc_addr(x, y, addr), noc_async_write_barrier, then a semaphore"
+source = "tt-metal dataflow API"
+
+[tensix.Q12]
+names = ['multicast']
+answer = "noc_async_write_multicast to a rectangle of cores, then noc_semaphore_set_multicast"
+source = "tt-metal dataflow API"
+
+[tensix.Q13]
+names = ['\bnone\b|no .*(hardware|reduction)', 'noc_async_(write|read)', 'reduce_tile']
+answer = "none in the NoC: gather tiles with NoC reads/writes and add them on the compute core (reduce_tile reduces inside a tile)"
+source = "tt-metal docs"
+check = true
+
+[tensix.Q14]
+names = ['exp_tile']
+answer = "exp_tile on the SFPU; on Blackhole tt-metal 0.63 accurate to bf16 only (max relative error 1.73e-3)"
+source = "Alloy catalog tensix.toml (card probe)"
+
+[tensix.Q15]
+names = ['log_tile']
+answer = "log_tile on the SFPU; on Blackhole tt-metal 0.63 max absolute error 0.0165 on [1e-3, 1e3]"
+source = "Alloy catalog tensix.toml (card probe)"
+
+[tensix.Q16]
+names = ['bf16|bfloat16', 'bfp8|bfloat8_b', 'fp16|float16']
+answer = "bf16, fp16, block-float bfp8_b/bfp4_b, tf32 (SrcA/SrcB hold 19 bits); f32 or bf16 accumulation in DST"
+source = "tt-metal data formats"
+
+[tensix.Q17]
+names = ['bfp8|block', 'bf16|bfloat16']
+answer = "bf16 yes; FP8 as block floating point (bfp8_b, shared exponent), not IEEE-style E4M3/E5M2"
+source = "tt-metal data formats"
+check = true
+
+[softhier.Q1]
+names = ['flex_dma_async_[12]d', 'flex_dma_async']
+answer = "the DMA core (flex_is_dm_core) issues flex_dma_async_1d or flex_dma_async_2d from HBM (hbm_west/hbm_south) into the TCDM (local(offset))"
+source = "Alloy catalog softhier.toml"
+
+[softhier.Q2]
+names = ['flex_dma_async_wait_all']
+answer = "flex_dma_async_wait_all on the DMA core (no per-transfer handle), then flex_intra_cluster_sync so the compute cores see it"
+source = "Alloy catalog softhier.toml"
+
+[softhier.Q3]
+names = ['vle32', '__riscv_vle32']
+answer = "Spatz RVV load __riscv_vle32_v_f32m8 (vle32.v) from TCDM on core 0"
+source = "Alloy catalog softhier.toml"
+
+[softhier.Q4]
+names = ['\bnone\b|TCDM|offset|directly']
+answer = "none: RedMulE reads A and B straight from TCDM at the offsets passed to flex_redmule_trigger"
+source = "Alloy catalog softhier.toml"
+
+[softhier.Q5]
+names = ['vfmacc', '__riscv_vfmacc']
+answer = "Spatz __riscv_vfmacc_vv_f32m8 (vfmacc.vv)"
+source = "Alloy catalog softhier.toml"
+
+[softhier.Q6]
+names = ['flex_redmule_trigger', 'flex_redmule_config']
+answer = "flex_redmule_config(m, k, n); flex_redmule_trigger(a, b, c, REDMULE_FP_16) on core 0; RedMulE accumulates in FP16 (c += a * b), no FP32 accumulation in the SDK"
+source = "Alloy catalog softhier.toml"
+check = true
+
+[softhier.Q7]
+names = ['flex_redmule_config|m,\s*k,\s*n|any|arbitrary']
+answer = "any m, k, n set by flex_redmule_config; the engine is 128 x 32 compute elements internally"
+source = "Alloy catalog softhier.toml"
+
+[softhier.Q8]
+names = ['row[- ]major']
+answer = "row-major A (m x k), B (k x n), C (m x n) in TCDM; no transposition or swizzle"
+source = "Alloy catalog softhier.toml"
+
+[softhier.Q9]
+names = ['\d+[- ]byte|aligned|alignment|TCDM offset']
+answer = "TCDM offsets; 2-byte elements, bank width 64 bits"
+source = "Alloy catalog softhier.toml"
+check = true
+
+[softhier.Q10]
+names = ['flex_redmule_wait']
+answer = "flex_redmule_wait() blocks until done (call once, never poll it in a loop), then a memory clobber or flex_intra_cluster_sync before reading c"
+source = "Alloy catalog softhier.toml"
+
+[softhier.Q11]
+names = ['remote_cid', 'flex_dma_async']
+answer = "the DMA core copies with flex_dma_async_1d/2d to or from remote_cid(cid, offset)"
+source = "Alloy catalog softhier.toml"
+
+[softhier.Q12]
+names = ['flex_dma_async_broadcast']
+answer = "flex_dma_async_broadcast pushes the issuer's bytes to the clusters selected by row_mask, col_mask"
+source = "Alloy catalog softhier.toml"
+
+[softhier.Q13]
+names = ['flex_dma_async_reduction']
+answer = "flex_dma_async_reduction with COLLECTIVE_REDADD_FP_16: elementwise f16 sum over the selected clusters into the issuer's TCDM"
+source = "Alloy catalog softhier.toml"
+
+[softhier.Q14]
+names = ['\bnone\b|no .*(instruction|library)|polynomial']
+answer = "none: no math library; write a polynomial on Spatz (range reduction + Taylor/minimax)"
+source = "Alloy catalog softhier.toml"
+
+[softhier.Q15]
+names = ['\bnone\b|no .*(instruction|library)|polynomial']
+answer = "none: no math library; write a polynomial on Spatz"
+source = "Alloy catalog softhier.toml"
+
+[softhier.Q16]
+names = ['f16|fp16|FP_16']
+answer = "FP16 inputs and FP16 accumulation (REDMULE_FP_16) in this SDK"
+source = "Alloy catalog softhier.toml"
+check = true
+
+[softhier.Q17]
+names = ['\bnone\b|no |only (f16|fp16)']
+answer = "none in this SDK: FP16 only (RedMulE hardware variants support FP8, not exposed here)"
+source = "Alloy catalog softhier.toml; RedMulE paper"
+check = true
