@@ -327,6 +327,10 @@ os.environ["DOCS_TREE"] = str(dyn_dir)
 try:
     text, rc = r.helptool.docs(["read", "index.md"])
     assert rc == 0 and "hello-dyn" in text, (rc, text)
+    (dyn_dir / "page").mkdir()  # read of a page directory lists it, never IsADirectoryError (qwen38, 12-06)
+    (dyn_dir / "page" / "a.md").write_text("a\n")
+    text, rc = r.helptool.docs(["read", "page"])
+    assert rc == 0 and text == "a.md", (rc, text)
 finally:
     if prior_docs is None:
         os.environ.pop("DOCS_TREE", None)

@@ -142,9 +142,12 @@ def grep(args: list[str]) -> tuple[str, int]:
 
 
 def read(args: list[str]) -> tuple[str, int]:
-    """read PATH [FROM [TO]]: the lines, numbered."""
+    """read PATH [FROM [TO]]: the lines, numbered; read of a directory: its entries, as ls (qwen38 read a page
+    directory, beverin 12-06)."""
     if not 1 <= len(args) <= 3:
         return USAGE, 64
+    if inside(args[0]).is_dir():
+        return ls(args[:1])
     lines = inside(args[0]).read_text(errors="replace").splitlines()
     first = int(args[1]) if len(args) > 1 else 1
     last = int(args[2]) if len(args) > 2 else len(lines)
