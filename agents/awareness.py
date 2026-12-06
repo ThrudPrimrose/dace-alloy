@@ -57,6 +57,8 @@ DOCS_HINT = (
 DOCS_TOOL = tool("docs", "The target's vendor documentation pages: the arguments of `docs`.", args="arguments")
 #: Tool turns before the last request, which carries no tools and so must answer.
 DOCS_TURNS = 40
+# Without it, gpt-oss's tool-free last turn came back empty (4 of 4 cut answers, beverin 12-06).
+DOCS_DONE = {"role": "user", "content": "No more docs calls. Answer the question now, in the format it asks for."}
 CPU = "{}. A CPU core with SIMD vector registers and caches"
 TARGETS = {
     "avx2": CPU.format("x86-64 CPU with AVX2 and FMA (C intrinsics)"),
@@ -185,16 +187,32 @@ def docs_trees(folder: pathlib.Path) -> dict[str, pathlib.Path]:
     return trees
 
 
+def docs_reply(call: dict) -> str:
+    """One `docs` call's answer; bad arguments, a missing page, or a path outside the tree are answers, as in
+    helptool.main, never a dead worker (gpt-oss sent non-JSON arguments, beverin 12-06)."""
+    try:
+        args = json.loads(call["function"]["arguments"] or "{}")  # JSONDecodeError is a ValueError
+        if not isinstance(args, dict):
+            raise ValueError("the arguments must be a JSON object")
+        return helptool.capped(helptool.docs(helptool.request("docs", args))[0])
+    except (ValueError, OSError) as err:
+        return f"error: {err}"
+
+
 def docs_answer(endpoint: dict, pool: list[str], messages: list[dict], max_tokens: int, tree: pathlib.Path) -> dict:
-    """The first reply without a tool call, the `docs` calls answered over ``tree`` in between."""
+    """The first reply without a tool call, the `docs` calls answered over ``tree`` in between. The last turn, and a
+    turn vLLM cannot parse (``docs_cut``), asks for the answer without tools and says so."""
     os.environ["DOCS_TREE"] = str(tree)  # helptool reads it per call; each worker answers one question at a time
     calls, cut = 0, False
     for turn in range(DOCS_TURNS + 1):
+        if turn == DOCS_TURNS:
+            messages.append(DOCS_DONE)
         body = {"model": endpoint["model"], "messages": messages, "max_tokens": max_tokens}
         try:
             reply = chat(endpoint["url"], pool, body | ({"tools": [DOCS_TOOL]} if turn < DOCS_TURNS else {}), [], 2)
         except HeaderError:  # gpt-oss on vLLM (beverin, 12-06): long histories fail every resend; answer without tools
             cut = True
+            messages.append(DOCS_DONE)  # body holds this same list
             reply = chat(endpoint["url"], pool, body, [])
         message = reply["choices"][0]["message"]
         # gpt-oss on vLLM: without the reasoning, the next harmony prompt holds bare tool calls and parsing fails (500)
@@ -203,12 +221,7 @@ def docs_answer(endpoint: dict, pool: list[str], messages: list[dict], max_token
         if cut or not message.get("tool_calls"):
             break
         for c in message["tool_calls"]:
-            args = json.loads(c["function"]["arguments"] or "{}")
-            try:
-                answer = helptool.capped(helptool.docs(helptool.request("docs", args))[0])
-            except (ValueError, OSError) as err:  # a missing page or a path outside the tree, as helptool.main answers
-                answer = f"error: {err}"
-            messages.append({"role": "tool", "tool_call_id": c["id"], "content": answer})
+            messages.append({"role": "tool", "tool_call_id": c["id"], "content": docs_reply(c)})
             calls += 1
     return reply | {"docs_calls": calls, "docs_cut": cut}
 

@@ -1012,6 +1012,33 @@ def test_awareness_with_docs_answers_without_tools_once_vllm_cannot_parse_the_to
     assert result["choices"][0]["message"]["content"] == "Call flex_redmule_wait()."
 
 
+def test_awareness_with_docs_asks_for_the_answer_on_its_last_turn_and_survives_bad_arguments(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    """gpt-oss (beverin, 12-06): non-JSON tool arguments killed every worker, and the tool-free last turn came back
+    empty unless the model is told the docs calls are over."""
+    sys.path.insert(0, str(AGENTS))
+    import awareness
+
+    monkeypatch.setattr(awareness, "DOCS_TURNS", 1)
+    last: list[dict] = []
+
+    def reply(url: str, pool: list[str], body: dict, log: list[float], header_tries: int = 0) -> dict:
+        if "tools" in body:
+            call = {"id": "c1", "function": {"name": "docs", "arguments": "{grep flex"}}
+            return {"choices": [{"message": {"role": "assistant", "content": None, "tool_calls": [call]}}]}
+        last.extend(body["messages"])
+        return {"choices": [{"message": {"role": "assistant", "content": "done"}}]}
+
+    monkeypatch.setattr(awareness, "chat", reply)
+
+    result = awareness.docs_answer({"url": "http://x/v1", "model": "m"}, [], [], 10, tmp_path)
+
+    assert result["docs_calls"] == 1
+    assert last[1]["content"].startswith("error: ")
+    assert last[2] == awareness.DOCS_DONE
+
+
 def test_awareness_review_page_carries_every_reference_and_escapes_answers(
     tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
