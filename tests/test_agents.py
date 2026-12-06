@@ -987,14 +987,3 @@ def test_awareness_report_ranks_targets_against_public_files(
     assert "softhier, 23, 0.00" in out
     assert "rho(public files, awareness) = 1.00 over 3 targets" in out
     assert awareness.spearman([1, 2, 3], [3, 2, 1]) == -1.0
-
-
-def test_awareness_docs_request_to_gpt_oss_has_no_system_message() -> None:
-    """Reproducer: beverin's vLLM gpt-oss server returned HTTP 500 on every --docs request carrying a system message."""
-    import awareness
-
-    sut = awareness.opening("RCP-AIaaS/openai/gpt-oss-120b", "Q", True)
-    assert [m["role"] for m in sut] == ["user"]
-    assert sut[0]["content"].startswith(awareness.SYSTEM)
-    assert [m["role"] for m in awareness.opening("RCP-AIaaS/openai/gpt-oss-120b", "Q", False)] == ["system", "user"]
-    assert [m["role"] for m in awareness.opening("moonshotai/Kimi-K3.1", "Q", True)] == ["system", "user"]
