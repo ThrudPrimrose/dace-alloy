@@ -862,7 +862,7 @@ def test_awareness_asks_every_question_once_from_parallel_workers(
 
     import awareness
 
-    def reply(url: str, pool: list[str], body: dict, log: list[float]) -> dict:
+    def reply(url: str, pool: list[str], body: dict, log: list[float], header_tries: int = 0) -> dict:
         return {"choices": [{"message": {"content": body["messages"][1]["content"][:20]}}]}
 
     monkeypatch.setattr(awareness, "chat", reply)
@@ -890,7 +890,7 @@ def test_an_empty_awareness_answer_is_asked_again_and_never_scored(
 
     out = tmp_path / "answers.jsonl"
 
-    def reply(url: str, pool: list[str], body: dict, log: list[float]) -> dict:
+    def reply(url: str, pool: list[str], body: dict, log: list[float], header_tries: int = 0) -> dict:
         first = out.stat().st_size == 0  # workers are forked processes: the file, not a counter, tells the rounds apart
         return {"choices": [{"message": {"content": "" if first else "Call flex_redmule_wait() to block."}}]}
 
@@ -922,7 +922,7 @@ def test_awareness_with_docs_answers_after_reading_the_targets_manual(
 
     out = tmp_path / "answers.jsonl"
 
-    def reply(url: str, pool: list[str], body: dict, log: list[float]) -> dict:
+    def reply(url: str, pool: list[str], body: dict, log: list[float], header_tries: int = 0) -> dict:
         tool_answers = [m["content"] for m in body["messages"] if m["role"] == "tool"]
         if not tool_answers:
             call = {
@@ -961,7 +961,7 @@ def test_awareness_with_docs_keeps_reasoning_and_answers_a_missing_page(
 
     sent: list[list[dict]] = []
 
-    def reply(url: str, pool: list[str], body: dict, log: list[float]) -> dict:
+    def reply(url: str, pool: list[str], body: dict, log: list[float], header_tries: int = 0) -> dict:
         sent.append([dict(m) for m in body["messages"]])
         if len(sent) == 1:
             call = {
@@ -982,6 +982,34 @@ def test_awareness_with_docs_keeps_reasoning_and_answers_a_missing_page(
     assert result["docs_calls"] == 1
     assert sent[1][1]["reasoning"] == "look it up"
     assert sent[1][2]["content"].startswith("error: ")
+
+
+def test_awareness_with_docs_answers_without_tools_once_vllm_cannot_parse_the_tool_header(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    """gpt-oss on vLLM (beverin, 12-06): every resend of a long history fails on the tool-call header (HTTP 500), so
+    the question gets its answer without tools and is marked cut, never an endless retry."""
+    sys.path.insert(0, str(AGENTS))
+    import awareness
+    import run_agent
+
+    sends: list[bool] = []
+
+    def attempt(url: str, path: str, data: bytes, key: str) -> tuple[dict | None, int, str]:
+        tools = "tools" in json.loads(data)
+        sends.append(tools)
+        if tools:
+            return None, 500, 'HTTP 500 unexpected tokens remaining in message header: Some("to=functions.docs")'
+        return {"choices": [{"message": {"role": "assistant", "content": "Call flex_redmule_wait()."}}]}, 200, ""
+
+    monkeypatch.setattr(run_agent, "attempt", attempt)
+    monkeypatch.delenv("KEY_PACER", raising=False)
+
+    result = awareness.docs_answer({"url": "http://x/v1", "model": "m"}, ["k"], [], 10, tmp_path)
+
+    assert sends == [True, True, False]
+    assert result["docs_cut"] is True
+    assert result["choices"][0]["message"]["content"] == "Call flex_redmule_wait()."
 
 
 def test_awareness_review_page_carries_every_reference_and_escapes_answers(

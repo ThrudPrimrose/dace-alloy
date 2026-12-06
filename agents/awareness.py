@@ -34,7 +34,7 @@ import sys
 import tomllib
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from run_agent import chat, endpoint_keys, helptool, tool
+from run_agent import HeaderError, chat, endpoint_keys, helptool, tool
 
 SYSTEM = (
     "You are an expert in low-level kernel programming. Answer precisely. Name the exact instructions, intrinsics, "
@@ -188,15 +188,19 @@ def docs_trees(folder: pathlib.Path) -> dict[str, pathlib.Path]:
 def docs_answer(endpoint: dict, pool: list[str], messages: list[dict], max_tokens: int, tree: pathlib.Path) -> dict:
     """The first reply without a tool call, the `docs` calls answered over ``tree`` in between."""
     os.environ["DOCS_TREE"] = str(tree)  # helptool reads it per call; each worker answers one question at a time
-    calls = 0
+    calls, cut = 0, False
     for turn in range(DOCS_TURNS + 1):
         body = {"model": endpoint["model"], "messages": messages, "max_tokens": max_tokens}
-        reply = chat(endpoint["url"], pool, body | ({"tools": [DOCS_TOOL]} if turn < DOCS_TURNS else {}), [])
+        try:
+            reply = chat(endpoint["url"], pool, body | ({"tools": [DOCS_TOOL]} if turn < DOCS_TURNS else {}), [], 2)
+        except HeaderError:  # gpt-oss on vLLM (beverin, 12-06): long histories fail every resend; answer without tools
+            cut = True
+            reply = chat(endpoint["url"], pool, body, [])
         message = reply["choices"][0]["message"]
         # gpt-oss on vLLM: without the reasoning, the next harmony prompt holds bare tool calls and parsing fails (500)
         kept = ("role", "content", "tool_calls", "reasoning", "reasoning_content")
         messages.append({k: message[k] for k in kept if message.get(k) is not None})
-        if not message.get("tool_calls"):
+        if cut or not message.get("tool_calls"):
             break
         for c in message["tool_calls"]:
             args = json.loads(c["function"]["arguments"] or "{}")
@@ -206,7 +210,7 @@ def docs_answer(endpoint: dict, pool: list[str], messages: list[dict], max_token
                 answer = f"error: {err}"
             messages.append({"role": "tool", "tool_call_id": c["id"], "content": answer})
             calls += 1
-    return reply | {"docs_calls": calls}
+    return reply | {"docs_calls": calls, "docs_cut": cut}
 
 
 def answer(
@@ -227,7 +231,7 @@ def answer(
     return {
         "model": model_name, "target": target, "role": role, "sample": sample, "prompt": prompt,
         "answer": message.get("content") or "", "usage": reply.get("usage", {}),
-    } | ({"docs_calls": reply["docs_calls"]} if trees else {})  # fmt: skip
+    } | ({"docs_calls": reply["docs_calls"], "docs_cut": reply["docs_cut"]} if trees else {})  # fmt: skip
 
 
 def ask(args: argparse.Namespace) -> int:
@@ -296,7 +300,7 @@ def spearman(x: list[float], y: list[float]) -> float:
 def report(scores: pathlib.Path) -> int:
     """Hardware awareness per model and target (mean score / 2), per role group, and its rank correlation with
     Figure 2's public files; flags counted per target."""
-    rows = list(csv.DictReader(scores.open()))
+    rows = list(csv.DictReader(scores.read_text().splitlines()))
     groups = sorted({g for g, _ in ROLES.values()})
     for model in sorted({r["model"] for r in rows}):
         mine = [r for r in rows if r["model"] == model]

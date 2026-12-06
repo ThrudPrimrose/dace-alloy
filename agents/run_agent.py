@@ -187,6 +187,10 @@ def in_image(image: str, binds: list[pathlib.Path], argv: list[str]) -> list[str
 STEP_WAITS = (30, 120, 600)
 
 
+class HeaderError(RuntimeError):
+    """vLLM could not parse gpt-oss's own tool-call header (HTTP 500) on every one of a request's ``header_tries``."""
+
+
 class StepError(RuntimeError):
     """A build_check step Slurm or the Container Engine refused: the machine's fault, never shown to the model."""
 
@@ -519,29 +523,26 @@ def attempt(url: str, path: str, data: bytes, key: str) -> tuple[dict | None, in
         return None, 0, f"{type(error).__name__} {error}"[:200]
 
 
-def chat(url: str, pool: list[str], body: dict, log: list[float]) -> dict:
+def chat(url: str, pool: list[str], body: dict, log: list[float], header_tries: int = 0) -> dict:
     """One chat completion; a refused or lost request waits and is sent again, each wait appended to ``log``. A key the
     service throttles (429) hands the request to the next key at once; ``pool`` keeps that order, so the episode stays
     on the key that answered. When every key refused it waits THROTTLE_WAITS, never longer: an exponential wait starved
     the models with long turns while oss120b's short turns took every freed slot (glm53 2 turns in 10 min, 12-02). A
     failure (5xx, a lost connection) waits RETRY_WAITS, doubling over this request's failures only: counted over the
-    episode, one bad hour made every later wait 600 s (oss120b on ault, 12-01)."""
+    episode, one bad hour made every later wait 600 s (oss120b on ault, 12-01). With ``header_tries``, a 500 on a
+    tool-call header is sent again at once (it resamples) and raises HeaderError after that many."""
     path = urllib.parse.urlsplit(url).path + "/chat/completions"
     data = json.dumps(body).encode()
     folder = pathlib.Path(os.environ["KEY_PACER"]) if os.environ.get("KEY_PACER") else None
-    failures, refused = 0, 0
+    failures, refused, headers = 0, 0, 0
     while True:
-        slot: io.TextIOBase | None = None
-        if folder:
-            key, slot = pace(pool, folder)
-        else:
-            key = pool[0]
-        try:
-            reply, status, cause = attempt(url, path, data, key)
-        finally:
-            release_slot(slot)
+        key, reply, status, cause = send(url, path, data, pool, folder)
         if reply is not None:
             return reply
+        if header_tries and status == 500 and "header" in cause:
+            headers += 1
+            header_retry(cause, headers, header_tries)
+            continue
         if status == 429 and folder:  # another client used the key: hold it; the pacer finds the next free one
             hold(key, folder, cause)
             print(f"retry: {cause}, paced", file=sys.stderr, flush=True)
@@ -557,6 +558,28 @@ def chat(url: str, pool: list[str], body: dict, log: list[float]) -> dict:
         log.append(wait)
         print(f"retry: {cause}, waiting {wait:.0f} s", file=sys.stderr, flush=True)  # e3.sh reads it as a throttled job
         time.sleep(wait)
+
+
+def send(
+    url: str, path: str, data: bytes, pool: list[str], folder: pathlib.Path | None
+) -> tuple[str, dict | None, int, str]:
+    """One paced send on the pool's first free key: the key, then ``attempt``'s reply, status, and cause."""
+    slot: io.TextIOBase | None = None
+    if folder:
+        key, slot = pace(pool, folder)
+    else:
+        key = pool[0]
+    try:
+        return key, *attempt(url, path, data, key)
+    finally:
+        release_slot(slot)
+
+
+def header_retry(cause: str, headers: int, header_tries: int) -> None:
+    """A tool-call header 500 is sent again at once (it resamples), until ``header_tries`` of them raise HeaderError."""
+    if headers >= header_tries:
+        raise HeaderError(cause)
+    print(f"retry: {cause}, at once", file=sys.stderr, flush=True)
 
 
 def backoff(refused: int, failures: int) -> tuple[float, int]:
