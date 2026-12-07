@@ -3,7 +3,7 @@
 """Turns AGENT-VERDICT lines into exit codes, since the check run shows only those (the full log is behind a login).
 
 job.py run [DIR..]  # each folder of submissions, probes and stock (or of the DIRs named) in its own host.py
-                    # process; always exit 0; prints every verdict
+                    # process; always exit 0; prints every verdict; AGENT_SHARD="i/n" runs every n-th submission
 job.py passed       # prints a one-line summary; exit 0, 1 when a reference/ solution is wrong or failed, 199 when
                     # there are no verdicts (stock and submission verdicts are measurements, not gates)
 job.py code NAME    # 0 correct, 1 wrong result, 2 build or runtime error, 3 no verdict
@@ -46,13 +46,25 @@ def label(folder: pathlib.Path) -> str:
     )
 
 
+def shard(folders: list[pathlib.Path], spec: str) -> list[pathlib.Path]:
+    """AGENT_SHARD="i/n": every n-th submission from the i-th, so one card run fits its time limit; the other folders
+    (stock references) run in every shard. Empty: all folders."""
+    if not spec:
+        return folders
+    i, n = (int(x) for x in spec.split("/"))
+    subs = [p for p in folders if p.parent.name == "submissions"]
+    keep = set(subs[i::n])
+    return [p for p in folders if p.parent.name != "submissions" or p in keep]
+
+
 def run(dirs: tuple[str, ...] = FOLDERS) -> int:
     """One process per submission, so a native crash or a hang costs one verdict; always exits 0 (the next steps read
     verdicts.json), and prints every verdict for the log."""
     env = {k: v for k, v in os.environ.items() if k not in ("TT_METAL_HOME", "PYTHONPATH", "LD_LIBRARY_PATH")}
     sfpi(env)
     found = []
-    for folder in sorted(p for d in dirs if (HERE / d).is_dir() for p in (HERE / d).iterdir() if p.is_dir()):
+    folders = sorted(p for d in dirs if (HERE / d).is_dir() for p in (HERE / d).iterdir() if p.is_dir())
+    for folder in shard(folders, os.environ.get("AGENT_SHARD", "")):
         try:
             done = subprocess.run(
                 [sys.executable, "host.py", f"{folder.parent.name}/{folder.name}"],
