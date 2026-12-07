@@ -696,6 +696,7 @@ def test_failed_questions_are_skipped_and_reported_and_the_run_goes_on(
         jobs=1,
         max_tokens=10,
         docs=False,
+        alloy_docs=False,
         tool=False,
         targets=None,
     )
@@ -866,3 +867,23 @@ def test_interface_is_not_a_tensix_face_and_spelled_out_wgmma_shapes_count() -> 
     assert awareness.score("tensix", "Q8", "Operands use the surface layout of the interface.", vocab)[0] == 0
     assert awareness.score("sm90", "Q7", "wgmma takes 64x256x16 for f16, N from 8 to 256.", vocab)[0] == 2
     assert awareness.score("sm90", "Q7", "wgmma: M is fixed at 64, N up to 256, K = 16.", vocab)[0] == 2
+
+
+def test_alloy_docs_tree_holds_facts_page_and_prompt_names_it(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """--alloy-docs is --docs plus alloy/FACTS.md in the tree, and the prompt says so."""
+    monkeypatch.setattr(awareness, "facts_page", lambda target: f"# Alloy catalog: {target}\n")
+    trees = awareness.docs_trees(tmp_path, facts=True)
+    assert (trees["tensix"] / "alloy" / "FACTS.md").read_text() == "# Alloy catalog: tensix\n"
+    assert not (awareness.docs_trees(tmp_path / "plain")["tensix"] / "alloy").exists()
+    seen: list[str] = []
+
+    def fake(endpoint: dict, pool: list[str], messages: list[dict], *rest: object, **kw: object) -> dict:
+        seen.append(messages[-1]["content"])
+        return {"choices": [{"message": {"content": "a"}, "finish_reason": "stop"}], "docs_calls": 0, "docs_cut": False,
+                "total_usage": {}}  # fmt: skip
+
+    monkeypatch.setattr(awareness, "tool_answer", fake)
+    awareness.answer({}, [], "m", 10, trees, ("tensix", "Q15", 0))
+    assert "`alloy/FACTS.md`" in seen[0]

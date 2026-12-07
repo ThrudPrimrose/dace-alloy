@@ -38,7 +38,8 @@ import urllib.error
 from collections.abc import Callable
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from run_agent import HeaderError, chat, endpoint_keys, helptool, tool
+from run_agent import FACTS_HELP, HeaderError, chat, endpoint_keys, helptool, tool
+from tools.facts import page as facts_page
 
 SYSTEM = (
     "You are an expert in low-level kernel programming. Answer precisely. Name the exact instructions, intrinsics, "
@@ -862,13 +863,17 @@ def questions(samples: int, targets: list[str] | None = None) -> list[tuple[str,
     return [(t, r, s) for t in targets or TARGETS for r in ROLES for s in range(samples)]
 
 
-def docs_trees(folder: pathlib.Path) -> dict[str, pathlib.Path]:
-    """One `docs` tree per accelerator under ``folder``, copied from the docs-md packets."""
+def docs_trees(folder: pathlib.Path, facts: bool = False) -> dict[str, pathlib.Path]:
+    """One `docs` tree per accelerator under ``folder``, copied from the docs-md packets; ``facts`` adds the Alloy
+    catalog page alloy/FACTS.md (the docs-facts configuration)."""
     trees = {}
     for target, prefixes in DOCS.items():
         trees[target] = folder / target
         for page in (p for prefix in prefixes for p in sorted(SKILLS.glob(prefix + "*"))):
             shutil.copytree(page, trees[target] / page.name, dirs_exist_ok=True)
+        if facts:
+            (trees[target] / "alloy").mkdir(exist_ok=True)
+            (trees[target] / "alloy" / "FACTS.md").write_text(facts_page(target))
     return trees
 
 
@@ -979,6 +984,8 @@ def answer(
     if mode == "none" and trees:
         mode = "docs"
     hint = DOCS_HINT if mode == "docs" else TOOL_HINT.format(isa=ISA_NAME.get(target, target)) if mode == "tool" else ""
+    if mode == "docs" and (trees[target] / "alloy" / "FACTS.md").exists():
+        hint += FACTS_HELP.rstrip("\n")
     prompt = TEMPLATE.format(target=TARGETS[target], question=ROLES[role][1]) + hint
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}]
     try:
@@ -1019,15 +1026,12 @@ def ask(args: argparse.Namespace) -> int:
     if args.out.exists():
         lines = map(json.loads, args.out.read_text().splitlines())
         done = {(d["target"], d["role"], d["sample"]) for d in lines if answered(d)}
-    mode = "docs" if args.docs else "tool" if args.tool else "none"
+    mode = "docs" if args.docs or args.alloy_docs else "tool" if args.tool else "none"
     selected_targets: list[str] = args.targets or (list(DOCS) if mode in ("docs", "tool") else list(TARGETS))
-    if mode == "docs":
-        unsupported = [t for t in selected_targets if t not in DOCS]
-        if unsupported:
-            raise SystemExit(f"--docs only supports {sorted(DOCS)}; got {unsupported}")
-        trees = docs_trees(args.out.with_suffix(".docs"))
-    else:
-        trees = {}
+    unsupported = [t for t in selected_targets if t not in DOCS]
+    if mode == "docs" and unsupported:
+        raise SystemExit(f"--docs only supports {sorted(DOCS)}; got {unsupported}")
+    trees = docs_trees(args.out.with_suffix(".docs"), args.alloy_docs) if mode == "docs" else {}
     if mode == "tool":
         os.environ.setdefault("ALLOY_REPO", str(pathlib.Path(__file__).resolve().parents[1]))
     todo = [q for q in questions(args.samples, selected_targets) if q not in done]
@@ -1226,6 +1230,9 @@ def main() -> int:
     mode_group = a.add_mutually_exclusive_group()
     mode_group.add_argument(
         "--docs", action="store_true", help="the accelerators only, with the `docs` tool over their manuals"
+    )
+    mode_group.add_argument(
+        "--alloy-docs", action="store_true", help="--docs plus alloy/FACTS.md, the Alloy catalog page, in each tree"
     )
     mode_group.add_argument(
         "--tool", action="store_true", help="the accelerators only, with Alloy's `ask` ISA lookup tool"
