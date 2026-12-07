@@ -62,6 +62,10 @@ def shared() -> dict[str, pathlib.Path]:
         for name in ("SPEC.md", "tasks.json", "e3/tasks.json", "agents/SPEC.md", "agents/tasks.json")
         if (STUDY / name.removeprefix("agents/")).is_file()
     }
+    if spec_override := os.environ.get("SPEC_FILE"):
+        spec_path = pathlib.Path(spec_override)
+        if spec_path.is_file():
+            files["SPEC.md"] = spec_path
     graupel = HERE / "accel" / "ref" / "graupel_cell.h"
     if graupel.is_file():
         files["graupel_ref.h"] = graupel
@@ -355,8 +359,243 @@ def help_call(name: str, args: dict) -> str:
 RETRY_WAITS = (30.0, 240.0)
 #: Seconds before resending a request every key throttled (429): the service allows 15 requests per minute per key.
 THROTTLE_WAITS = (5.0, 15.0)
-#: HTTP statuses a request is resent after: throttled, or the service failing.
-RETRY_STATUSES = {408, 429, 500, 502, 503, 504}
+#: HTTP statuses a request is resent after: throttled, overloaded (Anthropic 529), or the service failing.
+RETRY_STATUSES = {408, 429, 500, 502, 503, 504, 529}
+ANTHROPIC_VERSION = "2023-06-01"
+
+
+def is_anthropic(url: str) -> bool:
+    """Whether ``url`` targets Anthropic's Messages API rather than an OpenAI-compatible endpoint."""
+    return "api.anthropic.com" in url
+
+
+def is_openai(url: str) -> bool:
+    """Whether ``url`` targets OpenAI's own API, which takes tools with reasoning only through /responses."""
+    return "api.openai.com" in url
+
+
+def responses_input(messages: list[dict]) -> list[dict]:
+    """OpenAI-style chat messages as Responses API input items (tool calls and results become function items)."""
+    items: list[dict] = []
+    for msg in messages:
+        if msg["role"] == "tool":
+            items.append(
+                {"type": "function_call_output", "call_id": msg["tool_call_id"], "output": str(msg["content"])}
+            )
+            continue
+        if msg.get("content"):
+            items.append({"role": msg["role"], "content": str(msg["content"])})
+        items.extend(
+            {
+                "type": "function_call",
+                "call_id": tc["id"],
+                "name": tc["function"]["name"],
+                "arguments": tc["function"].get("arguments") or "{}",
+            }
+            for tc in msg.get("tool_calls") or []
+        )
+    return items
+
+
+def openai_payload(body: dict) -> dict:
+    """A chat-completions body as an OpenAI Responses API body: /chat/completions refuses function tools together with
+    reasoning_effort (HTTP 400 for gpt-6-luna and gpt-6.1-terra, 12-07)."""
+    payload: dict = {"model": body["model"], "input": responses_input(body["messages"]), "store": False}
+    if "max_tokens" in body:
+        payload["max_output_tokens"] = body["max_tokens"]
+    if body.get("effort"):
+        payload["reasoning"] = {"effort": body["effort"]}
+    if body.get("tools"):
+        payload["tools"] = [
+            {
+                "type": "function",
+                "name": t["function"]["name"],
+                "description": t["function"].get("description", ""),
+                "parameters": t["function"]["parameters"],
+            }
+            for t in body["tools"]
+        ]
+    return payload
+
+
+def responses_reply(resp: dict) -> dict:
+    """An OpenAI Responses API reply in the chat-completions reply shape."""
+    texts: list[str] = []
+    tool_calls: list[dict] = []
+    for item in resp.get("output") or []:
+        if item.get("type") == "message":
+            texts += [c.get("text", "") for c in item.get("content") or [] if c.get("type") == "output_text"]
+        elif item.get("type") == "function_call":
+            tool_calls.append(
+                {
+                    "id": item["call_id"],
+                    "type": "function",
+                    "function": {"name": item["name"], "arguments": item.get("arguments") or "{}"},
+                }
+            )
+    message: dict = {"role": "assistant", "content": "\n".join(texts)}
+    if tool_calls:
+        message["tool_calls"] = tool_calls
+    u = resp.get("usage") or {}
+    prompt, out = int(u.get("input_tokens") or 0), int(u.get("output_tokens") or 0)
+    cached = int((u.get("input_tokens_details") or {}).get("cached_tokens") or 0)
+    usage = {
+        "prompt_tokens": prompt,
+        "completion_tokens": out,
+        "total_tokens": prompt + out,
+        "prompt_tokens_details": {"cached_tokens": cached},
+    }
+    # an incomplete response (max_output_tokens) lost its end, like chat-completions' "length"
+    finish = "length" if resp.get("status") == "incomplete" else "stop"
+    return {"choices": [{"message": message, "finish_reason": finish}], "usage": usage}
+
+
+def add_user_block(converted: list[dict], block: dict) -> None:
+    """Append ``block`` to the trailing user message, or open one (Anthropic wants tool results and text in one turn)."""
+    if converted and converted[-1]["role"] == "user":
+        converted[-1]["content"].append(block)
+    else:
+        converted.append({"role": "user", "content": [block]})
+
+
+def tool_use_block(tc: dict) -> dict:
+    """One OpenAI tool call as an Anthropic ``tool_use`` block."""
+    raw_args = tc["function"].get("arguments") or "{}"
+    parsed = json.loads(raw_args) if isinstance(raw_args, str) else raw_args
+    if not isinstance(parsed, dict):
+        parsed = {}
+    return {"type": "tool_use", "id": tc["id"], "name": tc["function"]["name"], "input": parsed}
+
+
+def assistant_blocks(msg: dict) -> list[dict]:
+    """The text and tool_use blocks of one assistant message."""
+    blocks: list[dict] = []
+    if msg.get("content"):
+        blocks.append({"type": "text", "text": str(msg["content"])})
+    blocks.extend(tool_use_block(tc) for tc in msg.get("tool_calls") or [])
+    return blocks
+
+
+def cache_last_user(converted: list[dict]) -> None:
+    """Mark the last non-empty user message as a cache breakpoint once the history has three messages."""
+    if len(converted) < 3:
+        return
+    for entry in reversed(converted):
+        if entry["role"] == "user" and entry["content"]:
+            entry["content"][-1]["cache_control"] = {"type": "ephemeral"}
+            return
+
+
+def anthropic_messages(messages: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Convert OpenAI-style chat messages to Anthropic ``(system_blocks, messages)`` with prompt caching."""
+    system_parts: list[str] = []
+    converted: list[dict] = []
+    for msg in messages:
+        role = msg["role"]
+        if role == "system":
+            if msg.get("content"):
+                system_parts.append(str(msg["content"]))
+        elif role == "tool":
+            result = {
+                "type": "tool_result",
+                "tool_use_id": msg["tool_call_id"],
+                "content": str(msg.get("content") or ""),
+            }
+            add_user_block(converted, result)
+        elif role == "assistant":
+            blocks = assistant_blocks(msg)
+            if blocks:
+                converted.append({"role": "assistant", "content": blocks})
+        else:
+            add_user_block(converted, {"type": "text", "text": str(msg.get("content") or "")})
+    system_blocks = (
+        [{"type": "text", "text": "\n\n".join(system_parts), "cache_control": {"type": "ephemeral"}}]
+        if system_parts
+        else []
+    )
+    cache_last_user(converted)
+    return system_blocks, converted
+
+
+def flatten_tool_blocks(messages: list[dict]) -> list[dict]:
+    """Rewrite tool_use/tool_result blocks as text when a final turn omits ``tools`` (Anthropic requires tools otherwise)."""
+    out: list[dict] = []
+    for entry in messages:
+        blocks: list[dict] = []
+        for b in entry["content"]:
+            kind = b.get("type")
+            if kind == "tool_use":
+                blocks.append({"type": "text", "text": f"[tool call {b['name']}: {json.dumps(b.get('input') or {})}]"})
+            elif kind == "tool_result":
+                blocks.append({"type": "text", "text": f"[tool result]: {b.get('content', '')}"})
+            else:
+                blocks.append(b)
+        out.append({"role": entry["role"], "content": blocks})
+    return out
+
+
+def anthropic_payload(body: dict) -> dict:
+    """Convert an OpenAI chat-completions request body into an Anthropic Messages API request body."""
+    system_blocks, msgs = anthropic_messages(body["messages"])
+    if not body.get("tools"):
+        msgs = flatten_tool_blocks(msgs)
+    payload: dict = {
+        "model": body["model"],
+        "max_tokens": min(int(body.get("max_tokens") or 8192), 16384),
+        "messages": msgs,
+    }
+    if body.get("effort"):
+        payload["output_config"] = {"effort": body["effort"]}
+    if system_blocks:
+        payload["system"] = system_blocks
+    if body.get("tools"):
+        tools = [
+            {
+                "name": t["function"]["name"],
+                "description": t["function"].get("description", ""),
+                "input_schema": t["function"]["parameters"],
+            }
+            for t in body["tools"]
+        ]
+        tools[-1]["cache_control"] = {"type": "ephemeral"}
+        payload["tools"] = tools
+    return payload
+
+
+def anthropic_reply(resp: dict) -> dict:
+    """Convert an Anthropic Messages API response into the OpenAI chat-completions reply shape."""
+    texts: list[str] = []
+    tool_calls: list[dict] = []
+    for block in resp.get("content") or []:
+        if block.get("type") == "text":
+            texts.append(block.get("text", ""))
+        elif block.get("type") == "tool_use":
+            tool_calls.append(
+                {
+                    "id": block["id"],
+                    "type": "function",
+                    "function": {"name": block["name"], "arguments": json.dumps(block.get("input") or {})},
+                }
+            )
+    message: dict = {"role": "assistant", "content": "\n".join(texts)}
+    if tool_calls:
+        message["tool_calls"] = tool_calls
+    u = resp.get("usage") or {}
+    uncached = int(u.get("input_tokens") or 0)
+    cache_create = int(u.get("cache_creation_input_tokens") or 0)
+    cache_read = int(u.get("cache_read_input_tokens") or 0)
+    out = int(u.get("output_tokens") or 0)
+    prompt = uncached + cache_create + cache_read
+    usage = {
+        "prompt_tokens": prompt,
+        "completion_tokens": out,
+        "total_tokens": prompt + out,
+        "prompt_tokens_details": {"cached_tokens": cache_read},
+        "cache_creation_input_tokens": cache_create,
+        "uncached_input_tokens": uncached,
+    }
+    finish = "length" if resp.get("stop_reason") == "max_tokens" else resp.get("stop_reason")
+    return {"choices": [{"message": message, "finish_reason": finish}], "usage": usage}
 
 
 def keys(names: str, environ: dict[str, str]) -> list[str]:
@@ -509,18 +748,49 @@ def hold(key: str, folder: pathlib.Path, reply: str) -> None:
 
 def attempt(url: str, path: str, data: bytes, key: str) -> tuple[dict | None, int, str]:
     """One send: the reply, else the status (0: no answer) and the cause to log. A refusal no wait cures raises."""
+    headers = (
+        {"Content-Type": "application/json", "x-api-key": key, "anthropic-version": ANTHROPIC_VERSION}
+        if is_anthropic(url)
+        else {"Content-Type": "application/json", "Authorization": f"Bearer {key}"}
+    )
     try:
-        status, reply = post(url, path, data, {"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
+        status, reply = post(url, path, data, headers)
         if status == 200:
-            return json.loads(reply), 200, ""  # a cut or non-JSON body (a proxy's page) raises below and is sent again
+            parsed = json.loads(reply)
+            if is_anthropic(url):
+                return anthropic_reply(parsed), 200, ""
+            return (responses_reply(parsed) if is_openai(url) else parsed), 200, ""
         if status not in RETRY_STATUSES:
-            raise urllib.error.HTTPError(url, status, reply[:200].decode(errors="replace"), None, io.BytesIO(reply))  # type: ignore[arg-type]
+            detail = reply[:400].decode(errors="replace")
+            print(f"http {status} from {url}: {detail}", file=sys.stderr, flush=True)
+            raise urllib.error.HTTPError(url, status, detail, None, io.BytesIO(reply))  # type: ignore[arg-type]
         # The service's reason (which limit: per-minute, parallel requests, a key's budget) goes to the log.
         return None, status, f"HTTP {status} {reply[:160].decode(errors='replace')}".replace("\n", " ").strip()
     except urllib.error.HTTPError:
         raise
     except (OSError, http.client.HTTPException, ValueError) as error:  # refused, reset, a proxy's answer, a cut body
         return None, 0, f"{type(error).__name__} {error}"[:200]
+
+
+def request_path(url: str) -> str:
+    """The endpoint path of the service ``url`` names."""
+    if is_anthropic(url):
+        return "/messages"
+    return "/responses" if is_openai(url) else "/chat/completions"
+
+
+def wire_body(url: str, body: dict) -> dict:
+    """The request body in the dialect of the service ``url`` names."""
+    if is_anthropic(url):
+        return anthropic_payload(body)
+    return openai_payload(body) if is_openai(url) else body
+
+
+def pacer_folder(anthropic: bool) -> pathlib.Path | None:
+    """The shared key-pacer folder from KEY_PACER; Anthropic requests are never paced."""
+    if anthropic or not os.environ.get("KEY_PACER"):
+        return None
+    return pathlib.Path(os.environ["KEY_PACER"])
 
 
 def chat(url: str, pool: list[str], body: dict, log: list[float], header_tries: int = 0) -> dict:
@@ -531,9 +801,10 @@ def chat(url: str, pool: list[str], body: dict, log: list[float], header_tries: 
     failure (5xx, a lost connection) waits RETRY_WAITS, doubling over this request's failures only: counted over the
     episode, one bad hour made every later wait 600 s (oss120b on ault, 12-01). With ``header_tries``, a 500 on a
     tool-call header is sent again at once (it resamples) and raises HeaderError after that many."""
-    path = urllib.parse.urlsplit(url).path + "/chat/completions"
-    data = json.dumps(body).encode()
-    folder = pathlib.Path(os.environ["KEY_PACER"]) if os.environ.get("KEY_PACER") else None
+    anthropic = is_anthropic(url)
+    path = urllib.parse.urlsplit(url).path + request_path(url)
+    data = json.dumps(wire_body(url, body)).encode()
+    folder = pacer_folder(anthropic)
     failures, refused, headers = 0, 0, 0
     while True:
         key, reply, status, cause = send(url, path, data, pool, folder)
@@ -614,7 +885,8 @@ def endpoint_keys(endpoint: dict) -> list[str]:
     else the content of ``key_file``."""
     if "key_env" in endpoint:
         # Hosted keys: every episode of every run paces through one shared folder (NFS home), unless KEY_PACER says.
-        os.environ.setdefault("KEY_PACER", str(pathlib.Path.home() / ".cache" / "alloy" / "key-pacer"))
+        if not is_anthropic(endpoint.get("url", "")):
+            os.environ.setdefault("KEY_PACER", str(pathlib.Path.home() / ".cache" / "alloy" / "key-pacer"))
         pool = keys(endpoint["key_env"], dict(os.environ))
         start = int(os.environ.get("KEY_SLOT", "0")) % len(pool)
         return pool[start:] + pool[:start]
@@ -666,10 +938,11 @@ def no_tool_outcome(
 def model_turn(endpoint: dict, pool: list[str], messages: list[dict], tools: list[dict],
                waits: list[float]) -> tuple[dict | None, str]:  # fmt: skip
     """The model's reply, or None and why the episode ends: a refusal no wait cures (a context overflow)."""
+    body: dict = {"model": endpoint["model"], "messages": messages, "tools": tools}
+    if endpoint.get("effort"):
+        body["effort"] = endpoint["effort"]
     try:
-        return chat(
-            endpoint["url"], pool, {"model": endpoint["model"], "messages": messages, "tools": tools}, waits
-        ), ""
+        return chat(endpoint["url"], pool, body, waits), ""
     except urllib.error.HTTPError as error:
         if error.code in (401, 403):  # a bad key: no run.json, so the episode runs again, not counted
             raise

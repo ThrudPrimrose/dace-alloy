@@ -120,7 +120,7 @@ def docs_request(args: dict) -> list[str]:
 
 def request(name: str, args: dict) -> list[str]:
     """The command line of one `ask` (its "args" as typed) or `docs` call (:func:`docs_request`)."""
-    return shlex.split(args.get("args", "")) if name == "ask" else docs_request(args)
+    return shlex.split(str(args.get("args") or "")) if name == "ask" else docs_request(args)
 
 
 def relative(text: str) -> str:

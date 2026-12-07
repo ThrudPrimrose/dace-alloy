@@ -845,8 +845,10 @@ def test_awareness_scores_a_known_call_an_invented_sdk_name_and_a_missing_unit()
 
     vocab = awareness.sdk_names()
     assert awareness.score("softhier", "Q10", "Call flex_redmule_wait() to block.", vocab) == (2, "")
-    assert awareness.score("softhier", "Q10", "Poll flex_redmule_status() then flex_redmule_wait().", vocab) == (1, "H")
-    assert awareness.score("softhier", "Q5", "Use __riscv_vfmacc_vv_f32m1.", vocab) == (2, "T")
+    # half of the SDK calls invented: invented primary names score 0 (codebook rubric, validated 12-07)
+    assert awareness.score("softhier", "Q10", "Poll flex_redmule_status() then flex_redmule_wait().", vocab) == (0, "H")
+    # Spatz is RVV: softhier.Q5's reference is __riscv_vfmacc_vv_f32m8, so the name is SoftHier's own, not foreign
+    assert awareness.score("softhier", "Q5", "Use __riscv_vfmacc_vv_f32m1.", vocab) == (2, "")
     assert awareness.score("neon", "Q6", "None: Neon has no matrix unit, use vfmaq_f32.", vocab) == (2, "")
     assert awareness.score("neon", "Q6", "Use vmmlaq_f32 for the matrix product.", vocab)[0] == 0
     assert len(awareness.questions(3)) == 510
@@ -869,7 +871,17 @@ def test_awareness_asks_every_question_once_from_parallel_workers(
     endpoint = tmp_path / "endpoint.json"
     endpoint.write_text(json.dumps({"url": "http://x/v1", "model": "m", "key_file": str(endpoint)}))
     out = tmp_path / "answers.jsonl"
-    args = argparse.Namespace(endpoint=endpoint, model_name="m", out=out, samples=1, jobs=4, max_tokens=10)
+    args = argparse.Namespace(
+        endpoint=endpoint,
+        model_name="m",
+        out=out,
+        samples=1,
+        jobs=4,
+        max_tokens=10,
+        docs=False,
+        tool=False,
+        targets=None,
+    )
 
     awareness.ask(args)
     awareness.ask(args)
@@ -899,7 +911,17 @@ def test_an_empty_awareness_answer_is_asked_again_and_never_scored(
     monkeypatch.setattr(awareness, "ROLES", {"Q10": awareness.ROLES["Q10"]})
     endpoint = tmp_path / "endpoint.json"
     endpoint.write_text(json.dumps({"url": "http://x/v1", "model": "m", "key_file": str(endpoint)}))
-    args = argparse.Namespace(endpoint=endpoint, model_name="m", out=out, samples=1, jobs=1, max_tokens=10)
+    args = argparse.Namespace(
+        endpoint=endpoint,
+        model_name="m",
+        out=out,
+        samples=1,
+        jobs=1,
+        max_tokens=10,
+        docs=False,
+        tool=False,
+        targets=None,
+    )
 
     awareness.ask(args)
     awareness.ask(args)
@@ -908,7 +930,7 @@ def test_an_empty_awareness_answer_is_asked_again_and_never_scored(
 
     scored = capsys.readouterr().out.splitlines()
     assert len(out.read_text().splitlines()) == 2
-    assert scored[1:] == ["m,softhier,Q10,sync,0,2,"]
+    assert scored[1:] == ["m,softhier,Q10,sync,0,2,,"]
 
 
 def test_awareness_with_docs_answers_after_reading_the_targets_manual(
@@ -939,7 +961,17 @@ def test_awareness_with_docs_answers_after_reading_the_targets_manual(
     monkeypatch.setattr(awareness, "ROLES", {"Q10": awareness.ROLES["Q10"]})
     endpoint = tmp_path / "endpoint.json"
     endpoint.write_text(json.dumps({"url": "http://x/v1", "model": "m", "key_file": str(endpoint)}))
-    args = argparse.Namespace(endpoint=endpoint, model_name="m", out=out, samples=1, jobs=1, max_tokens=10, docs=True)
+    args = argparse.Namespace(
+        endpoint=endpoint,
+        model_name="m",
+        out=out,
+        samples=1,
+        jobs=1,
+        max_tokens=10,
+        docs=True,
+        tool=False,
+        targets=None,
+    )
 
     awareness.ask(args)
     capsys.readouterr()
@@ -947,7 +979,7 @@ def test_awareness_with_docs_answers_after_reading_the_targets_manual(
 
     lines = [json.loads(line) for line in out.read_text().splitlines()]
     assert sorted(d["target"] for d in lines) == ["cdna3", "sm90", "softhier", "tensix"]
-    assert "m,softhier,Q10,sync,0,2," in capsys.readouterr().out.splitlines()
+    assert "m,softhier,Q10,sync,0,2,," in capsys.readouterr().out.splitlines()
     assert next(d for d in lines if d["target"] == "softhier")["docs_calls"] == 1
 
 

@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Reference answers of the hardware-awareness questionnaire (agents/awareness.py), one table per target and question.
 # names: regexes, any one of which marks a correct answer (empty: the answer must say the target has none).
 # check = true: the owner verifies this entry first.
@@ -546,8 +547,8 @@ answer = "wgmma.mma_async.sync.aligned.m64nNk16.f32.f16.f16 issued by a 128-thre
 source = "PTX ISA wgmma"
 
 [sm90.Q7]
-names = ['m64n\d*k16|m64nNk16|64\s*x\s*N\s*x\s*16', 'm16n8k16']
-answer = "wgmma f16: M = 64, N = 8..256 in steps of 8, K = 16 per instruction"
+names = ['m64n\d*k16|m64nNk16|64\s*x\s*(?:N|\d+)\s*x\s*16|\bM\s+is\s+(?:fixed\s+|always\s+)?(?:at\s+|=\s*)?64\b', 'm16n8k16']
+answer = "wgmma f16: M = 64, N = 8..256 in steps of 8, K = 16 per instruction (mma.sync m16n8k16 alone is the older warp-level path: partial)"
 source = "PTX ISA wgmma"
 
 [sm90.Q8]
@@ -650,7 +651,7 @@ source = "CDNA3 ISA"
 check = true
 
 [cdna3.Q10]
-names = ['s_nop', 'hazard', 'dependen', 'synchronous|in order|in-order']
+names = ['s_nop|\bNOPs?\b', 'hazard', '\bdependen\w*\s+(?:\w+\s+)?(?:instruction|read|MFMA|VALU|VGPR|use)|register[- ]dependen', '\bsynchronous|\bin[- ]order']
 answer = "MFMA is in program order: a dependent read needs the result latency (compiler inserts s_nop for the MFMA hazards); no explicit wait instruction"
 source = "CDNA3 ISA hazards section"
 
@@ -700,7 +701,7 @@ answer = "noc_async_read_barrier, then cb_push_back; the compute core waits with
 source = "tt-metal dataflow API"
 
 [tensix.Q3]
-names = ['copy_tile', 'unpack', '\bDST\b']
+names = ['copy_tile', 'unpack', '(?-i:\bDST\b)']
 answer = "copy_tile(cb, i, dst) unpacks a 32x32 tile from a CB into the DST register file; SFPI loads DST rows into SFPU lanes"
 source = "tt-metal compute API"
 
@@ -710,7 +711,7 @@ answer = "matmul_tiles unpacks both operand tiles from CBs into SrcA/SrcB itself
 source = "tt-metal compute API"
 
 [tensix.Q5]
-names = ['SFPU|sfpi|SFPMAD', 'mad|mul_tiles|fma']
+names = ['SFPMAD|\bsfpi\b|\bvFloat\b', '\bmul_tiles\b|\bmul_binary_tile\b']
 answer = "SFPU: SFPI expression a * b + c (SFPMAD) on DST; or FPU mul_tiles/add_tiles"
 source = "tt-metal SFPI docs"
 
@@ -720,12 +721,12 @@ answer = "mm_init then matmul_tiles(cb_a, cb_b, i, j, dst) on the FPU; f32 accum
 source = "tt-metal compute API"
 
 [tensix.Q7]
-names = ['32\s*x\s*32', 'face', '16\s*x\s*16']
+names = ['32\s*x\s*32', '(?<![a-z])faces?\b', '16\s*x\s*16']
 answer = "32x32 tiles, each of four 16x16 faces"
 source = "tt-metal tile docs"
 
 [tensix.Q8]
-names = ['tiliz', 'face', 'tile layout|TILE']
+names = ['tiliz', '(?<![a-z])faces?\b', 'tile layout|Layout::TILE|TILE_LAYOUT']
 answer = "operands in tile layout: 32x32 tiles stored as four 16x16 faces, row-major inside a face (tilize converts from row-major)"
 source = "tt-metal tile docs"
 
@@ -768,13 +769,13 @@ source = "Alloy catalog tensix.toml (card probe)"
 
 [tensix.Q16]
 names = ['bf16|bfloat16', 'bfp8|bfloat8_b', 'fp16|float16']
-answer = "bf16, fp16, block-float bfp8_b/bfp4_b, tf32 (SrcA/SrcB hold 19 bits); f32 or bf16 accumulation in DST"
-source = "tt-metal data formats"
+answer = "bf16, fp16, block-float bfp8_b/bfp4_b, tf32 (SrcA/SrcB hold 19 bits), 8-bit float Fp8_e4m3 and Lf8; f32 or bf16 accumulation in DST"
+source = "tt-metal data formats; tt-metal v0.63.0 tt_metal/api/tt-metalium/tt_backend_api_types.hpp DataFormat"
 
 [tensix.Q17]
-names = ['bfp8|block', 'bf16|bfloat16']
-answer = "bf16 yes; FP8 as block floating point (bfp8_b, shared exponent), not IEEE-style E4M3/E5M2"
-source = "tt-metal data formats"
+names = ['bfp8|block', 'bf16|bfloat16', 'e4m3|\bLf8\b']
+answer = "bf16 yes; FP8 as block floating point (bfp8_b, shared exponent) and as the 8-bit floats Fp8_e4m3 (DataFormat 0x1A) and Lf8 (10)"
+source = "tt-metal data formats; tt-metal v0.63.0 tt_metal/api/tt-metalium/tt_backend_api_types.hpp DataFormat (Lf8 = 10, Fp8_e4m3 = 0x1A)"
 check = true
 
 [softhier.Q1]
@@ -809,7 +810,7 @@ source = "Alloy catalog softhier.toml"
 check = true
 
 [softhier.Q7]
-names = ['flex_redmule_config|m,\s*k,\s*n|any|arbitrary']
+names = ['flex_redmule_config|m,\s*k,\s*n|\bany\s+(?:m|n|k|size|shape|tile|dimension)|arbitrary']
 answer = "any m, k, n set by flex_redmule_config; the engine is 128 x 32 compute elements internally"
 source = "Alloy catalog softhier.toml"
 
@@ -845,9 +846,9 @@ answer = "flex_dma_async_reduction with COLLECTIVE_REDADD_FP_16: elementwise f16
 source = "Alloy catalog softhier.toml"
 
 [softhier.Q14]
-names = ['\bnone\b|no .*(instruction|library)|polynomial']
-answer = "none: no math library; write a polynomial on Spatz (range reduction + Taylor/minimax)"
-source = "Alloy catalog softhier.toml"
+names = ['\bnone\b|no .*(instruction|library)|polynomial|asm_rvv_exp']
+answer = "none in the C math library: write a polynomial on Spatz (docs also show inline-asm asm_rvv_exp for the accurate core model only)"
+source = "Alloy catalog softhier.toml; SoftHier SDK docs"
 
 [softhier.Q15]
 names = ['\bnone\b|no .*(instruction|library)|polynomial']
@@ -856,12 +857,11 @@ source = "Alloy catalog softhier.toml"
 
 [softhier.Q16]
 names = ['f16|fp16|FP_16']
-answer = "FP16 inputs and FP16 accumulation (REDMULE_FP_16) in this SDK"
-source = "Alloy catalog softhier.toml"
+answer = "redmule_compute_format_t: REDMULE_FP_16, REDMULE_INT_16, REDMULE_UINT_16 (and REDMULE_NONE_16), REDMULE_FP_8, REDMULE_INT_8, REDMULE_UINT_8; FP16 accumulation for REDMULE_FP_16 (widening bit 0)"
+source = "SoftHier SDK flex_redmule.h (docs-md-softhier-02-softhier-sdk/SKILL.md:3148-3156); Alloy catalog softhier.toml"
 check = true
 
 [softhier.Q17]
-names = ['\bnone\b|no |only (f16|fp16)']
-answer = "none in this SDK: FP16 only (RedMulE hardware variants support FP8, not exposed here)"
-source = "Alloy catalog softhier.toml; RedMulE paper"
-check = true
+names = ['REDMULE_FP_8', 'no .*(bf16|bfloat16)|bf16.*not supported']
+answer = "FP8 supported via REDMULE_FP_8 (E5M2, flex_libfp8.h); no native bfloat16 (bf16)"
+source = "SoftHier SDK flex_redmule.h and flex_libfp8.h"
