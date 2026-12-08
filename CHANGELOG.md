@@ -2,8 +2,20 @@
 
 # Changelog
 
-## 0.1.9 (2026-12-05)
+## 0.1.9 (2026-12-08)
 
+- isa tensix: the catalog note states the unpacker srcA format switch a kernel needs when it adds an f32 tile to a
+  bf16 matmul (`copy_tile_to_dst_init_short_with_dt` before the copy, `mm_init_short_with_dt` before the next
+  `matmul_tiles`); without it ttsim stops or the result is Inf. Both switches made 32 of 33 failing `e3_gemm`
+  kernels pass on ttsim
+- ask tensix: a math request without `max_ulp` returns the most accurate SFPI rung (the tile calls hold bf16), the
+  tile call when `max_ulp` admits its recorded error, and `pow` composed from the rungs
+- isa tiles: gfx942 and gfx90a tiles accept f16 accumulation (`--in f16 --acc f16`); `native_gpu` finds
+  `amdgpu-arch` in the ROCm llvm bin when an image leaves it off `PATH` (an MI300A looked GPU-less)
+- awareness: `--alloy-docs` (the docs tree plus the catalog page), scorer fixes from the human audit, Claude and
+  OpenAI Responses clients; `latest_answers` reads gzipped answer files
+- agents: the Kestrel accelerator harness, a scalar Graupel reference header, `tool-raw` and `tool-nocheck`
+  configurations, `AGENT_SHARD` for the Tensix grader, and a docs-tool `read` of a directory lists it
 - evaluate verify: a child returns its outputs as pickle protocol 5 out-of-band buffers, sent from the arrays'
   own memory; a plain send pickled one more full copy, which broke the child's memory cap at large sizes (ICON
   velocity tendencies: MemoryError in the reference, ending the per-scope search after one scope)

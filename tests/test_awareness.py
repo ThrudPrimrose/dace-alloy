@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Reproducer tests for hardware-awareness questionnaire parsing and scoring fixes."""
 
+import gzip
 import json
 import pathlib
 import sys
@@ -887,3 +888,16 @@ def test_alloy_docs_tree_holds_facts_page_and_prompt_names_it(
     monkeypatch.setattr(awareness, "tool_answer", fake)
     awareness.answer({}, [], "m", 10, trees, ("tensix", "Q15", 0))
     assert "`alloy/FACTS.md`" in seen[0]
+
+
+def test_latest_answers_reads_gzipped_answer_files_like_plain_ones(tmp_path: pathlib.Path) -> None:
+    """Frozen artifact answers ship as .jsonl.gz (alloy-artifacts experiments/hab/answers, 12-08)."""
+    line = {"model": "m", "target": "tensix", "role": "mma", "sample": 0, "answer": "matmul_tiles"}
+    plain = tmp_path / "a.jsonl"
+    plain.write_text(json.dumps(line) + "\n")
+    packed = tmp_path / "a.jsonl.gz"
+    packed.write_bytes(gzip.compress(plain.read_bytes()))
+
+    sut = awareness.latest_answers([packed])
+
+    assert sut == awareness.latest_answers([plain]) == [line]

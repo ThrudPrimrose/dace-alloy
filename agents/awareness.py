@@ -1,7 +1,7 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Hardware-awareness questionnaire: what a model knows about each target without tools, one question per role of
-the abstract machine (notes/hardware-awareness-questionnaire.md).
+the abstract machine (alloy-artifacts: experiments/hab/questionnaire.md).
 
   python agents/awareness.py ask   --endpoint E.json --model-name kimik31 --out answers-kimik31.jsonl [--jobs 20]
   python agents/awareness.py ask   ... --model-name kimik31-docs --docs        # the accelerators, with their manuals
@@ -24,6 +24,7 @@ pass by hand follows.
 import argparse
 import concurrent.futures
 import csv
+import gzip
 import json
 import multiprocessing
 import os
@@ -773,7 +774,7 @@ def invention_cap(target: str, found: list[str], bad: set[str], key: str | tuple
 
 def score(target: str, role: str, answer: str, vocab: dict[str, set[str]]) -> tuple[int, str]:
     """The automatic score (2 right, 1 partial, 0 wrong) and flags: the key match outside invented names, the invention
-    cap, then the wrong-claim ceilings. Validated against blind double-coded and human labels (notes/hab-agent-codes-1207.csv)."""
+    cap, then the wrong-claim ceilings. Validated against blind double-coded and human labels (alloy-artifacts: experiments/hab/agent-codes.csv)."""
     flags = flags_of(target, answer, vocab)
     found, bad = own_names(target, norm_text(answer), vocab)
     text = plain(answer)
@@ -1057,10 +1058,11 @@ def ask(args: argparse.Namespace) -> int:
 
 
 def latest_answers(files: list[pathlib.Path]) -> list[dict]:
-    """The latest valid answer per (model, target, role, sample) across JSONL files, in key order."""
+    """The latest valid answer per (model, target, role, sample) across JSONL files (``.jsonl.gz`` too), in key order."""
     latest: dict[tuple[str, str, str, int], dict] = {}
     for f in files:
-        for d in filter(answered, map(json.loads, f.read_text().splitlines())):
+        text = gzip.decompress(f.read_bytes()).decode() if f.suffix == ".gz" else f.read_text()
+        for d in filter(answered, map(json.loads, text.splitlines())):
             latest[(d["model"], d["target"], d["role"], int(d["sample"]))] = d
     return [latest[k] for k in sorted(latest)]
 
