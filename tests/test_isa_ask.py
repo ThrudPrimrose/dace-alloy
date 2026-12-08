@@ -12,7 +12,7 @@ import subprocess
 import pytest
 
 from alloy.isa import ask as ask_module
-from alloy.isa import simt, tensix, tile
+from alloy.isa import tile
 from alloy.isa.__main__ import main
 from alloy.isa.ask import (
     INVALID,
@@ -32,6 +32,8 @@ from alloy.isa.ask import (
     ask,
     ask_all,
 )
+from alloy.targets.simt import isa as simt
+from alloy.targets.tensix import isa as tensix
 from helpers import sample
 
 TILE = {"a": Operand("shared", "f16", (64, 64), "row_major", "b128"),

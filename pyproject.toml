@@ -43,7 +43,7 @@ nvgpu = ["dace-alloy[bench]", "cupy-cuda13x"]
 amdgpu = ["dace-alloy[bench]", "cupy ; platform_machine == 'x86_64'"]
 dev = ["dace-alloy[bench,mcp]", "mpmath", "mypy", "pre-commit", "pyright", "pytest", "pytest-timeout", "pytest-xdist", "ruff==0.17.6"]
 # What GVSoC's build and launcher (gapy) import, from gvsoc's requirement files without the documentation tools and
-# the build tools, at versions that agree with the rest of the lock; the SoftHier v1 image runs with exactly these (alloy/isa/softhier_pins.toml; helpers/build_softhier.sh installs it).
+# the build tools, at versions that agree with the rest of the lock; the SoftHier v1 image runs with exactly these (alloy/targets/softhier/softhier_pins.toml; helpers/build_softhier.sh installs it).
 softhier = ["argparse==1.4.0", "beautifulsoup4==4.15.0", "hjson==3.1.0", "html2text==2025.4.15",
     "lz4==4.4.5", "mako==1.4.3", "marko==2.2.5", "matplotlib==3.11.2", "mistune==3.4.0", "ninja==1.13.2",
     "pandas==3.0.6", "pexpect==4.9.0", "ppk2_api==0.9.2", "prettytable==3.19.0", "psutil==7.2.2",
@@ -64,7 +64,7 @@ alloy-speculative = "alloy.dace_backend:speculative"
 include = ["alloy*"]
 
 [tool.setuptools.package-data]
-alloy = ["configuration_matrix.toml", "gpu_matrix.toml", "isa/*.h", "isa/*.cuh", "hb_plugin/plugin.toml", "hb_plugin/docs_manifest.json", "hb_plugin/skills/*/SKILL.md", "hb_plugin/prompt/*.md", "hb_plugin/prompt/*.yaml", "hb_plugin/prompt/*/*.md", "hb_plugin/tools/*.py", "hb_plugin/routes/*.py", "isa/*.toml", "softhiergen/runtime/include/softhiergen/*"]
+alloy = ["configuration_matrix.toml", "gpu_matrix.toml", "isa/*.h", "isa/*.cuh", "hb_plugin/plugin.toml", "hb_plugin/docs_manifest.json", "hb_plugin/skills/*/SKILL.md", "hb_plugin/prompt/*.md", "hb_plugin/prompt/*.yaml", "hb_plugin/prompt/*/*.md", "hb_plugin/tools/*.py", "hb_plugin/routes/*.py", "isa/*.toml", "targets/*/*.toml", "targets/softhier/lower/runtime/include/softhiergen/*"]
 
 [tool.uv.sources]
 # build_check (bench #283) is in no bench release yet: the bench and its agent package at the workspace's bench pin
@@ -105,12 +105,12 @@ ignore_missing_imports = true
 # The benchmark plugin, the SoftHier backend and the Tensix movement nodes subclass the benchmark's and DaCe's classes, which the skip above
 # makes Any.
 [[tool.mypy.overrides]]
-module = ["alloy.hb_plugin", "alloy.hb_plugin.*", "alloy.softhiergen", "alloy.softhiergen.*", "alloy.tensixgen.movement"]
+module = ["alloy.hb_plugin", "alloy.hb_plugin.*", "alloy.targets.softhier.lower", "alloy.targets.softhier.lower.*", "alloy.targets.tensix.lower.movement"]
 disallow_subclassing_any = false
 
-# The GVSoC verdicts hash this file's bytes (alloy.isa.softhier.digest): an edit voids every recorded run.
+# The GVSoC verdicts hash this file's bytes (alloy.targets.softhier.isa.digest): an edit voids every recorded run.
 [[tool.mypy.overrides]]
-module = ["alloy.isa.softhier_harness"]
+module = ["alloy.targets.softhier.harness"]
 disallow_any_generics = false
 disallow_untyped_calls = false
 disable_error_code = ["operator"]  # its dict-of-callables lookups
@@ -120,8 +120,8 @@ disable_error_code = ["operator"]  # its dict-of-callables lookups
 venvPath = "."
 venv = ".venv"
 include = ["alloy", "tests", "helpers"]
-# Hashed into the GVSoC verdicts (alloy.isa.softhier.digest), so left as recorded.
-ignore = ["alloy/isa/softhier_harness.py"]
+# Hashed into the GVSoC verdicts (alloy.targets.softhier.isa.digest), so left as recorded.
+ignore = ["alloy/targets/softhier/harness.py"]
 typeCheckingMode = "strict"
 # Types that come from the untyped libraries above are unknown to pyright; every type Alloy declares is checked.
 reportMissingTypeStubs = "none"

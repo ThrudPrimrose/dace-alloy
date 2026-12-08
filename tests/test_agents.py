@@ -14,7 +14,7 @@ from typing import Any
 
 import pytest
 
-from alloy.isa import softhier
+from alloy.targets.softhier import isa as softhier
 
 AGENTS = pathlib.Path(__file__).resolve().parent.parent / "agents"
 
@@ -451,7 +451,7 @@ def test_tensix_host_loads_graupel_data_from_local_e3_folder_when_exported(
 def test_softhier_catalog_documents_redmule_and_spatz_hazards() -> None:
     # Reproducer: softhier.toml must document Spatz->RedMulE async sync, flex_redmule_wait() blocking + memory barrier,
     # unimplemented vfwcvt/vfncvt, and Spatz stack-spill/vlenb CSR 0xc22 hazard without invalidating GVSoC digests.
-    from alloy.isa import softhier
+    from alloy.targets.softhier import isa as softhier
 
     by_key = {row.key(): row for row in softhier.rows()}
     assert "memory" in by_key["mma"].note and "flex_intra_cluster_sync" in by_key["mma"].note

@@ -5,7 +5,10 @@ it picks, and ``ask`` its feasible or refused answers, through the functions her
 
 from collections.abc import Sequence
 
-from alloy.isa import OPS, ask, softhier, tensix, tensix_harness
+from alloy.isa import OPS, ask
+from alloy.targets.softhier import isa as softhier
+from alloy.targets.tensix import harness as tensix_harness
+from alloy.targets.tensix import isa as tensix
 
 __all__ = ["checked", "feasible_lines", "refusal_lines", "softhier_row_lines", "softhier_tail", "tensix_row_lines",
            "tensix_rung_lines", "tensix_target_note", "tensix_title"]  # fmt: skip

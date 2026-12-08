@@ -57,10 +57,10 @@ Layout:
   compile-and-run-verified C skeletons per loop schedule, with the compiler flags that ask gcc/clang for the same shape.
   This is the bridge between DaCe's auto-vectorized intrinsic code and the math an agent reasons in.
 - `alloy/heuristics/`: what Alloy picks without timing: `predict`, `prune`, `fission`, `fp`, `ranges`.
-- `alloy/tensixgen/`: Tenstorrent Tensix code generation from DaCe tile SDFGs (`backend.py`, `split.py`, `ttsim.py`),
+- `alloy/targets/tensix/lower/`: Tenstorrent Tensix code generation from DaCe tile SDFGs (`backend.py`, `split.py`, `ttsim.py`),
   lowering checked `tensix.toml` rows and automatically substituting card-checked SFPI rungs where `tt-metal` 0.63 misses
   f32 tolerance.
-- `alloy/softhiergen/`: SoftHier v1 code generation as a DaCe target (importing it registers the storages, the
+- `alloy/targets/softhier/lower/`: SoftHier v1 code generation as a DaCe target (importing it registers the storages, the
   schedule and the expansions); `program.generate` lowers an SDFG to one C++ unit, and `gate/` checks the programs on
   GVSoC on ault. `docs/softhiergen.md` describes the code as built, and `docs/tile-backends.md` compares it with tensixgen; update both with every change of behavior.
 - `alloy/`: `api` (`generate`, the entry point), `dace_backend` (Alloy behind `SDFG.compile`), `gpu` / `gpu_build` /

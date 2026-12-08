@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copyright 2026 ETH Zurich and the Alloy authors. SPDX-License-Identifier: GPL-3.0-or-later
-# Build the SoftHier v1 stack the rows of alloy/isa/softhier.toml run on, from alloy/isa/softhier_pins.toml, into one
+# Build the SoftHier v1 stack the rows of alloy/targets/softhier/softhier.toml run on, from alloy/targets/softhier/softhier_pins.toml, into one
 # prefix: GVSoC with the target pulp.chips.soft_hier_old.flex_cluster, SystemC, DRAMSys, the softhier-sdk, the GCC 14
 # RISC-V toolchain, and a Python venv for GVSoC's launcher. Run it inside the pinned base image with the prefix at the
 # path the image will hold it (helpers/build_softhier_image.sh does both); a GVSoC install is not relocatable.
@@ -10,7 +10,7 @@ set -euo pipefail
 ALLOY=$(cd "${1:?the alloy checkout}" && pwd)
 PREFIX=${2:-/opt/softhier}
 JOBS=${3:-$(nproc)}
-PINS=$ALLOY/alloy/isa/softhier_pins.toml
+PINS=$ALLOY/alloy/targets/softhier/softhier_pins.toml
 BUILD=${TMPDIR:-/tmp}/softhier-build-$$
 mkdir -p "$PREFIX" "$BUILD"
 cd "$PREFIX"
@@ -115,7 +115,7 @@ fi
 export LD_LIBRARY_PATH=$PREFIX/gvsoc/third_party/DRAMSys:$SYSTEMC_HOME/lib64:${LD_LIBRARY_PATH:-}
 
 # GVSoC for the v1 configuration; the SDK's headers take the v1 flex_cluster_arch.h beside themselves
-python3 "$ALLOY/alloy/isa/softhier_harness.py" arch "$ALLOY/alloy/isa/softhier.toml" > "$PREFIX/alloy_v1.py"
+python3 "$ALLOY/alloy/targets/softhier/harness.py" arch "$ALLOY/alloy/targets/softhier/softhier.toml" > "$PREFIX/alloy_v1.py"
 (cd gvsoc && set +u && source sourceme.sh && set -u && \
     make sh-old-hw cfg="$PREFIX/alloy_v1.py" CMAKE_FLAGS="-j $JOBS" > "$BUILD/gvsoc-build.log" 2>&1) || \
     { tail -40 "$BUILD/gvsoc-build.log"; exit 1; }

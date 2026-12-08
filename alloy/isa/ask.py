@@ -31,11 +31,15 @@ from typing import Literal, get_args
 from pydantic import ConfigDict
 from pydantic.dataclasses import dataclass
 
-from alloy.isa import OPS, composed, layouts, load, simt, softhier, tensix, tensix_harness, tile
+from alloy.isa import OPS, composed, layouts, load, tile
 from alloy.isa.mathkernels import ALIASES as FUNCTION_NAMES
 from alloy.isa.mathkernels import cheapest, functions, kernel, ladder, needs_ieee, render, target_of
 from alloy.isa.table import ALIASES, GATED, Entry, Table, gate
 from alloy.isa.validate import HEADERS, c_flags
+from alloy.targets.simt import isa as simt
+from alloy.targets.softhier import isa as softhier
+from alloy.targets.tensix import harness as tensix_harness
+from alloy.targets.tensix import isa as tensix
 
 __all__ = [
     "TARGETS",
@@ -2536,7 +2540,7 @@ def softhier_check(row: softhier.Row, dtype: str) -> Check | str:
     or stale record leaves it unverified."""
     verdict = softhier.verdict_of(row, dtype)
     if verdict is None:
-        return Check("unverified", "no current GVSoC run recorded (python -m alloy.isa.softhier verify)")
+        return Check("unverified", "no current GVSoC run recorded (python -m alloy.targets.softhier.isa verify)")
     if not verdict.ok:
         return f"the row failed its check on GVSoC: {verdict.error or 'outside its error bound'}"
     inside = f" inside the {row.checked_by} program" if row.checked_by else ""

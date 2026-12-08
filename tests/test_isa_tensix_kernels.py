@@ -5,8 +5,8 @@ with a Tensix row; anything else is refused with its reason."""
 import dace
 import numpy as np
 
-from alloy.isa import tensix
-from alloy.isa.tensix_kernels import fit
+from alloy.targets.tensix import isa as tensix
+from alloy.targets.tensix.kernels import fit
 
 N = dace.symbol("N")
 ROWS = frozenset(row.op for row in tensix.rows())

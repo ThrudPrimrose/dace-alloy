@@ -12,12 +12,13 @@ import subprocess
 
 import pytest
 
-from alloy.isa import softhier, softhier_harness
 from alloy.isa.__main__ import main
 from alloy.isa.ask import Check, Completion, Feasible, Infeasible, Invalid, Operand, Request, Why, ask
 from alloy.isa.mathkernels import kernel as math_kernel
 from alloy.isa.validate import RISCV_CC, RVV_FLAGS
 from alloy.jsontype import Json
+from alloy.targets.softhier import harness as softhier_harness
+from alloy.targets.softhier import isa as softhier
 
 
 def shared(dtype: str, *shape: int) -> Operand:

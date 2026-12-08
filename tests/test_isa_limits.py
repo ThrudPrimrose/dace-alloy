@@ -1,13 +1,14 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""On-chip memory budgets (alloy.isa.limits) and the card's kernel API index (alloy.isa.tensix_api)."""
+"""On-chip memory budgets (alloy.isa.limits) and the card's kernel API index (alloy.targets.tensix.api)."""
 
 import pathlib
 import subprocess
 import sys
 import tomllib
 
-from alloy.isa import limits, tensix_api
+from alloy.isa import limits
+from alloy.targets.tensix import api as tensix_api
 
 SKILLS = pathlib.Path(limits.__file__).resolve().parent.parent / "hb_plugin" / "skills"
 

@@ -1,6 +1,6 @@
 # softhiergen design
 
-Status: the code as built, 2026-11-19. This file describes what `alloy.softhiergen` does today. The owner's
+Status: the code as built, 2026-11-19. This file describes what `alloy.targets.softhier.lower` does today. The owner's
 decisions of 2026-11-19 (DaCe's tile nodes and vectorizer, DaCe's sync and communication nodes, no TCDM
 planner) replaced the 2026-11-10 design. The code moved into Alloy from `ThrudPrimrose/dace-softhier` (main
 57d9d43), whose `docs/HANDOFF.md` and `docs/items/` keep the history of that earlier plan.
@@ -8,18 +8,18 @@ planner) replaced the 2026-11-10 design. The code moved into Alloy from `ThrudPr
 ## 1. Goal
 
 softhiergen generates code for the SoftHier v1 many-cluster RISC-V accelerator from DaCe SDFGs. It is a
-plugin: importing `alloy.softhiergen` registers two storages, a schedule, a code generation target and SoftHier
+plugin: importing `alloy.targets.softhier.lower` registers two storages, a schedule, a code generation target and SoftHier
 expansions of DaCe's copy, tile, sync and communication nodes. DaCe itself is never edited. Removing the
 package removes SoftHier support.
 
-`alloy.softhiergen.program.generate(sdfg)` lowers a NumPy program's SDFG (all symbols specialized) in place and
+`alloy.targets.softhier.lower.program.generate(sdfg)` lowers a NumPy program's SDFG (all symbols specialized) in place and
 returns one C++ unit; `write_folder` adds the data unit and a build-and-run script for GVSoC;
 `read_results` parses the arrays the run printed.
 
 ## 2. Pinned sources
 
 DaCe is the `dace-extended` release in `uv.lock`. The simulator, the SDK and the
-toolchain are the SoftHier v1 stack of `alloy/isa/softhier_pins.toml` (GVSoC with the gvsoc-pulp model
+toolchain are the SoftHier v1 stack of `alloy/targets/softhier/softhier_pins.toml` (GVSoC with the gvsoc-pulp model
 `pulp/chips/soft_hier_old` at `6a00247dc3`, the softhier-sdk at `c32f3eba21`, GCC 14.2.0); the gate runs in the
 image `helpers/build_softhier_image.sh` builds from it.
 
@@ -113,7 +113,7 @@ DRAM, no RedMulE, no collectives and no preload. It is not targeted.
 ## 4. Package layout
 
 ```
-alloy/softhiergen/
+alloy/targets/softhier/lower/
   __init__.py          imports the modules below, which register everything
   arch.py              Arch: the v1 configuration (field names of the simulator's FlexClusterArch), V1, node_bases()
   storage.py           SoftHier_TCDM, SoftHier_HBM, SoftHier_Device
@@ -283,5 +283,5 @@ Each is marked `shortcut:` where it lives.
 single passes, and the `LoweringError` of each refused case. `tests/test_softhiergen_placement.py` compiles the iDMA
 code of copies to and from placed arrays with the host `g++` (transfers as `memcpy`) and compares the moved elements
 with NumPy; it skips without a host `g++`. The `softhier` marker builds a program with
-the RISC-V GCC and checks that no vector instruction lies outside a `dsh_rvv_*` function. The gate (`alloy/softhiergen/gate/`, shared with tensixgen through `alloy.gate`) compares simulator results with NumPy on ault:
-`python -m alloy.softhiergen.gate.run prepare <dir>`, `alloy/softhiergen/gate/ault.sh <dir> <name>`, `python -m alloy.softhiergen.gate.run check <dir>`.
+the RISC-V GCC and checks that no vector instruction lies outside a `dsh_rvv_*` function. The gate (`alloy/targets/softhier/lower/gate/`, shared with tensixgen through `alloy.gate`) compares simulator results with NumPy on ault:
+`python -m alloy.targets.softhier.lower.gate.run prepare <dir>`, `alloy/targets/softhier/lower/gate/ault.sh <dir> <name>`, `python -m alloy.targets.softhier.lower.gate.run check <dir>`.

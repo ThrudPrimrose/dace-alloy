@@ -1,0 +1,406 @@
+# Written by `python -m alloy.targets.softhier.isa record` (or verify): every softhier.toml row run on GVSoC (simulated
+# SoftHier v1). [[planted]] are rows with one call changed on purpose (softhier.PLANTED): their runs must fail.
+run = "2026-12-04"
+base = "docker://gcc@sha256:8c0fe724784c6d617cb582f79ddaf5dd2233aaba2fb7a14e0b9d03348fea8088"
+gvsoc = "https://github.com/gvsoc/gvsoc.git a453fa09fe53ff306c91072066ea3ff559a0853a (config_tree d134f4100bffdc0de196f6672e005ff3b58ad083, core 4be5293a4976eea02d224e425493b755d46b1d15, engine 16dadd30d76a0aa2a33a85d3bdc52a75558a83c3, gvrun e9030b5b9aa963dd4e820ad71676cc984cc02ddb, gvtest 12cfe2c4a2ef527edabd0368b0c04d9bf06c522a, pulp 6a00247dc3c621d5979fcd6abfa0c39d889a3f6a, pulpos f216d7b8d830620b964187738089c95a29de44ae)"
+sdk = "https://github.com/pulp-platform/softhier-sdk.git c32f3eba212e5f44e9a65610836991729c0c58ce"
+toolchain = "https://github.com/husterZC/gun_toolchain/releases/download/v2.0.0/toolchain.tar.xz sha256:f08793bf081a23da369f1c054cdff790f09d0286ba4447799c5b753cfba28717"
+systemc = "https://github.com/accellera-official/systemc.git 11ad094d282fd5330b27ab57f90f9d231a763da1"
+dramsys = "https://github.com/tukl-msd/DRAMSys.git 8565f18b869c26eab712e3bb6494c4d6ae5dd73f"
+pins = "sha256:55acae608c1b7aa4f3ab4a59054ec1a133ee08e453e4348ed3bf159b6f557df3"
+target = "pulp.chips.soft_hier_old.flex_cluster"
+image = "sha256:5447ffe9e5ea3bd5ca94c6d31eb8707b7398af2cc8aedebdf76e7b7583f5c37e"
+
+[[verdicts]]
+name = "load"
+dtype = "f32"
+ok = true
+rel = 0.0
+digest = "09410ada2116bf59"
+
+[[verdicts]]
+name = "load"
+dtype = "f16"
+ok = true
+rel = 0.0
+digest = "6c03981c5ae0b005"
+
+[[verdicts]]
+name = "store"
+dtype = "f32"
+ok = true
+rel = 0.0
+digest = "f7bf0d8f287a510d"
+
+[[verdicts]]
+name = "store"
+dtype = "f16"
+ok = true
+rel = 0.0
+digest = "f7524d033baf27bd"
+
+[[verdicts]]
+name = "add"
+dtype = "f32"
+ok = true
+rel = 3.090025163928925e-08
+digest = "d2b5c772e93fe816"
+
+[[verdicts]]
+name = "add"
+dtype = "f16"
+ok = true
+rel = 0.00025316455696202533
+digest = "a6b071b78d3ea870"
+
+[[verdicts]]
+name = "mul"
+dtype = "f32"
+ok = true
+rel = 2.896295179145227e-08
+digest = "9887d287da7b6abf"
+
+[[verdicts]]
+name = "mul"
+dtype = "f16"
+ok = true
+rel = 0.00024849959873624364
+digest = "77d0fe00d729928b"
+
+[[verdicts]]
+name = "fma"
+dtype = "f32"
+ok = true
+rel = 5.131930643170882e-08
+digest = "8e7e31fb3ce2337a"
+
+[[verdicts]]
+name = "fma"
+dtype = "f16"
+ok = true
+rel = 0.0003446366061054469
+digest = "4052fe6ed4d9e6c1"
+
+[[verdicts]]
+name = "reduce_add"
+dtype = "f32"
+ok = true
+rel = 8.001291693713697e-08
+digest = "733bb9dc18fbb62e"
+
+[[verdicts]]
+name = "reduce_add"
+dtype = "f16"
+ok = true
+rel = 0.0005039545001079902
+digest = "7c11a05293260626"
+
+[[verdicts]]
+name = "reduce_add_noc"
+dtype = "f16"
+ok = true
+rel = 0.0
+digest = "db3f6bf5d7f7c4dd"
+
+[[verdicts]]
+name = "reduce_max"
+dtype = "f32"
+ok = true
+rel = 0.0
+digest = "a390d630f9a22e1f"
+
+[[verdicts]]
+name = "reduce_max"
+dtype = "f16"
+ok = true
+rel = 0.0
+digest = "54ce1558e843d051"
+
+[[verdicts]]
+name = "sub"
+dtype = "f32"
+ok = true
+rel = 3.006082838684907e-08
+digest = "614e735b8bc400cd"
+
+[[verdicts]]
+name = "sub"
+dtype = "f16"
+ok = true
+rel = 0.0002463054187192118
+digest = "8280a58285dadb56"
+
+[[verdicts]]
+name = "div"
+dtype = "f32"
+ok = true
+rel = 3.2028848209129185e-08
+digest = "6a25b7af67ac5baa"
+
+[[verdicts]]
+name = "div"
+dtype = "f16"
+ok = true
+rel = 0.00022617176399545672
+digest = "c3f760404e03d72d"
+
+[[verdicts]]
+name = "min"
+dtype = "f32"
+ok = true
+rel = 0.0
+digest = "ac2956b5b7895969"
+
+[[verdicts]]
+name = "min"
+dtype = "f16"
+ok = true
+rel = 0.0
+digest = "cd8f2dc0e31524ea"
+
+[[verdicts]]
+name = "max"
+dtype = "f32"
+ok = true
+rel = 0.0
+digest = "191a5e9946ab4f84"
+
+[[verdicts]]
+name = "max"
+dtype = "f16"
+ok = true
+rel = 0.0
+digest = "b99c8b4580746285"
+
+[[verdicts]]
+name = "neg"
+dtype = "f32"
+ok = true
+rel = 0.0
+digest = "a82204dadb45b5ca"
+
+[[verdicts]]
+name = "neg"
+dtype = "f16"
+ok = true
+rel = 0.0
+digest = "a5cd1815216ad9a9"
+
+[[verdicts]]
+name = "abs"
+dtype = "f32"
+ok = true
+rel = 0.0
+digest = "fb60852b0383da60"
+
+[[verdicts]]
+name = "abs"
+dtype = "f16"
+ok = true
+rel = 0.0
+digest = "acbbcf76d99f310d"
+
+[[verdicts]]
+name = "sqrt"
+dtype = "f32"
+ok = true
+rel = 2.9752281818893236e-08
+digest = "f49096693640b2d6"
+
+[[verdicts]]
+name = "sqrt"
+dtype = "f16"
+ok = true
+rel = 0.0002441704346005673
+digest = "196bee0eb5ff4246"
+
+[[verdicts]]
+name = "reduce_min"
+dtype = "f32"
+ok = true
+rel = 0.0
+digest = "35468bd6036a770a"
+
+[[verdicts]]
+name = "reduce_min"
+dtype = "f16"
+ok = true
+rel = 0.0
+digest = "5bd25d3af783e066"
+
+[[verdicts]]
+name = "copy_1d"
+dtype = "bytes"
+ok = true
+rel = 0.0
+digest = "cdbdec0e25e082f1"
+
+[[verdicts]]
+name = "copy_2d"
+dtype = "bytes"
+ok = true
+rel = 0.0
+digest = "fc8396654b3868f9"
+
+[[verdicts]]
+name = "copy_remote"
+dtype = "bytes"
+ok = true
+rel = 0.0
+digest = "e3c4fd7840da1d8a"
+
+[[verdicts]]
+name = "broadcast_noc"
+dtype = "bytes"
+ok = true
+rel = 0.0
+digest = "cc900d70716523af"
+
+[[verdicts]]
+name = "mma"
+dtype = "f16"
+ok = true
+rel = 0.00022130849714876254
+digest = "de6df047e6c6efdc"
+
+[[verdicts]]
+name = "barrier_cluster"
+dtype = "none"
+ok = true
+rel = 0.0
+digest = "8148718815b8b2f8"
+
+[[verdicts]]
+name = "barrier_global"
+dtype = "none"
+ok = true
+rel = 0.0
+digest = "120d9efad6e24666"
+
+[[planted]]
+name = "planted_add_is_sub"
+dtype = "f32"
+ok = false
+rel = 1.0324731362482324
+error = "max error 1.03 over max |reference| > 1e-06"
+digest = "b6022c26f7cbe1c0"
+
+[[planted]]
+name = "planted_add_is_sub"
+dtype = "f16"
+ok = false
+rel = 1.0326582278481014
+error = "max error 1.03 over max |reference| > 0.001"
+digest = "80d0a2bde3810555"
+
+[[planted]]
+name = "planted_copy_2d_strides_swapped"
+dtype = "bytes"
+ok = false
+rel = 1.0
+error = "154 words differ, first at 10"
+digest = "8953e34949dfcd86"
+
+[[planted]]
+name = "planted_barrier_global_removed"
+dtype = "none"
+ok = false
+rel = 1.0
+error = "3 words differ, first at 1"
+digest = "08afc975ab542538"
+
+[[planted]]
+name = "planted_broadcast_noc_masks_swapped"
+dtype = "bytes"
+ok = false
+rel = 1.0
+error = "128 words differ, first at 320"
+digest = "a91aff15ddfec694"
+
+[[planted]]
+name = "planted_reduce_add_noc_is_max"
+dtype = "f16"
+ok = false
+rel = 1.0
+error = "127 words differ, first at 0"
+digest = "e05d98878b8ff923"
+
+[[planted]]
+name = "planted_reduce_add_without_tail"
+dtype = "f32"
+ok = false
+rel = 0.7269195113922108
+error = "max error 0.727 over max |reference| > 1e-06"
+digest = "fc84cb9b2f780e40"
+
+[[planted]]
+name = "planted_reduce_add_without_tail"
+dtype = "f16"
+ok = false
+rel = 0.7268799731224267
+error = "max error 0.727 over max |reference| > 0.002"
+digest = "8029e462bf716399"
+
+[[planted]]
+name = "planted_reduce_max_without_tail"
+dtype = "f32"
+ok = false
+rel = 0.9369479338967249
+error = "max error 0.937 over max |reference| > 0.0"
+digest = "534f37ca7a552797"
+
+[[planted]]
+name = "planted_reduce_max_without_tail"
+dtype = "f16"
+ok = false
+rel = 0.9369455396747166
+error = "max error 0.937 over max |reference| > 0.0"
+digest = "69b76cd44111a906"
+
+[[planted]]
+name = "planted_reduce_min_without_tail"
+dtype = "f32"
+ok = false
+rel = 0.9369479338967249
+error = "max error 0.937 over max |reference| > 0.0"
+digest = "4e57f7078b63ceb2"
+
+[[planted]]
+name = "planted_reduce_min_without_tail"
+dtype = "f16"
+ok = false
+rel = 0.9369455396747166
+error = "max error 0.937 over max |reference| > 0.0"
+digest = "0b5d51cacde55e57"
+
+[[planted]]
+name = "planted_min_is_max"
+dtype = "f32"
+ok = false
+rel = 1.9873435296016715
+error = "max error 1.99 over max |reference| > 0.0"
+digest = "047ad33e1fad38bd"
+
+[[planted]]
+name = "planted_min_is_max"
+dtype = "f16"
+ok = false
+rel = 1.9872736172295644
+error = "max error 1.99 over max |reference| > 0.0"
+digest = "928bd0ec5984c624"
+
+[[planted]]
+name = "planted_sqrt_is_abs"
+dtype = "f32"
+ok = false
+rel = 2.9988405216103518
+error = "max error 3 over max |reference| > 1e-06"
+digest = "c4f108b25a9f0b54"
+
+[[planted]]
+name = "planted_sqrt_is_abs"
+dtype = "f16"
+ok = false
+rel = 2.9990233182615977
+error = "max error 3 over max |reference| > 0.001"
+digest = "4e59d8ad0dc0a266"

@@ -15,7 +15,7 @@ max-complexity = 15
 # Test doubles stand in for real objects by duck typing.
 "tests/*" = ["ANN401"]
 # The card judge and row harness of the Tenstorrent study, frozen at the 11-19 freeze (agents/tensix/export.sh copies
-# them to alloy-tenstorrent verbatim); the architecture file is generated (python -m alloy.isa.softhier arch).
+# them to alloy-tenstorrent verbatim); the architecture file is generated (python -m alloy.targets.softhier.isa arch).
 "agents/tensix/agents/host.py" = ["ANN", "F841"]
 "agents/tensix/rows/*" = ["ANN"]
 "agents/softhier/alloy_v1.py" = ["ANN"]

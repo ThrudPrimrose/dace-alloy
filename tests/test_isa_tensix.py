@@ -9,9 +9,10 @@ import shutil
 
 import pytest
 
-from alloy.isa import tensix, tensix_harness
 from alloy.isa.__main__ import main
 from alloy.isa.ask import Space
+from alloy.targets.tensix import harness as tensix_harness
+from alloy.targets.tensix import isa as tensix
 
 
 # Reproducer: Tensix rows run at their own dtypes (bffc051)
@@ -417,8 +418,8 @@ def test_ask_with_a_bound_answers_the_sfpi_kernel_with_its_card_verdict_and_full
 
 
 def test_ask_below_the_card_error_of_every_rung_is_refused_with_the_bound_that_holds() -> None:
-    from alloy.isa import tensix
     from alloy.isa.ask import Infeasible, Operand, Request, Why, ask
+    from alloy.targets.tensix import isa as tensix
 
     best = tensix.rungs("log", "f32")[0].error_ulp
     request = Request("tensix", "log", {"x": Operand("tile_register", "f32", (32, 32))}, max_ulp=best / 2)

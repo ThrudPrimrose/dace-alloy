@@ -226,8 +226,8 @@
     ]
   },
   {
-    "path": "alloy/isa/softhier_harness.py",
-    "file_name": "softhier_harness.py",
+    "path": "alloy/targets/softhier/harness.py",
+    "file_name": "harness.py",
     "functions": [
       {
         "name": "program",
@@ -246,8 +246,8 @@
     ]
   },
   {
-    "path": "alloy/isa/tensix_kernels.py",
-    "file_name": "tensix_kernels.py",
+    "path": "alloy/targets/tensix/kernels.py",
+    "file_name": "kernels.py",
     "functions": [
       {
         "name": "tasklet_ops",
@@ -270,7 +270,7 @@
     ]
   },
   {
-    "path": "alloy/softhiergen/library/collectives.py",
+    "path": "alloy/targets/softhier/lower/library/collectives.py",
     "file_name": "collectives.py",
     "functions": [
       {
@@ -280,7 +280,7 @@
     ]
   },
   {
-    "path": "alloy/softhiergen/library/dma.py",
+    "path": "alloy/targets/softhier/lower/library/dma.py",
     "file_name": "dma.py",
     "functions": [
       {
@@ -290,7 +290,7 @@
     ]
   },
   {
-    "path": "alloy/softhiergen/passes.py",
+    "path": "alloy/targets/softhier/lower/passes.py",
     "file_name": "passes.py",
     "functions": [
       {
@@ -312,7 +312,7 @@
     ]
   },
   {
-    "path": "alloy/tensixgen/__main__.py",
+    "path": "alloy/targets/tensix/lower/__main__.py",
     "file_name": "__main__.py",
     "functions": [
       {
@@ -322,7 +322,7 @@
     ]
   },
   {
-    "path": "alloy/tensixgen/backend.py",
+    "path": "alloy/targets/tensix/lower/backend.py",
     "file_name": "backend.py",
     "functions": [
       {

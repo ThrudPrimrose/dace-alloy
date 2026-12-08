@@ -15,10 +15,10 @@ from dace.libraries.tileops.nodes import TileReduce, TileUnop
 
 from alloy.hb_plugin import eval_set
 from alloy.jsontype import Json
-from alloy.tensixgen import ttsim
-from alloy.tensixgen.backend import Refused, code, op_of, place, rule
-from alloy.tensixgen.split import SHARDED, Options, Program, Slots, placement_of, program
-from alloy.tensixgen.tasks import programs, tile_sdfg
+from alloy.targets.tensix.lower import ttsim
+from alloy.targets.tensix.lower.backend import Refused, code, op_of, place, rule
+from alloy.targets.tensix.lower.split import SHARDED, Options, Program, Slots, placement_of, program
+from alloy.targets.tensix.lower.tasks import programs, tile_sdfg
 
 
 @pytest.fixture(scope="module")
@@ -282,8 +282,8 @@ def test_the_shared_gate_cases_lower_on_tensix_where_contract_v2_admits_them() -
     """The SoftHier gate's NumPy programs through the shared front and the Tensix split: elementwise maps, a sum and
     numpy.where (a comparison, then select) become programs, a float16 input is refused by name; the collectives that
     only move data become one NoC kernel, multicast for bcast, and a reduce is refused."""
-    from alloy.softhiergen.gate.programs import cases
-    from alloy.tensixgen.gate import lowered
+    from alloy.targets.softhier.lower.gate.programs import cases
+    from alloy.targets.tensix.lower.gate import lowered
 
     by_name = {case.name: case for case in cases()}
     for name in ("vector add", "axpy", "sum reduction", "unary (neg, abs, sqrt)", "ladder exp and log (softplus)",
@@ -294,7 +294,7 @@ def test_the_shared_gate_cases_lower_on_tensix_where_contract_v2_admits_them() -
     assert "lt_binary_tile(" in where and "where_tile<DataFormat::Float32>(" in where
     with pytest.raises(Refused, match="float16"):
         lowered(by_name["float16 multiply"])
-    from alloy.softhiergen.gate.cloudsc import cloudsc_cases
+    from alloy.targets.softhier.lower.gate.cloudsc import cloudsc_cases
 
     # two outputs over whole rows: one tile of 4 x 256, output k through CB 16 + k
     two = lowered(by_name["two outputs over rows (8 x 256)"])
@@ -306,15 +306,15 @@ def test_the_shared_gate_cases_lower_on_tensix_where_contract_v2_admits_them() -
         (reason,) = [why for key, why in reasons.items() if key in nest.name]
         with pytest.raises(Refused, match=reason):
             lowered(nest)
-    from alloy.softhiergen.gate.programs import collective_cases
+    from alloy.targets.softhier.lower.gate.programs import collective_cases
 
     moving = {case.name: case for case in collective_cases()}  # the collectives that move tiles: one NoC kernel
     assert "noc_async_write_multicast(" in lowered(moving["bcast"]).reader
     for name in ("allgather", "gather", "scatter", "alltoall"):
         assert "noc_semaphore_inc(" in lowered(moving[name]).reader
-    from alloy.tensixgen import collectives
-    from alloy.tensixgen.gate import task_of
-    from alloy.tensixgen.movement import NocWait
+    from alloy.targets.tensix.lower import collectives
+    from alloy.targets.tensix.lower.gate import task_of
+    from alloy.targets.tensix.lower.movement import NocWait
 
     sdfg = moving["allgather"].sdfg()  # the row's load and store are the movement nodes, as in the split
     node = collectives.comm_node(sdfg)
@@ -329,7 +329,7 @@ def test_the_shared_gate_cases_lower_on_tensix_where_contract_v2_admits_them() -
 def test_the_shared_gate_cases_run_correct_on_ttsim_and_the_planted_one_is_caught(tmp_path: pathlib.Path) -> None:
     if shutil.which("docker") is None:
         pytest.fail("the tensix mark needs docker")
-    from alloy.tensixgen.gate import PLANTED, run
+    from alloy.targets.tensix.lower.gate import PLANTED, run
 
     found = run(tmp_path, ttsim.default_cache())
 
@@ -343,11 +343,11 @@ def test_data_movement_is_copy_wait_and_sync_nodes_in_the_tile_body() -> None:
     from dace.libraries.standard.nodes.sync import Sync
 
     from alloy import tilelower
-    from alloy.softhiergen.gate.programs import cases
-    from alloy.tensixgen.gate import task_of
-    from alloy.tensixgen.movement import NocWait
-    from alloy.tensixgen.split import tile_body
-    from alloy.tensixgen.tasks import LANES
+    from alloy.targets.softhier.lower.gate.programs import cases
+    from alloy.targets.tensix.lower.gate import task_of
+    from alloy.targets.tensix.lower.movement import NocWait
+    from alloy.targets.tensix.lower.split import tile_body
+    from alloy.targets.tensix.lower.tasks import LANES
 
     case = next(c for c in cases() if c.name == "vector add")
     sdfg = case.sdfg()

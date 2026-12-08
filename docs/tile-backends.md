@@ -1,7 +1,7 @@
 # Tile backends: softhiergen and tensixgen
 
-Alloy generates code for two tile accelerators from one DaCe SDFG: SoftHier v1 (`alloy/softhiergen/`, simulated on
-GVSoC) and Tenstorrent Tensix (`alloy/tensixgen/`, simulated on ttsim). Both backends generate a naive baseline. It
+Alloy generates code for two tile accelerators from one DaCe SDFG: SoftHier v1 (`alloy/targets/softhier/lower/`, simulated on
+GVSoC) and Tenstorrent Tensix (`alloy/targets/tensix/lower/`, simulated on ttsim). Both backends generate a naive baseline. It
 is correct and checked against NumPy, and it moves data only in the program's own order: one tile from global
 memory to a core, the tile computed, the result written back. Overlapping transfers with compute, multicast trees,
 and keeping data on chip across kernels are left to the agent. The lookup (`alloy ask softhier ...`,
@@ -17,8 +17,8 @@ This page lists what the two backends share, where they differ, and what each re
 | Entry | `alloy.tilelower.lower(sdfg, target, scalars, name)` | Lowers the SDFG in place for `"softhier"` or `"tensix"` and returns the generated sources: SoftHier's C++ unit, or Tensix's reader, compute, and writer kernels. Tensix reads its task off the SDFG: the non-transient arrays read, the one array written, and map or reduce by that array's size. Both gates lower through it. |
 | Front | `alloy.tilelower.front(sdfg, width, fuse_multiply_add)` | Substitutes the specialized sizes into the SDFG, expands `numpy.where` to an elementwise map, then runs `simplify` without dead-dataflow elimination, vertical map fusion, and redundant-array removal. Then DaCe's vectorizer turns each elementwise map into a map of tile nodes, `width` lanes wide. |
 | Refusal | `alloy.tilelower.Unsupported` | The base class of softhiergen's `LoweringError` and tensixgen's `Refused`. The message names the node and the reason. Neither backend falls back to a scalar loop it was not built for. |
-| Gate | `alloy.gate`, cases in `alloy/softhiergen/gate/programs.py` (`all_cases`, with the CloudSC nests of `cloudsc.py`) | Holds the NumPy programs, their inputs, and their float64 references. The check is per element: `\|out - ref\| <= tol (\|ref\| + max \|ref\|)`, with integer and bool outputs exact. Each backend also runs one planted wrong program (vector add with the add swapped for a sub), which must come out wrong. |
-| Rows | `alloy/isa/softhier.toml`, `alloy/isa/tensix.toml` | The checked instructions each expansion may call. Every row runs on the simulator against a scalar reference, and a planted wrong row must fail (`*_verified.toml`). |
+| Gate | `alloy.gate`, cases in `alloy/targets/softhier/lower/gate/programs.py` (`all_cases`, with the CloudSC nests of `cloudsc.py`) | Holds the NumPy programs, their inputs, and their float64 references. The check is per element: `\|out - ref\| <= tol (\|ref\| + max \|ref\|)`, with integer and bool outputs exact. Each backend also runs one planted wrong program (vector add with the add swapped for a sub), which must come out wrong. |
+| Rows | `alloy/targets/softhier/softhier.toml`, `alloy/targets/tensix/tensix.toml` | The checked instructions each expansion may call. Every row runs on the simulator against a scalar reference, and a planted wrong row must fail (`*_verified.toml`). |
 
 Tile widths differ because the hardware does:
 - SoftHier takes 256 lanes, narrowed to the widest power of two that divides every elementwise extent (minimum 16).
@@ -32,7 +32,7 @@ Tile widths differ because the hardware does:
 |---|---|---|
 | Backend entry (under `tilelower.lower`) | `softhiergen.program.generate(sdfg)`, then `write_folder` | `tensixgen.gate.lower(sdfg, scalars)` (a collective, or the front and `tensixgen.split.program(task, sdfg, scalars)`), then `Program.write` |
 | Compute | Spatz RVV loops (`dsh_rvv_*`) on core 0 of each cluster; RedMulE for float16 GEMM | SFPU and FPU row calls on DST tiles in one compute kernel |
-| Data movement | Copy nodes (iDMA on the DMA core), each followed by its wait (`DmaWait`) and a `Sync` (cluster barrier) | Copy nodes (NoC reads and writes), one `NocWait` after the loads and one around the store, and a `Sync` per circular-buffer handoff (`alloy/tensixgen/movement.py`); the reader and writer kernels spell them. Both follow DaCe's `InsertAsyncWaits`: copies in flight, then the wait before their readers |
+| Data movement | Copy nodes (iDMA on the DMA core), each followed by its wait (`DmaWait`) and a `Sync` (cluster barrier) | Copy nodes (NoC reads and writes), one `NocWait` after the loads and one around the store, and a `Sync` per circular-buffer handoff (`alloy/targets/tensix/lower/movement.py`); the reader and writer kernels spell them. Both follow DaCe's `InsertAsyncWaits`: copies in flight, then the wait before their readers |
 | Work split | Cluster `c` runs kernel iterations `c, c + P, ...` | Tiles split evenly over the cores; a reduction sums one partial tile per core on the host |
 | Global memory layout | One HBM region, or a placement over HBM nodes (block-cyclic or page-cyclic) | Interleaved DRAM pages, or L1 height shards (one block of the outermost dimension per core) |
 | Element types | float32, float16, int32 | float32 |
@@ -43,7 +43,7 @@ Tile widths differ because the hardware does:
 ## 3. What each refuses
 
 Each entry is an `Unsupported` raised with the reason. Gate rows marked "refused" in
-`python -m alloy.tensixgen.gate` name the same reasons.
+`python -m alloy.targets.tensix.lower.gate` name the same reasons.
 
 Both backends refuse:
 - masked tiles and masked copies (a remainder tile would need a mask);

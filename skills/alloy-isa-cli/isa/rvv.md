@@ -11,7 +11,7 @@ Legal schedules: scalar, rvv_vsetvl. gen_mask: __riscv_vmsltu_vx_u{64,32}m1_b{64
   - gcc: -march=rv64gcv -O3 (auto-vectorizes to this shape), or explicit intrinsics via this skeleton
   - clang: -march=rv64gcv -O3 (auto-vectorizes to this shape), or explicit intrinsics via this skeleton
 
-Scalable: VLEN is fixed per core (128 bits and up on application cores, 256 on SoftHier's Spatz) and known only at run time - lanes 0 here mean 'runtime length'. Every intrinsic takes vl last: size_t vl = __riscv_vsetvl_e64m1(N - i) per pass, or __riscv_vsetvlmax_e64m1() for a whole register. Rows use LMUL 1 (m1); m2, m4, m8 group 2, 4, 8 registers for longer strips with the same spelling. Masks are vbool<SEW/LMUL>_t. Intrinsics of the v1.0 spec (GCC 14, Clang 17 and later): older toolchains spell them without the __riscv_ prefix. Host flag: -march=rv64gcv (the f16 storage rows: rv64gcv_zvfhmin); checked under qemu-riscv64 at VLEN 256. SoftHier's Spatz rows (alloy/isa/softhier.toml) are this ISA on RV32 with LMUL 8.
+Scalable: VLEN is fixed per core (128 bits and up on application cores, 256 on SoftHier's Spatz) and known only at run time - lanes 0 here mean 'runtime length'. Every intrinsic takes vl last: size_t vl = __riscv_vsetvl_e64m1(N - i) per pass, or __riscv_vsetvlmax_e64m1() for a whole register. Rows use LMUL 1 (m1); m2, m4, m8 group 2, 4, 8 registers for longer strips with the same spelling. Masks are vbool<SEW/LMUL>_t. Intrinsics of the v1.0 spec (GCC 14, Clang 17 and later): older toolchains spell them without the __riscv_ prefix. Host flag: -march=rv64gcv (the f16 storage rows: rv64gcv_zvfhmin); checked under qemu-riscv64 at VLEN 256. SoftHier's Spatz rows (alloy/targets/softhier/softhier.toml) are this ISA on RV32 with LMUL 8.
 
 ### f64
 

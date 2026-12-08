@@ -9,7 +9,7 @@ import dace
 import numpy
 import pytest
 
-from alloy.softhiergen import program, storage
+from alloy.targets.softhier.lower import program, storage
 
 
 @dace.program
@@ -49,7 +49,7 @@ def test_float64_scalar_argument_keeps_double_precision() -> None:
 
 def test_bool_and_infinite_constants_are_c_literals() -> None:
     """SDFG constants print as C (``true``, ``INFINITY``), not as Python's ``True`` and ``inf``."""
-    from alloy.softhiergen.gate.programs import vadd
+    from alloy.targets.softhier.lower.gate.programs import vadd
 
     sdfg = vadd.to_sdfg(simplify=True)
     sdfg.add_constant("flag", True)
@@ -61,7 +61,7 @@ def test_bool_and_infinite_constants_are_c_literals() -> None:
 
 def test_allreduce_calls_the_runtime_with_a_per_cluster_scratch() -> None:
     """The in-kernel Allreduce becomes one dsh_allreduce over TCDM, scratch one slot per cluster."""
-    from alloy.softhiergen.gate.programs import allreduce
+    from alloy.targets.softhier.lower.gate.programs import allreduce
 
     code = program.generate(allreduce())
     assert "static float __scratch[4096]" in code
@@ -74,7 +74,7 @@ TOOLCHAIN = os.environ.get("SOFTHIER_TOOLCHAIN")
 @pytest.mark.softhier_sdk
 def test_generated_gemm_compiles_and_links(tmp_path: pathlib.Path) -> None:
     """The RedMulE GEMM folder builds with the SDK flags, start code and linker script."""
-    from alloy.softhiergen.gate.programs import gemm
+    from alloy.targets.softhier.lower.gate.programs import gemm
 
     sdfg = gemm.to_sdfg(simplify=True)
     program.write_folder(tmp_path, sdfg, program.generate(sdfg), {})
@@ -90,7 +90,7 @@ def test_generated_gemm_compiles_and_links(tmp_path: pathlib.Path) -> None:
 def test_vector_instructions_stay_in_the_spatz_helpers(tmp_path: pathlib.Path) -> None:
     """Only core 0 has Spatz: every vector instruction of the ELF lies in a dsh_rvv_* function, which the compute core
     alone calls; inlined into a guarded caller, GCC could hoist one above the guard."""
-    from alloy.softhiergen.gate.programs import vsum
+    from alloy.targets.softhier.lower.gate.programs import vsum
 
     sdfg = vsum.to_sdfg(simplify=True)
     program.write_folder(tmp_path, sdfg, program.generate(sdfg), {})
@@ -126,7 +126,7 @@ def test_hbm_arrays_past_the_west_channels_are_refused(tmp_path: pathlib.Path) -
 
 def test_rooted_collective_reads_its_root_from_a_register_scalar() -> None:
     """The root is a scalar every core computes: it stays in registers, and the call takes it by value."""
-    from alloy.softhiergen.gate.programs import collective_cases
+    from alloy.targets.softhier.lower.gate.programs import collective_cases
 
     bcast = next(case for case in collective_cases() if case.name == "bcast")
     code = program.generate(bcast.sdfg())

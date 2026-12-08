@@ -16,10 +16,10 @@ from dace.libraries.standard.nodes.copy import CopyLibraryNode
 from dace.memlet import Memlet
 from dace.sdfg.state import SDFGState
 
-from alloy.softhiergen import hbm, passes, program, storage
-from alloy.softhiergen.arch import node_bases
-from alloy.softhiergen.library import dma
-from alloy.softhiergen.library.common import LoweringError
+from alloy.targets.softhier.lower import hbm, passes, program, storage
+from alloy.targets.softhier.lower.arch import node_bases
+from alloy.targets.softhier.lower.library import dma
+from alloy.targets.softhier.lower.library.common import LoweringError
 
 RUNTIME = pathlib.Path(program.__file__).parent / "runtime" / "include"
 

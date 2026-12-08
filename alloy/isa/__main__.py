@@ -24,7 +24,7 @@ import sys
 from collections.abc import Callable, Sequence
 from typing import Any, NoReturn
 
-from alloy.isa import ALIASES, OPS, ask, limits, load, pages, query, simt, softhier, tensix, tensix_api, tile
+from alloy.isa import ALIASES, OPS, ask, limits, load, pages, query, tile
 from alloy.isa.costs import costs
 from alloy.isa.mathcheck import validate_kernel, validate_kernels
 from alloy.isa.mathkernels import ALIASES as FUNCTION_ALIASES
@@ -58,10 +58,14 @@ from alloy.isa.table import (
     suggestion,
 )
 from alloy.isa.validate import Verdict, emulated, host_can_run, validate, validate_all
+from alloy.targets.simt import isa as simt
+from alloy.targets.softhier import isa as softhier
+from alloy.targets.tensix import api as tensix_api
+from alloy.targets.tensix import isa as tensix
 
-#: The Tenstorrent target: tile calls checked on ttsim, kept apart from the SIMD table (alloy/isa/tensix.py).
+#: The Tenstorrent target: tile calls checked on ttsim, kept apart from the SIMD table (alloy/targets/tensix/isa.py).
 TENSIX = "tensix"
-#: The SoftHier v1 target: rows checked on GVSoC (alloy/isa/softhier.py).
+#: The SoftHier v1 target: rows checked on GVSoC (alloy/targets/softhier/isa.py).
 SOFTHIER = "softhier"
 #: GPU archs: ``tile`` and ``ask`` take them; ``lookup`` takes their SIMT dialect.
 GPU_ARCHS = {"sm90": "cuda"} | dict.fromkeys(tile.CDNA, "hip")

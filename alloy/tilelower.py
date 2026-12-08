@@ -15,7 +15,7 @@ from dace.transformation.passes.vectorization.enums import ISA
 from dace.transformation.passes.vectorization.vectorize_cpu_multi_dim import VectorizeCPUMultiDim
 
 if TYPE_CHECKING:
-    from alloy.tensixgen.split import Program
+    from alloy.targets.tensix.lower.split import Program
 
 
 class Unsupported(ValueError):
@@ -36,10 +36,10 @@ def lower(sdfg: SDFG, target: Literal["softhier", "tensix"], scalars: dict[str, 
     :class:`Unsupported` refusal when it does not take the program."""
     # The backends import this module for the front, so they are imported here, at the call
     if target == "softhier":
-        from alloy.softhiergen import program
+        from alloy.targets.softhier.lower import program
 
         return program.generate(sdfg)
-    from alloy.tensixgen import gate
+    from alloy.targets.tensix.lower import gate
 
     return gate.lower(sdfg, scalars or {}, name)
 

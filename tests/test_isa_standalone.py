@@ -10,8 +10,9 @@ import subprocess
 
 import pytest
 
-from alloy.isa import simt, tile
+from alloy.isa import tile
 from alloy.isa.ask import Answer, Feasible, Operand, Request, Swizzle, ask
+from alloy.targets.simt import isa as simt
 from helpers import sample
 
 GPUS = ("sm90", "gfx942", "gfx90a")

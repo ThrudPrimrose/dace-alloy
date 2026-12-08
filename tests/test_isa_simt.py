@@ -7,8 +7,8 @@ from collections.abc import Callable
 
 import pytest
 
-from alloy.isa import simt
 from alloy.isa.__main__ import main
+from alloy.targets.simt import isa as simt
 from helpers import sample
 
 

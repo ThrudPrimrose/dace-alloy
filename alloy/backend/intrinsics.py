@@ -27,12 +27,12 @@ from dace.sdfg.state import ControlFlowBlock, LoopRegion
 from dace.transformation.passes.analysis import loop_analysis
 
 from alloy.configuration_matrix import Matrix
-from alloy.isa import simt
 from alloy.isa.ask import SVE_TYPES, cpu_setup
 from alloy.isa.hints import CALL_NAMES
 from alloy.isa.ops import called_name
 from alloy.isa.table import Entry, Table, load
 from alloy.isa.validate import SVE_MAX_BYTES, assigned, frame, validate
+from alloy.targets.simt import isa as simt
 
 __all__ = ["Admission", "Leaf", "Offer", "Op", "Plan", "Refused", "Write", "admit", "offer", "rendered", "rewrite"]
 

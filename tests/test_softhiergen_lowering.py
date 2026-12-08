@@ -11,9 +11,9 @@ from dace.libraries.tileops import TileBinop, TileMMA, TileReduce, TileUnop
 from dace.memlet import Memlet
 
 from alloy import tilelower
-from alloy.softhiergen import passes, program, storage
-from alloy.softhiergen.library import collectives, dma, redmule, rvv, sync
-from alloy.softhiergen.library.common import LoweringError
+from alloy.targets.softhier.lower import passes, program, storage
+from alloy.targets.softhier.lower.library import collectives, dma, redmule, rvv, sync
+from alloy.targets.softhier.lower.library.common import LoweringError
 
 
 def copy_state(
@@ -203,7 +203,7 @@ def test_collective_in_a_map_of_more_iterations_than_clusters_is_refused() -> No
 
 def test_allgather_output_of_the_input_size_is_refused() -> None:
     """An allgather writes P times its input; an output of the input's size would be overrun."""
-    from alloy.softhiergen.gate.programs import in_kernel
+    from alloy.targets.softhier.lower.gate.programs import in_kernel
 
     with pytest.raises(LoweringError, match="allgather"):
         program.generate(in_kernel(lambda: Allgather("allgather"), 256, 256, False)())
@@ -343,7 +343,7 @@ def test_float16_sum_is_refused() -> None:
 
 def test_in_place_update_is_one_kernel_without_an_hbm_temporary() -> None:
     """``y[:] = a * x + y`` writes y in its kernel; no second copy kernel through an HBM array."""
-    from alloy.softhiergen.gate.programs import axpy
+    from alloy.targets.softhier.lower.gate.programs import axpy
 
     code = program.generate(axpy.to_sdfg(simplify=True))
     assert code.count("static void __dsh_kernel_") == 1
@@ -366,7 +366,7 @@ def test_length_the_tile_does_not_divide_is_a_lowering_error() -> None:
 
 def test_ragged_length_takes_the_widest_tile_that_divides_it() -> None:
     """4000 elements: no tile of 256 divides them, 32 does, so the kernel runs 125 Spatz loops of 32."""
-    from alloy.softhiergen.gate.programs import ragged
+    from alloy.targets.softhier.lower.gate.programs import ragged
 
     code = program.generate(ragged.to_sdfg(simplify=True))
     assert "dsh_rvv_fma_f32(y_tile_out, x_tile, z_tile, x_tile_0, 32);" in code
@@ -374,7 +374,7 @@ def test_ragged_length_takes_the_widest_tile_that_divides_it() -> None:
 
 def test_where_is_a_spatz_compare_then_select() -> None:
     """``numpy.where(x < z, x, z)`` compares into a bool tile and selects by it; ``relu`` selects a scalar arm."""
-    from alloy.softhiergen.gate.programs import relu, where
+    from alloy.targets.softhier.lower.gate.programs import relu, where
 
     code = program.generate(where.to_sdfg(simplify=True))
     assert "dsh_rvv_lt_f32(" in code and "dsh_rvv_select_f32(y_tile_out" in code
@@ -383,7 +383,7 @@ def test_where_is_a_spatz_compare_then_select() -> None:
 
 def test_int32_tiles_reach_the_spatz_loops_as_int32_t() -> None:
     """DaCe's int32 is ``int``, rv32 newlib's ``int32_t`` is ``long``: C++ refuses the pointer without the cast."""
-    from alloy.softhiergen.gate.programs import at_least
+    from alloy.targets.softhier.lower.gate.programs import at_least
 
     code = program.generate(at_least.to_sdfg(simplify=True))
     assert "dsh_rvv_ge_i32(y_tile_out, (int32_t*)" in code
@@ -392,7 +392,7 @@ def test_int32_tiles_reach_the_spatz_loops_as_int32_t() -> None:
 def test_a_rooted_collective_keeps_the_copy_that_fills_its_output() -> None:
     """Gather writes its output on the root only: the other clusters store what the init copy loaded, so the shared
     front must not drop that copy as dead (dead-dataflow elimination did, and the gate's gather came out wrong)."""
-    from alloy.softhiergen.gate.programs import collective_cases
+    from alloy.targets.softhier.lower.gate.programs import collective_cases
 
     (gather,) = [case for case in collective_cases() if case.name == "gather"]
     assert "init_dma" in program.generate(gather.sdfg())
@@ -400,7 +400,7 @@ def test_a_rooted_collective_keeps_the_copy_that_fills_its_output() -> None:
 
 def test_numpy_full_is_the_spatz_fill() -> None:
     """The vectorizer spells ``numpy.full`` as a TileGather of a constant: Spatz fills the tile."""
-    from alloy.softhiergen.gate.programs import full_where
+    from alloy.targets.softhier.lower.gate.programs import full_where
 
     assert "dsh_rvv_fill_f32(" in program.generate(full_where.to_sdfg(simplify=True))
 
@@ -408,7 +408,7 @@ def test_numpy_full_is_the_spatz_fill() -> None:
 def test_a_specialized_cloudsc_nest_lowers_with_its_sizes_as_constants() -> None:
     """KLEV and KLON are specialized, not literal: the tile width and the vectorizer read their values, so no size guard
     is left outside the kernels; the Magnus exponentials are the ladder's exp loops."""
-    from alloy.softhiergen.gate.cloudsc import cloudsc_cases
+    from alloy.targets.softhier.lower.gate.cloudsc import cloudsc_cases
 
     (saturation, *_) = cloudsc_cases()
     code = program.generate(saturation.sdfg())
@@ -418,7 +418,7 @@ def test_a_specialized_cloudsc_nest_lowers_with_its_sizes_as_constants() -> None
 
 def test_cumsum_scans_each_share_and_adds_the_earlier_totals() -> None:
     """A cluster scans its share, the clusters allgather their totals, and each adds the totals before its own."""
-    from alloy.softhiergen.gate.programs import cumsum
+    from alloy.targets.softhier.lower.gate.programs import cumsum
 
     code = program.generate(cumsum.to_sdfg(simplify=True))
     assert "dsh_allgather(" in code

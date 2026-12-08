@@ -2,6 +2,16 @@
 
 # Changelog
 
+## Unreleased (0.2.0)
+
+- Layout: each target lives in `alloy/targets/<target>/`: its ISA rows module (`isa.py`), TOML tables and harness,
+  and for the tile targets the DaCe lowering in `lower/` (importing it registers the library-node expansions).
+  `alloy.softhiergen` is now `alloy.targets.softhier.lower`, `alloy.tensixgen` is `alloy.targets.tensix.lower`,
+  `alloy.isa.{softhier,tensix,simt}` are `alloy.targets.<target>.isa`, `alloy.isa.tensix_{api,harness,kernels}` are
+  `alloy.targets.tensix.{api,harness,kernels}`, `alloy.isa.softhier_harness` is `alloy.targets.softhier.harness`.
+  The harness files are byte-identical, so every recorded verdict stays valid. Breaking for importers of the old
+  module paths.
+
 ## 0.1.9 (2026-12-08)
 
 - isa tensix: the catalog note states the unpacker srcA format switch a kernel needs when it adds an f32 tile to a

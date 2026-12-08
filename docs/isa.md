@@ -71,14 +71,14 @@ lower instruction count account for it. Rerun `python helpers/isacost.py` after 
 
 ## CUDA and HIP
 
-`cuda` and `hip` are targets of device code (`alloy/isa/simt.py`, `simt.toml`), because a GPU thread has no vector
+`cuda` and `hip` are targets of device code (`alloy/targets/simt/isa.py`, `simt.toml`), because a GPU thread has no vector
 intrinsics of its own. A row is an expression one thread evaluates (`fmaf`, `__expf`, `__fdividef`, `rsqrtf`, a
 packed `__hadd2`, a 16-byte `float4` load) or statements one warp runs (a shuffle reduction, a broadcast, a ballot,
 an `atomicAdd`). The rows keep the differences an author gets wrong from memory. CUDA's cross-lane intrinsics take a
 member mask first (`__shfl_down_sync`), and its warp has 32 lanes. HIP's take none (`__shfl_down`), its wavefront has
 64 lanes on CDNA (MI200, MI300), so a reduction starts at `warpSize/2`, and its ballot is a 64-bit mask.
 
-`python -m alloy.isa.simt verify` checks every row with a generated program: one warp runs the row on every thread,
+`python -m alloy.targets.simt.isa verify` checks every row with a generated program: one warp runs the row on every thread,
 and the host compares each thread's value with the row's C reference. A dialect whose GPU the machine has is run; the
 other is compiled for its targets (`gfx90a` and `gfx942` for HIP, `sm_90a` for CUDA) and recorded as compiled, not run. The recorded checks
 (`simt_verified.toml`, run 2026-11-25) cover all 31 CUDA rows (verified on GH200; the five f64 rows on an A100) and all 31 HIP rows (verified on MI250X and
@@ -86,7 +86,7 @@ MI300A; the five f64 rows on an MI50, gfx906).
 
 ## Tenstorrent Tensix
 
-`tensix` is a target of its own (`alloy/isa/tensix.py`), because Tensix has no SIMD intrinsics. A row is the
+`tensix` is a target of its own (`alloy/targets/tensix/isa.py`), because Tensix has no SIMD intrinsics. A row is the
 compute-kernel call that applies an op to a 32x32 tile in the destination registers (DST). Unary math (`exp`, `log`,
 `sqrt`, `rsqrt`, `recip`, `abs`, `neg`, `tanh`, `sin`, and `cos`) runs on the SFPU. Binary arithmetic has two rows.
 The FPU row (`add_tiles`) reads both operands from SrcA and SrcB, which hold TF32. The SFPU row (`add_binary_tile`)
@@ -97,7 +97,7 @@ tile (1 in the first row of each 16x16 face), and the value lands at `[0, 0]` of
 
 Each row is verified by running it. `tensix_harness.py` builds a one-core program from an inline reader, a compute
 kernel around the row's call, and a writer, launches it with `ttnn.generic_op`, and compares the result with torch.
-`python -m alloy.isa.tensix verify` runs every row on Tenstorrent's simulator ttsim (v1.16.0, Blackhole) inside a
+`python -m alloy.targets.tensix.isa verify` runs every row on Tenstorrent's simulator ttsim (v1.16.0, Blackhole) inside a
 pinned tt-metal 0.8x release image and records the result in `tensix_verified.toml`. The CI job `tensix` reruns it
 and uploads the file it would write (artifact `tensix-verified`), so a new row, added with `pending = true`, is
 recorded from CI. All 23 rows (46 row-and-dtype pairs) pass on ttsim. The measured errors are what a kernel author needs to
@@ -119,7 +119,7 @@ The math fidelity sets how many passes the FPU multiplier takes over each produc
 4); the SFPU reads the same at any fidelity. On ttsim with tt-metal 0.63, LoFi misses the 1e-2 bound on every FPU
 product (f32 matmul 0.42, mul 6.8e-2) and on f32 reductions, and HiFi2 misses it on f32 matmul (1.1e-2) and mul
 (1.6e-2). Alloy answers HiFi2, and HiFi3 for an f32 `mul_tiles` or `matmul_tiles` (`tensix.fidelity`); each FPU
-row's error at every fidelity is in `alloy/isa/tensix_fidelity.toml`, and `lookup` prints it.
+row's error at every fidelity is in `alloy/targets/tensix/tensix_fidelity.toml`, and `lookup` prints it.
 
 tt-metal renamed the kernel scaffolding between 0.6x and 0.8x. In 0.63 (the Blackhole card's SDK, `[v06]`) a compute kernel has `namespace NAMESPACE { void MAIN }`, includes `compute_kernel_api/common.h`, `compute_kernel_api/tile_move_copy.h`, `compute_kernel_api/eltwise_unary/eltwise_unary.h` for `init_sfpu`, and `compute_kernel_api/eltwise_binary.h` for `binary_op_init_common`, uses `mm_init` and 6-arg `matmul_tiles(..., false)`, and a reader/writer kernel uses `void kernel_main()` and `#include "dataflow_api.h"` (which declares `TensorAccessor` without `tensor_accessor.h`); 0.8x (the ttsim image) has `kernel_main()`, `compute_kernel_hw_startup`, `copy_init`, and `api/compute/` paths. A row whose call was renamed holds both spellings (`add_tiles_init` in 0.6x, `add_init` in 0.8x); `lookup`, `ask`, and `ask-all` answer in `0.63` (`[v06]`), while the harness builds either version.
 
@@ -129,12 +129,12 @@ simulator interface, which tt-metal 0.6x does not, so 0.6x spellings are checked
 runs 0.6x, and its jobs live in the `alloy-tenstorrent` repository.
 
 On that Blackhole (tt-metal 0.63, runs of 2026-11-16 and card probes of 2026-11-18 in `tensix_card.toml`) every row compiles and runs, and 30 of the 34 earlier elementwise row-and-dtype
-pairs held the table's bound. Quantitative card probes recorded in `tensix_card.toml` measure `exp_tile` at `1.73e-3` max relative error (bf16-level accuracy), `log_tile` at `0.0165` max absolute error (relative error > 1 near $x=1$), `sqrt_tile` at `5.54e-6` relative (`9.3e-8` with `legacy_compat = false`), and `div_binary_tile` at `2.43e-7` relative; `tanh_tile` misses the bound by 0.1--0.3 relative near zero. To restore f32 accuracy on tt-metal 0.63, `tensix.toml` ships two card-checked SFPI math rungs (`alloy_log_f32_sfpi` at 3.79 ulp / `2.26e-7` max relative error and `alloy_exp_f32_sfpi` at 2.0 ulp / `1.19e-7` max relative error over [-100, 100], saturating to inf and 0), which `alloy.tensixgen` automatically substitutes for `v06`.
+pairs held the table's bound. Quantitative card probes recorded in `tensix_card.toml` measure `exp_tile` at `1.73e-3` max relative error (bf16-level accuracy), `log_tile` at `0.0165` max absolute error (relative error > 1 near $x=1$), `sqrt_tile` at `5.54e-6` relative (`9.3e-8` with `legacy_compat = false`), and `div_binary_tile` at `2.43e-7` relative; `tanh_tile` misses the bound by 0.1--0.3 relative near zero. To restore f32 accuracy on tt-metal 0.63, `tensix.toml` ships two card-checked SFPI math rungs (`alloy_log_f32_sfpi` at 3.79 ulp / `2.26e-7` max relative error and `alloy_exp_f32_sfpi` at 2.0 ulp / `1.19e-7` max relative error over [-100, 100], saturating to inf and 0), which `alloy.targets.tensix.lower` automatically substitutes for `v06`.
 
 ## Arm SME and SoftHier v1
 
 - **Arm SME (`sme`, `alloy_tile_sme.h`).** Outer-product matrix tile kernel (`svmopa_za32_f32_m`) into 2D `ZA` tiles (`SVL/32 x SVL/32`, f32) under `__arm_locally_streaming` mode with transposed `A` (streaming mode has no gather) and `svwhilelt` edge predication. Checked by cross-compilation and execution under QEMU (`-cpu max,sme=on`).
-- **SoftHier v1 (`softhier`, `alloy/isa/softhier.py`, `softhier.toml`, `softhier_verified.toml`).** Simulated $2\times 2$ cluster mesh (`pulp.chips.soft_hier_old.flex_cluster` on pinned GVSoC; never pooled with native hardware timings). Covers 14 operations across Spatz RVV (`f32`/`f16` vector arithmetic and reductions), `iDMA` (`copy_1d`, `copy_2d`, `wait_idma`), `RedMulE` (`mma` in f16 with `(m,k,n)` config order and `wait_redmule`), and cluster/global barriers (`barrier_cluster`, `barrier_global`). All 19 row-and-dtype programs pass on GVSoC, and 8 of 8 planted mutants (wrong order, missing waits, invalid HBM loads) fail the gate.
+- **SoftHier v1 (`softhier`, `alloy/targets/softhier/isa.py`, `softhier.toml`, `softhier_verified.toml`).** Simulated $2\times 2$ cluster mesh (`pulp.chips.soft_hier_old.flex_cluster` on pinned GVSoC; never pooled with native hardware timings). Covers 14 operations across Spatz RVV (`f32`/`f16` vector arithmetic and reductions), `iDMA` (`copy_1d`, `copy_2d`, `wait_idma`), `RedMulE` (`mma` in f16 with `(m,k,n)` config order and `wait_redmule`), and cluster/global barriers (`barrier_cluster`, `barrier_global`). All 19 row-and-dtype programs pass on GVSoC, and 8 of 8 planted mutants (wrong order, missing waits, invalid HBM loads) fail the gate.
 
 The Python side of `ttnn.generic_op` also differs in 0.6x, and the harness handles both versions. In 0.6x the
 runtime arguments are nested lists, `SourceType` and `UnpackToDestMode` live in `ttnn._ttnn.program_descriptor`, and
@@ -225,5 +225,5 @@ runs where the GPU is.
 2. Run `python -m alloy.isa validate` and the `tests/test_isa*.py` suite.
 3. Rerun `python helpers/isacost.py`, and `python helpers/mathfit.py` when a kernel changed.
 4. Regenerate the skill pages with `python -m alloy.isa.render` and commit them with the table.
-5. For a Tensix row, edit `tensix.toml` and run `python -m alloy.isa.tensix verify` (docker).
-6. For a CUDA or HIP row, edit `simt.toml` and run `python -m alloy.isa.simt verify` on a machine with a GPU.
+5. For a Tensix row, edit `tensix.toml` and run `python -m alloy.targets.tensix.isa verify` (docker).
+6. For a CUDA or HIP row, edit `simt.toml` and run `python -m alloy.targets.simt.isa verify` on a machine with a GPU.
