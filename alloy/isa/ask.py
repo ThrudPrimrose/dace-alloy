@@ -107,7 +107,8 @@ DIALECT = {"sm90": "cuda"} | dict.fromkeys(tile.CDNA, "hip")
 #: accumulator (c), and the layout of a, b, and c. A request that names anything else is infeasible, so an answer never
 #: computes on a tile laid out differently from the one the caller holds. The GPU kernels read B with K contiguous
 #: (col_major, that is Bt as N rows of K), and SME's outer products read A with K leading (col_major, At as K rows of M).
-#: sm90 also reads an f16 or bf16 B as K rows of N (row_major) through wgmma's transpose-B form (``b_rows``).
+#: sm90 and CDNA also read an f16 or bf16 B as K rows of N (row_major, ``b_rows``): wgmma's transpose-B form on sm90,
+#: a gather of each lane's K values from LDS rows on CDNA.
 MMA_OPERANDS: dict[str, tuple[tuple[str, ...], Swizzle, tuple[str, ...], tuple[str, str, str]]] = {
     "cpu": (("global",), "none", ("global",), ("row_major", "row_major", "row_major")),
     **dict.fromkeys(tile.SIMD, (("global",), "none", ("global",), ("row_major", "row_major", "row_major"))),
@@ -696,8 +697,8 @@ def bounded_answer(request: Request) -> Answer | None:
             "Tensix SFPI rungs are bounded in ulp; ask with max_ulp",
             "the request with max_ulp",
         )
-    if request.max_ulp is not None and request.target == "tensix":
-        return sfpi_rung(request)
+    if request.target == "tensix" and (found := tensix_math(request)):
+        return found
     if request.bounded and request.op not in functions():
         return bad(
             request,
@@ -1536,32 +1537,119 @@ def tensix_setup(row: tensix.Row, dtype: str) -> dict[str, str]:
     return setup
 
 
-def sfpi_rung(request: Request) -> Answer:
-    """The most accurate Tensix math kernel on SFPU lanes (tensix.toml's rungs) within ``max_ulp``, checked on a
-    Blackhole: its full source, which the compute kernel inlines, and the calls that run it on DST tile 0."""
+def stock_ulp(op: str, dtype: str) -> float | None:
+    """The tile call's error in ulp (max relative error times 2^24, as the rungs count it) from its card and ttsim-0.63
+    records, or None without one or when one failed (log_tile on 0.63: never offered)."""
+    keys = [(op, dtype, r.unit) for r in tensix.rows() if r.op == op]
+    records = [v for v in (*map(tensix.card_verdicts().get, keys), *map(tensix.ttsim063_verdicts().get, keys)) if v]
+    rels = [v.rel for v in records if v.rel is not None]
+    return max(rels) * 2**24 if rels and all(v.ok for v in records) else None
+
+
+def tensix_math(request: Request) -> Answer | None:
+    """A Tensix math function with an SFPI rung: the most accurate rung without a bound (12-07: Graupel needs f32, the
+    tile calls hold bf16), the tile call when ``max_ulp`` admits its error, pow composed from the rungs; else None."""
     dtype = dtype_of(request)
-    found = tensix.rungs(request.op, dtype)
-    if not found:
-        reason = f"no SFPI rung for {request.op} on {dtype}; a Tensix tile call has one accuracy"
-        return bad(request, Why.BOUND, reason, "the request without max_ulp")
-    within = [r for r in found if request.max_ulp is not None and r.error_ulp <= request.max_ulp]
-    if not within:
-        best = found[0]
-        return no(request, Why.NO_RUNG, f"the most accurate {request.op} rung, {best.name}, holds "
-                  f"{best.error_ulp:.3g} ulp on the card", f"max_ulp {best.error_ulp:.3g}")  # fmt: skip
-    rung = within[-1]  # the loosest within the bound: rungs are sorted most accurate first
-    steps = (Step("sfpu", rung.init, 1), Step("sfpu", rung.call, 1))
+    if request.op == "pow" and request.max_ulp is None:
+        return tensix_pow(request, dtype)
+    if not tensix.rungs(request.op, dtype):
+        return sfpi_rung(request) if request.max_ulp is not None else None
+    stock = stock_ulp(request.op, dtype)
+    checked = tile_call(dataclasses.replace(request, max_ulp=None))  # the tile call's operand, shape and unit checks
+    if request.max_ulp is not None and stock is not None and request.max_ulp >= stock:
+        return checked
+    if isinstance(checked, Feasible) or checked.why is Why.CHECK_FAILED:  # the rung replaces a bf16 or failed call
+        shape = next(iter(request.operands.values())).shape
+        return sfpi_rung(request, (shape[0] // 32) * (shape[1] // 32) if len(shape) == 2 else 1)
+    return checked
+
+
+#: Tensix pow (x > 0) as exp(y log x): the rungs' calls on DST tile 0 around one SFPU multiply by y in DST tile 1.
+POW_STEPS = ("copy x to DST tile 0 (copy_tile_to_dst_init_short(cb_x); copy_tile(cb_x, 0, 0))",
+             "log rung on DST tile 0", "copy y to DST tile 1 (copy_tile_to_dst_init_short(cb_y); copy_tile(cb_y, 0, 1))",
+             "mul_binary_tile_init(); mul_binary_tile(0, 1, 0): y log x in DST tile 0", "exp rung on DST tile 0")  # fmt: skip
+POW_SCALAR = (
+    "binop_with_scalar_tile_init(); mul_unary_tile(0, <y's f32 bits as uint32_t, 0x3F2E147B for 0.68>): "
+    "y log x in DST tile 0"
+)
+
+
+def tensix_pow(request: Request, dtype: str) -> Answer:
+    """pow(x, y) for x > 0 on Tensix: exp(y log x) from the log and exp SFPI rungs with the SFPU multiply between."""
+    rung_log, rung_exp = tensix.rungs("log", dtype)[:1], tensix.rungs("exp", dtype)[:1]
+    one = Operand("tile_register", "f32", (32, 32))
+    if not rung_log or not rung_exp:
+        return no(request, Why.ELEMENT_TYPE, f"Tensix pow is composed from the f32 SFPI rungs, not {dtype}",
+                  spell(x=one, y=one))  # fmt: skip
+    y = request.operands.get("y")
+    scalar_y = y is not None and y.space == "register" and y.shape in ((), (1,))
+    if y is None or any(o.space != "tile_register" for n, o in request.operands.items() if not (n == "y" and scalar_y)):
+        return no(request, Why.SPACE, "Tensix pow takes x as a tile and y as a tile or one f32 (--y 0.68)",
+                  spell(x=one, y=one), fix=INTO_SPACE["tensix"])  # fmt: skip
+    log_, exp_ = rung_log[0], rung_exp[0]
+    times_y = (Step("sfpu", POW_SCALAR),) if scalar_y else (Step("unpack", POW_STEPS[2]), Step("sfpu", POW_STEPS[3]))
+    steps = (Step("unpack", POW_STEPS[0]), Step("sfpu", log_.init), Step("sfpu", log_.call), *times_y,
+             Step("sfpu", exp_.init), Step("sfpu", exp_.call))  # fmt: skip
+    setup = sfpi_setup()
+    setup["header"] += (
+        ' #include "compute_kernel_api/eltwise_unary/binop_with_scalar.h" (mul_unary_tile)'
+        if scalar_y
+        else ' #include "compute_kernel_api/eltwise_binary_sfpu.h" (mul_binary_tile)'
+    )
+    notes = (
+        (
+            f"composed: pow(x, y) = exp(y log x) for finite x > 0 from {log_.name} and {exp_.name}; untested on ttsim as "
+            "one kernel (each rung passed ttsim v1.9.6 with tt-metal 0.63 on 2026-12-07)"
+        ),
+        (
+            "y as one number (--y 0.68): binop_with_scalar_tile_init(); mul_unary_tile(0, <y's f32 bits as uint32_t>) "
+            "in place of copying y and mul_binary_tile "
+            "(mul_unary_tile(0, 0x3F2E147B) for y = 0.68); x <= 0 needs its own branch (log gives NaN or -inf)"
+        ),
+        (
+            "error: the log rung's absolute error (3.05e-07) times |y| plus the exp rung's (1e-07 relative) becomes the "
+            "relative error of pow: about 4e-07 for |y| <= 1"
+        ),
+    )
+    return Feasible(request, "sfpu", steps, setup, log_.code + exp_.code,
+                    Check("unverified", "composed from two ttsim-checked rungs; the composition did not run"), notes)  # fmt: skip
+
+
+def sfpi_setup() -> dict[str, str]:
+    """The includes, scaffolding, and compute config of a kernel that inlines an SFPI rung."""
     sfpi_headers = ("common.h", "tile_move_copy.h", "eltwise_unary/eltwise_unary.h", "compute_kernel_api.h")
     includes = " ".join(f'#include "{tensix_harness.compute_include(header, False)}"' for header in sfpi_headers)
-    setup = {
+    return {
         "header": f"{includes} (compute_kernel_api.h under TRISC_MATH brings sfpi and the llk SFPU helpers)",
         "scaffolding": "compute kernel (TRISC): define the SFPI helper above namespace NAMESPACE { void MAIN { "
         "init_sfpu(c0, c16); ... } }",
         "compute config": "fp32_dest_acc_en = true, math_fidelity = HiFi2 (the SFPU reads the same at any fidelity); "
         "unpack_to_dest_mode UnpackToDestFp32 for the CBs copied into DST",
     }
-    notes = (f"rung {rung.name}: {rung.error_ulp:.3g} ulp, measured on the card ({rung.card})", rung.note)
-    return Feasible(request, "sfpu", steps, setup, rung.code, Check("run", f"card: {rung.card}"), notes)
+
+
+def sfpi_rung(request: Request, tiles: int = 1) -> Answer:
+    """The most accurate Tensix math kernel on SFPU lanes (tensix.toml's rungs) within ``max_ulp`` (the most accurate
+    without one), checked on a Blackhole: its full source, which the compute kernel inlines, and the calls that run it
+    on DST tile 0."""
+    dtype = dtype_of(request)
+    found = tensix.rungs(request.op, dtype)
+    if not found:
+        reason = f"no SFPI rung for {request.op} on {dtype}; a Tensix tile call has one accuracy"
+        return bad(request, Why.BOUND, reason, "the request without max_ulp")
+    within = [r for r in found if request.max_ulp is None or r.error_ulp <= request.max_ulp]
+    if not within:
+        best = found[0]
+        return no(request, Why.NO_RUNG, f"the most accurate {request.op} rung, {best.name}, holds "
+                  f"{best.error_ulp:.3g} ulp on the card", f"max_ulp {best.error_ulp:.3g}")  # fmt: skip
+    rung = within[0] if request.max_ulp is None else within[-1]  # rungs are sorted most accurate first
+    steps = (Step("sfpu", rung.init, tiles), Step("sfpu", rung.call, tiles))
+    stock = stock_ulp(request.op, dtype)
+    fast = (f"fast option: the tile call {request.op}_tile, {stock:.3g} ulp ({stock / 2**24:.3g} max relative error "
+            f"on the card or ttsim): ask with --max-ulp {math.ceil(stock)}" if stock is not None else "")  # fmt: skip
+    notes = (f"rung {rung.name}: {rung.error_ulp:.3g} ulp, measured on the card ({rung.card})",
+             *((f"ttsim: {rung.ttsim}",) if rung.ttsim else ()), rung.note, *((fast,) if fast else ()))  # fmt: skip
+    return Feasible(request, "sfpu", steps, sfpi_setup(), rung.code, Check("run", f"card: {rung.card}"), notes)
 
 
 def mma_nearest(target: str, m: int, n: int, k: int, in_type: str = "f16") -> tuple[str, ...]:
@@ -1617,9 +1705,9 @@ INTO_LAYOUT = {
     ("sm90", "b"): "FP8 wgmma reads B K-contiguous only, so an e4m3 or e5m2 B is held transposed: keep Bt (N rows of "
     "K) in global memory and load it with the same TMA copy as A (tensor map over Bt), or transpose once on the host "
     "before the launch. An f16 or bf16 B may stay K rows of N: ask b row_major (wgmma's transpose-B form).",
-    ("gfx942", "b"): "MFMA reads both inputs K-contiguous, so B is held transposed. Keep Bt (N rows of K) in global "
-    "memory and load it with the same LDS copy as A, or change the load to write element (k, n) of B to row n, "
-    "column k of the tile.",
+    ("gfx942", "b"): "MFMA reads both inputs K-contiguous, so an e4m3 or e5m2 B is held transposed: keep Bt (N rows "
+    "of K) in global memory and load it with the same LDS copy as A. An f16 or bf16 B may stay K rows of N: ask b "
+    "row_major (each lane gathers its K values from LDS rows).",
     ("sme", "a"): "FMOPA takes one column of A per outer product, so A is held transposed. Keep At (K rows of M) in "
     "memory, or copy A into At once before the loop. Streaming mode has no gather to read a column in place.",
 }
@@ -1640,8 +1728,9 @@ def misplaced_input(target: str, name: str, operand: Operand) -> tuple[Why, str,
 
 
 def b_rows(target: str, b: Operand) -> bool:
-    """Whether the mma reads ``b`` as K rows of N: sm90's wgmma transpose-B form, f16 and bf16 only."""
-    return target == "sm90" and b.dtype in ("f16", "bf16") and b.layout == "row_major" and not b.relayout
+    """Whether the mma reads ``b`` as K rows of N, f16 and bf16 only: sm90's wgmma transpose-B form, CDNA's gather of
+    each lane's K values from LDS rows."""
+    return target in ("sm90", *tile.CDNA) and b.dtype in ("f16", "bf16") and b.layout == "row_major" and not b.relayout
 
 
 def mma_layouts(target: str, b: Operand) -> tuple[str, str, str]:
@@ -1834,7 +1923,7 @@ def copy(request: Request, verify: bool) -> Answer:
     if request.target not in tile.GPU_TILES:  # sme: no copy row yet
         return no(request, Why.NOT_COVERED, f"no checked row covers a {request.target} copy from {src.space} to "
                   f"{dst.space}")  # fmt: skip
-    taken = [i for i, _ in tile.TYPES[request.target]]
+    taken = list(dict.fromkeys(i for i, _ in tile.TYPES[request.target]))
     dtype = dst.dtype if dst.dtype in taken else "f16"  # the type of the nearest requests
     width = tile.k_block(dtype)
     box = dst.shape if len(dst.shape) == 2 and dst.shape[0] in (64, 128) else (64, width)
@@ -2095,7 +2184,7 @@ STRENGTH = {"unverified": 0, "compiled": 1, "run": 2}
 def lds_copy(request: Request, src: Operand, dst: Operand, tile_: Operand, source: Operand, verify: bool) -> Answer:
     """CDNA's copy of one 64-row K block from global memory into an LDS tile, each 16-byte chunk at the XOR-swizzled
     slot the mma reads; ``tile_`` and ``source`` are the nearest request's operands."""
-    taken = [i for i, _ in tile.TYPES[request.target]]
+    taken = list(dict.fromkeys(i for i, _ in tile.TYPES[request.target]))
     dtype = tile_.dtype
     width = tile.k_block(dtype)
     nearest = spell(src=source, dst=tile_)

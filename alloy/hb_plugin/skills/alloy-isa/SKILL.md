@@ -112,13 +112,15 @@ before the wait is a race, and issuing without the fence reads stale data.
   registers) and runs the first. The rank is derived from the shapes, not measured.
 - **`gfx90a`** (MI200) **and `gfx942`** (MI300A). `copy` from global to LDS is two 16-byte loads per thread, each
   chunk c of row r stored at slot c ^ (r % 8) (`xor:8`). `mma` is a 32x32 MFMA per wave64, four waves per 64x64
-  block. B is held transposed here too.
+  block. An f16 or bf16 B may be K rows of N (`--b shared:f16:64x64:row_major:xor:8`: each lane gathers its K values
+  from LDS rows); an FP8 B is held transposed. `--in f16 --acc f16` reads and writes C and D as f16 and accumulates
+  in f32. `lookup hip mma f16` answers with both: B as K x N, C and D f16.
 - **Matrix types on the GPUs.**
   - `--in f16` and `bf16` run on `sm90`, `gfx942`, and `gfx90a`.
   - `e4m3` and `e5m2` (FP8) run on `sm90` and `gfx942`; MI200 (`gfx90a`) has no FP8.
   - `--in f64` with `--acc f64` runs on `gfx942` and `gfx90a` only: 2 x 2 `v_mfma_f64_16x16x4f64` per wave64, f64
     accumulators, K a multiple of 16. Hopper's tensor cores have no f64 here.
-  - Otherwise the accumulator is f32. K is a multiple of 64 for the 16-bit types and of 128 for FP8: every K block is
+  - Otherwise the accumulator is f32 (on `gfx942` and `gfx90a` C and D may be f16, see above). K is a multiple of 64 for the 16-bit types and of 128 for FP8: every K block is
     one row of 128 bytes.
   - FP8 is encoded differently per GPU, and the answer names the encoding: gfx942 reads FNUZ (no infinity, no
     negative zero, bias 8 or 16), sm90 reads OCP (bias 7 or 15). Convert with the type the answer names

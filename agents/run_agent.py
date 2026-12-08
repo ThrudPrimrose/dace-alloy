@@ -253,13 +253,16 @@ def check_tensix(task: str, out: pathlib.Path) -> str:
 
 
 def check_accel(task: str, out: pathlib.Path) -> str:
-    """agents/accel/host.py check in the study's image: "build ok" or the compiler's errors (compile and link only)."""
+    """agents/accel/host.py check in the study's image (or locally when set to 'local'): "build ok" or compiler errors."""
     image = os.environ.get(ACCEL[STUDY.name][1], "")
     if not image:
         return f"error: {ACCEL[STUDY.name][1]} is not set in this environment (files-only run)"
-    argv = in_image(
-        image, [out, HERE], ["python3", str(HERE / "accel" / "host.py"), "check", STUDY.name, task, str(out)]
-    )
+    if image == "local":
+        argv = [sys.executable, str(HERE / "accel" / "host.py"), "check", STUDY.name, task, str(out)]
+    else:
+        argv = in_image(
+            image, [out, HERE], ["python3", str(HERE / "accel" / "host.py"), "check", STUDY.name, task, str(out)]
+        )
     return run_check(argv)
 
 

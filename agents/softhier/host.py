@@ -332,8 +332,9 @@ def toolchain(folder: pathlib.Path, source: str) -> str:
     """Builds program.c in ``folder`` into softhier.elf; the compiler's errors, or ''."""
     sdk = pathlib.Path(os.environ["SOFTHIER_SDK"], "runtime", "runtime")
     (folder / "program.c").write_text(source)
-    argv = ["riscv32-unknown-elf-gcc", "-I", str(sdk / "include"), "-T", str(sdk / "flex_memory.ld"), "-nostartfiles",
-            *FLAGS, "-Wl,--gc-sections", "-o", "softhier.elf", str(sdk / "flex_start.s"), "program.c"]  # fmt: skip
+    ref_dir = HERE.parent / "accel" / "ref"
+    argv = ["riscv32-unknown-elf-gcc", "-I", str(sdk / "include"), "-I", str(ref_dir), "-T", str(sdk / "flex_memory.ld"),
+            "-nostartfiles", *FLAGS, "-Wl,--gc-sections", "-o", "softhier.elf", str(sdk / "flex_start.s"), "program.c"]  # fmt: skip
     done = subprocess.run(argv, cwd=folder, capture_output=True, text=True, check=False, timeout=BUILD_TIMEOUT)
     if done.returncode == 0:
         return ""

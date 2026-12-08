@@ -17,13 +17,22 @@ declare -A SIF=(
   [judge-nvidia-x86_64]=/scratch/ybudanaz/ce-images/hpcagent_bench-judge-nvidia-x86_64-latest.sif
   [rocm72]=/scratch/ybudanaz/rocm72/rocm72.sif
 )
-# A build_check container sees only the study folders (the run's alloy tree and submissions): not the serve key in
-# ROOT/.key, not the rest of /capstor or /iopsstor. e3_beverin.sh writes runs under ROOT-v2, and the feedback
-# configurations (-score) under their own study folder, so each needs its mount or host.py is missing in the episode.
-MOUNTS=$(for study in softhier softhier-score tensix mi300a gh200 avx512; do
-  printf '%s ' "$ROOT/e3-$study" "$ROOT-v2/e3-$study"; done)
-ssh beverin "mkdir -p $IMAGES $ROOT/.key $MOUNTS && chmod 700 $ROOT/.key && setfacl -b -k $ROOT/.key
+# A build_check container sees only its own study folders (the run's alloy tree and submissions): not the serve key
+# in ROOT/.key, not the rest of /capstor or /iopsstor, so never mount ROOT itself. e3_beverin.sh writes runs under
+# ROOT-v2, and the feedback configurations (-score) under their own study folder, so each needs its mount or host.py
+# is missing in the episode. One image's studies only: beverin's pyxis rejects an EDF over ~4 KB (12-06).
+declare -A STUDIES=(
+  [softhier-v1]="softhier softhier-score"
+  [tt-metalium-v0.63.0]=tensix
+  [judge-nvidia-x86_64]=gh200
+  [rocm72]=mi300a
+)
+mounts() { for study in $1; do printf '%s ' "$ROOT/e3-$study" "$ROOT-v2/e3-$study"; done; }
+ALL_MOUNTS=$(for name in "${!STUDIES[@]}"; do mounts "${STUDIES[$name]}"; done)
+ssh beverin "mkdir -p $IMAGES $ROOT/.key $ALL_MOUNTS && chmod 700 $ROOT/.key && setfacl -b -k $ROOT/.key
   [ -s $ROOT/.key/e3-serve.key ] || (umask 077; openssl rand -hex 32 > $ROOT/.key/e3-serve.key)"
+EDF=$(mktemp)
+trap 'rm -f "$EDF"' EXIT
 for name in "${!SIF[@]}"; do
   sif=${SIF[$name]}
   if ! ssh beverin "test -s $IMAGES/$name.sqsh"; then
@@ -35,7 +44,9 @@ for name in "${!SIF[@]}"; do
 import json, sys
 host = {"HOME", "HOSTNAME", "PWD", "OLDPWD", "SHLVL", "_", "USER", "LOGNAME", "TERM", "LANG", "PS1", "PROMPT_COMMAND"}
 env = dict(kv.split("=", 1) for kv in sys.stdin.read().split("\0") if "=" in kv)
-keep = {k: v for k, v in env.items() if k not in host and not k.startswith(("SINGULARITY", "APPTAINER"))}
+# Informational *_VERSION labels only bloat the EDF past pyxis' ~4 KB limit, CUDA's two are read by tools.
+keep = {k: v for k, v in env.items() if k not in host and not k.startswith(("SINGULARITY", "APPTAINER"))
+        and (not k.endswith("_VERSION") or k in ("CUDA_VERSION", "CUDA_DRIVER_VERSION"))}
 print(f"# Copyright 2026 ETH Zurich and the Alloy authors. ault {sys.argv[2]}, by agents/e3_beverin_images.sh")
 print(f"image = \"{sys.argv[1]}\"")
 print("mounts = [" + ", ".join(f"\"{d}:{d}\"" for d in sys.argv[3:]) + "]")
@@ -43,6 +54,10 @@ print("writable = true")
 print("[env]")
 for k, v in sorted(keep.items()):
     print(f"{k} = {json.dumps(v)}")
-' "$IMAGES/$name.sqsh" "$sif" $MOUNTS | ssh beverin "cat > $IMAGES/$name.toml"
+' "$IMAGES/$name.sqsh" "$sif" $(mounts "${STUDIES[$name]}") > "$EDF"
+  # pyxis on beverin fails "failed to parse environment definition file" from 4070 B on (4037 B passes).
+  size=$(wc -c < "$EDF")
+  (( size <= 4000 )) || { echo "$name.toml is $size B, over beverin's ~4 KB EDF limit" >&2; exit 1; }
+  ssh beverin "cat > $IMAGES/$name.toml" < "$EDF"
   echo "$name: $IMAGES/$name.sqsh, $IMAGES/$name.toml"
 done

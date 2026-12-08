@@ -879,6 +879,7 @@ def test_awareness_asks_every_question_once_from_parallel_workers(
         jobs=4,
         max_tokens=10,
         docs=False,
+        alloy_docs=False,
         tool=False,
         targets=None,
     )
@@ -919,6 +920,7 @@ def test_an_empty_awareness_answer_is_asked_again_and_never_scored(
         jobs=1,
         max_tokens=10,
         docs=False,
+        alloy_docs=False,
         tool=False,
         targets=None,
     )
@@ -969,6 +971,7 @@ def test_awareness_with_docs_answers_after_reading_the_targets_manual(
         jobs=1,
         max_tokens=10,
         docs=True,
+        alloy_docs=False,
         tool=False,
         targets=None,
     )

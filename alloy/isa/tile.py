@@ -53,11 +53,12 @@ CDNA = ("gfx90a", "gfx942")
 GPU_BYTES = {"f16": 2, "bf16": 2, "e4m3": 1, "e5m2": 1, "f64": 8}
 #: The input types of the f32-accumulating tile kernels; f64 is CDNA's own kernel (v_mfma_f64_16x16x4f64).
 F32_ACC = ("f16", "bf16", "e4m3", "e5m2")
-#: Each GPU input type with an f32 accumulator; gfx90a (MI250X) has no FP8 MFMA.
+#: Each GPU input type with its C (and D) type: f32, f64 for f64, and on CDNA f16 (accumulated in f32, rounded once at
+#: the store); gfx90a (MI250X) has no FP8 MFMA.
 GPU_TYPES = {
     "sm90": tuple((t, "f32") for t in F32_ACC),
-    "gfx942": (*((t, "f32") for t in F32_ACC), ("f64", "f64")),
-    "gfx90a": (("f16", "f32"), ("bf16", "f32"), ("f64", "f64")),
+    "gfx942": (*((t, "f32") for t in F32_ACC), ("f16", "f16"), ("f64", "f64")),
+    "gfx90a": (("f16", "f32"), ("bf16", "f32"), ("f16", "f16"), ("f64", "f64")),
 }
 #: The (input, accumulator) element types each tile target's checked kernels take.
 TYPES: dict[str, tuple[tuple[str, str], ...]] = {
@@ -108,7 +109,7 @@ VECTOR_TYPE = {
 }  # fmt: skip
 SIMD_HEADER = {"avx2": "immintrin.h", "avx512": "immintrin.h", "neon": "arm_neon.h", "sve": "arm_sve.h"}
 #: Relative error a product may show against the f64 reference, per accumulator type.
-TOLERANCE = {"f32": 1e-5, "f64": 1e-12}
+TOLERANCE = {"f16": 1e-3, "f32": 1e-5, "f64": 1e-12}  # f16: one rounding of D, 2^-11
 TIMEOUT = 300
 
 
@@ -365,10 +366,11 @@ def type_note(target: str, in_type: str) -> str:
     return f"{in_type}, {GPU_BYTES[in_type]} bytes"
 
 
-def gpu_steps(target: str, bm: int, bn: int, k: int, in_type: str, b_rows: bool = False,
+def gpu_steps(target: str, bm: int, bn: int, k: int, in_type: str, b_rows: bool = False, acc_type: str = "f32",
               ) -> tuple[tuple[str, ...], str, dict[str, str]]:  # fmt: skip
     """The instruction loop, the layout, and the descriptors of a ``bm x bn`` tile with f32 accumulation; ``b_rows``:
-    B held as K rows of N (sm90 f16 and bf16 only, wgmma's transpose-B form)."""
+    B held as K rows of N (f16 and bf16 only: wgmma's transpose-B form on sm90, a gather from LDS on CDNA);
+    ``acc_type``: the element type of C and D (f16 on CDNA: rounded once at the store)."""
     kb = k_block(in_type)
     blocks = -(-k // kb)  # sm90 takes a partial last K block (TMA zero-fills it)
     if target == "sm90":
@@ -421,8 +423,11 @@ def gpu_steps(target: str, bm: int, bn: int, k: int, in_type: str, b_rows: bool 
         }
         return steps, layout, descriptors
     mnemonic, builtin, per = CDNA_MFMA[in_type]
+    b_read = ("; B is K rows of N: each lane gathers its 8 K values of column n from 8 LDS rows into one chunk "
+              "(alloy_b_column)" if b_rows else "")  # fmt: skip
+    store = ", converted to f16 (static_cast<_Float16>) as it is stored" if acc_type == "f16" else ""
     steps = (
-        "every lane: load its 16 accumulators from C (D = A x B + C), in the layout of the store",
+        f"every lane: load its 16 accumulators from C (D = A x B + C, C {acc_type}), in the layout of the store",
         f"for each of the {blocks} K blocks of {kb} ({in_type}, 128 bytes of a row):",
         (
             "  each of 256 threads: two global_load_dwordx4 per operand (16 bytes) and ds_write_b128 into LDS, "
@@ -430,9 +435,9 @@ def gpu_steps(target: str, bm: int, bn: int, k: int, in_type: str, b_rows: bool 
         ),
         (
             f"  each wave64 owns a 32 x 32 sub-tile: 4 ds_read_b128 per operand and 8 x {mnemonic} "
-            f"({builtin}(a, b, acc, 0, 0, 0), K = {per} each) cover the block; __syncthreads"
+            f"({builtin}(a, b, acc, 0, 0, 0), K = {per} each) cover the block{b_read}; __syncthreads"
         ),
-        "store: accumulator g of a lane is D[8 * (g / 4) + 4 * (lane / 32) + g % 4][lane % 32], 16 per lane",
+        f"store: accumulator g of a lane is D[8 * (g / 4) + 4 * (lane / 32) + g % 4][lane % 32], 16 per lane{store}",
     )
     layout = "LDS: 64 rows x 8 chunks of 16 bytes per operand, XOR swizzle slot = chunk ^ (row % 8), no padding"
     descriptors = {"build": BUILD[target], "type": type_note(target, in_type)}
@@ -444,15 +449,33 @@ def encoding(target: str, in_type: str) -> tuple[int, int, int]:
     return FP8_FORMATS[target][in_type] if in_type in ("e4m3", "e5m2") else HALF_FORMATS[in_type]
 
 
+def gpu_kernel(target: str, bm: int, bn: int, in_type: str, acc_type: str, stages: int, b_rows: bool) -> str:
+    """The tile kernel with its template arguments: the input type, B as K rows of N, and on CDNA an f16 C."""
+    extra = ", true" if b_rows else ""
+    if acc_type == "f16":
+        extra = f"{extra or ', false'}, _Float16"
+    return f"{GPU_TILES[target][bm, bn]}{'_2stage' if stages == 2 else ''}<{ELEM[in_type]}{extra}>"
+
+
 def gpu_program(
-    target: str, bm: int, bn: int, m: int, n: int, k: int, in_type: str, stages: int = 1, b_rows: bool = False
+    target: str,
+    bm: int,
+    bn: int,
+    m: int,
+    n: int,
+    k: int,
+    in_type: str,
+    stages: int = 1,
+    b_rows: bool = False,
+    acc_type: str = "f32",
 ) -> str:
     """A program that runs the tile kernel over an m x n x k product once and checks it against an f64 reference.
     The inputs are multiples of 1/8 that every input type holds exactly, encoded on the host by bit layout."""
     staged = frozenset({"2stage"} if stages == 2 else ())
-    kernel = (
-        f"{GPU_TILES[target][bm, bn]}{'_2stage' if stages == 2 else ''}<{ELEM[in_type]}{', true' if b_rows else ''}>"
-    )
+    kernel = gpu_kernel(target, bm, bn, in_type, acc_type, stages, b_rows)
+    c_type = "_Float16" if acc_type == "f16" else "float"
+    c_init = ("hC[i] = fC[i] = (float)((i % 5) - 2);" if c_type == "float"
+              else f"hC[i] = ({c_type})(fC[i] = (float)((i % 5) - 2));")  # fmt: skip
     threads = GPU_THREADS[target, bm]
     api = "cuda" if target == "sm90" else "hip"
     size, (e, mant, bias) = GPU_BYTES[in_type], encoding(target, in_type)
@@ -497,25 +520,25 @@ int main(void) {{
   float* fB = (float*)malloc(sizeof(float) * N * K);  // {b_note}
   unsigned char* hA = (unsigned char*)malloc((size_t)BYTES * M * K);
   unsigned char* hB = (unsigned char*)malloc((size_t)BYTES * N * K);
-  float* hC = (float*)malloc(sizeof(float) * M * N);
+  {c_type}* hC = ({c_type}*)malloc(sizeof({c_type}) * M * N);
   float* fC = (float*)malloc(sizeof(float) * M * N);  // C before the product: the kernel computes C = A x B + C
   for (int i = 0; i < M * K; ++i) put(fA[i] = (float)((i % 13) - 6) / 8, hA + (size_t)BYTES * i);
   for (int i = 0; i < N * K; ++i) put(fB[i] = (float)((i % 7) - 3) / 4, hB + (size_t)BYTES * i);
-  for (int i = 0; i < M * N; ++i) hC[i] = fC[i] = (float)((i % 5) - 2);
+  for (int i = 0; i < M * N; ++i) {c_init}
   void *dA, *dB;
-  float* dC;
+  {c_type}* dC;
   {api}Malloc(&dA, (size_t)BYTES * M * K);
   {api}Malloc(&dB, (size_t)BYTES * N * K);
-  {api}Malloc((void**)&dC, sizeof(float) * M * N);
+  {api}Malloc((void**)&dC, sizeof({c_type}) * M * N);
   {api}Memcpy(dA, hA, (size_t)BYTES * M * K, {api}MemcpyHostToDevice);
   {api}Memcpy(dB, hB, (size_t)BYTES * N * K, {api}MemcpyHostToDevice);
-  {api}Memcpy(dC, hC, sizeof(float) * M * N, {api}MemcpyHostToDevice);
+  {api}Memcpy(dC, hC, sizeof({c_type}) * M * N, {api}MemcpyHostToDevice);
 {setup}
   if ({api}DeviceSynchronize() != {api}Success) {{
     printf("launch failed\\n");
     return 2;
   }}
-  {api}Memcpy(hC, dC, sizeof(float) * M * N, {api}MemcpyDeviceToHost);
+  {api}Memcpy(hC, dC, sizeof({c_type}) * M * N, {api}MemcpyDeviceToHost);
   double worst = 0.0;
   for (int i = 0; i < M; ++i)
     for (int j = 0; j < N; ++j) {{
@@ -525,7 +548,7 @@ int main(void) {{
       if (rel > worst) worst = rel;
     }}
   printf("%.3e\\n", worst);
-  return worst <= {TOLERANCE["f32"]} ? 0 : 1;
+  return worst <= {TOLERANCE[acc_type]} ? 0 : 1;
 }}
 """
 
@@ -586,22 +609,21 @@ def gpu_plan(
     """A GEMM on sm_90 or CDNA (gfx90a, gfx942) tiled by the target's tile kernel for the input type; refuses what the
     kernels do not cover. ``stages=2`` runs the double-buffered 64 x 64 kernel: K block kb + 1 loads while kb
     multiplies."""
-    tiles = GPU_TILES[target]
     if (in_type, acc_type) not in TYPES[target]:
         legal = ", ".join(f"--in {i} --acc {a}" for i, a in TYPES[target])
         raise KeyError(f"{target} tiles take {legal} (the kernels the table checks); got {in_type}, {acc_type}")
-    if b_rows and (target != "sm90" or in_type not in ("f16", "bf16") or n * GPU_BYTES[in_type] % 16):
-        raise KeyError(f"B as K rows of N (wgmma's transpose-B form) is sm90 f16 or bf16 with N x 2 bytes a multiple of "
-                       f"16; got {target} {in_type} {m}x{n}x{k}: hold Bt (N rows of K)")  # fmt: skip
+    if b_rows and (in_type not in ("f16", "bf16") or n * GPU_BYTES[in_type] % 16):
+        raise KeyError(f"B as K rows of N is f16 or bf16 with N x 2 bytes a multiple of 16; got {target} {in_type} "
+                       f"{m}x{n}x{k}: hold Bt (N rows of K)")  # fmt: skip
     bm, bn = gpu_block(target, m, n, k, in_type)
     if stages == 2 and (in_type == "f64" or m % 64 or n % 64):
         raise KeyError(f"{target}: the two-stage kernel is 64 x 64 per block, M and N multiples of 64, input types "
-                       f"{', '.join(i for i, _ in TYPES[target] if i != 'f64')}; got {m}x{n}x{k} {in_type}")  # fmt: skip
+                       f"{', '.join(dict.fromkeys(i for i, _ in TYPES[target] if i != 'f64'))}; got {m}x{n}x{k} {in_type}")  # fmt: skip
     if stages == 2:
         bm, bn = 64, 64
     if in_type == "f64":
         return cdna_f64_plan(target, m, n, k)
-    steps, layout, descriptors = gpu_steps(target, bm, bn, k, in_type, b_rows)
+    steps, layout, descriptors = gpu_steps(target, bm, bn, k, in_type, b_rows, acc_type)
     if stages == 2:
         steps = (*steps, TWO_STAGES[target == "sm90"])
     if m % bm or n % bn or k % k_block(in_type):
@@ -610,9 +632,9 @@ def gpu_plan(
             "edges (still counted on the mbarrier), and every C read and write is guarded by row < M, col < N"
         )
         steps = (*steps, partial)
-    kernel = f"{tiles[bm, bn]}{'_2stage' if stages == 2 else ''}<{ELEM[in_type]}{', true' if b_rows else ''}>"
+    kernel = gpu_kernel(target, bm, bn, in_type, acc_type, stages, b_rows)
     descriptors = {"tile": f"{kernel}, {bm} x {bn} per block, {GPU_THREADS[target, bm]} threads"} | descriptors
-    program = gpu_program(target, bm, bn, m, n, k, in_type, stages, b_rows)
+    program = gpu_program(target, bm, bn, m, n, k, in_type, stages, b_rows, acc_type)
     return TilePlan(target, m, n, k, in_type, acc_type, steps, layout, program, descriptors)
 
 
@@ -752,10 +774,15 @@ int main(void) {{
                     {"build": BUILD["sm90"]})  # fmt: skip
 
 
+#: Where ROCm keeps amdgpu-arch when its images leave it off PATH (rocm72: an MI300A looked like no GPU, 12-07).
+ROCM_LLVM_BIN = pathlib.Path("/opt/rocm/llvm/bin")
+
+
 def native_gpu() -> str:
     """The tile target of this machine's GPU ("" without sm_90, gfx90a, or gfx942)."""
+    amdgpu_arch = shutil.which("amdgpu-arch") or str(ROCM_LLVM_BIN / "amdgpu-arch")
     for argv, target, wanted in ((["nvidia-smi", "--query-gpu=compute_cap", "--format=csv,noheader"], "sm90", "9.0"),
-                                 *((["amdgpu-arch"], arch, arch) for arch in CDNA)):  # fmt: skip
+                                 *(([amdgpu_arch], arch, arch) for arch in CDNA)):  # fmt: skip
         try:
             found = subprocess.run(argv, capture_output=True, text=True, check=False, timeout=60).stdout.split()
         except FileNotFoundError:

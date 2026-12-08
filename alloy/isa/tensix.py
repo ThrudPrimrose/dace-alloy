@@ -147,6 +147,8 @@ class Rung:
     call: str
     code: str
     note: str = ""
+    #: Its run on ttsim with the card's tt-metal (0.63): date, ttsim version, job, and error; "" when not run there.
+    ttsim: str = ""
 
 
 def rungs(op: str, dtype: str) -> tuple[Rung, ...]:

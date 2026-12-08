@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The unified ISA (notes/isa-design.md, step 1): every target answers Feasible, with its unit, steps, and check, or
 Infeasible, with a reason and the nearest requests it takes, from the surfaces it wraps."""
 
@@ -132,6 +133,10 @@ B128 = Operand("shared", "f16", (64, 64), "row_major", "b128")
 FP8_ROW_B = Request("sm90", "mma", {"a": Operand("shared", "e4m3", (64, 128), "row_major", "b128"),
                                    "b": Operand("shared", "e4m3", (128, 64), "row_major", "b128"),
                                    "c": Operand("register", "f32", (64, 64))})  # fmt: skip
+#: The same on gfx942: MFMA reads an FP8 B K-contiguous only (the LDS gather of B's K values is f16 and bf16).
+FP8_ROW_B_CDNA = Request("gfx942", "mma", {"a": Operand("shared", "e4m3", (64, 128), "row_major", "xor:8"),
+                                          "b": Operand("shared", "e4m3", (128, 64), "row_major", "xor:8"),
+                                          "c": Operand("register", "f32", (64, 64))})  # fmt: skip
 #: On 128-byte rows b128 is xor:8 (one index map); b64 is not, so gfx942 refuses it.
 B64 = Operand("shared", "f16", (64, 64), "row_major", "b64")
 GLOBAL = Operand("global", "f16", (256, 256))
@@ -190,7 +195,7 @@ def test_a_device_row_answers_on_a_unit_its_target_lists_and_pinning_that_unit_i
     (Request("gfx942", "mma", MFMA_TILE | {"a": B64}), "swizzle xor:8"),
     (Request("sm90", "mma", TILE | {"a": Operand("shared", "f16", (64, 64), "col_major", "b128")}), "takes a row_major"),
     (FP8_ROW_B, "takes b col_major (Bt, N rows of K)"),
-    (Request("gfx942", "mma", MFMA_TILE | {"b": LDS}), "takes b col_major (Bt, N rows of K)"),
+    (FP8_ROW_B_CDNA, "takes b col_major (Bt, N rows of K)"),
     (Request("avx2", "mma", {"a": Operand("global", "f32", (16, 8), "row_major", "b128"),
                              "b": Operand("global", "f32", (8, 16)), "c": Operand("global", "f32", (16, 16))}),
      "no swizzle"),
@@ -480,7 +485,7 @@ def test_the_cli_exit_code_and_json_status_tell_feasible_infeasible_and_invalid_
 
 @pytest.mark.parametrize(("request_", "why", "fix"), [
     (FP8_ROW_B, Why.LAYOUT, "keep Bt (N rows of K) in global memory"),
-    (Request("gfx942", "mma", MFMA_TILE | {"b": LDS}), Why.LAYOUT, "write element (k, n) of B to row n"),
+    (FP8_ROW_B_CDNA, Why.LAYOUT, "keep Bt (N rows of K) in global memory"),
     (Request("sme", "mma", SME | {"a": Operand("global", "f32", (70, 9))}), Why.LAYOUT, "Keep At (K rows of M)"),
     (Request("sm90", "mma", TILE | {"a": Operand("shared", "f16", (64, 64))}), Why.SWIZZLE, "TMA copy (dst swizzle b128"),
     (Request("gfx942", "mma", MFMA_TILE | {"a": Operand("shared", "f16", (64, 64))}), Why.SWIZZLE,
@@ -1233,7 +1238,7 @@ def test_a_wait_says_whether_a_checked_program_issues_it(target: str, on: str, i
 # Reproducer: a malformed command line exits 64 (invalid) so the route never answers it as infeasible (a90d357)
 def test_a_malformed_command_line_exits_as_invalid_not_as_infeasible(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as exited:
-        main(["ask", "tensix", "exp", "--y", "bad"])
+        main(["ask", "tensix", "exp", "--z", "bad"])  # --y is pow's exponent since 12-07
 
     assert exited.value.code == 64
     capsys.readouterr()
@@ -1432,11 +1437,11 @@ def test_a_pending_tensix_row_with_a_stale_failure_is_unverified_for_an_elementw
 
     add = answered(Request("tensix", "add", {"x": tiles}))
     mma = answered(Request("tensix", "mma", {"a": tiles, "b": tiles, "c": tiles}))
-    exp = answered(Request("tensix", "exp", {"x": tiles}))
+    sqrt = answered(Request("tensix", "sqrt", {"x": tiles}))  # no SFPI rung replaces it (exp's does since 12-07)
 
     assert isinstance(add, Feasible) and isinstance(mma, Feasible)
     assert add.check == mma.check == Check("unverified", "pending a ttsim run (the tensix CI job runs it)")
-    assert isinstance(exp, Infeasible) and exp.why is Why.CHECK_FAILED, "a row that is not pending is refused"
+    assert isinstance(sqrt, Infeasible) and sqrt.why is Why.CHECK_FAILED, "a row that is not pending is refused"
 
 
 # Reproducer: SVE answers N elements as a whilelt loop (18ef846)

@@ -240,7 +240,7 @@ def parser() -> Parser:
     )
     ask_p.add_argument("target", help=", ".join(ask.TARGETS))
     ask_p.add_argument("op", help="an op of `ops`, a math function, mma, or copy")
-    for name in ("a", "b", "c", "x", "src", "dst"):
+    for name in ("a", "b", "c", "x", "y", "src", "dst"):
         ask_p.add_argument(f"--{name}", help="operand as space:dtype[:RxC or N][:layout][:swizzle]")
         ask_p.add_argument(
             f"--{name}-layout", default="", help=f"{name}'s layout as relayout operations on array x (JSON)"
@@ -526,14 +526,34 @@ MMA_TARGETS: dict[str, tuple[str, str]] = {"cuda": ("sm90", "b128"), "sm90": ("s
                                            "gfx90a": ("gfx90a", "xor:8")}  # fmt: skip
 
 
+#: Element-type spellings a lookup accepts besides Alloy's own (12-07: "bfloat16" was refused as "f32, bf16 only").
+DTYPE_SPELLINGS = {"bfloat16": "bf16", "float16": "f16", "half": "f16", "float32": "f32", "float": "f32",
+                   "float64": "f64", "double": "f64"}  # fmt: skip
+
+#: What the tile a matrix lookup answers with assumes, printed before it (12-07: 12 of 24 failing MI300A agent kernels
+#: kept the tile's transposed B or f32 output where the task had B as K x N and an f16 output).
+MMA_CONTRACT = dict.fromkeys(("gfx942", "gfx90a"), "  contract: this tile computes D = A x B + C with B given as K x N "
+                             "row-major (f16, bf16; e4m3 and e5m2 hold Bt, N rows of K) and f32 accumulators; an f16 "
+                             "lookup reads and writes C and D as f16, converted at the load and the store. For a B held "
+                             "transposed ask with --b shared:<dtype>:64x64:col_major:xor:8, for an f32 C with --c "
+                             "register:f32:64x64.") | {"sm90": "  contract: this tile computes C = A x Bt + C with B held "
+                             "transposed (N rows of K) and C in f32 registers. For B given as K x N (f16, bf16), ask with "
+                             "--b shared:<dtype>:64x64:row_major:b128 (wgmma's transpose-B form). For an f16 output, "
+                             "convert the f32 accumulators when storing them."}  # fmt: skip
+
+
 def asked_for(args: argparse.Namespace) -> list[str] | None:
     """The ask a lookup stands for: a GPU matrix instruction is a 64x64x64 tile in shared memory with an f32
-    accumulator (f64 for f64 inputs), and a SoftHier math function is one RVV register; else None."""
+    accumulator (f64 for f64 inputs), and a SoftHier math function is one RVV register; else None. On CDNA the tile
+    follows the lookup's type: B as K x N (f16, bf16) and an f16 C and D for f16."""
     dtype = args.dtype or "f16"
     if args.op in MATRIX_WORDS and args.isa in MMA_TARGETS:
         target, swizzle = MMA_TARGETS[args.isa]
+        cdna = target in tile.CDNA
+        b_layout = "row_major" if cdna and dtype in ("f16", "bf16") else "col_major"
+        c_type = "f64" if dtype == "f64" else "f16" if cdna and dtype == "f16" else "f32"
         return ["ask", target, "mma", "--a", f"shared:{dtype}:64x64:row_major:{swizzle}",
-                "--b", f"shared:{dtype}:64x64:col_major:{swizzle}", "--c", f"register:{'f64' if dtype == 'f64' else 'f32'}:64x64"]  # fmt: skip
+                "--b", f"shared:{dtype}:64x64:{b_layout}:{swizzle}", "--c", f"register:{c_type}:64x64"]  # fmt: skip
     function = FUNCTION_ALIASES.get(args.op, args.op)
     if args.isa == SOFTHIER and function in functions() and not any(r.op == args.op for r in softhier.rows()):
         return ["ask", SOFTHIER, function, "--x", f"register:{args.dtype or 'f32'}:16"]
@@ -545,9 +565,9 @@ def lookup_command(table: Table, args: argparse.Namespace) -> int:
     gate runs first, so a failed row is never printed as the answer. An SDK call or intrinsic in place of the op
     answers as its op; a lookup without an element type lists the op's types (an untyped SoftHier row needs none). A
     GPU matrix instruction or a SoftHier math function answers as its ask (asked_for)."""
+    args.dtype = DTYPE_SPELLINGS.get(args.dtype, args.dtype)
     if (request := asked_for(args)) is not None:
-        print(f"{args.isa} {args.op} is answered by: python -m alloy.isa {' '.join(request)}")
-        return main(request)
+        return answer_as_ask(args, request)
     resolved_lookup(table, args)
     if args.isa == TENSIX:
         return tensix_lookup(args.op, args.dtype, args.json)
@@ -578,6 +598,14 @@ def lookup_command(table: Table, args: argparse.Namespace) -> int:
             return print_kernels_json(table, args.isa, function, args.dtype, args.level, not args.no_verify)
         return print_kernels(table, args.isa, function, args.dtype, args.level, not args.no_verify)
     return 0
+
+
+def answer_as_ask(args: argparse.Namespace, request: list[str]) -> int:
+    """A lookup that an ask answers: name the ask, state a matrix tile's contract before the tile, run the ask."""
+    print(f"{args.isa} {args.op} is answered by: python -m alloy.isa {' '.join(request)}")
+    if args.op in MATRIX_WORDS and args.isa in MMA_TARGETS and not args.json:
+        print(MMA_CONTRACT[MMA_TARGETS[args.isa][0]])
+    return main(request)
 
 
 def entry_command(table: Table, isa: str, op: str, dtype: str, as_json: bool, verify: bool) -> int | None:
@@ -1086,6 +1114,15 @@ def print_lines(lines: list[str]) -> None:
     print("\n".join(lines))
 
 
+def scalar(value: str) -> str:
+    """An operand given as a number (``--y 0.68``, 12-07: agents asked pow so) as one f32 register element."""
+    try:
+        float(value)
+    except ValueError:
+        return value
+    return "register:f32:1"
+
+
 def ask_command(args: argparse.Namespace) -> int:
     """One request of the unified ISA (:mod:`alloy.isa.ask`); exit 0 when feasible, 2 when infeasible (the target
     cannot), and 64 when invalid (the request is wrong on every target, or an operand does not parse)."""
@@ -1094,8 +1131,10 @@ def ask_command(args: argparse.Namespace) -> int:
     answer: ask.Answer
     try:
         operands = {
-            name: dataclasses.replace(ask.Operand.parse(value, args.target), relayout=vars(args)[f"{name}_layout"])
-            for name in ("a", "b", "c", "x", "src", "dst")
+            name: dataclasses.replace(
+                ask.Operand.parse(scalar(value), args.target), relayout=vars(args)[f"{name}_layout"]
+            )
+            for name in ("a", "b", "c", "x", "y", "src", "dst")
             if isinstance(value := vars(args).get(name), str)
         }
     except KeyError as exc:

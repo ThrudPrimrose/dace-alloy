@@ -1,7 +1,10 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """A11: the tile ISA. A CPU answers a GEMM tile with the FMA fallback (no AMX or SME on the evaluated CPUs), checked
 against an f64 reference, and refuses a tile type it has no instruction for."""
 
+import pathlib
+import re
 import shutil
 import subprocess
 from dataclasses import replace
@@ -111,7 +114,7 @@ def test_an_amd_gpu_is_the_tile_target_of_its_own_arch_and_its_program_builds_fo
 
     def run(argv: list[str], **_: object) -> subprocess.CompletedProcess[str]:
         calls.append(argv)
-        out = f"{arch}\n" if argv[0] == "amdgpu-arch" else ""
+        out = f"{arch}\n" if pathlib.Path(argv[0]).name == "amdgpu-arch" else ""  # PATH or the ROCm llvm bin
         if argv[0] == "nvidia-smi":
             raise FileNotFoundError(argv[0])
         return subprocess.CompletedProcess(argv, 1 if argv[0] == "hipcc" else 0, out, "stopped after the build line")
@@ -164,8 +167,11 @@ def test_an_fp8_tile_names_the_encoding_its_target_reads_and_its_program_encodes
 
 
 def test_gfx90a_takes_f16_bf16_and_f64_and_refuses_fp8_with_what_it_takes() -> None:
-    assert tile.TYPES["gfx90a"] == (("f16", "f32"), ("bf16", "f32"), ("f64", "f64"))
-    with pytest.raises(KeyError, match="gfx90a tiles take --in f16 --acc f32, --in bf16 --acc f32, --in f64 --acc f64"):
+    assert tile.TYPES["gfx90a"] == (("f16", "f32"), ("bf16", "f32"), ("f16", "f16"), ("f64", "f64"))
+    with pytest.raises(
+        KeyError,
+        match="gfx90a tiles take --in f16 --acc f32, --in bf16 --acc f32, --in f16 --acc f16, --in f64 --acc f64",
+    ):
         tile.plan("gfx90a", 64, 64, 128, "e4m3", "f32")
 
 
@@ -176,7 +182,7 @@ def test_an_fp8_tile_needs_k_in_blocks_of_128() -> None:
 
 @pytest.mark.parametrize(("target", "starts_as_c"), [
     ("sm90", "d[4 * i + 0] = alloy_c_at(C, M, N, r, c)"),
-    ("gfx942", "acc[g] = C[static_cast<size_t>(m0 + 32 * wm"),  # 64-bit row offset
+    ("gfx942", "acc[g] = static_cast<float>(C[static_cast<size_t>(m0 + 32 * wm"),  # 64-bit row offset, C f32 or f16
 ])  # fmt: skip
 def test_a_gpu_tile_program_feeds_a_nonzero_c_and_checks_a_times_b_plus_c(target: str, starts_as_c: str) -> None:
     sut = tile.plan(target, 64, 64, 64, "f16", "f32")
@@ -266,11 +272,11 @@ def test_an_sm90_gemm_with_b_as_k_rows_of_n_compiles_and_matches_the_reference_w
     assert "fB[p * N + j]" in sut.program
 
 
-def test_b_as_k_rows_of_n_is_refused_for_fp8_and_off_sm90() -> None:
+def test_b_as_k_rows_of_n_is_refused_for_fp8() -> None:
     with pytest.raises(KeyError, match="hold Bt"):
         tile.plan("sm90", 64, 64, 128, "e4m3", "f32", b_rows=True)
     with pytest.raises(KeyError, match="hold Bt"):
-        tile.plan("gfx942", 64, 64, 64, "f16", "f32", b_rows=True)
+        tile.plan("gfx942", 64, 64, 128, "e4m3", "f32", b_rows=True)
 
 
 @pytest.mark.parametrize(("m", "n", "block"), [
@@ -281,3 +287,50 @@ def test_sm90_ranks_its_kernels_by_padding_then_wgmma_issued(m: int, n: int, blo
 
     assert sut[0].block == block and tile.gpu_block("sm90", m, n, 64, "f16") == block
     assert sut[0].padding <= sut[1].padding
+
+
+@pytest.mark.parametrize("in_type", ["f16", "bf16"])
+def test_a_cdna_2_byte_tile_splits_each_lds_chunk_with_a_shuffle_not_a_bit_cast_of_its_halves(in_type: str) -> None:
+    """Reproducer (12-07): bit casts of a chunk's 8-byte halves (.x, .y) to half4 fed wrong MFMA operands on MI300A in
+    12 Haiku kernels that copied the served template; the same kernels pass with an 8-lane shuffle of the chunk."""
+    sut = tile.plan("gfx942", 64, 64, 64, in_type, "f32")
+
+    assert "__builtin_shufflevector(" in sut.program
+    assert not re.search(r"__builtin_bit_cast\(alloy_(half|short)4,", sut.program)
+
+
+def test_an_mi300a_whose_amdgpu_arch_is_off_path_is_still_found(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Reproducer (12-07): in the rocm72 image amdgpu-arch sits in /opt/rocm/llvm/bin, off PATH, so an MI300A node
+    reported "no gfx942 GPU here" and the tile check fell back to compile-only."""
+    fake = tmp_path / "amdgpu-arch"
+    fake.write_text("#!/bin/sh\necho gfx942\n")
+    fake.chmod(0o755)
+    monkeypatch.setattr(tile, "ROCM_LLVM_BIN", tmp_path)
+    monkeypatch.setenv("PATH", "/nonexistent")
+
+    assert tile.native_gpu() == "gfx942"
+
+
+def test_an_f16_hip_matrix_lookup_reads_b_as_k_by_n_and_writes_an_f16_d(capsys: pytest.CaptureFixture[str]) -> None:
+    """Reproducer (12-07): asked only for an f16 MFMA, the lookup served A x Bt + C with an f32 C, where the MI300A
+    task gave B as K x N row-major and wanted f16 output; agents that copied it failed until both were patched."""
+    main(["lookup", "hip", "mma", "f16"])
+
+    out = capsys.readouterr().out
+    assert "alloy_gemm_64x64<ALLOY_F16, true, _Float16><<<" in out
+    assert "fB[p * N + j]" in out and "_Float16* dC;" in out
+    assert not re.search(r"__builtin_bit_cast\(alloy_(half|short)4,", out)
+
+
+@pytest.mark.hip
+@pytest.mark.parametrize(("in_type", "acc_type", "stages"), [("f16", "f16", 1), ("bf16", "f32", 2), ("f16", "f16", 2)])
+def test_a_cdna_gemm_with_b_as_k_rows_of_n_compiles_and_matches_the_reference_where_there_is_an_mi300a(
+    in_type: str, acc_type: str, stages: int
+) -> None:
+    """B as K x N gathered from LDS rows, in both kernels, with an f32 or an f16 C and D."""
+    sut = tile.verify(tile.gpu_plan("gfx942", 64, 128, 128, in_type, acc_type, stages=stages, b_rows=True))
+
+    assert sut.verified in ("compiled", "run"), sut.detail
+    assert "fB[p * N + j]" in sut.program
