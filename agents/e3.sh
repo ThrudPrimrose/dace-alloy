@@ -2,7 +2,7 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
 # E3 on a study outside the training data: MODEL's episodes (default oss120b) for every task x configuration (none,
-# docs, tool), REPEATS (default 20) each, with the 2.5M-token budget. From an alloy checkout on the laptop or on ault:
+# docs, tool), REPEATS (default 20) each (REPS="3 7" runs only those repeat numbers), with the 2.5M-token budget. From an alloy checkout on the laptop or on ault:
 #   agents/e3.sh softhier|tensix|gh200|mi300a|avx512 ENDPOINT [TASKS...]
 # ENDPOINT: swissai (the Swiss AI service, agents/endpoints/swissai-$MODEL.json: MODEL oss120b, qwen38, kimik31, glm53flash or
 # glm53; swissai-<name>: agents/endpoints/swissai-<name>.json, e.g. a key subset), a vLLM serve job's run folder
@@ -68,7 +68,7 @@ RUN=/scratch/ybudanaz/agents-v2/e3-$STUDY$SCORED/$MODEL-$(date +%Y%m%d-%H%M%S)-$
 on_ault "mkdir -p $RUN"
 [[ $ENDPOINT != swissai-* ]] || ENDPOINT=$RUN/alloy/agents/endpoints/$ENDPOINT.json
 git -C "$HERE" archive --prefix=alloy/ HEAD | on_ault "tar xf - -C $RUN"
-[ $# -eq 0 ] || for task in "$@"; do for config in $CONFIGS; do for rep in $(seq 1 "$REPEATS"); do
+[ $# -eq 0 ] || for task in "$@"; do for config in $CONFIGS; do for rep in ${REPS:-$(seq 1 "$REPEATS")}; do
   echo "$task $config $rep"; done; done; done | on_ault "cat > $RUN/episodes.txt"  # without TASKS: every task
 on_ault "cat > $RUN/job.sh" <<EOF
 #!/bin/bash -l
