@@ -10,6 +10,7 @@ import struct
 import subprocess
 import sys
 from types import ModuleType
+from typing import Any
 
 import pytest
 
@@ -864,7 +865,9 @@ def test_awareness_asks_every_question_once_from_parallel_workers(
 
     import awareness
 
-    def reply(url: str, pool: list[str], body: dict, log: list[float], header_tries: int = 0) -> dict:
+    def reply(
+        url: str, pool: list[str], body: dict[str, Any], log: list[float], header_tries: int = 0
+    ) -> dict[str, Any]:
         return {"choices": [{"message": {"content": body["messages"][1]["content"][:20]}}]}
 
     monkeypatch.setattr(awareness, "chat", reply)
@@ -903,7 +906,9 @@ def test_an_empty_awareness_answer_is_asked_again_and_never_scored(
 
     out = tmp_path / "answers.jsonl"
 
-    def reply(url: str, pool: list[str], body: dict, log: list[float], header_tries: int = 0) -> dict:
+    def reply(
+        url: str, pool: list[str], body: dict[str, Any], log: list[float], header_tries: int = 0
+    ) -> dict[str, Any]:
         first = out.stat().st_size == 0  # workers are forked processes: the file, not a counter, tells the rounds apart
         return {"choices": [{"message": {"content": "" if first else "Call flex_redmule_wait() to block."}}]}
 
@@ -946,7 +951,9 @@ def test_awareness_with_docs_answers_after_reading_the_targets_manual(
 
     out = tmp_path / "answers.jsonl"
 
-    def reply(url: str, pool: list[str], body: dict, log: list[float], header_tries: int = 0) -> dict:
+    def reply(
+        url: str, pool: list[str], body: dict[str, Any], log: list[float], header_tries: int = 0
+    ) -> dict[str, Any]:
         tool_answers = [m["content"] for m in body["messages"] if m["role"] == "tool"]
         if not tool_answers:
             call = {
@@ -994,9 +1001,11 @@ def test_awareness_with_docs_keeps_reasoning_and_answers_a_missing_page(
     sys.path.insert(0, str(AGENTS))
     import awareness
 
-    sent: list[list[dict]] = []
+    sent: list[list[dict[str, Any]]] = []
 
-    def reply(url: str, pool: list[str], body: dict, log: list[float], header_tries: int = 0) -> dict:
+    def reply(
+        url: str, pool: list[str], body: dict[str, Any], log: list[float], header_tries: int = 0
+    ) -> dict[str, Any]:
         sent.append([dict(m) for m in body["messages"]])
         if len(sent) == 1:
             call = {
@@ -1030,7 +1039,7 @@ def test_awareness_with_docs_answers_without_tools_once_vllm_cannot_parse_the_to
 
     sends: list[bool] = []
 
-    def attempt(url: str, path: str, data: bytes, key: str) -> tuple[dict | None, int, str]:
+    def attempt(url: str, path: str, data: bytes, key: str) -> tuple[dict[str, Any] | None, int, str]:
         tools = "tools" in json.loads(data)
         sends.append(tools)
         if tools:
@@ -1056,9 +1065,11 @@ def test_awareness_with_docs_asks_for_the_answer_on_its_last_turn_and_survives_b
     import awareness
 
     monkeypatch.setattr(awareness, "DOCS_TURNS", 1)
-    last: list[dict] = []
+    last: list[dict[str, Any]] = []
 
-    def reply(url: str, pool: list[str], body: dict, log: list[float], header_tries: int = 0) -> dict:
+    def reply(
+        url: str, pool: list[str], body: dict[str, Any], log: list[float], header_tries: int = 0
+    ) -> dict[str, Any]:
         if "tools" in body:
             call = {"id": "c1", "function": {"name": "docs", "arguments": "{grep flex"}}
             return {"choices": [{"message": {"role": "assistant", "content": None, "tool_calls": [call]}}]}
@@ -1085,7 +1096,9 @@ def test_awareness_with_docs_resamples_a_tool_call_leaked_into_the_answer(
     leak = '<|start|>assistant<|channel|>commentary to=functions.docs{"args":"grep matrix"}'
     sends: list[bool] = []
 
-    def reply(url: str, pool: list[str], body: dict, log: list[float], header_tries: int = 0) -> dict:
+    def reply(
+        url: str, pool: list[str], body: dict[str, Any], log: list[float], header_tries: int = 0
+    ) -> dict[str, Any]:
         sends.append("tools" in body)
         content = leak if "tools" in body else "Call flex_redmule_wait()."
         return {"choices": [{"message": {"role": "assistant", "content": content}}]}

@@ -6,6 +6,7 @@ import gzip
 import json
 import pathlib
 import sys
+from typing import Any
 
 import pytest
 
@@ -100,7 +101,7 @@ def test_ask_reply_and_tool_mode(monkeypatch: pytest.MonkeyPatch) -> None:
 
     subset = awareness.questions(3, ["softhier", "tensix"])
     assert len(subset) == 102
-    assert {target for target, role, sample in subset} == {"softhier", "tensix"}
+    assert {entry[0] for entry in subset} == {"softhier", "tensix"}
 
     replies = iter(
         [
@@ -680,7 +681,9 @@ def test_failed_questions_are_skipped_and_reported_and_the_run_goes_on(
     exit code says a rerun is owed."""
     import argparse
 
-    def refused(url: str, pool: list[str], body: dict, log: list[float], header_tries: int = 0) -> dict:
+    def refused(
+        url: str, pool: list[str], body: dict[str, Any], log: list[float], header_tries: int = 0
+    ) -> dict[str, Any]:
         raise RuntimeError("HTTP 400")
 
     monkeypatch.setattr(awareness, "chat", refused)
@@ -880,7 +883,9 @@ def test_alloy_docs_tree_holds_facts_page_and_prompt_names_it(
     assert not (awareness.docs_trees(tmp_path / "plain")["tensix"] / "alloy").exists()
     seen: list[str] = []
 
-    def fake(endpoint: dict, pool: list[str], messages: list[dict], *rest: object, **kw: object) -> dict:
+    def fake(
+        endpoint: dict[str, Any], pool: list[str], messages: list[dict[str, Any]], *rest: object, **kw: object
+    ) -> dict[str, Any]:
         seen.append(messages[-1]["content"])
         return {"choices": [{"message": {"content": "a"}, "finish_reason": "stop"}], "docs_calls": 0, "docs_cut": False,
                 "total_usage": {}}  # fmt: skip

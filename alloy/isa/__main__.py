@@ -565,7 +565,8 @@ def lookup_command(table: Table, args: argparse.Namespace) -> int:
     gate runs first, so a failed row is never printed as the answer. An SDK call or intrinsic in place of the op
     answers as its op; a lookup without an element type lists the op's types (an untyped SoftHier row needs none). A
     GPU matrix instruction or a SoftHier math function answers as its ask (asked_for)."""
-    args.dtype = DTYPE_SPELLINGS.get(args.dtype, args.dtype)
+    dtype: str = args.dtype
+    args.dtype = DTYPE_SPELLINGS.get(dtype, dtype)
     if (request := asked_for(args)) is not None:
         return answer_as_ask(args, request)
     resolved_lookup(table, args)

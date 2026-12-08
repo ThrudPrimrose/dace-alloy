@@ -96,6 +96,12 @@ module = ["dace", "dace.*", "hpcagent_bench", "hpcagent_bench.*", "hpcagent_agen
 follow_imports = "skip"
 ignore_missing_imports = true
 
+# The agents/ scripts the tests put on sys.path: scripts, not part of the typed package.
+[[tool.mypy.overrides]]
+module = ["awareness", "run_agent", "helptool", "host", "kestrel", "kestrel.*"]
+follow_imports = "skip"
+ignore_missing_imports = true
+
 # The benchmark plugin, the SoftHier backend and the Tensix movement nodes subclass the benchmark's and DaCe's classes, which the skip above
 # makes Any.
 [[tool.mypy.overrides]]
@@ -124,8 +130,8 @@ reportUnknownArgumentType = "none"
 reportUnknownVariableType = "none"
 reportUnknownLambdaType = "none"
 reportUnknownParameterType = "none"
-# Tests import their own helpers.py, as pytest puts tests/ on the path.
-executionEnvironments = [{ root = "tests", extraPaths = ["tests", "."] }, { root = "." }]
+# Tests import their own helpers.py, as pytest puts tests/ on the path, and agents/ scripts they put on sys.path.
+executionEnvironments = [{ root = "tests", extraPaths = ["tests", ".", "agents", "agents/tools", "agents/softhier"] }, { root = "." }]
 
 [tool.pytest.ini_options]
 # A hung child or compiler fails its test with a traceback instead of eating the CI job budget.

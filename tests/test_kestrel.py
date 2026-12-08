@@ -5,10 +5,14 @@
 from __future__ import annotations
 
 import pathlib
+import sys
 
-from agents.kestrel import kestrel_check, kestrel_lookup
+AGENTS = pathlib.Path(__file__).resolve().parents[1] / "agents"
+sys.path.insert(0, str(AGENTS))  # agents/ is scripts, not an installed package (as in test_agents.py)
 
-KESTREL_DIR = pathlib.Path(__file__).resolve().parents[1] / "agents" / "kestrel"
+from kestrel import kestrel_check, kestrel_lookup
+
+KESTREL_DIR = AGENTS / "kestrel"
 
 
 def test_kestrel_reference_kernel_passes_contract() -> None:

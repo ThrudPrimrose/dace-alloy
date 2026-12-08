@@ -536,6 +536,10 @@ FP_FLAG = re.compile(
 TESTED_FP_FLAGS: dict[str, frozenset[str]] = {"softhier": frozenset(f for f in softhier.FLAGS if FP_FLAG.fullmatch(f))}
 
 
+def flag_list(flags: frozenset[str]) -> str:
+    return " ".join(sorted(flags)) or "none"
+
+
 def flag_checked(request: Request, answer: Answer) -> Answer:
     """``answer`` under the caller's flags: its test record holds when the floating-point flags match the tested ones
     (or the caller names none), else a feasible answer is ``unverified`` and says which flags differ."""
@@ -543,9 +547,8 @@ def flag_checked(request: Request, answer: Answer) -> Answer:
     tested = TESTED_FP_FLAGS.get(request.target, frozenset())
     if not isinstance(answer, Feasible) or not request.flags or asked == tested:
         return answer
-    spell = lambda flags: " ".join(sorted(flags)) or "none"
     basis = (
-        f"tested with floating-point flags {spell(tested)}, asked with {spell(asked)}: these flags may change "
+        f"tested with floating-point flags {flag_list(tested)}, asked with {flag_list(asked)}: these flags may change "
         f"signed zeros, NaN and Inf handling, or rounding (-ffast-math folded a sign mask in atan on SoftHier)"
     )
     return dataclasses.replace(answer, check=Check("unverified", basis))
@@ -3084,7 +3087,8 @@ def parsed_request(target: str, text: str) -> Request:
     op, *fields = text.split()
     operands: dict[str, Operand] = {}
     words = dict.fromkeys(("unit", "on", "kind", "dim", "flags"), "")  # the fields that are a lowercase word
-    flags = dict(field.partition("=")[::2] for field in fields).get("flags", "")  # compiler flags keep their case
+    # compiler flags keep their case; the last flags= wins, as for every other field
+    flags = next((f.partition("=")[2] for f in reversed(fields) if f.partition("=")[0] == "flags"), "")
     given: dict[str, str] = {}  # name_layout=JSON or @file: an operand's layout as relayout operations
     numbers: dict[str, float] = {}  # depth, stage, max_ulp
     for field in fields:
