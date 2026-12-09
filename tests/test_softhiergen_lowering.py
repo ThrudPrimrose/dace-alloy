@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Lowering and code generation, without the toolchain or the simulator."""
 
 import dace
@@ -225,8 +226,9 @@ def test_redmule_accumulator_must_be_the_output_container() -> None:
 
 
 def test_redmule_kernel_zeroes_c_passes_m_k_n_and_waits_before_the_store() -> None:
-    """A 64 x 32 by 32 x 48 product on 4 clusters: RedMulE gets (16, 32, 48) in that order, c is zeroed first
-    (beta 0), and the compute core waits for RedMulE before the DMA store of c."""
+    """A 64 x 32 by 32 x 48 product on the 2 x 2 clusters: each computes a 32 x 24 block of C in one K panel, so
+    RedMulE gets (32, 32, 24) in that order, c is zeroed first (beta 0), and the compute core waits for RedMulE before
+    the DMA store of c."""
 
     @dace.program
     def mm(A: dace.float16[64, 32], B: dace.float16[32, 48], C: dace.float16[64, 48]) -> None:
@@ -234,8 +236,31 @@ def test_redmule_kernel_zeroes_c_passes_m_k_n_and_waits_before_the_store() -> No
 
     code = program.generate(mm.to_sdfg(simplify=True))
     fill = code.index("dsh_rvv_fill_f16(c_tile, (dsh_f16)0, 768);")
-    mma = code.index("dsh_redmule_mma(a_tile, b_tile, c_tile, 16, 32, 48);")
+    mma = code.index("dsh_redmule_mma(a_panel0, b_panel0, c_tile, 32, 32, 24);")
     assert fill < mma < code.index("dsh_redmule_wait();") < code.index("store_c_tile")
+
+
+def test_a_gemm_deeper_than_one_panel_accumulates_its_k_panels_through_two_alternating_buffers() -> None:
+    """256 x 256 x 256 on the 2 x 2 clusters: 128 x 128 blocks, K in four 64-deep panels. Panels alternate between
+    two buffers, only the first product zeroes C, and each later one accumulates (beta 1, no fill)."""
+
+    @dace.program
+    def mm(A: dace.float16[256, 256], B: dace.float16[256, 256], C: dace.float16[256, 256]) -> None:
+        C[:] = A @ B
+
+    code = program.generate(mm.to_sdfg(simplify=True))
+    calls = [line.strip() for line in code.splitlines() if "dsh_redmule_mma(" in line]
+    assert calls == [f"dsh_redmule_mma(a_panel{i % 2}, b_panel{i % 2}, c_tile, 128, 64, 128);" for i in range(4)]
+    assert code.count("dsh_rvv_fill_f16(c_tile") == 1
+
+
+def test_a_gemm_whose_rows_do_not_split_over_the_cluster_grid_is_refused() -> None:
+    @dace.program
+    def mm(A: dace.float16[65, 64], B: dace.float16[64, 64], C: dace.float16[65, 64]) -> None:
+        C[:] = A @ B
+
+    with pytest.raises(LoweringError, match="does not split into 2 x 2 cluster blocks"):
+        program.generate(mm.to_sdfg(simplify=True))
 
 
 def test_copy_without_sync_gets_no_wait_and_no_barrier() -> None:

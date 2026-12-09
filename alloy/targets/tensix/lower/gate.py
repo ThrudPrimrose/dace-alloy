@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The shared gate's programs (:mod:`alloy.gate`, the cases of :mod:`alloy.targets.softhier.lower.gate.programs`) through the
 Tensix kernel split: each case either becomes a Tensix program or is refused with the reason, so one table shows what
 each tile backend lowers.
@@ -14,6 +15,7 @@ add swapped for a sub) must come out wrong.
 import pathlib
 import sys
 import tempfile
+from typing import cast
 
 import dace
 import numpy
@@ -22,7 +24,7 @@ from dace import data, symbolic
 from alloy import tilelower
 from alloy.gate import Case, error
 from alloy.targets.softhier.lower.gate.programs import all_cases
-from alloy.targets.tensix.lower import collectives, ttsim
+from alloy.targets.tensix.lower import collectives, matmul, ttsim
 from alloy.targets.tensix.lower.backend import Refused
 from alloy.targets.tensix.lower.split import Program, program
 from alloy.targets.tensix.lower.tasks import LANES
@@ -64,6 +66,8 @@ def lower(sdfg: dace.SDFG, scalars: dict[str, float], name: str | None = None) -
     task = task_of(sdfg, name)
     if (node := collectives.comm_node(sdfg)) is not None:
         return collectives.program(task, sdfg, node)
+    if (product := matmul.matmul_node(sdfg)) is not None:
+        return matmul.program(task, sdfg, product)
     tilelower.front(sdfg, widths(sdfg), fuse_multiply_add=False)
     return program(task, sdfg, scalars, version="v08")
 
@@ -98,9 +102,12 @@ def run(root: pathlib.Path, cache: pathlib.Path) -> dict[str, str]:
     """Each generated program on ttsim: ``correct (rel e)``, ``wrong (rel e)`` or the run's error, by case."""
     made, _ = generated()
     folders: list[tuple[str, Case, pathlib.Path]] = []
+    prog_of = {name: prog for name, (_, prog) in made.items()}
     for name, (case, prog) in made.items():
         folder = prog.write(root / f"case{len(folders)}")
         arrays = {k: numpy.asarray(v, dtype=numpy.float32) for k, v in case.inputs.items() if numpy.ndim(v) > 0}
+        blocks = cast("list[str]", prog.descriptor.get("blocked", []))
+        arrays = {k: matmul.blocked(v) if k in blocks else v for k, v in arrays.items()}
         for out, want in case.expected.items():  # a collective's host takes Y's shape from here
             arrays.setdefault(out, numpy.zeros(want.shape, numpy.float32))
         numpy.savez(folder / "inputs.npz", **arrays)  # type: ignore[arg-type]  # pyright: ignore[reportArgumentType] -- numpy types its keyword arrays as its own options
@@ -113,7 +120,12 @@ def run(root: pathlib.Path, cache: pathlib.Path) -> dict[str, str]:
         if verdict.error or not all(f.exists() for f in files.values()):
             found[name] = f"error: {verdict.error[:160]}"
             continue
-        worst = max(error(numpy.load(files[out]).reshape(want.shape), want) for out, want in case.expected.items())
+        blocks = cast("list[str]", prog_of[name].descriptor.get("blocked", []))
+        got = {
+            out: matmul.unblocked(numpy.load(f), want.shape) if out in blocks else numpy.load(f).reshape(want.shape)
+            for (out, f), want in zip(files.items(), case.expected.values(), strict=True)
+        }
+        worst = max(error(got[out], want) for out, want in case.expected.items())
         found[name] = f"{'correct' if worst <= case.tolerance else 'wrong'} (rel {worst:.2g})"
     return found
 

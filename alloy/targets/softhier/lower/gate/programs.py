@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The gate's NumPy programs, each with its inputs and its NumPy reference."""
 
 from collections.abc import Callable
@@ -15,6 +16,9 @@ from alloy.gate import Case
 from alloy.targets.softhier.lower import storage
 
 N = 4096
+#: The f16 C tile rounds once per 64-deep K panel: four roundings of 2^-11 relative to the partial sums, plus the
+#: result's own rounding, bound the error at about 2.5e-3 of max |C|.
+GEMM_PANEL_TOLERANCE = 2.5e-3
 #: Clusters of the v1 mesh: the allreduce has one row per cluster.
 P = 4
 
@@ -118,6 +122,15 @@ def ragged(x: dace.float32[RAGGED], z: dace.float32[RAGGED], y: dace.float32[RAG
 
 @dace.program
 def gemm(A: dace.float16[64, 64], B: dace.float16[64, 64], C: dace.float16[64, 64]) -> None:
+    C[:] = A @ B
+
+
+#: The 2D block-tiled GEMM: 2 x 2 blocks of 128 x 128 over the clusters, K = 256 in four 64-deep panels.
+GEMM_N = 256
+
+
+@dace.program
+def gemm256(A: dace.float16[GEMM_N, GEMM_N], B: dace.float16[GEMM_N, GEMM_N], C: dace.float16[GEMM_N, GEMM_N]) -> None:
     C[:] = A @ B
 
 
@@ -453,6 +466,8 @@ def placement_cases() -> list[Case]:
     alpha = f32(1.5)
     ga, gb = (rng.uniform(-1, 1, (64, 64)).astype(numpy.float16) for _ in range(2))
     matrix = numpy.arange(16 * 24, dtype=numpy.float32).reshape(16, 24)
+    wa, wb = (rng.uniform(-1, 1, (GEMM_N, GEMM_N)).astype(numpy.float16) for _ in range(2))
+    wide = (wa.astype(numpy.float64) @ wb.astype(numpy.float64)).astype(numpy.float16)
     blocks_512 = (4, lambda i: (i // 512) % 4)
     return [
         Case(
@@ -480,6 +495,25 @@ def placement_cases() -> list[Case]:
             {"A": ga, "B": gb},
             {"C": (ga.astype(numpy.float64) @ gb.astype(numpy.float64)).astype(numpy.float16)},
             1e-3,
+        ),
+        Case(
+            "2D block-tiled GEMM 256 (2 x 2 blocks, 4 K panels)",
+            lambda: gemm256.to_sdfg(simplify=True),
+            {"A": wa, "B": wb},
+            {"C": wide},
+            GEMM_PANEL_TOLERANCE,
+        ),
+        Case(
+            "placed 2D block-tiled GEMM 256 (A row blocks on west 0 and 1, B and C in 2 x 2 blocks over all four nodes)",
+            placed(
+                lambda: gemm256.to_sdfg(simplify=True),
+                A=(2, lambda i, j: (i // 128) % 2),
+                B=(4, lambda i, j: 2 * ((i // 128) % 2) + (j // 128) % 2),
+                C=(4, lambda i, j: 2 * ((i // 128) % 2) + (j // 128) % 2),
+            ),
+            {"A": wa, "B": wb},
+            {"C": wide},
+            GEMM_PANEL_TOLERANCE,
         ),
         Case(
             "placed strided rows copy (3 nodes)",

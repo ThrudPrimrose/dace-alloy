@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Runs generated Tensix programs (alloy.targets.tensix.lower) on a device ttnn opens (ttsim through TT_METAL_SIMULATOR, or a
 card) under the eval contract v2 of alloy-tenstorrent ``agents/SPEC.md``, and prints one JSON verdict per program.
 Standalone: it runs inside a tt-metal image and never imports alloy. Inputs, reference
@@ -111,13 +112,11 @@ def compute_descriptor(module: ModuleType, cfg: Json) -> "ttnn.ComputeConfigDesc
     config.math_approx_mode = bool(cfg["math_approx_mode"])
     config.math_fidelity = getattr(module.MathFidelity, cfg["math_fidelity"])
     mode = unpack_mode(module)
-    modes = [mode.Default] * 64
+    # one mode per circular buffer: 0.8x (UnpackToDestMode at the top) has 64, 0.6x has 32 and asserts on any other length
+    modes = [mode.Default] * (64 if "UnpackToDestMode" in dir(module) else 32)
     for i in cfg["unpack_to_dest_fp32"]:
         modes[int(i)] = mode.UnpackToDestFp32
-    try:
-        config.unpack_to_dest_mode = modes
-    except TypeError:  # tt-metal 0.6x has 32 circular buffers
-        config.unpack_to_dest_mode = modes[:32]
+    config.unpack_to_dest_mode = modes
     return config
 
 

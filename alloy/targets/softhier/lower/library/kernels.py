@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Whole-array nodes of a NumPy program as SoftHier kernels.
 
 The vectorizer turns elementwise maps into tile nodes but leaves a matrix product, a reduction, a copy between
@@ -7,9 +8,10 @@ map over the clusters; each cluster moves its share between HBM and TCDM with iD
 and communication nodes, which expand in turn. The pipeline inlines the nested SDFG.
 
 shortcut: the leading dim is split evenly over the clusters (it must divide); a loop over tiles when one share no
-longer fits in TCDM.
+longer fits in TCDM. The matrix product is the exception: 2D blocks over the cluster grid, K in panels.
 """
 
+import math
 from collections.abc import Callable
 from typing import Any, ClassVar
 
@@ -124,23 +126,66 @@ def expansion_of(
     return ExpandKernel
 
 
-def matmul_kernel(node: MatMul | Gemm, state: dace.SDFGState, sdfg: dace.SDFG) -> dace.SDFG:
-    """``C = A @ B`` (float16): cluster ``c`` takes a block of rows of A and C and all of B; RedMulE multiplies."""
+#: K depth of one A and one B panel: RedMulE multiplies panel by panel, through two TCDM buffers per operand.
+PANEL_K = 64
+#: The TCDM a GEMM's panel buffers and C tile may take, in bytes (the rest holds stacks and the program's dumps).
+GEMM_TCDM_BYTES = 512 * 1024
+
+
+def gemm_blocks(node: MatMul | Gemm, a: data.Data, b: data.Data, c: data.Data) -> tuple[int, int, int]:
+    """A cluster's C block (rows, columns) and the K depth of a panel; raises what RedMulE or the grid cannot take."""
     if isinstance(node, Gemm) and (node.alpha != 1 or node.beta != 0 or node.transA or node.transB):
         raise LoweringError(f"{node.label}: SoftHier computes C = A @ B (alpha 1, beta 0, no transposes)")
-    kernel = Kernel(f"{node.label}_softhier", node, state, sdfg)
-    a, b, c = (kernel.sdfg.arrays[conn] for conn in ("_a", "_b", "_c"))
     if not all(isinstance(desc, data.Array) and len(desc.shape) == 2 for desc in (a, b, c)):
         raise LoweringError(f"{node.label}: SoftHier multiplies two matrices")
-    rows, a_share = kernel.share("_a")
-    _, c_share = kernel.share("_c")
-    k, n = (int(size) for size in b.shape)
-    a_tile = kernel.load("_a", a_share, kernel.tcdm("a_tile", (rows, k), a.dtype))
-    b_tile = kernel.load("_b", f"_b[0:{k}, 0:{n}]", kernel.tcdm("b_tile", (k, n), b.dtype))
-    mma = TileMMA("mma", (rows, k, n), beta=0)
-    mma.implementation = redmule.IMPLEMENTATION
-    c_tile = kernel.compute(mma, {"_a": a_tile, "_b": b_tile}, kernel.tcdm("c_tile", (rows, n), c.dtype), "_c")
-    kernel.store(c_tile, "_c", c_share)
+    (m, k), n = (int(size) for size in a.shape), int(b.shape[1])
+    grid_x, grid_y = V1.num_cluster_x, V1.num_cluster_y
+    if m % grid_y or n % grid_x:
+        raise LoweringError(f"{node.label}: C ({m} x {n}) does not split into {grid_y} x {grid_x} cluster blocks")
+    tm, tn, depth = m // grid_y, n // grid_x, math.gcd(k, PANEL_K)
+    if (2 * (tm + tn) * depth + tm * tn) * c.dtype.bytes > GEMM_TCDM_BYTES:
+        raise LoweringError(f"{node.label}: a {tm} x {tn} C block and its panels exceed {GEMM_TCDM_BYTES} B of TCDM")
+    return tm, tn, depth
+
+
+def matmul_kernel(node: MatMul | Gemm, state: dace.SDFGState, sdfg: dace.SDFG) -> dace.SDFG:
+    """``C = A @ B`` (float16) block-tiled over the cluster grid: cluster (x, y) computes C's block (y, x) of
+    M/Y x N/X. It streams A's row panels and B's column panels, ``PANEL_K`` deep, through two TCDM buffers each; RedMulE
+    accumulates the panel products in the C tile, which one 2D iDMA store writes back. A load into a buffer waits for
+    the product that read the buffer two panels before (an ordering edge, as ``insert_sync`` places them).
+
+    shortcut: the grid must divide M and N; insert_sync's barrier after every node keeps the loads from overlapping
+    RedMulE, the two buffers are what an overlapping schedule needs."""
+    kernel = Kernel(f"{node.label}_softhier", node, state, sdfg)
+    a, b, c = (kernel.sdfg.arrays[conn] for conn in ("_a", "_b", "_c"))
+    tm, tn, depth = gemm_blocks(node, a, b, c)
+    grid_x = V1.num_cluster_x
+    k = int(a.shape[1])
+    # x without %: a placed copy prints a symbolic modulo as c_mod, which the SoftHier runtime does not define
+    x, y = f"({CLUSTER} - {grid_x} * ({CLUSTER} // {grid_x}))", f"({CLUSTER} // {grid_x})"
+    rows, cols = f"{y} * {tm}:({y} + 1) * {tm}", f"{x} * {tn}:({x} + 1) * {tn}"
+    panels = [
+        (kernel.tcdm(f"a_panel{i}", (tm, depth), a.dtype), kernel.tcdm(f"b_panel{i}", (depth, tn), b.dtype))
+        for i in (0, 1)
+    ]
+    c_name = kernel.tcdm("c_tile", (tm, tn), c.dtype)
+    products: list[TileMMA] = []
+    c_tile: nodes.AccessNode | None = None
+    for step in range(k // depth):
+        a_name, b_name = panels[step % 2]
+        span = f"{step * depth}:{(step + 1) * depth}"
+        a_panel = kernel.load("_a", f"_a[{rows}, {span}]", a_name)
+        b_panel = kernel.load("_b", f"_b[{span}, {cols}]", b_name)
+        if step >= 2:  # the product two panels back read these buffers
+            for panel in (a_panel, b_panel):
+                kernel.state.add_nedge(products[step - 2], kernel.state.in_edges(panel)[0].src, Memlet())
+        mma = TileMMA(f"mma{step}", (tm, depth, tn), beta=0 if c_tile is None else 1)
+        mma.implementation = redmule.IMPLEMENTATION
+        inputs = {"_a": a_panel, "_b": b_panel} | ({} if c_tile is None else {"_cin": c_tile})
+        c_tile = kernel.compute(mma, inputs, c_name, "_c")
+        products.append(mma)
+    assert c_tile is not None  # k >= 1: a matrix has at least one column
+    kernel.store(c_tile, "_c", f"_c[{rows}, {cols}]")
     return kernel.sdfg
 
 
