@@ -9,6 +9,7 @@ import pathlib
 import struct
 import subprocess
 import sys
+import time
 from types import ModuleType
 from typing import Any
 
@@ -115,10 +116,16 @@ def test_a_simulation_past_its_limit_leaves_no_simulator_running(
         host.simulate(tmp_path)
 
     stat = pathlib.Path(f"/proc/{int((tmp_path / 'simulator').read_text())}/stat")
-    try:  # the process may be reaped between a check and the read (flaky 12-06), so read once
-        state = stat.read_text().split(") ")[1][0]
-    except FileNotFoundError:
-        state = "gone"
+    # SIGKILL closes the pipes before the kernel marks the process a zombie, so it may still read "R" (CI 12-09).
+    deadline = time.monotonic() + 5
+    while True:
+        try:  # the process may be reaped between a check and the read (flaky 12-06), so read once
+            state = stat.read_text().split(") ")[1][0]
+        except FileNotFoundError:
+            state = "gone"
+        if state in ("gone", "Z") or time.monotonic() > deadline:
+            break
+        time.sleep(0.05)
     assert state in ("gone", "Z")  # gone, or killed and not yet reaped
 
 

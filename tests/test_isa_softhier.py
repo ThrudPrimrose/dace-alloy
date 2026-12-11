@@ -530,7 +530,7 @@ def test_a_math_function_with_no_libm_free_rung_is_refused_with_the_reason() -> 
 
 def test_the_image_build_adds_the_whole_register_moves_gvsoc_lacks_with_their_rvv_encodings() -> None:
     # reproducer: GCC emits vmv1r.v for vector register copies, and GVSoC halted silently on it (2026-12-01)
-    root = pathlib.Path(softhier.__file__).parents[2]
+    root = pathlib.Path(softhier.__file__).parents[3]
     patch = (root / "helpers" / "softhier_gvsoc_vmvnr.patch").read_text()
     added = dict(re.findall(r"^\+\s+Instr\('(vmv\dr\.v)'\s*,\s*Format_OPIVI,\s*'([01 -]+)'\)", patch, re.MULTILINE))
 
@@ -551,7 +551,7 @@ def test_the_harness_runs_one_worker_per_allocated_core_by_default() -> None:
 def test_the_image_build_reads_a_vector_instructions_source_at_its_operand_slot() -> None:
     # reproducer: GVSoC's vector unit read a .vi/.vx source at in_regs[i], the immediate's or scalar's slot, so a
     # shift chained to a load read stale elements and log, log2, log10, pow and atan came out wrong (2026-12-01)
-    root = pathlib.Path(softhier.__file__).parents[2]
+    root = pathlib.Path(softhier.__file__).parents[3]
     patch = (root / "helpers" / "softhier_gvsoc_chaining.patch").read_text()
     fixed = re.findall(r"^\+\s+int in_reg = insn->in_regs\[insn->decoder_item->u\.insn\.args\[insn->nb_out_reg \+ i\]"
                        r"\.u\.reg\.id\];$", patch, re.MULTILINE)  # fmt: skip

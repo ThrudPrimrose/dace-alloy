@@ -8,6 +8,7 @@ import sys
 import tomllib
 
 from alloy.isa import limits
+from alloy.targets.softhier import isa as softhier_isa
 from alloy.targets.tensix import api as tensix_api
 
 SKILLS = pathlib.Path(limits.__file__).resolve().parent.parent / "hb_plugin" / "skills"
@@ -34,7 +35,7 @@ def test_mi300a_lds_is_the_cdna3_manuals_64_kb_per_workgroup() -> None:
 
 
 def test_softhier_tcdm_is_the_cluster_size_of_its_isa_table() -> None:
-    table = tomllib.loads((pathlib.Path(limits.__file__).parent / "softhier.toml").read_text())
+    table = tomllib.loads(softhier_isa.ROWS_PATH.read_text())
     assert budget("softhier", "tcdm") == table["target"]["config"]["cluster_tcdm_size"] == 0x100000
 
 

@@ -71,7 +71,7 @@ CARD_VERSION = "v06"
 CARD_SPELLING: dict[tuple[str, str], str] = {
     ("select", "call"): "where_fp32_tile(0, 1, 2, 0)",
 }
-HARNESS = HERE / "tensix_harness.py"
+HARNESS = HERE / "harness.py"
 #: The tt-metal release image the simulator runs (tt-metal 0.8x, ttnn wheel), pinned: ``latest-rc`` moves.
 IMAGE = (
     "ghcr.io/tenstorrent/tt-metal/tt-metalium-ubuntu-22.04-release-amd64"
