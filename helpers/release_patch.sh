@@ -56,7 +56,8 @@ import tomllib
 import urllib.error
 import urllib.request
 
-OURS = ["dace-extended", "dace-fortran", "fp-arena", "dace-relayout", "dace-alloy", "dace-tactics", "hpcagent-bench"]
+# hpcagent-bench is left out: its pin moves by hand, together with the hpcagent-agent git source it needs.
+OURS = ["dace-extended", "dace-fortran", "fp-arena", "dace-relayout", "dace-alloy", "dace-tactics"]
 dry = sys.argv[1] == "1"
 path = pathlib.Path("pyproject.toml")
 text = path.read_text()
