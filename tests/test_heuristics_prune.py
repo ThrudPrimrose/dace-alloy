@@ -52,7 +52,7 @@ def only_scope(program: dace.program) -> scopes.Scope:  # pyright: ignore[report
 def native(compiler: str, vectorized: int) -> Build:
     c = Candidate("c", compiler)
     remarks = Remarks(vectorized, ())
-    return Build(c, c.name(MATRIX), {}, pathlib.Path("v0.c"), pathlib.Path("lib.a"), (), "0f", remarks)
+    return Build(c, c.name(MATRIX), pathlib.Path("v0.c"), pathlib.Path("lib.a"), (), "0f", remarks)
 
 
 def pruned_reasons(
@@ -196,7 +196,7 @@ def test_a_scope_that_vectorizes_only_in_a_non_default_cell_keeps_its_vector_cel
         compiled.append(c)
         vectorized = 0 if prune.is_native(c) else 1  # only a non-default cell vectorizes
         name = c.name(MATRIX)
-        return Build(c, name, {}, source, pathlib.Path("lib.a"), (), name, Remarks(vectorized, ()))
+        return Build(c, name, source, pathlib.Path("lib.a"), (), name, Remarks(vectorized, ()))
 
     monkeypatch.setattr(sweep, "compile_source", compile_source)
 

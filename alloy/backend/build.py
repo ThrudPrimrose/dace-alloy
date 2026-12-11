@@ -8,12 +8,10 @@ import re
 import subprocess
 import threading
 from collections.abc import Mapping
-from contextlib import ExitStack
 from dataclasses import dataclass, replace
 
 import dace
 from dace.codegen import cpf
-from dace.config import set_temporary
 from dace.sdfg import nodes
 from dace.transformation.dataflow.sve.vectorization import SVEVectorization
 
@@ -44,7 +42,6 @@ class Build:
 
     candidate: Candidate
     name: str
-    codegen_params: dict[str, str]
     source: pathlib.Path
     archive: pathlib.Path | None
     flags: tuple[str, ...]
@@ -56,7 +53,7 @@ class Build:
 
 
 def render(scope: Scope, candidate: Candidate, matrix: Matrix) -> str:
-    """The scope's CPF translation unit under ``candidate``'s language and codegen knobs; under an SVE tail its
+    """The scope's CPF translation unit under ``candidate``'s language; under an SVE tail its
     innermost maps are explicit SVE loops, under fission its maps are cut (:func:`rendered_sdfg`); an ``approx``
     candidate's unit starts with the inline kernels its libm calls go to (:func:`approximation.prelude`); an
     ``intrinsic`` candidate's innermost loop bodies are tasklets of its ISA's rows (:func:`intrinsics.rendered`) and
@@ -71,7 +68,7 @@ def render(scope: Scope, candidate: Candidate, matrix: Matrix) -> str:
     return approximation.prelude(candidate.approx, called) + code if called else code
 
 
-#: CPF renders under process-wide DaCe configuration (the codegen knobs, its own scopes); two renders at once leak each
+#: CPF renders under process-wide DaCe configuration (its own scopes); two renders at once leak each
 #: other's settings into their units (a DaCe header in a self-contained one), so one renders at a time.
 RENDER_LOCK = threading.Lock()
 
@@ -81,9 +78,7 @@ def rendering(scope: Scope, candidate: Candidate, matrix: Matrix) -> tuple[cpf.R
     The rendering's ``sdfg`` is CPF's prepared copy, whose tasklet labels the unit's line comments carry."""
     sdfg, header = rendered_sdfg(scope, candidate, matrix)
     sdfg = sve_loops(sdfg) if candidate.render(matrix) == "sve" else sdfg
-    with RENDER_LOCK, ExitStack() as stack:
-        for knob, value in candidate.codegen_params(matrix).items():
-            stack.enter_context(set_temporary("compiler", "cpu", "codegen_params", knob, value=value))
+    with RENDER_LOCK:
         out = cpf.render(
             sdfg,
             language=matrix.languages[candidate.language].render,
@@ -235,7 +230,7 @@ def write_source(
 def compile_source(source: pathlib.Path, candidate: Candidate, matrix: Matrix) -> Build:
     """Compile ``source`` (its code variant) for ``candidate`` into ``<scope>/builds/<candidate>.o`` and archive it;
     safe to run concurrently for distinct candidates."""
-    name, params = candidate.name(matrix), candidate.codegen_params(matrix)
+    name = candidate.name(matrix)
     flags = (*candidate.flags(matrix), *matrix.compilers[candidate.compiler].line_tables)  # nvc's change the code
     builds = source.parent.parent / "builds"
     builds.mkdir(parents=True, exist_ok=True)
@@ -248,7 +243,6 @@ def compile_source(source: pathlib.Path, candidate: Candidate, matrix: Matrix) -
         return Build(
             candidate,
             name,
-            params,
             source,
             None,
             flags,
@@ -259,20 +253,20 @@ def compile_source(source: pathlib.Path, candidate: Candidate, matrix: Matrix) -
     needs = runtime.openmp_needs(obj)
     if missing := sorted(needs - runtime.exported(runtime.default_library(matrix))):
         error = f"the {matrix.defaults.openmp_runtime} runtime does not export {', '.join(missing)}"
-        return Build(candidate, name, params, source, None, flags, "", remarks, error=error)
+        return Build(candidate, name, source, None, flags, "", remarks, error=error)
     # such a call would count a team whose region the build dropped
     if candidate.serial and needs:
         error = f"a serial build still calls {', '.join(sorted(needs))}"
-        return Build(candidate, name, params, source, None, flags, "", remarks, error=error)
+        return Build(candidate, name, source, None, flags, "", remarks, error=error)
     linked = obj
     if candidate.veclib != "none" and matrix.veclibs[candidate.veclib].private:
         executable = matrix.compilers[candidate.compiler].executables[candidate.language]
         linked, error = closed(obj, matrix.veclibs[candidate.veclib].probe, executable)
         if error:
-            return Build(candidate, name, params, source, None, flags, "", remarks, error=error)
+            return Build(candidate, name, source, None, flags, "", remarks, error=error)
     archive = builds / f"lib{name}.a"
     subprocess.run(["ar", "rcs", str(archive), str(linked)], check=True)
-    return Build(candidate, name, params, source, archive, flags, code_hash(obj), remarks, masked_ops=masked_ops(obj))
+    return Build(candidate, name, source, archive, flags, code_hash(obj), remarks, masked_ops=masked_ops(obj))
 
 
 def static_archive(probe: str, executable: str) -> pathlib.Path | None:

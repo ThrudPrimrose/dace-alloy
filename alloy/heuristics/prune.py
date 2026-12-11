@@ -212,7 +212,7 @@ def reason(candidate: Candidate, matrix: Matrix, f: Facts, vectorizes: bool, hos
             return why
     if candidate.approx:
         return dict(f.rung_gaps).get(candidate.approx, "")
-    is_fp_flip = candidate.fp_level and candidate.veclib == "none" and not vector_cell and not candidate.knobs
+    is_fp_flip = candidate.fp_level and candidate.veclib == "none" and not vector_cell
     return fp_reason(candidate.fp_level, f) if is_fp_flip else ""
 
 

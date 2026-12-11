@@ -35,8 +35,16 @@ def test_the_candidates_are_exactly_what_the_matrix_lists(
 
     sut = one_factor_at_a_time(matrix, scope)
 
-    notes = ["default", "heap_ptr_restrict=none", "const_scalar_abi=by_value", "scalar_decl=late"]
-    notes += ["fp contract", "fp reciprocal", "fp noerrno", "fp reassoc", "isa avx2", "tail scalar_remainder", "serial"]
+    notes = [
+        "default",
+        "fp contract",
+        "fp reciprocal",
+        "fp noerrno",
+        "fp reassoc",
+        "isa avx2",
+        "tail scalar_remainder",
+        "serial",
+    ]
     assert {c.compiler for c in sut} == {"gcc"}
     assert {c.resolved(matrix)[0] for c in sut} == {"strict", "contract", "reciprocal", "noerrno", "reassoc"}
     assert [(c.language, c.note) for c in sut] == [(lang, note) for lang in ("c", "cpp") for note in notes]

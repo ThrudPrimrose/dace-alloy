@@ -298,12 +298,7 @@ def test_only_a_reassociating_level_vectorizes_a_sum(
 def test_renders_from_threads_equal_the_serial_renders() -> None:
     """predict renders every build from a thread pool; CPF's process-wide configuration must not leak between them."""
     scope = scope_with(outlined(), libm=False, reduction=False)
-    candidates = [
-        Candidate(lang, "gcc", knobs=((knob, value),))
-        for lang in ("c", "cpp")
-        for knob, values in MATRIX.knobs.items()
-        for value in values
-    ]
+    candidates = [Candidate(lang, "gcc") for lang in ("c", "cpp")]
     serial = [render(scope, c, MATRIX) for c in candidates]
 
     with ThreadPoolExecutor(max_workers=8) as pool:

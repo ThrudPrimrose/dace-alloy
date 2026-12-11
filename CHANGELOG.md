@@ -2,8 +2,15 @@
 
 # Changelog
 
-## Unreleased (0.2.0)
+## 0.2.0 (2026-12-11)
 
+- The source-form sweep axes are gone: DaCe extended removed the CPU codegen knobs (`heap_ptr_restrict`,
+  `const_scalar_abi`, `scalar_decl`; spcl/dace#2837), so `[codegen.knobs]` left `configuration_matrix.toml`, CPU
+  candidates no longer vary them, and the GPU `decl-late` / `decl-late_fused` candidates are dropped. Candidate names,
+  render keys and builds carry no codegen parameters. `report.json` is schema 9 (builds lose `codegen_params`); this
+  Alloy reads only schema 9 reports. Breaking for readers of older reports and for matrices with `[codegen.knobs]`.
+- CI: stale paths after the layout move (the Tensix harness, the SoftHier table and the GVSoC patches in tests), and the
+  simulator-timeout test waits for the killed process instead of reading `/proc` once.
 - Layout: each target lives in `alloy/targets/<target>/`: its ISA rows module (`isa.py`), TOML tables and harness,
   and for the tile targets the DaCe lowering in `lower/` (importing it registers the library-node expansions).
   `alloy.softhiergen` is now `alloy.targets.softhier.lower`, `alloy.tensixgen` is `alloy.targets.tensix.lower`,
@@ -11,8 +18,6 @@
   `alloy.targets.tensix.{api,harness,kernels}`, `alloy.isa.softhier_harness` is `alloy.targets.softhier.harness`.
   The harness files are byte-identical, so every recorded verdict stays valid. Breaking for importers of the old
   module paths.
-
-## 0.1.9 (2026-12-08)
 
 - isa tensix: the catalog note states the unpacker srcA format switch a kernel needs when it adds an f32 tile to a
   bf16 matmul (`copy_tile_to_dst_init_short_with_dt` before the copy, `mm_init_short_with_dt` before the next

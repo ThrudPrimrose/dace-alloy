@@ -48,11 +48,7 @@ All axes live in `alloy/configuration_matrix.toml` (validated by the pydantic da
 - Rendering: CPF-C (C23) and CPF-C++ (C++20).
 - Compiler: gcc, clang, icx (Intel oneAPI), and nvc (NVIDIA HPC SDK), wherever usable on `PATH`. Always `-O3 -march=native -fPIC` plus 64-byte function/loop alignment (except `nvc`).
   - clang 22 needs `libomp-22-dev`, which this box lacks, so local runs use clang 21.
-- Codegen knobs (`[codegen.knobs]`, forwarded to `compiler.cpu.codegen_params`):
-  - `heap_ptr_restrict`: `["restrict", "none"]`
-  - `const_scalar_abi`: `["by_ref", "by_value"]`
-  - `scalar_decl`: `["eager", "late"]`
-  - DaCe indices stay `int64`; translation-unit split is always on. (Earlier draft axes `loop_access_form`, `index_ctype`/`loop_index_type`, and `scalar_init_style` were retired from `configuration_matrix.toml`.)
+- No source-form axis: DaCe extended removed its CPU codegen knobs (`heap_ptr_restrict`, `const_scalar_abi`, `scalar_decl`, the index types; spcl/dace#2837), so every candidate renders DaCe's one source form. DaCe indices stay `int64`; translation-unit split is always on.
 - Intrinsic tasklets (`[intrinsic_tasklets]`, `alloy/backend/intrinsics.py`): per scope, a candidate whose admitted innermost elementwise or reduction (`add`/`min`/`max`) loop body is rewritten as a DaCe tasklet spelled from the checked CPU rows of `alloy/isa/intrinsics.toml` (AVX2, AVX-512, NEON, SVE) with a scalar remainder loop; built at the default FP level, at `contract` when a product feeds a sum, and at `reassoc` for reductions.
 - FP levels:
   - `strict`
@@ -104,7 +100,7 @@ All axes live in `alloy/configuration_matrix.toml` (validated by the pydantic da
 
 Status: built (`alloy/gpu.py`, `alloy/gpu_build.py`, `alloy/gpu_matrix.toml`) for HPCAgent-Bench CUDA and HIP tasks; DaCe's `SDFG.compile` build plugin (`alloy-speculative`) gives an SDFG with GPU device maps the same speculated threadblocks (`dace_backend.gpu_speculative`).
 
-- Thread-block dimensions (`rank 1`: 64--1024 threads; `rank >= 2`: 32x4, 32x8, 16x16, 64x4, 32x16, 128x2), `scalar_decl` (`eager` vs. `late`), and `intrinsic` device-map rendering (`gpu_build.py`).
+- Thread-block dimensions (`rank 1`: 64--1024 threads; `rank >= 2`: 32x4, 32x8, 16x16, 64x4, 32x16, 128x2), and `intrinsic` device-map rendering (`gpu_build.py`).
 - NVIDIA (`cuda`): `nvcc -Xptxas -v` register/spill and occupancy ranking.
 - AMD (`hip`): `hipcc -Rpass-analysis=kernel-resource-usage` waves-per-SIMD and spill ranking, plus profile-mode coordinate descent (`gpu.descend`) in the bench tuner. Runs on remote GPU clusters; ask before every ssh.
 

@@ -15,7 +15,6 @@ import traceback
 from collections.abc import Callable, Sequence
 
 import dace
-from dace.config import set_temporary
 from dace.frontend.python.parser import DaceProgram
 from hpcagent_agent.tools.http_json import judge_rank, terminal_timeout
 from hpcagent_bench import config, paths
@@ -590,28 +589,25 @@ def gpu_arch(dialect: str) -> str:
 def gpu_libraries(
     task: Task, spec: BenchSpec, program: dace.SDFG, folder: pathlib.Path | None = None
 ) -> list[tuple[gpu_build.GpuBuild, Submission]]:
-    """The device candidates of ``program`` (A10: compiler, floating-point level, and where scalars are declared,
+    """The device candidates of ``program`` (A10: compiler, floating-point level, unsafe atomics and intrinsic tasklets,
     :mod:`alloy.gpu_build`), each built into a library, the default first; a build this machine refuses or a
     duplicate device object drops out."""
     dialect = form_dialect(task)
 
-    def rendered_form(scalar_decl: str, intrinsic: bool = False) -> RenderedForm:
+    def rendered_form(intrinsic: bool) -> RenderedForm:
         source = intrinsics.device_rendered(program, dialect) if intrinsic else program
-        with set_temporary("compiler", "cpu", "codegen_params", "scalar_decl", value=scalar_decl or "eager"):
-            return render_canonical(
-                spec, spec.short_name, source, dialect, task.precision.value, Target.GPU, DEFAULT_HINTS
-            )
+        return render_canonical(spec, spec.short_name, source, dialect, task.precision.value, Target.GPU, DEFAULT_HINTS)
 
-    forms = {("", False): rendered_form("")}
+    forms = {False: rendered_form(False)}
     # the episode's folder when there is one: the judge takes a submitted library only from there
     compilers, folder, arch = gpu_build.load(), folder or scratch_folder(spec), gpu_arch(dialect)
-    folder = form_folder(folder, forms["", False])
+    folder = form_folder(folder, forms[False])
     seen: set[str] = set()
     built: list[tuple[gpu_build.GpuBuild, Submission]] = []
-    for candidate in gpu_build.candidates(compilers, dialect, "atomic" in forms["", False].device_code):
-        key = (candidate.scalar_decl, candidate.intrinsic)
+    for candidate in gpu_build.candidates(compilers, dialect, "atomic" in forms[False].device_code):
         try:
-            form = forms[key] if key in forms else forms.setdefault(key, rendered_form(*key))
+            key = candidate.intrinsic
+            form = forms[key] if key in forms else forms.setdefault(key, rendered_form(key))
         except intrinsics.Refused as refused:
             print(f"alloy: {spec.short_name}: no intrinsic tasklets: {refused}", file=sys.stderr, flush=True)
             continue

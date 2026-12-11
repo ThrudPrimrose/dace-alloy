@@ -1,7 +1,7 @@
 # Alloy
 
 Per-scope code generation backend for DaCe. Input: a dace numpy program with symbolic sizes (as an SDFG).
-Alloy splits it into scopes, renders each scope under many codegen knobs, compilers and FP levels,
+Alloy splits it into scopes, renders each scope under many compilers, FP levels and loop renderings,
 verifies every candidate, times the survivors, and links the best into one program plus a report. On
 HPCAgent-Bench it is a user plugin (`alloy/hb_plugin`): agents give a manifest with C or NumPy and read the report.
 
@@ -64,8 +64,8 @@ Layout:
   schedule and the expansions); `program.generate` lowers an SDFG to one C++ unit, and `gate/` checks the programs on
   GVSoC on ault. `docs/softhiergen.md` describes the code as built, and `docs/tile-backends.md` compares it with tensixgen; update both with every change of behavior.
 - `alloy/`: `api` (`generate`, the entry point), `dace_backend` (Alloy behind `SDFG.compile`), `gpu` / `gpu_build` /
-  `gpu_matrix.toml` (GPU threadblock speculation, `scalar_decl`, intrinsic maps, and profile coordinate descent),
-  `guidance` (advice for the scopes left short), `machine` (cores, cache), `report` (builds `report.json` schema 8,
+  `gpu_matrix.toml` (GPU threadblock speculation, intrinsic maps, and profile coordinate descent),
+  `guidance` (advice for the scopes left short), `machine` (cores, cache), `report` (builds `report.json` schema 9,
   renders `report.md` from it, loads it back), `records` (the strict pydantic configuration of the timing, verdict,
   report and manifest records). Every CPU compiler, flag and option is in `alloy/configuration_matrix.toml`, validated
   by the pydantic models of `alloy/configuration_matrix.py`.

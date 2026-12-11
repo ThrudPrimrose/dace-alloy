@@ -26,9 +26,9 @@ from alloy.heuristics.predict import Prediction, Predictions
 from alloy.records import RECORD, Parameters, Strings, dumped_json, validated_json
 
 #: The report layout; a reader refuses any other.
-SCHEMA = 8
-#: Layouts a reader accepts: 7 lacks only ``intrinsics``, which defaults to "" (the E1 runs at bed7888 wrote 7).
-READS = (7, SCHEMA)
+SCHEMA = 9
+#: Layouts a reader accepts: 7 and 8 builds carry ``codegen_params``, the DaCe knobs spcl/dace#2837 removed.
+READS = (SCHEMA,)
 #: Variants listed per scope unless the caller asks for another count.
 TOP_K = 5
 #: Missed-vectorization remarks kept per variant.
@@ -81,7 +81,6 @@ class Variant:
     language: str
     compiler: str
     flags: Strings
-    codegen_params: dict[str, str]
     source: pathlib.Path
     object_hash: str
     vectorized_loops: int
@@ -252,7 +251,6 @@ def variant(
         language=b.candidate.language,
         compiler=b.candidate.compiler,
         flags=b.flags,
-        codegen_params=b.codegen_params,
         source=b.source,
         object_hash=b.object_hash,
         vectorized_loops=b.remarks.vectorized,

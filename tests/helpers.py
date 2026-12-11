@@ -76,9 +76,9 @@ def variant(tmp_path: pathlib.Path, old: str, new: str) -> pathlib.Path:
 
 
 def without_compilers_from(tmp_path: pathlib.Path, section: str) -> configuration_matrix.Matrix:
-    """The shipped matrix without the compiler sections from ``section`` to the codegen section."""
+    """The shipped matrix without the compiler sections from ``section`` to the end of the file."""
     text = MATRIX.path.read_text()
-    return configuration_matrix.load(variant(tmp_path, text[text.index(section) : text.index("[codegen.knobs]")], ""))
+    return configuration_matrix.load(variant(tmp_path, text[text.index(section) :], ""))
 
 
 def gcc_only(tmp_path: pathlib.Path) -> configuration_matrix.Matrix:

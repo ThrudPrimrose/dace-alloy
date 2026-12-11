@@ -26,10 +26,10 @@ These are notes, not citations; pull requests are not citable under the rule abo
   unit per scope and does not depend on the PR.
 - **`split_nsdfg_translation_units` / `external_translation_units` (extended).** One `.cpp` per top-level nest; the
   existing per-TU split.
-- **Readable CPU codegen knobs (`compiler.cpu.codegen_params`).** The sweep axes: `loop_access_form` (ptr-increment),
-  `heap_ptr_restrict`, `const_scalar_abi`, `decl_placement`, `scalar_init_style`, `index_ctype`,
-  `loop_index_type`. Removed on 10-08 as spelling-only: `index_fn_qualifier`, `loop_bound_cmp`, `loop_decl_style`,
-  `inline_full_array_nsdfg`.
+- **Readable CPU codegen knobs (`compiler.cpu.codegen_params`).** Former sweep axes, all removed from DaCe extended:
+  `index_fn_qualifier`, `loop_bound_cmp`, `loop_decl_style`, `inline_full_array_nsdfg` on 10-08 as spelling-only, and
+  `heap_ptr_restrict`, `const_scalar_abi`, `scalar_decl`, `index_ctype`, `loop_index_type` on 12-11
+  (spcl/dace#2837). Alloy no longer sweeps source-form knobs.
 
 ## Autotuning and search over code variants
 

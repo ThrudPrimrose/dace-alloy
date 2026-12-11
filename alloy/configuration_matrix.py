@@ -134,11 +134,6 @@ class OpenMPRuntime:
 
 
 @dataclass(slots=True, frozen=True, config=STRICT)
-class Codegen:
-    knobs: dict[str, tuple[str, ...]]
-
-
-@dataclass(slots=True, frozen=True, config=STRICT)
 class MatrixFile:
     """The file as written; a compiler's per-language executables are gathered under ``executables`` first."""
 
@@ -154,7 +149,6 @@ class MatrixFile:
     tails: dict[str, Tail]
     intrinsic_tasklets: IntrinsicTasklets
     compilers: dict[str, Compiler]
-    codegen: Codegen
     timing: Timing
 
 
@@ -172,7 +166,6 @@ class Matrix:
     tails: dict[str, Tail]
     intrinsic_tasklets: IntrinsicTasklets
     compilers: dict[str, Compiler]
-    knobs: dict[str, tuple[str, ...]]
     timing: Timing
     approximation: bool = True  # the ladder rungs of a scope's libm calls (alloy.isa.approximation) are candidates
 
@@ -233,8 +226,6 @@ def check_consistency(m: Matrix) -> None:
     ):
         if value not in known:
             raise ValueError(f"{m.path}: defaults.{kind} {value!r} is not declared")
-    if empty := sorted(k for k, values in m.knobs.items() if not values):
-        raise ValueError(f"{m.path}: codegen knob {empty[0]} lists no values")
     if not any("cpp" in comp.executables for comp in m.compilers.values()):
         raise ValueError(f"{m.path}: no compiler spells cpp, and the scope timers build as C++")
     for name, comp in m.compilers.items():
@@ -293,7 +284,6 @@ def load_at(resolved: pathlib.Path, mtime_ns: int, size: int) -> Matrix:
         tails=f.tails,
         intrinsic_tasklets=f.intrinsic_tasklets,
         compilers=f.compilers,
-        knobs=f.codegen.knobs,
         timing=f.timing,
     )
     check_consistency(matrix)

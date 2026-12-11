@@ -318,9 +318,3 @@ no_vec = ["-Mnovect"]
 
 [compilers.nvhpc.isa]  # -tp names a CPU model; only the generic AVX2 one is listed
 avx2 = ["-tp=haswell"]
-
-# Readable-codegen knobs (compiler.cpu.codegen_params); the first value is DaCe's default. DaCe's indices stay int64.
-[codegen.knobs]
-heap_ptr_restrict = ["restrict", "none"]
-const_scalar_abi = ["by_ref", "by_value"]
-scalar_decl = ["eager", "late"]

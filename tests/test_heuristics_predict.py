@@ -256,7 +256,7 @@ def test_llvm_mca_models_every_build_on_the_cpu_its_flags_name_else_on_the_host_
 
 def a_build(candidate: Candidate) -> Build:
     return Build(
-        candidate, candidate.name(MATRIX), {}, pathlib.Path("v0.c"), pathlib.Path("lib.a"), (), "0f", Remarks(1, ())
+        candidate, candidate.name(MATRIX), pathlib.Path("v0.c"), pathlib.Path("lib.a"), (), "0f", Remarks(1, ())
     )
 
 

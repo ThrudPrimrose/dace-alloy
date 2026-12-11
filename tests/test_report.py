@@ -41,7 +41,7 @@ def a_build(
     c = Candidate("c", compiler, isa=isa, tail=tail)
     archive = None if error else tmp_path / "lib.a"
     remarks = Remarks(1, ("m",))
-    return Build(c, c.name(MATRIX), {}, tmp_path / "v0.c", archive, ("-O3",), "0f", remarks, error, dup, masked)
+    return Build(c, c.name(MATRIX), tmp_path / "v0.c", archive, ("-O3",), "0f", remarks, error, dup, masked)
 
 
 def ms(median: float) -> Measured:
@@ -214,19 +214,6 @@ def test_a_report_of_another_schema_is_refused(tmp_path: pathlib.Path) -> None:
 
     with pytest.raises(ValueError, match="report schema 1"):
         report.load(path)
-
-
-def schema_7(data: Json) -> None:
-    data["schema"] = 7
-    for scope in data["scopes"]:
-        del scope["intrinsics"]
-
-
-def test_a_schema_7_report_loads_without_the_intrinsics_line(tmp_path: pathlib.Path) -> None:
-    loaded = report.load(edited(tmp_path, schema_7))
-
-    assert loaded.schema == 7
-    assert all(s.intrinsics == "" for s in loaded.scopes)
 
 
 def test_a_masked_tail_without_masked_instructions_is_marked_not_honored(tmp_path: pathlib.Path) -> None:

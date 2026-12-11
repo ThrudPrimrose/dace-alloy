@@ -134,7 +134,6 @@ def axes(candidate: Candidate, matrix: Matrix) -> dict[str, str]:
         "fission": "cut" if candidate.fission else "whole",
         "threading": "serial" if candidate.serial else "parallel",
         "approx": candidate.approx or "library",
-        "knobs": ",".join(f"{k}-{v}" for k, v in candidate.knobs) or "default",
     }
 
 

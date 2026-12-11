@@ -24,8 +24,7 @@ RenderKey = tuple[str, tuple[tuple[str, str], ...]]
 
 @dataclass(slots=True, frozen=True)
 class Candidate:
-    """One rendering + build of a scope, as names into the matrix. ``knobs`` holds only non-default values;
-    an empty ``fp_level`` / ``cost_model`` means the matrix default, an empty ``isa`` the build
+    """One rendering + build of a scope, as names into the matrix. An empty ``fp_level`` / ``cost_model`` means the matrix default, an empty ``isa`` the build
     flags' ``-march=native``, an empty ``tail`` the compiler's own loop tail; ``fission`` renders the scope with its
     maps cut by :func:`fission.cuts`; ``serial`` builds the same source with no OpenMP region; ``approx`` names the
     ladder rung its libm calls go to (:mod:`alloy.isa.approximation`), empty for the library; ``intrinsic`` names the
@@ -34,7 +33,6 @@ class Candidate:
 
     language: str
     compiler: str
-    knobs: tuple[tuple[str, str], ...] = ()
     fp_level: str = ""
     cost_model: str = ""
     veclib: str = "none"
@@ -73,14 +71,13 @@ class Candidate:
             *filter(None, (self.isa, self.tail, split, threading, self.approx and f"approx-{self.approx}")),
             *filter(None, (self.intrinsic and f"intrinsic-{self.intrinsic}",)),
         ]
-        return "_".join(parts + [f"{k}-{v}" for k, v in self.knobs])
+        return "_".join(parts)
 
     def variant_key(self, matrix: Matrix) -> RenderKey:
         """The code variant this candidate compiles: candidates with one key share one source. An explicit SVE
         rendering and a fissioned one are variants of their own."""
-        params = tuple(sorted(self.codegen_params(matrix).items()))
         render = self.render(matrix)
-        params = (*params, ("render", render)) if render else params
+        params: tuple[tuple[str, str], ...] = (("render", render),) if render else ()
         params = (*params, ("approx", self.approx)) if self.approx else params
         if self.intrinsic:
             params = (*params, ("intrinsic", self.intrinsic + ("+fma" if self.fused(matrix) else "")))
@@ -97,12 +94,6 @@ class Candidate:
         fixed = [self.compiler, level, model, self.veclib, self.isa or "native"]
         approx, intrinsic = self.approx and f"approx-{self.approx}", self.intrinsic and f"intrinsic-{self.intrinsic}"
         return "_".join(fixed + list(filter(None, (self.tail, threading, approx, intrinsic))))
-
-    def codegen_params(self, matrix: Matrix) -> dict[str, str]:
-        """Every readable-codegen knob this candidate renders with."""
-        params = {knob: values[0] for knob, values in matrix.knobs.items()}
-        params.update(dict(self.knobs))
-        return params
 
     def flags(self, matrix: Matrix) -> tuple[str, ...]:
         """Compile flags: language standard, build flags, this compiler's code alignment, then its spelling of the default OpenMP
@@ -162,8 +153,6 @@ def flips(
     comp, d = matrix.compilers[compiler], matrix.defaults
     levels = fp_levels(matrix, scope, finite_inputs=finite_inputs)
     out = [Candidate(language, compiler)]
-    for knob, values in matrix.knobs.items():
-        out += [Candidate(language, compiler, knobs=((knob, v),), note=f"{knob}={v}") for v in values[1:]]
     out += [Candidate(language, compiler, fp_level=lv, note=f"fp {lv}") for lv in levels if lv != d.fp_level]
     out += [Candidate(language, compiler, isa=i, note=f"isa {i}") for i in isas if i in comp.isa]
     out += tail_flips(matrix, language, compiler, isas)
