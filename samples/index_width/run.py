@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Time each kernel under four index-width renderings, per compiler and size, and write their C++.
 
 Arms: int64 (default), counters32 (int32 loop counters), helpers32 (int32 ``_idx`` helpers), all32 (both).
@@ -21,6 +22,8 @@ import numpy as np
 from dace.codegen.compiled_sdfg import CompiledSDFG
 from dace.config import Config, set_temporary
 from dace.frontend.python.parser import DaceProgram
+
+from alloy.evaluate.timing import median_ci
 
 HERE = pathlib.Path(__file__).parent
 COMPILERS = {"gcc": "g++", "clang": "clang++"}
@@ -116,14 +119,6 @@ def build(program: DaceProgram, compiler: str, kernel: str, arm: str) -> Compile
         frame = next(o for o in sdfg.generate_code() if o.language == "cpp")
         (HERE / "code" / kernel / f"{arm}.cpp").write_text(frame.clean_code)
         return sdfg.compile()
-
-
-def median_ci(samples: list[float]) -> tuple[float, float, float]:
-    """Median and a distribution-free 95% CI from order statistics."""
-    s = np.sort(samples)
-    n = len(s)
-    half = 1.96 * np.sqrt(n) / 2
-    return float(np.median(s)), float(s[max(int(n / 2 - half), 0)]), float(s[min(int(np.ceil(n / 2 + half)), n - 1)])
 
 
 def version(compiler: str) -> str:

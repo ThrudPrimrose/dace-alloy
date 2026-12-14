@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any, cast
 import dace
 import numpy as np
 import pydantic.dataclasses
+from dace.ordered import OrderedSet
 from dace.sdfg import nodes
 
 from alloy.frontend import scopes
@@ -156,7 +157,7 @@ def at(manifest: Manifest, sizes: dict[str, Any], seed: int = 0) -> Draw:
         sparse = spec.sparse_layouts
         expanded = cast("dict[str, tuple[str, ...]]", data.get(SPARSE_BUFFERS_KEY) or {})
         named = (name for name in (*spec.init.output_args, *spec.output_args) if name in data)
-        names = dict.fromkeys(buffer for name in named for buffer in expanded.get(name, (name,)) if buffer in data)
+        names = OrderedSet(buffer for name in named for buffer in expanded.get(name, (name,)) if buffer in data)
         counts = {layout.nnz: int(data[layout.nnz]) for layout in sparse.values() if layout.nnz in data}
         values = {**closure_arrays(spec.short_name, manifest.datatype), **{name: data[name] for name in names}}
         return Draw(sizes={**sizes, **counts}, values=values)

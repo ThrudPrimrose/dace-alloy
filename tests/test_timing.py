@@ -35,6 +35,13 @@ def test_the_median_ci_takes_the_order_statistics_of_hoefler_and_belli() -> None
     assert sut == (16.0, 10.0, 22.0)
 
 
+def test_the_median_ci_ranks_are_one_based_and_use_the_normal_quantile() -> None:
+    # n = 100: floor((100 - 1.96 * 10) / 2) = 40 and ceil(1 + (100 + 1.96 * 10) / 2) = 61, as 1-based ranks
+    sut = timing.median_ci([float(x) for x in range(1, 101)])
+
+    assert sut == (50.5, 40.0, 61.0)
+
+
 def test_a_sized_scope_touches_the_target_bytes_and_not_much_more(tmp_path: pathlib.Path) -> None:
     program, _ = program_and_cases(tmp_path, "row_sum", ROW_SUM_MANIFEST)
     scope = program.scopes[-1]

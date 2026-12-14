@@ -16,6 +16,7 @@ from typing import Any
 import dace
 import numpy as np
 import pydantic.dataclasses
+import scipy.stats
 from dace.codegen.compiled_sdfg import CompiledSDFG
 
 from alloy import machine
@@ -109,10 +110,14 @@ class Arms:
     grading: Grading
 
 
+#: The two-sided 95% quantile of the standard normal distribution.
+Z_95 = float(scipy.stats.norm.ppf(0.975))
+
+
 def median_ci(samples: list[float]) -> tuple[float, float, float]:
     """Median and its distribution-free 95% CI from order statistics (Hoefler and Belli, SC'15)."""
     s, n = sorted(samples), len(samples)
-    spread = 1.96 * math.sqrt(n)
+    spread = Z_95 * math.sqrt(n)
     low, high = max(math.floor((n - spread) / 2), 1), min(math.ceil(1 + (n + spread) / 2), n)
     return statistics.median(s), s[low - 1], s[high - 1]
 

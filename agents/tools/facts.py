@@ -13,6 +13,8 @@ import contextlib
 import io
 import sys
 
+from dace.ordered import OrderedSet
+
 from alloy.isa.__main__ import main
 
 #: The operations the target answers beyond the elementwise ``ops`` list (data movement, matrix, synchronization).
@@ -34,8 +36,8 @@ def answer(argv: list[str]) -> str:
 
 def page(target: str) -> str:
     ops = [line.split()[0] for line in answer(["ops"]).splitlines() if line.strip()]
-    rows = dict.fromkeys(answer(["lookup", target, op, dtype]) for op in (*ops, *TARGET_OPS) for dtype in DTYPES)
-    rows.pop("", None)
+    rows = OrderedSet(answer(["lookup", target, op, dtype]) for op in (*ops, *TARGET_OPS) for dtype in DTYPES)
+    rows.discard("")
     parts = [f"# Alloy catalog: {target}", "## Machine model", answer(["model", target]), "## Scratchpad limits",
              answer(["limits", target]), f"## Operations ({len(rows)} entries)", *rows]  # fmt: skip
     return "\n\n".join(parts) + "\n"
