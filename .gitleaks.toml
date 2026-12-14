@@ -1,0 +1,9 @@
+# Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Known false positives, each by its exact text"
+# SHA-256 of the public CUDA_Math_API.pdf in alloy/hb_plugin/docs_manifest.json
+regexes = ['''bfedaf50f474e8235dc117d9c89dc48fdfa042c82fb89cc28632b5ae783b61d3''']
