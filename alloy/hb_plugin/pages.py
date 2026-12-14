@@ -26,6 +26,8 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import Any
 
+import platformdirs
+
 from alloy.jsontype import Json
 
 __all__ = [
@@ -53,7 +55,7 @@ __all__ = [
 SKILLS = pathlib.Path(__file__).parent / "skills"
 MANIFEST = pathlib.Path(__file__).parent / "docs_manifest.json"
 PLUGIN = pathlib.Path(__file__).parent / "plugin.toml"
-CACHE = pathlib.Path.home() / ".cache" / "alloy-docs"
+CACHE = platformdirs.user_cache_path() / "alloy-docs"
 
 #: What docs-md holds: one rule, fixed before any eval run (fairness F17), not what a pilot needed.
 RULE = """\

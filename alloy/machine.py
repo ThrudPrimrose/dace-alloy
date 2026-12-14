@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The CPUs Alloy runs on: one hardware thread per physical core, never an SMT sibling."""
 
 import functools
@@ -16,6 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
 import numpy as np
+import platformdirs
 
 #: Threads per verification child: comparisons stay multithreaded, so a parallel reduction shows its nondeterminism.
 CHILD_THREADS = 4
@@ -192,7 +194,7 @@ class Bandwidth:
 
 
 def memory_devices_file() -> pathlib.Path:
-    cache = pathlib.Path(os.environ.get("XDG_CACHE_HOME", pathlib.Path.home() / ".cache"))
+    cache = platformdirs.user_cache_path()
     return pathlib.Path(os.environ.get(MEMORY_DEVICES_VARIABLE, cache / "alloy" / "dmidecode-17.txt"))
 
 

@@ -15,7 +15,6 @@ import datetime
 import functools
 import hashlib
 import json
-import os
 import pathlib
 import shutil
 import subprocess
@@ -24,6 +23,7 @@ import tempfile
 import tomllib
 from typing import Literal
 
+import platformdirs
 from pydantic import ConfigDict
 from pydantic.dataclasses import dataclass
 
@@ -406,7 +406,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--cache",
         type=pathlib.Path,
-        default=pathlib.Path(os.environ.get("XDG_CACHE_HOME", pathlib.Path.home() / ".cache")) / "alloy-ttsim",
+        default=platformdirs.user_cache_path() / "alloy-ttsim",
     )
     parser.add_argument("--image", default=IMAGE)
     parser.add_argument("--ops", nargs="*", default=[], help="run only these ops' rows; the others keep their records")

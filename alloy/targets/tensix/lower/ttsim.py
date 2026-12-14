@@ -1,15 +1,17 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Generated Tensix programs run on ttsim: each program spelled for tt-metal 0.8x (the pinned image's), run under the
 eval contract v2 by ``ttsim_host.py`` inside :data:`alloy.targets.tensix.isa.IMAGE` on the simulator library
 (:func:`alloy.targets.tensix.isa.ttsim`), one container for every program given."""
 
 import json
-import os
 import pathlib
 import shutil
 import subprocess
 import tempfile
 from dataclasses import dataclass
+
+import platformdirs
 
 from alloy.jsontype import Json
 from alloy.targets.tensix import isa as tensix
@@ -39,7 +41,7 @@ class Verdict:
 
 
 def default_cache() -> pathlib.Path:
-    return pathlib.Path(os.environ.get("XDG_CACHE_HOME", pathlib.Path.home() / ".cache")) / "alloy-ttsim"
+    return platformdirs.user_cache_path() / "alloy-ttsim"
 
 
 def parse(stdout: str) -> list[Verdict]:

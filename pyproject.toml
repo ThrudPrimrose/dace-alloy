@@ -16,6 +16,7 @@ authors = [{ name = "Yakup Budanaz", email = "budanaz.yakup@gmail.com" }]
 keywords = ["dace", "sdfg", "code-generation", "compilers", "autotuning", "hpc"]
 dependencies = [
     "numpy",
+    "platformdirs>=4",
     "pydantic>=2",
     # DaCe extended (import name dace); its `alloy` extra names dace-alloy back.
     "dace-extended>=1.0.8",
