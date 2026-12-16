@@ -40,7 +40,7 @@ def test_softhier_tcdm_is_the_cluster_size_of_its_isa_table() -> None:
 
 
 def test_static_and_dynamic_bytes_over_the_tensix_l1_are_reported_with_the_excess() -> None:
-    sut = limits.lines("blackhole", static=1_540_096 + 3 * 8192, dynamic=0)  # the ttsim probe's CBs, which threw
+    sut = limits.lines("blackhole", static=1_540_096 + 3 * 8192, dynamic=0)  # exceeds the Blackhole L1 budget
     assert "    static + dynamic = 1564672 B: OVER by 93248 B" in sut
 
 

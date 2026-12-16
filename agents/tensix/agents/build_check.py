@@ -8,7 +8,7 @@ Validates ``config.json``, then builds ``reader.cpp`` (BRISC), ``writer.cpp`` (N
 (TRISC0/1/2) as tt-metal 0.63's JIT build does on the card: genfiles' generated sources and descriptors, the
 firmware wrappers (brisck.cc, ncrisck.cc, trisck.cc), its flags (-Werror included), the Blackhole HAL's includes and
 defines; ``-c`` only, no link, no run. Runs in the tt-metal release image (SFPI compiler, ttnn wheel headers) or
-with TT_RISCV_CXX and TT_METAL_HOME. On 31 pilot submissions it agrees with the card's own build (12-02).
+with TT_RISCV_CXX and TT_METAL_HOME.
 """
 
 from __future__ import annotations

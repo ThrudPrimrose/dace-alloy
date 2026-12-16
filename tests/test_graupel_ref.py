@@ -1,6 +1,6 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Reproducer tests for the graupel_ref.h include-path fix across accel and SoftHier judges."""
+"""Include-path resolution and compilation of graupel_ref.h across accel and SoftHier judges."""
 
 import pathlib
 import subprocess

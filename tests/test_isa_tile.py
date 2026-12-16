@@ -291,8 +291,7 @@ def test_sm90_ranks_its_kernels_by_padding_then_wgmma_issued(m: int, n: int, blo
 
 @pytest.mark.parametrize("in_type", ["f16", "bf16"])
 def test_a_cdna_2_byte_tile_splits_each_lds_chunk_with_a_shuffle_not_a_bit_cast_of_its_halves(in_type: str) -> None:
-    """Reproducer (12-07): bit casts of a chunk's 8-byte halves (.x, .y) to half4 fed wrong MFMA operands on MI300A in
-    12 Haiku kernels that copied the served template; the same kernels pass with an 8-lane shuffle of the chunk."""
+    """CDNA 2-byte tiles split each LDS chunk with an 8-lane shuffle rather than bit-casting 8-byte halves to half4."""
     sut = tile.plan("gfx942", 64, 64, 64, in_type, "f32")
 
     assert "__builtin_shufflevector(" in sut.program
@@ -302,8 +301,7 @@ def test_a_cdna_2_byte_tile_splits_each_lds_chunk_with_a_shuffle_not_a_bit_cast_
 def test_an_mi300a_whose_amdgpu_arch_is_off_path_is_still_found(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Reproducer (12-07): in the rocm72 image amdgpu-arch sits in /opt/rocm/llvm/bin, off PATH, so an MI300A node
-    reported "no gfx942 GPU here" and the tile check fell back to compile-only."""
+    """native_gpu locates amdgpu-arch in ROCM_LLVM_BIN even when that directory is not on PATH."""
     fake = tmp_path / "amdgpu-arch"
     fake.write_text("#!/bin/sh\necho gfx942\n")
     fake.chmod(0o755)
@@ -314,8 +312,7 @@ def test_an_mi300a_whose_amdgpu_arch_is_off_path_is_still_found(
 
 
 def test_an_f16_hip_matrix_lookup_reads_b_as_k_by_n_and_writes_an_f16_d(capsys: pytest.CaptureFixture[str]) -> None:
-    """Reproducer (12-07): asked only for an f16 MFMA, the lookup served A x Bt + C with an f32 C, where the MI300A
-    task gave B as K x N row-major and wanted f16 output; agents that copied it failed until both were patched."""
+    """An f16 HIP matrix lookup serves a kernel that reads B as K x N row-major and writes f16 output."""
     main(["lookup", "hip", "mma", "f16"])
 
     out = capsys.readouterr().out

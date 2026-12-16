@@ -225,10 +225,8 @@ DSH_RVV_FILL(dsh_f16, vfloat16m8_t, f16, 16, vfmv_v, f)
 DSH_RVV_FILL(int32_t, vint32m8_t, i32, 32, vmv_v, x)
 
 
-// Comparisons and selects are scalar loops on the Spatz core: GVSoC's Spatz model stops silently on the mask
-// instructions (vmflt/vmslt into a mask, vmsne, vmerge; probed 2026-11-24, ault job 923527), as on vfrdiv.
-// shortcut: no vector compare until the model takes masks; switch back to vm*/vmerge once a planted row checks them.
-// A bool tile holds one byte per lane, 0 or 1.
+// Comparisons and selects use scalar loops on the Spatz core because the GVSoC Spatz model does not implement
+// RVV mask instructions (vmflt/vmslt, vmsne, vmerge). A bool tile holds one byte per lane (0 or 1).
 #define DSH_RVV_CMP(NAME, T, S, OP)                                                                 \
     DSH_RVV_FN void dsh_rvv_##NAME##_##S(bool* z, const T* x, const T* y, size_t n) {            \
         for (size_t i = 0; i < n; ++i) z[i] = x[i] OP y[i];                                         \

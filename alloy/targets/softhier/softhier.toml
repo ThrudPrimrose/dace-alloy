@@ -5,7 +5,6 @@
 # matrix unit per cluster. A row's `code` is what the lookup answers: C that compiles alone with the build line of
 # softhier.py and runs as written. In vector rows, $t is the C element type, $b its bits, and $s its RVV suffix (f32,
 # f16). Verdicts come from running each row on GVSoC (alloy/targets/softhier/harness.py) and live in softhier_verified.toml.
-# Sources: alloy-workspace notes/isa-tensix-softhier.md (SoftHier section) and the SDK headers at the pinned commit.
 
 [target]
 title = "SoftHier v1 (GVSoC model pulp.chips.soft_hier_old.flex_cluster, simulated)"

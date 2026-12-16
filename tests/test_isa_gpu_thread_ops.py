@@ -1,7 +1,6 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""A GPU thread's elementwise op with no SIMT row is answered as plain C, not refused: E3 agents ask for sqrt and max
-on sm90 and gfx942 (graupel, FlashAttention), and a refusal there costs a call for nothing."""
+"""A GPU thread's elementwise op with no SIMT row is answered as plain C rather than refused."""
 
 import pytest
 
@@ -16,7 +15,6 @@ from alloy.isa.ask import Feasible, Infeasible, Operand, Request, Why, ask
 def test_an_elementwise_op_without_a_row_is_plain_c_on_the_thread(
     target: str, op: str, dtype: str, spelling: str
 ) -> None:
-    # reproducer: these were refused with "no cuda row for sqrt" and no nearest request
     sut = ask(Request(target, op, {"x": Operand("register", dtype)}), verify=False)
 
     assert isinstance(sut, Feasible) and sut.unit == "thread", sut

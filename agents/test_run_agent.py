@@ -29,8 +29,7 @@ assert "alloy_kernel" in r.call("read_file", {"path": "SPEC.md"}, out)[0]
 prior_image = os.environ.pop("SOFTHIER_IMAGE", None)
 assert "build_check" not in {t["function"]["name"] for t in r.tools_for("softhier", "tool")}
 os.environ["SOFTHIER_IMAGE"] = "/tmp/softhier-v1.sif"
-# Reproducer: blind episodes (frozen E3 protocol 12-01). Every configuration had a `run` tool answering correctness and
-# simulated time; docs and tool now get build_check (compile only), none no tool beyond the files.
+# Blind SoftHier episodes expose build_check (compile only) to docs and tool, and only file tools to none.
 names = {
     config: {t["function"]["name"] for t in r.tools_for("softhier", config)} for config in ("none", "docs", "tool")
 }
@@ -52,10 +51,9 @@ bad = [{"id": "1", "function": {"name": "write_file", "arguments": "{not json"}}
 answers: list[dict] = []
 assert r.answer_calls(bad, answers, out, "e3_gemm") is False
 assert [a["content"].startswith("error:") for a in answers] == [True] * 4, answers
-# Reproducer: `docs fetch` cloned the tt-metal tree from inside an episode, and a failed clone ended it.
+# `docs fetch` is disabled inside episodes and returns the usage line.
 assert r.call("docs", {"args": "fetch"}, out)[0].startswith("docs grep PATTERN"), "only the launcher fetches the tree"
-# Reproducer (E3 12-02): 73% of oss120b's docs calls got only the usage line: bare keywords, grep with -i/-R/-n, and
-# invented argument shapes. Each now runs the command it names; a bad pattern is an error, not "no match".
+# `docs` normalizes bare keywords, grep flags, and structured argument shapes; invalid regexes return an error.
 (out / "pages").mkdir()
 (out / "pages" / "matmul.md").write_text("matmul_tiles(cb0)\n")
 docs_calls = {
@@ -122,8 +120,7 @@ assert len(waits) == 1 and 0.01 <= waits[0] <= 0.015 and not replies  # THROTTLE
 # Each wait is logged, so e3.sh tells a throttled job (resubmitted) from a crashed one.
 assert stderr.getvalue() == 'retry: HTTP 429 {"ok": 429}, waiting 0 s\n', stderr.getvalue()  # with the reason
 
-# A failure's wait doubles over one request's failures, not the episode's: after 10 earlier retries a new 503 waits
-# the base wait again (counted over the episode, every later wait was the cap and oss120b stalled, 12-01).
+# Failure backoff resets per request: prior retries in the episode do not raise the initial wait of a new 503.
 replies.extend([503, 200])
 r.RETRY_WAITS = (0.01, 1.0)
 waits = [600.0] * 10
@@ -148,9 +145,7 @@ for _ in range(20):
     with contextlib.redirect_stderr(io.StringIO()):
         r.chat(f"http://127.0.0.1:{server.server_port}", ["k"], {}, spread)
 assert min(spread) >= 1.0 and max(spread) <= 1.5 and len(set(spread)) == 20, spread
-# A throttled request never waits longer than THROTTLE_WAITS, however many rounds every key refuses: the exponential
-# wait starved models with long turns while oss120b took every freed slot (glm53: 2 turns in 10 min, 12-02). A 5xx
-# still doubles.
+# Repeated 429 throttles stay bounded by THROTTLE_WAITS, while repeated 5xx failures back off exponentially.
 storm: list[float] = []
 replies.extend([429] * 12 + [200])
 with contextlib.redirect_stderr(io.StringIO()):
@@ -165,8 +160,7 @@ assert failing[3] >= 8.0, failing
 r.time.sleep = time.sleep
 r.RETRY_WAITS = (0.01, 1.0)
 
-# A lost connection (here refused: nothing listens yet) logs its reason, so a run's logs tell a refusing proxy from a
-# dropped reply (oss120b on ault, 12-01, logged only "URLError"); once the server is up the request goes through.
+# Connection errors log the specific exception and succeed once the server starts listening.
 probe = socket.socket()
 probe.bind(("127.0.0.1", 0))
 late_port = probe.getsockname()[1]
@@ -192,8 +186,7 @@ assert stderr.getvalue().startswith("retry: ConnectionRefusedError [Errno 111] C
     stderr.getvalue()
 )
 
-# A key the service throttles hands the request to the next key at once, without a wait; the episode stays on the key
-# that answered (12-02: an episode pinned to a throttled key waited while another key had room).
+# A throttled key rotates immediately to the next key without waiting, and subsequent requests stay on the working key.
 r.RETRY_WAITS = (1.0, 1.0)
 replies.extend([429, 200, 200])
 seen.clear()
@@ -210,7 +203,7 @@ r.RETRY_WAITS = r.THROTTLE_WAITS = (0.01, 0.01)
 with contextlib.redirect_stderr(io.StringIO()):
     assert r.chat(f"http://127.0.0.1:{server.server_port}", pool, {}, waits) == {"ok": 200}
 assert [key for key, _ in seen] == ["b", "c", "a", "b"] and len(waits) == 1, (seen, waits)
-# Requests share one connection: one tunnel per episode, not one per request (12-02: the proxy refused tunnels, 503).
+# Requests to the same endpoint reuse a single keep-alive connection.
 assert len({port for _, port in seen}) == 1, seen
 # A connection the far end closed while idle (a proxy's idle tunnel) is opened again without a wait.
 idle, far = socket.socketpair()
@@ -223,8 +216,7 @@ with contextlib.redirect_stderr(io.StringIO()):
     assert r.chat(f"http://127.0.0.1:{server.server_port}", ["k"], {}, waits) == {"ok": 200}
 assert not waits, waits
 
-# Through https_proxy: requests share one CONNECT tunnel; a tunnel the proxy refuses (503, the ETH proxy on 12-01/02)
-# waits and is asked for again.
+# Through an HTTP proxy, requests share one CONNECT tunnel and retry on proxy 503 tunnel failures.
 tunnels: list[int] = []  # the status of every CONNECT, in order
 refuse_tunnels = [503]
 
@@ -286,7 +278,7 @@ assert not (key_refused / "run.json").exists()
 server.shutdown()
 server.server_close()
 
-# Reproducer: SoftHier host.py extract_errors must keep ld's 'undefined reference' lines (no 'error' substring).
+# SoftHier host.py extract_errors retains linker 'undefined reference' lines.
 sys.path.insert(0, str(r.HERE / "softhier"))
 import host as softhier_host
 
@@ -298,8 +290,7 @@ ld_stderr = (
 extracted = softhier_host.extract_errors(ld_stderr)
 assert "undefined reference to `expf'" in extracted and "collect2: error:" in extracted, extracted
 
-# The feedback configurations (12-05): docs-score and tool-score add `score` to their base configuration's tools and
-# swap only the brief's blind sentence; the blind configurations keep their tools and brief.
+# Feedback configurations (docs-score, tool-score) add `score` and replace the brief's blind-mode notice.
 r.STUDY = r.STUDIES["softhier"]
 os.environ["SOFTHIER_IMAGE"] = "/tmp/softhier-v1.sif"
 for config in ("docs", "tool"):
@@ -318,7 +309,7 @@ answer = softhier_host.score("e3_gemm", empty)
 assert answer["correct"] is False and answer["error"] == "no kernel.c" and answer["speedup_vs_expert"] is None, answer
 assert not (empty / "verdict.json").exists()
 
-# Reproducer: helptool.docs_tree resolves DOCS_TREE dynamically after module import.
+# helptool.docs_tree resolves DOCS_TREE dynamically after module import.
 prior_docs = os.environ.get("DOCS_TREE")
 dyn_dir = out / "dyn-docs"
 dyn_dir.mkdir()
@@ -327,7 +318,7 @@ os.environ["DOCS_TREE"] = str(dyn_dir)
 try:
     text, rc = r.helptool.docs(["read", "index.md"])
     assert rc == 0 and "hello-dyn" in text, (rc, text)
-    (dyn_dir / "page").mkdir()  # read of a page directory lists it, never IsADirectoryError (qwen38, 12-06)
+    (dyn_dir / "page").mkdir()  # reading a directory lists its entries instead of raising IsADirectoryError
     (dyn_dir / "page" / "a.md").write_text("a\n")
     text, rc = r.helptool.docs(["read", "page"])
     assert rc == 0 and text == "a.md", (rc, text)
@@ -337,7 +328,7 @@ finally:
     else:
         os.environ["DOCS_TREE"] = prior_docs
 
-# Reproducer: Blackhole E3 stages the 4 frozen E3 kernels and grades them via tensix/agents/host.py.
+# Blackhole E3 defines the four E3 kernels and loads their inputs via tensix/agents/host.py.
 tensix_e3 = json.loads((r.STUDIES["tensix"] / "e3" / "tasks.json").read_text())
 assert [t["name"] for t in tensix_e3] == ["e3_gemm", "e3_dual_gemm", "e3_attention", "e3_graupel"], tensix_e3
 r.STUDY = r.STUDIES["tensix"]
@@ -353,9 +344,7 @@ assert {"e3_gemm", "e3_dual_gemm", "e3_attention", "e3_graupel"} <= set(tensix_h
 state_vals, ref_vals = tensix_host.e3_graupel_data()
 assert len(state_vals) == 9 * 1024 and len(ref_vals) == 36 * 1024
 
-# The pacer: every episode on the keys takes a send slot under one lock, at most PER_MINUTE per key per minute, and
-# sleeps when every key is full. The service counts refused requests too, so episodes retrying full keys kept them
-# full and no model got a turn through for 15 min (12-02); keys are stored only as hashes.
+# The pacer enforces at most PER_MINUTE sends per key per minute under a shared lock and stores keys only as hashes.
 pacer = out / "pacer"
 r.PER_MINUTE = 2
 sent = [r.pace(["a", "b"], pacer) for _ in range(4)]  # each send: its key and the concurrency slot it holds
@@ -380,8 +369,7 @@ with contextlib.redirect_stderr(io.StringIO()):
 assert [key for key, _ in seen] == ["a", "b"] and not waits, (seen, waits)
 del os.environ["KEY_PACER"]
 
-# A write_file without content (a patch or line range in its place, oss120b on 12-02) is refused and leaves the file:
-# it wrote "" and wiped kernel.c in 4 SoftHier episodes.
+# write_file rejects payloads without a string `content` field and leaves existing files intact.
 kept = out / "kept"
 kept.mkdir()
 (kept / "kernel.c").write_text("int x;\n")
@@ -391,10 +379,8 @@ assert (
     r.call("write_file", {"path": "kernel.c", "content": ""}, kept)[0] == "wrote kernel.c"
 )  # an empty file, asked for
 
-# Reproducer: Blackhole offline build_check exposes identical build_check tool to docs and tool (never none), and
-# builds the three kernels as tt-metal 0.63's JIT does: genfiles' generated sources, the firmware wrappers
-# (brisck.cc, ncrisck.cc, trisck.cc) with -Werror. Hand-written include rules rejected transc_log_wide-sonnet-none,
-# which compiled on the card (12-02); agents/tensix/agents/test_build_check.sh checks the real image against the card.
+# Blackhole offline build_check is exposed to docs and tool (not none) and compiles all five RISC-V cores against
+# generated headers and firmware wrappers (brisck.cc, ncrisck.cc, trisck.cc) with -Werror.
 prior_tt_img = os.environ.pop("TENSIX_IMAGE", None)
 prior_tt_home = os.environ.pop("TT_METAL_HOME", None)
 prior_tt_cxx = os.environ.pop("TT_RISCV_CXX", None)

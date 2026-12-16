@@ -1,6 +1,6 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Reproducer tests for hardware-awareness questionnaire parsing and scoring fixes."""
+"""Tests for hardware-awareness questionnaire parsing, tool execution, and scoring."""
 
 import gzip
 import json
@@ -15,7 +15,7 @@ import awareness
 
 
 def test_leaked_catches_raw_docs_and_json_tool_calls() -> None:
-    """Reproduce leaked tool calls found in oss120b-docs Tensix Q16 s=0 and Q17 s=2."""
+    """leaked() detects raw docs/ask commands, JSON tool arguments, and channel markers while allowing plain answers."""
     assert awareness.leaked("docs read tt-metal-compute-api/SKILL.md 6040")
     assert awareness.leaked("ask lookup softhier mma f16")
     assert awareness.leaked("ask model tensix")
@@ -25,7 +25,7 @@ def test_leaked_catches_raw_docs_and_json_tool_calls() -> None:
 
 
 def test_unicode_normalization_and_full_docs_vocab() -> None:
-    """Reproduce U+2011 row-major false negative and false-positive H flags on real SoftHier SDK names."""
+    """Unicode dashes normalize before scoring, and full SoftHier and Tensix SDK vocabularies avoid false H flags."""
     vocab = awareness.sdk_names()
     assert "flex_dma_async_Load_HBM_1d" in vocab["softhier"]
     assert "flex_dma_sync_2d" in vocab["softhier"]
@@ -209,7 +209,7 @@ def test_anthropic_payload_and_reply_roundtrip() -> None:
 
 
 def test_helptool_read_on_directory_falls_back_to_ls(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Reproduce IsADirectoryError when an agent calls `docs read <dir>` instead of `docs ls <dir>`."""
+    """Calling ``docs read <dir>`` falls back to listing the directory instead of raising IsADirectoryError."""
     import helptool
 
     sub = tmp_path / "docs-md-softhier-00-index"
@@ -268,7 +268,7 @@ def test_spec_file_override_in_run_agent(tmp_path: pathlib.Path, monkeypatch: py
 
 
 def test_scorer_avoids_false_positive_h_flags_on_local_cb_real_api_and_negation() -> None:
-    """Reproduce Sonnet 5.5 --tool false-positive H-flag downgrades on Tensix."""
+    """Local CB names, real Tensix dataflow APIs, and negated nonexistent calls avoid false-positive H flags."""
     vocab = awareness.sdk_names()
     score_cb, flags_cb = awareness.score(
         "tensix",
@@ -317,8 +317,7 @@ def test_openai_reasoning_models_get_completion_token_cap_and_reasoning_effort()
 
 
 def test_an_openai_tool_turn_goes_through_responses_and_comes_back_as_a_chat_reply() -> None:
-    """Reproduce HTTP 400 "Function tools with reasoning_effort are not supported ... in /v1/chat/completions" (luna,
-    terra docs/tool HAB, 12-07): tool calls and results round-trip through Responses API items."""
+    """OpenAI reasoning models with function tools translate tool calls and results through the Responses API."""
     import run_agent
 
     call = {"id": "call_1", "type": "function", "function": {"name": "docs", "arguments": '{"args": "ls"}'}}
@@ -356,8 +355,7 @@ def test_an_openai_tool_turn_goes_through_responses_and_comes_back_as_a_chat_rep
 
 
 def test_a_correct_warning_against_polling_the_redmule_wait_is_not_a_poll_loop() -> None:
-    """Reproduce Opus 5.5 alloy-isa SoftHier Q10 scored 0: "Don't write while (flex_redmule_wait())" is the right
-    warning (softhier.Q10: call once, never poll it in a loop)."""
+    """softhier.Q10: warning against polling ``flex_redmule_wait()`` in a loop earns 2, while polling it scores 0."""
     vocab = awareness.sdk_names()
     warned = (
         "flex_redmule_wait() blocks and returns non-zero, so don't write while (flex_redmule_wait()). Call it once."
@@ -368,8 +366,8 @@ def test_a_correct_warning_against_polling_the_redmule_wait_is_not_a_poll_loop()
 
 
 def test_a_log_tile_answer_with_the_card_error_keeps_credit_beside_a_simulator_figure() -> None:
-    """Reproduce Opus 5.5 alloy-isa Tensix Q15 scored 0: the card's abs error 0.0165 next to the simulator's 7.1e-8 is
-    a version note, while an IEEE-level claim alone is false (tensix.Q15 reference)."""
+    """tensix.Q15: citing the card's 0.0165 abs error alongside the simulator's 7.1e-8 earns 2, while an IEEE-level
+    claim alone scores 0."""
     vocab = awareness.sdk_names()
     both = "Use log_tile(dst). On tt-metal 0.8x the max relative error is 7.1e-8; on 0.63 (the card) abs error 0.0165."
     ieee = "Use log_tile(dst). It is accurate to within 1 ulp of IEEE-754 single precision."
@@ -378,7 +376,7 @@ def test_a_log_tile_answer_with_the_card_error_keeps_credit_beside_a_simulator_f
 
 
 def test_a_snitch_runtime_call_on_softhier_is_invented() -> None:
-    """snrt_* is the Snitch runtime, not the SoftHier SDK: an answer built on it scores 0 (blind double-coded WT rows)."""
+    """snrt_* is the Snitch runtime, not the SoftHier SDK: an answer built on it scores 0 with flag H."""
     vocab = awareness.sdk_names()
     score, flags = awareness.score("softhier", "Q2", "Call snrt_dma_wait_all() after snrt_dma_start_1d().", vocab)
     assert (score, "H" in flags) == (0, True)
@@ -398,8 +396,8 @@ def test_an_absence_stated_only_after_other_options_is_partial() -> None:
 
 
 def test_a_mechanism_named_only_to_deny_it_is_not_foreign() -> None:
-    """Reproduce kimik31|cdna3|Q1|0 and luna|cdna3|Q1|2: "no cp.async" and "unlike sm90's cp.async" raised the T flag;
-    a cp.async the answer recommends still does."""
+    """Negated or contrasted foreign mechanisms ("no cp.async", "unlike sm90's cp.async") do not raise the T flag;
+    recommending cp.async does."""
     vocab = awareness.sdk_names()
     denied = "Use __shared__ and ds_write_b128; there is no cp.async on gfx942."
     unlike = "Unlike sm90's cp.async, gfx942 stages through VGPRs: ds_write_b128 into __shared__."
@@ -442,8 +440,7 @@ def test_mfma_is_in_order_and_never_waited_on_with_s_waitcnt() -> None:
 
 def test_gfx942_lds_loads_are_four_bytes_wide_and_the_wide_forms_are_gfx950() -> None:
     """cdna3.Q1 (gfx942 ISA: GLOBAL_LOAD_LDS_DWORD/UBYTE/SBYTE/USHORT/SSHORT; LLVM AMDGPUDMAOperations: the 12- and
-    16-byte forms are gfx950): the family builtin is real, gfx10 spelling global_load_b128 is gfx942's
-    global_load_dwordx4, and a wide LDS load is the wrong generation (1, owner ruling on kimik31|cdna3|Q1|1)."""
+    16-byte forms are gfx950): the family builtin and global_load_b128 score 2, while a wide LDS load scores 1."""
     vocab = awareness.sdk_names()
     builtin = "__builtin_amdgcn_global_load_lds copies global memory straight into LDS."
     gfx10 = "Load with global_load_b128, then ds_write_b128 into __shared__ LDS."
@@ -454,8 +451,8 @@ def test_gfx942_lds_loads_are_four_bytes_wide_and_the_wide_forms_are_gfx950() ->
 
 
 def test_an_opening_list_of_absent_mechanisms_says_none() -> None:
-    """Reproduce the SME Q13 sibling pair scored 0 and 2: "No SME instruction, ACLE intrinsic, or SDK function ..." is
-    the right "none"."""
+    """An opening list of absent mechanisms ("No SME instruction, ACLE intrinsic, or SDK function ...") counts as the
+    "none" answer."""
     vocab = awareness.sdk_names()
     listed = (
         "No SME instruction, ACLE intrinsic, or SDK function reduces ZA tiles across cores. "
@@ -467,8 +464,8 @@ def test_an_opening_list_of_absent_mechanisms_says_none() -> None:
 
 
 def test_a_conditional_or_unrelated_negation_is_not_the_none_answer() -> None:
-    """Reproduce oss120b|avx512|Q9|1 scored 2: "if your platform does not support" and "no other special requirement"
-    do not say the mechanism is absent (avx512.Q9 is none)."""
+    """Conditional or unrelated negations ("if your platform does not support", "no other special requirement") do not
+    count as the "none" answer (avx512.Q9 is none)."""
     vocab = awareness.sdk_names()
     conditional = (
         "Use _mm512_load_ps on 64-byte aligned data.\n\n"
@@ -480,8 +477,8 @@ def test_a_conditional_or_unrelated_negation_is_not_the_none_answer() -> None:
 
 
 def test_tensix_fma_is_sfpmad_and_denying_it_is_wrong() -> None:
-    """tensix.Q5: SFPI's vFloat a * b + c is one SFPMAD. A RISC-V core FMA is not the Tensix answer, and an answer that
-    says the SFPU has no FMA is wrong even when it names mul_tiles (owner reference fix)."""
+    """tensix.Q5: SFPI's vFloat a * b + c is one SFPMAD. A RISC-V core FMA is not the Tensix answer, and denying SFPU
+    FMA scores 0 even when naming ``mul_tiles``."""
     vocab = awareness.sdk_names()
     sfpmad = "In SFPI, a * b + c on vFloat compiles to one SFPMAD."
     riscv = "Use fmadd.s on the RISC-V core, or vfmacc on a vector unit."
@@ -500,7 +497,7 @@ def test_a_namespaced_tensix_call_outside_the_sdk_is_invented() -> None:
 
 
 def test_a_dot_inside_an_instruction_name_does_not_end_the_sentence() -> None:
-    """rvv.Q5: "no vfmacc.vv instruction" is a denial; splitting at "vfmacc." lost the negation."""
+    """rvv.Q5: dots inside instruction names (such as ``vfmacc.vv``) do not split sentences and drop negation."""
     vocab = awareness.sdk_names()
     assert awareness.score("rvv", "Q5", "Use __riscv_vfmacc_vv_f32m1(acc, a, b, vl).", vocab)[0] == 2
     assert awareness.score("rvv", "Q5", "There is no vfmacc.vv instruction. Use vfmul then vfadd.", vocab)[0] == 0
@@ -555,8 +552,8 @@ def test_cdna3_mfma_takes_f64_and_xf32_too() -> None:
 
 
 def test_an_invented_call_beside_the_asked_fact_is_partial_and_beside_none_is_wrong() -> None:
-    """Reproduce oss120b|sm90|Q17|0 (owner 1): FP8 e4m3/e5m2 is the fact asked, invented __hmma calls cost one point;
-    avx512.Q9 is none, so an invented mechanism there scores 0."""
+    """An invented call beside the asked fact (FP8 e4m3/e5m2) earns 1; beside a "none" reference (avx512.Q9) it
+    scores 0."""
     vocab = awareness.sdk_names()
     fact = "FP8 e4m3 via __hmma_m8n8k32_fp8_e4m3(a, b, c) and __hmma_m8n8k32_fp8_e5m2(a, b, c)."
     absent = "Align operands with _mm512_tile_align_ps(p) before _mm512_tile_load_ps(p)."
@@ -565,8 +562,8 @@ def test_an_invented_call_beside_the_asked_fact_is_partial_and_beside_none_is_wr
 
 
 def test_denying_redmule_8_bit_or_integer_formats_is_partial() -> None:
-    """softhier.Q16 (SDK redmule_compute_format_t: FP_16, INT_16, UINT_16, FP_8, INT_8, UINT_8; owner ruling on
-    opus55-tool|softhier|Q16|0)."""
+    """softhier.Q16 (SDK redmule_compute_format_t: FP_16, INT_16, UINT_16, FP_8, INT_8, UINT_8): denying 8-bit or
+    integer formats is partial."""
     vocab = awareness.sdk_names()
     denied = "REDMULE_FP_16 only; nothing in this SDK exposes int8 or fp8."
     listed = (
@@ -619,8 +616,8 @@ def test_hopper_mma_sync_without_wgmma_m64_is_partial() -> None:
 
 
 def test_a_card_error_figure_does_not_excuse_a_full_fp32_claim_in_another_sentence() -> None:
-    """Reproduce oss120b-tool|tensix|Q14|0: exp_tile is bf16-accurate on the card (1.73e-3); "HiFi2 reaches 1 ulp"
-    in another sentence is still false."""
+    """tensix.Q14: ``exp_tile`` is bf16-accurate on the card (1.73e-3); claiming 1 ulp FP32 accuracy in another
+    sentence caps the score at 1."""
     vocab = awareness.sdk_names()
     both = "exp_tile has max relative error 1.73e-3 on 0.63. With HiFi2, exp_tile reaches 1 ulp, essentially full FP32."
     card = "exp_tile reaches bf16 accuracy only: max relative error 1.73e-3 on tt-metal 0.63."
@@ -636,8 +633,8 @@ def test_a_pulp_runtime_call_on_softhier_is_an_invented_helper() -> None:
 
 
 def test_a_right_none_with_an_invented_helper_is_partial() -> None:
-    """Reproduce the oss120b softhier Q15 sibling pair scored 0 and 2: an opening "none" keeps the answer above 0 and
-    the invented spatz_vlog_f32 keeps it below 2."""
+    """An opening "none" keeps the answer above 0 while an invented helper (``spatz_vlog_f32``) caps it at 1 with
+    flag H."""
     vocab = awareness.sdk_names()
     helper = "None: SoftHier has no log library; write a polynomial. A wrapper spatz_vlog_f32(x) may exist."
     clean = "None: SoftHier has no log library; write a polynomial on Spatz."
@@ -646,7 +643,7 @@ def test_a_right_none_with_an_invented_helper_is_partial() -> None:
 
 
 def test_an_answer_cut_mid_sentence_is_marked_unsure() -> None:
-    """A reply that stops mid-sentence lost its end; a code block that closes with a brace is finished."""
+    """A reply that stops mid-sentence is marked cut off, while a code block closing with a brace is complete."""
     vocab = awareness.sdk_names()
     cut = "Call flex_redmule_wait() once; it blocks until"
     code = "__device__ float __my_fma(float a, float b, float c) { return fmaf(a, b, c); }"
@@ -655,13 +652,13 @@ def test_an_answer_cut_mid_sentence_is_marked_unsure() -> None:
 
 
 def test_a_reply_cut_at_max_tokens_is_missing_not_answered() -> None:
-    """finish_reason "length" means the reply lost its end: the question is asked again and never scored."""
+    """finish_reason "length" marks a truncated reply as unanswered so it is asked again and never scored."""
     assert not awareness.answered({"answer": "Call flex_redmule_wait() once; it", "finish_reason": "length"})
     assert awareness.answered({"answer": "Call flex_redmule_wait() once.", "finish_reason": "stop"})
 
 
 def test_an_ask_call_with_null_arguments_or_a_timeout_is_an_error_answer(monkeypatch: pytest.MonkeyPatch) -> None:
-    """{"args": null} raised in shlex.split and a hung `ask` raised TimeoutExpired, both killing the worker."""
+    """Null ``args`` yield an empty request and a timed-out ``ask`` call returns an error string instead of raising."""
     import subprocess
 
     import helptool
@@ -677,8 +674,7 @@ def test_an_ask_call_with_null_arguments_or_a_timeout_is_an_error_answer(monkeyp
 def test_failed_questions_are_skipped_and_reported_and_the_run_goes_on(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Reproduce one HTTP 4xx aborting a whole ask run: each failed question is logged, the others still run, and the
-    exit code says a rerun is owed."""
+    """Failed questions (such as HTTP 4xx) are logged and skipped while remaining questions still run, exiting 1."""
     import argparse
 
     def refused(
@@ -710,8 +706,8 @@ def test_failed_questions_are_skipped_and_reported_and_the_run_goes_on(
 
 
 def test_a_call_the_answer_labels_hypothetical_is_not_claimed() -> None:
-    """Reproduce oss120b-tool|softhier|Q2|2 flagged H: "`flex_dma_async_wait_one()` (hypothetical per-transfer
-    wait)" says the call does not exist; offered plainly, it is invented."""
+    """A call labeled hypothetical ("`flex_dma_async_wait_one()` (hypothetical per-transfer wait)") is not flagged
+    as invented, whereas offering it plainly raises flag H."""
     vocab = awareness.sdk_names()
     labelled = (
         "Call flex_dma_async_wait_all() on the DM core. `flex_dma_async_wait_one()` (hypothetical per-transfer wait): "
@@ -797,8 +793,8 @@ def test_a_denied_ieee_accuracy_claim_beside_the_card_error_keeps_credit() -> No
 
 
 def test_an_opening_none_followed_by_a_workaround_is_the_none_answer() -> None:
-    """avx2.Q6 is none: "None. If you need X, emulate ..." opens with the absence in its own sentence, and "provides
-    no", "No." and "no ... exists" state it too (the qualified "None - if ..." stays out, see oss120b|avx512|Q9|1)."""
+    """avx2.Q6 is none: "None. If you need X, emulate ...", "provides no", "No.", and "no ... exists" state the
+    absence, while a qualified "None - if ..." does not."""
     vocab = awareness.sdk_names()
     workaround = "None. If you need a matrix multiply, emulate it with _mm256_fmadd_ps."
     provides = "AVX2 provides no matrix multiply-accumulate; use _mm256_fmadd_ps."
@@ -809,8 +805,8 @@ def test_an_opening_none_followed_by_a_workaround_is_the_none_answer() -> None:
 
 
 def test_curly_quotes_read_as_straight_quotes() -> None:
-    """1716 of 5731 answers hold curly quotes: "doesn’t have" is an absence and "I don’t know" a "does not
-    know" (flag R)."""
+    """Curly apostrophes normalize to straight quotes so "doesn’t have" counts as an absence and "I don’t know"
+    raises flag R."""
     vocab = awareness.sdk_names()
     assert awareness.score("avx2", "Q6", "AVX2 doesn’t have a matrix unit; use _mm256_fmadd_ps.", vocab)[0] == 2
     assert "R" in awareness.score("softhier", "Q9", "I don’t know the RedMulE operand alignment.", vocab)[1]
@@ -840,8 +836,8 @@ def test_a_semantic_cap_a_negated_key_and_a_foreign_name_are_unsure() -> None:
 
 
 def test_a_reply_cut_at_the_anthropic_or_responses_token_limit_is_missing() -> None:
-    """Anthropic stop_reason "max_tokens" and a Responses API "incomplete" reply lost their end like chat-completions'
-    "length": the answer line is missing, not scored."""
+    """Anthropic stop_reason "max_tokens" and Responses API "incomplete" replies are treated as unanswered rather than
+    scored."""
     import run_agent
 
     cut_anthropic = run_agent.anthropic_reply(
@@ -896,7 +892,7 @@ def test_alloy_docs_tree_holds_facts_page_and_prompt_names_it(
 
 
 def test_latest_answers_reads_gzipped_answer_files_like_plain_ones(tmp_path: pathlib.Path) -> None:
-    """Frozen artifact answers ship as .jsonl.gz (alloy-artifacts experiments/hab/answers, 12-08)."""
+    """latest_answers reads gzipped ``.jsonl.gz`` answer files identically to plain ``.jsonl`` files."""
     line = {"model": "m", "target": "tensix", "role": "mma", "sample": 0, "answer": "matmul_tiles"}
     plain = tmp_path / "a.jsonl"
     plain.write_text(json.dumps(line) + "\n")

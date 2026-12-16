@@ -25,8 +25,8 @@ SIZE = 40
 #: What the card's host reads from an episode folder (RUN.json: the run record, when the episode has one).
 KEEP = ("reader.cpp", "compute.cpp", "writer.cpp", "config.json", "RUN.json")
 NEEDED = KEEP[:4]
-#: Classes the card runs: correct on ttsim, or a ttsim limit (owner, 12-05). A crash with ttsim intact (an L1 overflow,
-#: a missing file, a hang) is the kernel's fault and stays off the card.
+#: Classes sent to the card: passing on ttsim or hitting a ttsim simulator limit. Kernel crashes with ttsim intact
+#: (e.g., L1 overflow, missing file, hang) stay off the card.
 TO_CARD = ("ok", "simulator")
 #: Log marks of each failing class, first match wins: a build error (tt-metal 0.63 may segfault after one), then
 #: ttsim's own error categories (docs/sim_error_handling.md of ttsim).

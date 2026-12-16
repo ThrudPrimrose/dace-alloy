@@ -97,9 +97,8 @@ def test_nvcc_builds_each_floating_point_level_of_a_bench_kernel_into_its_own_de
 def test_a_hip_build_names_its_host_unit_hip_so_amdclang_compiles_it_as_hip(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """amdclang++ is clang called directly: it compiles a .cpp host unit as C++, where every hip_runtime.h include
-    fails (S2 on MI200: 18 and 20 errors, the candidate dropped on every kernel); a .hip unit is HIP to clang and to
-    hipcc alike."""
+    """amdclang++ is clang called directly: it compiles a .cpp host unit as C++, where hip_runtime.h includes fail; a
+    .hip unit compiles as HIP under both amdclang++ and hipcc."""
     monkeypatch.setenv("HPCAGENT_BENCH_GFX", "gfx90a")  # the bench's recipe names the arch; no AMD GPU here
     compilers = gpu_build.load()
     (candidate,) = [c for c in gpu_build.candidates(compilers, "hip", False) if c.name == "amdclang"]

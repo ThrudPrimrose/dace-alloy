@@ -11,11 +11,11 @@ IMAGE=${TENSIX_IMAGE:?the tt-metal v0.63.0 release image}
 check() { singularity exec -B "$HERE" "$IMAGE" python3 "$HERE/build_check.py" check x "$HERE/$1" 2>&1; }
 cd "$HERE"
 fail=0
-# Built on the card (verdict ok or a numerical error); transc_log_wide-sonnet-none was once rejected by include rules.
+# Kernels that compile on the card must return "build ok".
 for k in reference/* probes/* submissions/{fuse_diamond-sonnet-lookup,matmul-haiku-lookup,transc_log_wide-sonnet-none,tsvc_2_s451-sonnet-none}; do
   [ "$(check "$k")" = "build ok" ] || { echo "the card built $k, build_check rejects it"; fail=1; }
 done
-# Rejected by the card's build, with the error the agent must see.
+# Kernels that fail to compile on the card must report the expected compiler error.
 while IFS='|' read -r k want; do
   got=$(check "$k" || true)
   [[ $got == *"$want"* ]] || { echo "$k: want '$want', got: ${got:0:300}"; fail=1; }

@@ -60,7 +60,7 @@ MMA_OF = {"attention": 2 * MMA}
 FLAGS = ["-mabi=ilp32d", "-mcmodel=medlow", "-march=rv32imafdv_zfh_zvfh", "-O3", "-ffast-math", "-fno-builtin",
          "-fno-tree-vectorize", "-fno-common", "-ffunction-sections"]  # fmt: skip
 TARGET = "pulp.chips.soft_hier_old.flex_cluster"
-#: RUN_TIMEOUT: the slowest passing E3 kernel (17.8 ms simulated) takes 164 s on GVSoC (ault41, 12-03); 600 s ends hangs.
+#: Build and GVSoC simulation timeouts in seconds (E3_RUN_TIMEOUT overrides RUN_TIMEOUT).
 BUILD_TIMEOUT, RUN_TIMEOUT = 300, int(os.environ.get("E3_RUN_TIMEOUT", "600"))
 # The tasks' calls in the reference's C. Newlib's libm reads tables and errno state that the linker places beside the
 # code, where the cores cannot load (the simulation stops at once), so the reference carries its own (REFERENCE_MATH)
@@ -360,8 +360,7 @@ def simulate(folder: pathlib.Path) -> tuple[str, int]:
 
 
 def check(name: str, folder: pathlib.Path) -> str:
-    """The agents' build_check: kernel.c built into the task's host program, its compiler errors or "build ok". It never
-    simulates, so it tells nothing of correctness or time (blind episodes, frozen E3 protocol 12-01)."""
+    """Compile kernel.c into the task's host program, returning "build ok" or compiler errors without simulating."""
     kernel = folder / "kernel.c"
     if not kernel.is_file():
         return "build: no kernel.c"

@@ -321,7 +321,7 @@ def test_a_kernel_at_its_record_passes_the_verdict() -> None:
 @pytest.mark.parametrize("compiler", ["gcc", "clang"])
 @pytest.mark.parametrize("fn", ["log", "log2", "log10", "pow"])
 def test_an_avx2_kernel_survives_the_matrixs_reassoc_flags(compiler: str, fn: str, tmp_path: pathlib.Path) -> None:
-    """The f64 float conversion was an FP subtraction, which reassociation cancelled."""
+    """The f64 float conversion avoids FP subtraction that reassociation cancels."""
     k = next(k for k in ladder(fn, "f64") if not needs_ieee(k))
     args = ", ".join(f"_mm256_set1_pd({v})" for v in (8.0, 2.0)[: len(k.args)])
     source = tmp_path / "k.c"
@@ -541,9 +541,9 @@ class Spelling(Renderer):
 
 @pytest.mark.parametrize(("fn", "dtype", "level"), sample(ALL))
 def test_a_rendered_kernel_leaves_no_product_for_a_compiler_to_contract(fn: str, dtype: str, level: str) -> None:
-    """Review R3: every product an addition takes is a fused primitive in the source, so gcc's -ffp-contract=fast,
-    clang's default and -ffp-contract=off all compute the rounding the record was measured with. A named product
-    stays only where a use is no addition (the error term of a double word: an fms reads it)."""
+    """Every product an addition takes is a fused primitive in the source, so gcc's -ffp-contract=fast, clang's
+    default, and -ffp-contract=off all compute the rounding the record is measured with. A named product stays only
+    where a use is no addition (the error term of a double word: an fms reads it)."""
     import ast
     import re
 
@@ -567,8 +567,7 @@ def test_a_rendered_kernel_leaves_no_product_for_a_compiler_to_contract(fn: str,
 
 @pytest.mark.parametrize("dtype", ["f32", "f64"])
 def test_a_sign_mask_is_an_integer_splat_that_fast_math_cannot_fold_to_zero(dtype: str) -> None:
-    # reproducer: under -ffast-math SoftHier's gcc merged atan's -0.0 splat with its 0.0 one, so every atan of a
-    # negative input came out positive; the GVSoC run of test_isa_softhier checks the built kernel
+    # Integer bit-mask splats preserve the -0.0 sign bit under -ffast-math where float -0.0 splats fold to 0.0.
     rvv = Spelling("rvv", dtype)
     for level in ("strict", "relaxed", "fast"):
         k = kernel("atan", dtype, level)
@@ -587,7 +586,7 @@ def test_the_gate_holds_a_kernel_to_its_record_without_slack() -> None:
 
 
 def test_validate_everything_renders_kernels_only_for_targets_with_a_primitive_table() -> None:
-    """Reproducer: `validate` with no arguments stopped with KeyError 'avx512_fp16' (an alias with no table)."""
+    """``validate`` with no arguments renders kernels only for targets with a primitive table, skipping aliases."""
     targets = {isa for *_, isa in kernel_ids()}
     assert "avx512_fp16" not in targets
     assert {"avx2", "avx512", "neon", "sve", "rvv", "scalar"} <= targets

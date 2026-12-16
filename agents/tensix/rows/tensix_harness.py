@@ -7,8 +7,8 @@ kernel sources below need neither ttnn nor torch, so alloy's tests read them.
 
 Each row runs through a one-core program of inline kernels: a reader, a compute kernel whose body is the row's
 ``init`` and ``call``, and a writer, so a verdict says the row's spelling compiled for the device and computed the op.
-The scaffolding follows the tt-metal version (``new``): 0.8x moved the kernel headers under ``api/``, renamed the
-compute entry ``kernel_main`` and the start-up calls."""
+The scaffolding adapts to the tt-metal version (``new``): 0.8x places kernel headers under ``api/`` and uses
+``kernel_main`` and ``compute_kernel_hw_startup``, while 0.6x uses the root header layout and ``NAMESPACE``/``MAIN``."""
 
 import json
 import math

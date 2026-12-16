@@ -1,5 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
-"""Every skill page's frontmatter is YAML the bench can load (an unquoted ``refused: ...`` broke packet staging)."""
+"""Every skill page's frontmatter is valid YAML the bench can load."""
 
 import pathlib
 

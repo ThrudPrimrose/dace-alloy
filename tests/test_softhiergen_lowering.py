@@ -415,8 +415,8 @@ def test_int32_tiles_reach_the_spatz_loops_as_int32_t() -> None:
 
 
 def test_a_rooted_collective_keeps_the_copy_that_fills_its_output() -> None:
-    """Gather writes its output on the root only: the other clusters store what the init copy loaded, so the shared
-    front must not drop that copy as dead (dead-dataflow elimination did, and the gate's gather came out wrong)."""
+    """Gather writes its output on the root only: the other clusters store what the init copy loads, so the shared
+    front keeps that copy alive."""
     from alloy.targets.softhier.lower.gate.programs import collective_cases
 
     (gather,) = [case for case in collective_cases() if case.name == "gather"]

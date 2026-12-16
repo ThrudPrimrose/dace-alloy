@@ -1,7 +1,6 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Requests agents sent in the E3 runs (asks.log, 12-02 and 12-03) that got a usage error or no answer: each now gets
-the answer it was after."""
+"""Common ISA CLI queries (lookup, ask, reverse, assist, tile, time) return direct answers without usage errors."""
 
 import subprocess
 import sys
@@ -32,12 +31,12 @@ def answer(request: str) -> tuple[int, str]:
         ("lookup softhier exp f32", "softhier exp: feasible on spatz"),
         ("reverse vfmacc.vf", "vfmacc.vv = fma on rvv"),
         ("reverse __riscv_vfmul_vf_f32m1", "__riscv_vfmul_vv_f32m1 = mul on rvv/f32"),
-        # Reproducers (12-04, HANDOFF-E3-v2 gaps): a register group other than m1, and a row's typed function name
+        # Register groups other than m1, and typed SoftHier function names
         ("reverse __riscv_vfmacc_vv_f32m2", "__riscv_vfmacc_vv_f32m1 = fma on rvv/f32"),
         ("reverse __riscv_vfmul_vf_f32m4", "__riscv_vfmul_vv_f32m1 = mul on rvv/f32"),
         ("lookup softhier load_f16", "softhier/f16/load: load on spatz"),
         ("lookup softhier alloy_store_f32", "softhier/f32/store: store on spatz"),
-        # Reproducers (12-04, v0.1.7): RVV f16 lanes (Zvfh) and the widening forms
+        # RVV f16 lanes (Zvfh) and widening forms
         ("reverse __riscv_vfadd_vv_f16m1", "__riscv_vfadd_vv_f16m1 = add on rvv/f16"),
         ("reverse __riscv_vfmacc_vv_f16m2", "__riscv_vfmacc_vv_f16m1 = fma on rvv/f16"),
         ("reverse vfwmacc.vf", "__riscv_vfwmacc_vv_f32m1 on rvv: helps fma"),

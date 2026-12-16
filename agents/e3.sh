@@ -12,7 +12,7 @@
 # ybudanaz with mode 400 or 600 and no ACL entries, or the job refuses to start; without that file it inherits them
 # from the shell that runs sbatch on ault.
 # Without TASKS, softhier runs the four E3 kernels (agents/softhier/e3/tasks.json).
-# Episodes are blind (frozen E3 protocol, 12-01): the job only generates; nothing runs a kernel while agents work.
+# Episodes are blind: the job only generates submissions without running kernels.
 # softhier: once every episode is in, GRADE_RUN=<run folder> agents/e3.sh softhier - submits that run's grading job,
 # which grades and times each submission on GVSoC (submissions/<name>.verdict). tensix: files only; copy submissions/
 # into agents/tensix/agents/submissions, export (agents/tensix/export.sh) and push the agents branch of
@@ -32,9 +32,8 @@ CONFIGS=${CONFIGS:-none docs tool}
 TOKENS=${TOKENS:-2500000}
 REPEATS=${REPEATS:-20}
 KEYS_FILE=${KEYS_FILE:-/scratch/ybudanaz/.e3-keys.env}
-# The service admits 10 parallel requests per key (HTTP 429 max_parallel_requests, 12-01) and episode i uses key
-# i mod the number of keys (every SWISSAI_RESEARCH_API_KEY* line of KEYS_FILE; 5 since 12-03): 20 episodes at once
-# leave room for two runs on the same keys.
+# The service allows 10 parallel requests per key, and episode i starts on key (i mod num_keys)
+# from SWISSAI_RESEARCH_API_KEY* in KEYS_FILE; 20 concurrent episodes leave headroom across runs.
 JOBS=${JOBS:-20}
 [[ $ENDPOINT != swissai-* ]] || [ -f "$HERE/agents/endpoints/$ENDPOINT.json" ] || { echo "no agents/endpoints/$ENDPOINT.json"; exit 2; }
 # ault's amdrtx limit is one day: the job stops its episodes 30 min before and submits itself again while it made
@@ -63,7 +62,7 @@ if [[ -n ${RESUME:-} ]]; then  # RESUME=<run folder>: submit its job again, keep
   echo "$RESUME"
   exit
 fi
-# v2 (12-04): runs start afresh under agents-v2; the v1 runs stay in /scratch/ybudanaz/agents/e3-*, kept, not used
+# Store runs under /scratch/ybudanaz/agents-v2.
 RUN=/scratch/ybudanaz/agents-v2/e3-$STUDY$SCORED/$MODEL-$(date +%Y%m%d-%H%M%S)-$(git -C "$HERE" rev-parse --short HEAD)
 on_ault "mkdir -p $RUN"
 [[ $ENDPOINT != swissai-* ]] || ENDPOINT=$RUN/alloy/agents/endpoints/$ENDPOINT.json
@@ -84,9 +83,9 @@ if [ -e $KEYS_FILE ]; then
   esac
   set -a; . $KEYS_FILE; set +a
 fi
-# PyPI answers directly but not through the proxy: the venv comes first (2026-12-01)
+# Create the venv before setting https_proxy because PyPI requires direct access.
 [ -x venv/bin/python ] || { ~/.local/bin/uv venv -q --python 3.12 venv && ~/.local/bin/uv pip install -q --python venv/bin/python -e alloy; } || exit 3
-# ault reaches the hosted endpoint only through ETH's proxy (direct TCP 443 to it times out, 2026-12-01)
+# Route hosted endpoint traffic through ETH's proxy (direct TCP 443 from ault is blocked).
 export https_proxy=http://proxy.ethz.ch:3128
 done_files() { find submissions -maxdepth 2 \( -name run.json -o -name '*.verdict' \) 2>/dev/null | wc -l; }
 before=\$(done_files); touch .job-start

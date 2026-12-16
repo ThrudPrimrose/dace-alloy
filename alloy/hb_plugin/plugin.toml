@@ -95,9 +95,8 @@ full_name = "Alloy (stub agent)"
 optimizer = "alloy.hb_plugin.tuners:AlloyToolStub"
 extends = ["dace_cpu_canon"]
 
-# The agent-study ablation (alloy-workspace notes/design-review-2026-11-18.md, "Ablation"): one base prompt and one task
-# spec; `none` is the no-packet control "", docs-md the vendor's documentation for the task's target (the rule in
-# pages.py, one packet per target), `tool` alloy-isa above.
+# Agent ablation packets: one base prompt and one task spec; ``none`` is the no-packet control,
+# ``docs-md`` provides vendor documentation for the target, and ``tool`` exposes ``alloy-isa``.
 # BEGIN docs-md packets: written by `python -m alloy.hb_plugin.pages`, from the pages on disk
 [packets.docs-md-tensix]
 name = "Docs (tensix)"

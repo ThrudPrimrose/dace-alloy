@@ -1,7 +1,7 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The unified ISA (notes/isa-design.md, step 1): every target answers Feasible, with its unit, steps, and check, or
-Infeasible, with a reason and the nearest requests it takes, from the surfaces it wraps."""
+"""The unified ISA: every target answers Feasible, with its unit, steps, and check, or Infeasible, with a reason and
+the nearest requests it takes, from the surfaces it wraps."""
 
 import dataclasses
 import json
@@ -144,7 +144,6 @@ B64 = Operand("shared", "f16", (64, 64), "row_major", "b64")
 GLOBAL = Operand("global", "f16", (256, 256))
 
 
-# Reproducer: unit that does not run the operation is infeasible with the unit that does (bf63651)
 @pytest.mark.parametrize(("request_", "runs_on"), [
     (Request("sm90", "mma", TILE, unit="warp"), "warpgroup"),
     (Request("sm90", "mma", TILE, unit="tma"), "warpgroup"),
@@ -163,7 +162,6 @@ def test_a_pinned_unit_that_does_not_run_the_operation_is_infeasible_and_names_t
     assert f"runs on {runs_on}" in sut.reason and sut.nearest == (f"unit {runs_on}",)
 
 
-# Reproducer: load or a store of one register, TMA writes shared memory only and checks its source (bf63651)
 def test_a_cpu_copy_from_a_register_to_memory_is_a_store_and_from_memory_a_load() -> None:
     register, memory = Operand("vector", "f32", (8,)), Operand("global", "f32", (8,))
 
@@ -237,7 +235,6 @@ def test_a_request_its_row_or_unit_cannot_carry_out_is_refused_with_the_reason(r
     assert reason in sut.reason
 
 
-# Reproducer: a function without a bound answers its strict rung (bf63651)
 def test_a_math_function_without_a_bound_answers_its_strict_rung_with_code() -> None:
     sut = answered(Request("avx2", "exp", {"x": Operand("vector", "f32", (8,))}))
 
@@ -246,7 +243,6 @@ def test_a_math_function_without_a_bound_answers_its_strict_rung_with_code() -> 
     assert "rung strict" in sut.notes[0]
 
 
-# Reproducer: every nearest entry parses and is feasible (bf63651)
 @pytest.mark.parametrize("refused", [
     Request("avx2", "mma", {"a": Operand("global", "f16", (16, 8)), "b": Operand("global", "f16", (8, 16)),
                             "c": Operand("global", "f32", (16, 16))}),
@@ -732,7 +728,7 @@ def test_the_ask_all_cli_exit_code_and_json_status_tell_the_three_classes_apart(
     assert exit_code == code and sut["status"] == status
 
 
-# The six primitives on logical data (notes/isa-design.md, 2.8): blocks, the whole-multiple rule, load and store.
+# Logical data primitives: blocks, the whole-multiple rule, load, and store.
 
 
 def test_a_whole_multiple_of_the_register_is_feasible_and_each_step_carries_its_count() -> None:
@@ -926,7 +922,7 @@ def test_the_cli_states_a_device_rows_check_once(capsys: pytest.CaptureFixture[s
     assert "run ran" not in first and "compiled compiled" not in first
 
 
-# MI200 (gfx90a) answers an agent met in smoke S4: each refusal names where the answer is.
+# Refusing GPU instruction names in CPU commands points to where each is answered.
 @pytest.mark.parametrize(
     "argv, expected",
     [
@@ -949,7 +945,6 @@ def test_a_gpu_name_in_a_cpu_command_is_refused_with_where_it_is_answered(
     assert "did you mean fma" not in printed.err
 
 
-# Reproducer (12-04): an f64 matrix instruction was asked with an f32 accumulator and refused for its element type
 @pytest.mark.parametrize(("argv", "accumulator"), [(["lookup", "gfx90a", "mfma", "f64"], "register:f64:64x64"),
                                                    (["lookup", "hip", "mfma", "f16"], "register:f32:64x64")])  # fmt: skip
 def test_a_gpu_matrix_instruction_lookup_answers_as_the_ask_of_its_tile(
@@ -971,7 +966,7 @@ def test_a_gpu_matrix_instruction_lookup_answers_as_the_ask_of_its_tile(
 def test_reverse_of_a_gpu_matrix_instruction_answers_an_ask_that_is_feasible(
     name: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """E3 GH200 and MI300A agents sent these names to reverse 39 times and were refused each time."""
+    """Reversing a GPU matrix instruction name returns a feasible ``ask`` command."""
     code = main(["reverse", name])
     printed = capsys.readouterr().out
     suggested = printed[printed.index("ask ") :].split(" (")[0].split()
@@ -993,7 +988,7 @@ def test_reverse_of_a_gpu_matrix_instruction_answers_an_ask_that_is_feasible(
 def test_a_target_named_by_its_machine_or_toolkit_is_the_target_it_means(
     given: str, target: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """E3 agents asked `tile cuda`, `tile hip`, and `ask gh200` and were refused."""
+    """Machine and toolkit aliases resolve to their canonical ISA target."""
     code = main(["ask", given, "add", "--x", "tile_register:bf16:32x32" if target == "tensix" else "register:f32",
                  "--no-verify"])  # fmt: skip
 
@@ -1062,7 +1057,7 @@ def test_gfx90a_refuses_an_fp8_copy_with_the_types_it_takes() -> None:
     assert "copies f16, bf16, f64 tiles on gfx90a, not e4m3" in sut.reason
 
 
-# Design 2.9: wait and fence.
+# Wait and fence requests.
 TMA_COPY = "copy src=global:f16:64x256 dst=shared:f16:64x64:row_major:b128"
 WGMMA = "mma a=shared:f16:64x256:row_major:b128 b=shared:f16:256x64:col_major:b128 c=register:f32:64x64"
 
@@ -1191,8 +1186,6 @@ def test_a_kernel_that_reads_early_or_skips_a_fence_is_refused_naming_the_missin
         assert sut.nearest == (missing,)
 
 
-# Regression cases for review fixes.
-# Reproducer: device-row answers bind the names their code uses (lane = threadIdx.x % warpSize) (a90d357)
 def test_a_device_row_answer_binds_the_names_its_code_uses() -> None:
     sut = ask(Request("gfx90a", "scan_add", {"x": Operand("register", "f32")}))
 
@@ -1200,7 +1193,6 @@ def test_a_device_row_answer_binds_the_names_its_code_uses() -> None:
     assert any("lane = threadIdx.x % warpSize" in note and "64 on hip" in note for note in sut.notes)
 
 
-# Reproducer: GPU copies refuse a source too small or with rows not whole 16-byte chunks (a90d357)
 @pytest.mark.parametrize("request_", [
     Request("sm90", "copy", {"src": Operand("global", "f16", (64, 100)),
                              "dst": Operand("shared", "f16", (64, 64), "row_major", "b128")}),
@@ -1220,14 +1212,12 @@ def test_a_gpu_copy_from_a_source_too_small_or_misaligned_is_refused_with_a_feas
     assert isinstance(ask(Request(request_.target, "copy", {"src": src, "dst": dst}), verify=False), Feasible)
 
 
-# Reproducer: a copy on sme or tensix is refused instead of crashing (a90d357)
 def test_a_copy_on_a_target_without_copy_rows_is_refused_not_crashed() -> None:
     sut = ask(Request("sme", "copy", {"src": Operand("global", "f32", (8,)), "dst": Operand("vector", "f32", (8,))}))
 
     assert isinstance(sut, Infeasible) and sut.why == Why.NOT_COVERED
 
 
-# Reproducer: each wait and fence says whether a checked program issues it (a90d357)
 @pytest.mark.parametrize(("target", "on", "issued"), [("sm90", "mbarrier", True), ("sm90", "bulk_group", False),
                                                        ("gfx942", "vmcnt", False), ("tensix", "cb", True)])  # fmt: skip
 def test_a_wait_says_whether_a_checked_program_issues_it(target: str, on: str, issued: bool) -> None:
@@ -1237,10 +1227,9 @@ def test_a_wait_says_whether_a_checked_program_issues_it(target: str, on: str, i
     assert ("tile programs that ran issue it" in sut.check.basis) is issued
 
 
-# Reproducer: a malformed command line exits 64 (invalid) so the route never answers it as infeasible (a90d357)
 def test_a_malformed_command_line_exits_as_invalid_not_as_infeasible(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as exited:
-        main(["ask", "tensix", "exp", "--z", "bad"])  # --y is pow's exponent since 12-07
+        main(["ask", "tensix", "exp", "--z", "bad"])  # --z is an unknown flag (--y is pow's exponent)
 
     assert exited.value.code == 64
     capsys.readouterr()
@@ -1253,7 +1242,6 @@ def test_a_gpu_tail_mask_request_says_a_gpu_tail_is_a_bounds_check_and_offers_th
     assert "bounds check" in answer.fix and "ballot_count" in answer.fix
 
 
-# Reproducer: a TMA copy issues only and states its launch (18ef846)
 def test_a_tma_copy_issues_the_load_and_leaves_the_wait_to_its_completion() -> None:
     copy_ = Request("sm90", "copy", {"src": GLOBAL, "dst": B128})
 
@@ -1266,7 +1254,6 @@ def test_a_tma_copy_issues_the_load_and_leaves_the_wait_to_its_completion() -> N
     assert "  if (threadIdx.x == 0) { alloy_mbar_arrive_expect_tx(bar, 8192);" in sut.code
 
 
-# Reproducer: a TMA copy issues only and states its launch (18ef846)
 def test_a_tma_copy_states_the_launch_of_the_tile_program_that_runs_it() -> None:
     sut = answered(Request("sm90", "copy", {"src": GLOBAL, "dst": Operand("shared", "f16", (128, 64), "row_major",
                                                                           "b128")}))  # fmt: skip
@@ -1276,7 +1263,6 @@ def test_a_tma_copy_states_the_launch_of_the_tile_program_that_runs_it() -> None
     assert tile.GPU_THREADS["sm90", 128] == 256
 
 
-# Reproducer: a CPU copy from a larger array is a block of it (18ef846)
 def test_a_cpu_load_of_one_register_from_a_larger_array_is_a_block_of_it() -> None:
     sut = answered(Request("avx512", "load", {"src": Operand("global", "f64", (64,)), "dst": Operand("vector", "f64",
                                                                                                     (8,))}))  # fmt: skip
@@ -1294,7 +1280,6 @@ def test_a_cpu_load_from_an_array_smaller_than_the_registers_is_refused() -> Non
     assert "src holds 8 elements, fewer than the 16" in sut.reason
 
 
-# Reproducer: SVE answers N elements as a whilelt loop (18ef846)
 @pytest.mark.parametrize(("op", "combine", "reduce_"), [("reduce_add", "svadd_f64_m", "svaddv_f64"),
                                                         ("reduce_max", "svmax_f64_m", "svmaxv_f64")])  # fmt: skip
 def test_an_sve_reduction_over_n_elements_is_a_predicated_loop_that_reduces_once(
@@ -1369,7 +1354,6 @@ def test_an_avx512_mask_answer_says_how_to_build_iota_and_n() -> None:
     assert "iota = _mm512_setr_epi64(0..7)" in sut.setup["mask"]
 
 
-# Reproducer: a scalar broadcast source (18ef846)
 @pytest.mark.parametrize("source", [Operand("register", "f64"), Operand("register", "f64", (1,))])
 def test_a_broadcast_takes_its_scalar_source_with_or_without_a_shape_of_one(source: Operand) -> None:
     sut = answered(Request("avx512", "broadcast", {"x": source}))
@@ -1383,7 +1367,6 @@ def test_a_broadcast_from_a_partial_register_names_the_scalar_form() -> None:
     assert isinstance(sut, Infeasible) and "--x register:f64 (or register:f64:1)" in sut.reason
 
 
-# Reproducer: an mma that does not chain names valid requests (18ef846)
 def test_an_mma_whose_shapes_do_not_chain_names_valid_requests_that_are_feasible() -> None:
     vector = Operand("vector", "f64", (8,))
 
@@ -1396,7 +1379,6 @@ def test_an_mma_whose_shapes_do_not_chain_names_valid_requests_that_are_feasible
         assert isinstance(answered(Request("avx512", "mma", operands)), Feasible), near
 
 
-# Reproducer: a scan carry broadcasts the last lane (18ef846)
 @pytest.mark.parametrize(("target", "dtype", "lanes"), [("avx512", "f64", 8), ("avx512", "f32", 16),
                                                         ("avx2", "f64", 4), ("avx2", "f32", 8)])  # fmt: skip
 @pytest.mark.avx512
@@ -1434,19 +1416,18 @@ def test_a_pending_tensix_row_with_a_stale_failure_is_unverified_for_an_elementw
     failed = {(r.op, d, r.unit): tensix.Verdict(r.op, d, r.unit, ok=False, rel=0.5) for r in rows for d in ("f32",)}
     monkeypatch.setattr(tensix, "rows", lambda: rows)
     monkeypatch.setattr(tensix, "verdicts", lambda: failed)
-    monkeypatch.setattr(tensix, "ttsim063_verdicts", dict)  # no 0.63 record: it would decide over pending (fdf41ca)
+    monkeypatch.setattr(tensix, "ttsim063_verdicts", dict)  # no 0.63 record: it would decide over pending
     tiles = Operand("tile_register", "f32", (32, 32))
 
     add = answered(Request("tensix", "add", {"x": tiles}))
     mma = answered(Request("tensix", "mma", {"a": tiles, "b": tiles, "c": tiles}))
-    sqrt = answered(Request("tensix", "sqrt", {"x": tiles}))  # no SFPI rung replaces it (exp's does since 12-07)
+    sqrt = answered(Request("tensix", "sqrt", {"x": tiles}))  # sqrt has no SFPI rung fallback
 
     assert isinstance(add, Feasible) and isinstance(mma, Feasible)
     assert add.check == mma.check == Check("unverified", "pending a ttsim run (the tensix CI job runs it)")
     assert isinstance(sqrt, Infeasible) and sqrt.why is Why.CHECK_FAILED, "a row that is not pending is refused"
 
 
-# Reproducer: SVE answers N elements as a whilelt loop (18ef846)
 def test_an_sve_math_function_over_n_elements_defines_its_kernel_once_and_calls_it_per_block() -> None:
     sut = answered(Request("sve", "exp", {"x": Operand("vector", "f64", (64,))}))
 
@@ -1523,7 +1504,6 @@ def test_a_warp_reduction_takes_whole_warps_and_refuses_another_length_with_the_
     assert longer.nearest[:2] == (f"x register:f32:{below}", f"x register:f32:{below + lanes}")
 
 
-# Reproducer: an instruction name (wgmma (4b907d0)
 def test_an_instruction_name_points_at_its_operation_and_an_unknown_name_at_no_unrelated_row() -> None:
     wgmma = ask(Request("sm90", "wgmma"))
     unknown = ask(Request("sm90", "frobnicate"))
@@ -1532,7 +1512,6 @@ def test_an_instruction_name_points_at_its_operation_and_an_unknown_name_at_no_u
     assert isinstance(unknown, Infeasible) and unknown.nearest == ()
 
 
-# Reproducer: a refused CDNA copy names the 64-row LDS tile as nearest (4b907d0)
 def test_a_refused_cdna_copy_names_a_nearest_request_other_than_itself() -> None:
     dst = Operand("shared", "f16", (128, 64), "row_major", "xor:8")
 
@@ -1541,7 +1520,6 @@ def test_a_refused_cdna_copy_names_a_nearest_request_other_than_itself() -> None
     assert isinstance(sut, Infeasible) and "dst shared:f16:64x64:row_major:xor:8" in sut.nearest[0]
 
 
-# Reproducer: a GPU mma whose C is larger than one block says first that it is a grid of blocks (4b907d0)
 def test_an_mma_larger_than_one_block_says_first_that_it_is_a_grid_of_blocks() -> None:
     sut = ask(Request("sm90", "mma", {"a": Operand("shared", "f16", (64, 64), "row_major", "b128"),
                                       "b": Operand("shared", "f16", (64, 256), "col_major", "b128"),
@@ -1551,7 +1529,6 @@ def test_an_mma_larger_than_one_block_says_first_that_it_is_a_grid_of_blocks() -
     assert sut.steps[0].spelling.startswith("C 64x256 is a grid of 1 x 4 thread blocks")
 
 
-# Reproducer: ask-all fences each kind once and refuses a third copy into an mma's two blocks (4b907d0)
 def test_a_kernel_fences_each_kind_once_and_refuses_a_third_copy_into_an_mma() -> None:
     two = ask_all(requests("sm90", TMA_COPY, TMA_COPY, WGMMA), verify=False)
     three = ask_all(requests("sm90", TMA_COPY, TMA_COPY, TMA_COPY, WGMMA), verify=False)
@@ -1560,7 +1537,6 @@ def test_a_kernel_fences_each_kind_once_and_refuses_a_third_copy_into_an_mma() -
     assert isinstance(three, Infeasible) and three.why is Why.COMBINE and "second copy" in three.reason
 
 
-# Reproducer: a GPU mma off its blocks is refused with the zero-padding fix (e101195)
 def test_an_mma_off_its_blocks_is_refused_with_the_zero_padding_fix() -> None:
     sut = ask(Request("sm90", "mma", {"a": Operand("shared", "f16", (64, 100), "row_major", "b128"),
                                       "b": Operand("shared", "f16", (100, 64), "col_major", "b128"),
@@ -1606,7 +1582,7 @@ def test_an_sm90_mma_of_a_partial_tile_is_feasible_and_a_k_off_16_bytes_is_refus
 
 @pytest.mark.parametrize("dtype", ["f16", "bf16"])
 def test_an_sm90_mma_reads_an_f16_or_bf16_b_held_as_k_rows_of_n_with_the_transpose_b_wgmma(dtype: str) -> None:
-    """GH200 E3 agents asked for B as K rows of N 107 times and were refused; wgmma's tnspB form reads it."""
+    """An sm90 f16 or bf16 MMA with row-major B (K rows of N) uses wgmma's transpose-B (tnspB) form."""
     sut = ask(Request("sm90", "mma", {"a": Operand("shared", dtype, (128, 64), "row_major", "b128"),
                                       "b": Operand("shared", dtype, (64, 128), "row_major", "b128"),
                                       "c": Operand("register", "f32", (128, 128))}), verify=False)  # fmt: skip
@@ -1786,7 +1762,6 @@ def test_ask_accepts_max_abs_bound_for_cpu_math_rungs(capsys: pytest.CaptureFixt
 @pytest.mark.parametrize(("target", "op", "call"), [("sm90", "exp", "expf(x)"), ("gfx942", "pow", "powf(x, y)"),
                                                      ("sm90", "log", "logf(x)")])  # fmt: skip
 def test_a_math_function_on_a_gpu_thread_is_the_vendor_device_library_call(target: str, op: str, call: str) -> None:
-    # reproducer: a GPU math request had no row and was refused with unrelated nearest ops
     answer = ask(Request(target, op, {"x": Operand("register", "f32")}), verify=False)
 
     assert isinstance(answer, Feasible) and answer.unit == "thread", answer
@@ -1802,7 +1777,7 @@ def test_a_half_precision_math_function_on_a_gpu_thread_is_refused_with_the_f32_
 
 
 def test_cdna_lds_copy_wait_counter_weights_two_ds_writes_per_copy() -> None:
-    # Reproducer: alloy_copy_lds unrolls 2 x ds_write_b128 per thread (lgkmcnt weight 2), so 2 stage-1 copies keep 4
+    # alloy_copy_lds unrolls 2 x ds_write_b128 per thread (lgkmcnt weight 2), so 2 stage-1 copies keep 4
     # younger ops in flight: lgkmcnt(4) retires stage 0 while lgkmcnt(5) leaves stage 0 B in flight.
     lds = "copy src=global:f16:64x256 dst=shared:f16:64x64:row_major:xor:8"
     mfma = "mma a=shared:f16:64x256:row_major:xor:8 b=shared:f16:256x64:col_major:xor:8 c=register:f32:64x64"
@@ -1837,7 +1812,7 @@ def test_cdna_lds_copy_wait_counter_weights_two_ds_writes_per_copy() -> None:
 
 
 def test_ask_all_feeds_accepts_explicit_relayout_json_on_mma_operand() -> None:
-    # Reproducer: feeds() previously checked a.swizzle ('none' when --a-layout is passed), rejecting a valid b128 copy.
+    # feeds() matches explicit relayout JSON on an MMA operand even when its swizzle field is 'none'.
     from alloy.isa import layouts
 
     b128_json = json.dumps(layouts.named((64, 256), "f16", "row_major", "b128"))
@@ -1861,7 +1836,7 @@ def test_ask_all_feeds_accepts_explicit_relayout_json_on_mma_operand() -> None:
 
 
 def test_unknown_swizzle_name_raises_value_error_in_layouts() -> None:
-    # Reproducer: layouts.named previously fell back to bits=3 (b128) on unrecognized swizzle names.
+    # layouts.named rejects unrecognized swizzle names with ValueError.
     from alloy.isa import layouts
 
     with pytest.raises(ValueError, match="unknown swizzle"):
@@ -1870,7 +1845,7 @@ def test_unknown_swizzle_name_raises_value_error_in_layouts() -> None:
 
 
 def test_operator_neutral_padding_hints_and_tensix_reduce_min_contract() -> None:
-    # Reproducer: padding hints for extremal reductions must name +-INFINITY rather than generic zero-padding.
+    # Padding hints for extremal reductions name +-INFINITY rather than generic zero-padding.
     avx_min = ask(Request("avx2", "reduce_min", {"x": Operand("vector", "f32", (100,))}), verify=False)
     gpu_min = ask(Request("gfx942", "reduce_min", {"x": Operand("register", "f32", (100,))}), verify=False)
     tt_max = ask(Request("tensix", "reduce_max", {"x": Operand("tile_register", "f32", (40, 40))}), verify=False)
@@ -1888,7 +1863,7 @@ SH_OUT = f"copy src={SH_TILE} dst=global:f16:64x64"
 
 
 def test_a_softhier_copy_into_the_buffer_an_inflight_mma_reads_is_refused() -> None:
-    """Reproducer (DeepReview B1d): ask_all accepted a copy that overwrote the mma's input before `wait on=redmule`."""
+    """``ask_all`` refuses a SoftHier copy that overwrites an in-flight MMA input before ``wait on=redmule``."""
     texts = (SH_COPY, "wait on=idma", SH_MMA, SH_COPY, "wait on=idma", "wait on=redmule", SH_OUT, "wait on=idma")
 
     sut = ask_all(requests("softhier", *texts), verify=False)
@@ -1898,7 +1873,8 @@ def test_a_softhier_copy_into_the_buffer_an_inflight_mma_reads_is_refused() -> N
 
 
 def test_a_softhier_prefetch_into_stage_1_is_accepted_and_an_untagged_one_is_told_the_tag() -> None:
-    """Reproducer (DeepReview B1d): a valid prefetch of the next tile into a second buffer was refused as an early read."""
+    """A SoftHier prefetch into ``stage=1`` is accepted, while an untagged second copy before MMA is refused with a
+    stage hint."""
     staged = (SH_COPY, "wait on=idma", f"{SH_COPY} stage=1", SH_MMA, "wait on=redmule", "wait on=idma", SH_OUT,
               "wait on=idma")  # fmt: skip
     untagged = tuple(t.replace(" stage=1", "") for t in staged)
@@ -1911,8 +1887,7 @@ def test_a_softhier_prefetch_into_stage_1_is_accepted_and_an_untagged_one_is_tol
 
 
 def test_an_answer_asked_with_other_floating_point_flags_than_its_test_is_unverified() -> None:
-    """Reproducer (DeepReview B2a): the test-record key held the SDK and compiler but not the flags, and -ffast-math
-    changes a primitive's results (it folded a sign mask in SoftHier atan)."""
+    """An answer requested with different floating-point flags than its verification record is marked unverified."""
     [o3, o2, sdk] = requests(
         "softhier", f"{SH_MMA} flags=-O3", f"{SH_MMA} flags=-O2", f"{SH_MMA} flags=-O3,-ffast-math"
     )

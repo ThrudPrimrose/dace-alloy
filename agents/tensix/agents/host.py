@@ -647,8 +647,7 @@ def e3_task_run(dev, folder: pathlib.Path, task: dict, fidelity: "str | None" = 
 
 
 def task_run(dev, folder: pathlib.Path, task: dict, fidelity: "str | None" = None) -> dict:
-    """An eval task: the agent's kernels under the contract of SPEC.md, or (a folder under stock/) the program in
-    ttnn's stock ops, the baseline and the reference solution every eval task must have before the freeze."""
+    """Run an eval task using the agent's kernels under SPEC.md, or stock ttnn ops when under stock/."""
     if task["kind"] in E3_KINDS:
         return e3_task_run(dev, folder, task, fidelity)
     import ttnn  # pyright: ignore[reportMissingImports]

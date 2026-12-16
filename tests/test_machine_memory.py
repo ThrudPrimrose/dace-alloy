@@ -75,8 +75,8 @@ def test_threads_that_ask_at_once_share_one_bandwidth_measurement(monkeypatch: p
 
 
 def test_the_bandwidth_is_measured_even_where_the_firmware_lists_a_peak(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Regression: a readable DMI table replaced the measured copy by the modules' theoretical peak, so the speculative
-    model's memory cap meant a peak on one host and a sustained rate on another."""
+    """Memory bandwidth uses the measured stream copy even when a readable DMI table lists a theoretical peak, keeping
+    the speculative model's memory cap consistent across hosts."""
     monkeypatch.setattr(machine, "memory_devices_text", lambda: TWO_DDR5_MODULES_ONE_EMPTY_SLOT)
     monkeypatch.setattr(machine, "measured_bandwidth", lambda: 5.0e10)
 

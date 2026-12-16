@@ -38,7 +38,7 @@ def test_a_network_move_is_answered_from_a_row_that_ran(request_: Request, unit:
 @pytest.mark.parametrize(
     ("request_", "why", "said"),
     [
-        # Reproducer (12-04): GVSoC's iDMA max reduction starts from 0, so all-negative elements came back 0
+        # GVSoC's iDMA max reduction starts from 0, so negative inputs cannot use it
         (remote("softhier", "reduce_max", "f16", (64,), False), Why.NO_ROW, "starts from 0"),
         (remote("softhier", "reduce_add", "f32", (64,), False), Why.ELEMENT_TYPE, "f16"),
         (remote("softhier", "copy", "f16", (64, 64)), Why.SHAPE, None),

@@ -148,33 +148,28 @@ def test_reverse_of_a_policy_variant_is_not_duplicated(name: str) -> None:
 
 
 @pytest.mark.parametrize("dtype", ["i64", "i32"])
-# Reproducer: SVE integer mod gave a nonzero result for a zero divisor (df65f42)
 def test_sve_integer_mod_is_zero_for_a_zero_divisor_like_the_other_targets(dtype: str) -> None:
     code = " ".join(TABLE.entry("sve", "mod", dtype).code)
 
     assert f"svcmpeq_n_s{dtype[1:]}(pg, b, 0)" in code
 
 
-# Reproducer: the f32 abs and neg notes named _pd intrinsics (df65f42)
 @pytest.mark.parametrize(("isa", "dtype", "op"), [("avx512", "f32", "abs"), ("avx512", "f32", "neg")])
 def test_a_note_names_intrinsics_of_its_own_lane_type(isa: str, dtype: str, op: str) -> None:
     assert "_pd" not in TABLE.entry(isa, op, dtype).note
 
 
-# Reproducer: the avx2 max note described min (df65f42)
 @pytest.mark.parametrize("dtype", ["f64", "f32"])
 def test_the_avx2_max_note_describes_max(dtype: str) -> None:
     assert "min(" not in TABLE.entry("avx2", "max", dtype).note
 
 
-# Reproducer: the avx2 f16 note described 128-bit code (df65f42)
 def test_the_avx2_f16_note_matches_its_256_bit_code() -> None:
     note = TABLE.entry("avx2", "add", "f16").note
 
     assert "_mm_loadu_si128" not in note and "-mf16c" in note
 
 
-# Reproducer: the kernel page claimed strict is never more accurate (df65f42)
 def test_the_kernel_page_does_not_claim_strict_is_never_more_accurate() -> None:
     from alloy.isa.render import render_kernels
 
@@ -208,7 +203,7 @@ def test_every_recipe_step_reverses_to_its_own_row() -> None:
 
 @functools.lru_cache(maxsize=1)
 def clang_include() -> pathlib.Path | None:
-    """The clang resource include dir (the headers the spellings were verified against), or None. Only a clang built
+    """The clang resource include dir (the headers spellings are verified against), or None. Only a clang built
     for AArch64 too generates arm_neon.h and arm_sve.h, so one without them cannot check the table's ARM spellings."""
     for command in ("clang-22", "clang-21", "clang"):
         try:
@@ -516,7 +511,6 @@ def test_every_assist_spelling_exists_in_the_clang_headers() -> None:
     assert not missing
 
 
-# Reproducer: reverse() missed the masked-variant names that carry a note after the name (dc0470e)
 def test_masked_variant_names_reverse_without_their_notes() -> None:
     """The f16 masked variants carry a cast note after the name; the index must key the bare name."""
     (hit,) = reverse("_mm512_maskz_loadu_epi16", TABLE)
@@ -524,7 +518,6 @@ def test_masked_variant_names_reverse_without_their_notes() -> None:
     assert (hit.isa, hit.dtype, hit.op, hit.via) == ("avx512", "f16", "load", "masked")
 
 
-# Reproducer: reverse() missed the masked-variant names that carry a note after the name (dc0470e)
 @pytest.mark.clang
 def test_masked_variant_names_exist_in_the_clang_headers() -> None:
     called, _ = header_names()
@@ -540,7 +533,6 @@ def test_masked_variant_names_exist_in_the_clang_headers() -> None:
     assert not missing
 
 
-# Reproducer: reverse reads what a disassembly or a recipe spells (ea07bdd)
 @pytest.mark.parametrize(
     "name, isa, op, dtype",
     [
@@ -560,21 +552,18 @@ def test_reverse_reads_what_a_disassembly_or_a_recipe_spells(name: str, isa: str
     assert (isa, op, dtype) in {(hit.isa, hit.op, hit.dtype) for hit in TABLE.reverse(name)}
 
 
-# Reproducer: an empty name matches nothing (ea07bdd)
 @pytest.mark.parametrize("name", ["", "   "])
 def test_an_empty_name_matches_nothing(name: str) -> None:
     assert TABLE.reverse(name) == ()
     assert TABLE.assist(name) == ()
 
 
-# Reproducer: fmod truncates on every isa with a float recipe (ea07bdd)
 def test_fmod_truncates_on_every_isa_with_a_float_recipe() -> None:
     """fmod needs a toward-zero quotient and the final a - q*b; the nearest-rounding step is remainder()."""
     assert TABLE.entry("neon", "mod", "f64").recipe == ("vdivq_f64", "vrndq_f64", "vfmsq_f64")
     assert TABLE.entry("sve", "mod", "f32").recipe == ("svdiv_f32_x", "svrintz_f32_x", "svmls_f32_x")
 
 
-# Reproducer: a masked fma takes the four arguments the header declares (ea07bdd)
 def test_a_masked_fma_takes_the_four_arguments_the_header_declares() -> None:
     masked = TABLE.entry("avx512", "fma", "f64").masked
     assert masked.count(",") == 3, masked
@@ -717,7 +706,7 @@ def test_a_scalar_fma_reverses_to_the_packed_math_on_one_lane_once() -> None:
 
 
 def test_a_function_with_only_kernels_answers_lookup_json_with_its_rungs(capsys: pytest.CaptureFixture[str]) -> None:
-    """the JSON form answers as the text form does, one record per rung, where it used to refuse."""
+    """The JSON form answers as the text form does, with one record per rung."""
 
     code = main(["lookup", "avx512", "log1p", "f64", "--no-verify", "--json"])
 

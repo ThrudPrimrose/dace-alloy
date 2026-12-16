@@ -769,7 +769,7 @@ int main(void) {{
                     {"build": BUILD["sm90"]})  # fmt: skip
 
 
-#: Where ROCm keeps amdgpu-arch when its images leave it off PATH (rocm72: an MI300A looked like no GPU, 12-07).
+#: Fallback ROCm directory for ``amdgpu-arch`` when it is not on ``PATH``.
 ROCM_LLVM_BIN = pathlib.Path("/opt/rocm/llvm/bin")
 
 

@@ -50,7 +50,7 @@ def tensix_row_lines(row: tensix.Row, runs: Sequence[tuple[str, tensix.Verdict |
     header = tensix_harness.compute_include(row.header, False)
     lines = [f"  {row.unit} ({row.kind}): header {header}"]
     fields = {"op": row.op, "kind": row.kind, "header": row.header}
-    # Only the card's tt-metal (0.63, the [v06] spelling): two versions side by side misled agents (owner, 11-19).
+    # Emit only the card's tt-metal 0.63 spelling so callers get a single unambiguous API.
     compute = " ".join(f'#include "{h}"' for h in tensix_harness.compute_headers(fields, False))
     if row.kind == "reduction":  # 0.63's reduce templates default to these macros: without them reduce.h fails to build
         compute = f"{tensix_harness.reduce_defines(tensix.card_spelled(row, 'init'))} {compute}"

@@ -9,7 +9,7 @@ submission.
 
 Studies: tensix (agents/tensix/agents: files only, no judge or compiler here; agents/job.py grades the folder on the
 card) and softhier (agents/softhier: in the docs and tool configurations the `build_check` tool builds the folder's
-kernel.c with the SDK in the SoftHier v1 image, SOFTHIER_IMAGE). Episodes are blind (frozen E3 protocol, 12-01): no
+kernel.c with the SDK in the SoftHier v1 image, SOFTHIER_IMAGE). Episodes are blind by default: no
 tool runs the kernel or tells its correctness or time; the folder is graded after every episode is in.
 CONFIG: none | tool (ask) | docs | docs-facts (docs over FACTS_TREE: the vendor pages plus alloy/FACTS.md, the Alloy
 catalog's rows of the target as text, agents/tools/facts.py; no ask) | tool-nocheck (tool without `ask-all`, the
@@ -97,12 +97,10 @@ HELP_TOOLS = {
 #: SoftHier's `docs` reads the docs-md-softhier pages, not a tt-metal tree.
 SOFTHIER_DOCS = tool("docs", "The SoftHier vendor documentation (softhier-sdk README and runtime headers, RVV 1.0): the "
                      "arguments of `docs` (see the Help section).", args="arguments")  # fmt: skip
-#: SoftHier's compile-only check of the docs and tool configurations (the bench's build_check, frozen E3 protocol 12-01):
-#: never a run, a correctness or a time, so the episode stays blind.
+#: SoftHier's compile-only build_check tool for docs and tool configurations (no execution, correctness, or timing).
 BUILD_CHECK = tool("build_check", "Build kernel.c of your folder with the SoftHier SDK: the compiler's errors, or "
                    '"build ok". It does not run the kernel.')  # fmt: skip
-#: The feedback configurations (docs-score, tool-score; SoftHier only): their base configuration's tools and brief plus
-#: `score`, which runs the kernel on GVSoC on sample inputs, so the episode is no longer blind.
+#: Feedback tool for SoftHier -score configurations: runs the kernel on GVSoC with sample inputs.
 SCORE = tool("score", "Build kernel.c of your folder and run it on SoftHier (GVSoC) on fixed sample inputs: correct, "
              "the simulated time in ns, and the speed over the expert kernel, or the first error. The final grade "
              "uses other inputs.")  # fmt: skip
@@ -192,7 +190,7 @@ STEP_WAITS = (30, 120, 600)
 
 
 class HeaderError(RuntimeError):
-    """vLLM could not parse gpt-oss's own tool-call header (HTTP 500) on every one of a request's ``header_tries``."""
+    """Raised when vLLM fails to parse a tool-call header (HTTP 500) on every retry in ``header_tries``."""
 
 
 class StepError(RuntimeError):
@@ -317,7 +315,7 @@ def file_tool(name: str, args: dict, out: pathlib.Path) -> str:
         target = out / path
         return helptool.capped(target.read_text(errors="replace")) if target.is_file() else f"error: no file {path}"
     content = args.get("content")
-    if not isinstance(content, str):  # a patch or line range in place of the file (oss120b, 12-02) wiped it
+    if not isinstance(content, str):  # require a full string so non-string payloads do not wipe the file
         return "error: write_file takes content, the whole new file as a string; the file is unchanged"
     (out / path).write_text(content)
     return f"wrote {path}"
@@ -357,8 +355,7 @@ def help_call(name: str, args: dict) -> str:
     return answer
 
 
-#: Seconds before resending a refused request: doubling from the first to the last. The ETH proxy refuses in bursts
-#: of minutes (tunnel 503, 12-01): a 600 s cap left oss120b episodes idle long after it recovered.
+#: Retry backoff bounds in seconds (min, max) for transient HTTP/network failures, doubling per failure.
 RETRY_WAITS = (30.0, 240.0)
 #: Seconds before resending a request every key throttled (429): the service allows 15 requests per minute per key.
 THROTTLE_WAITS = (5.0, 15.0)
@@ -401,8 +398,8 @@ def responses_input(messages: list[dict]) -> list[dict]:
 
 
 def openai_payload(body: dict) -> dict:
-    """A chat-completions body as an OpenAI Responses API body: /chat/completions refuses function tools together with
-    reasoning_effort (HTTP 400 for gpt-6-luna and gpt-6.1-terra, 12-07)."""
+    """Convert a chat-completions body into an OpenAI Responses API body (required to combine tools with reasoning
+    effort)."""
     payload: dict = {"model": body["model"], "input": responses_input(body["messages"]), "store": False}
     if "max_tokens" in body:
         payload["max_output_tokens"] = body["max_tokens"]
@@ -618,8 +615,7 @@ def keys(names: str, environ: dict[str, str]) -> list[str]:
     return found
 
 
-#: Each endpoint's kept-alive connection: an episode opens one proxy tunnel, not one per request (12-02: 40 episodes
-#: opened a tunnel per request, and the ETH proxy refused tunnels in bursts, 503).
+#: Persistent HTTP(S) connection per endpoint URL so each episode reuses one keep-alive connection / proxy tunnel.
 CONNECTIONS: dict[str, http.client.HTTPConnection] = {}
 
 
@@ -660,8 +656,7 @@ def post(url: str, path: str, body: bytes, headers: dict[str, str]) -> tuple[int
     raise AssertionError("unreachable")
 
 
-#: Sends per key per minute the pacer allows: the service's limit is 15 and counts refused requests too, so
-#: episodes retrying a full key keep it full (12-02 01:19-01:34: no model got a turn through).
+#: Maximum sends per key per minute allowed by the pacer (leaves 1 req/min headroom below the service limit of 15).
 PER_MINUTE = 14
 #: Concurrent in-flight requests per key the pacer allows (service limit is 10; 9 leaves 1 slot headroom).
 MAX_PARALLEL = 9
@@ -797,13 +792,11 @@ def pacer_folder(anthropic: bool) -> pathlib.Path | None:
 
 
 def chat(url: str, pool: list[str], body: dict, log: list[float], header_tries: int = 0) -> dict:
-    """One chat completion; a refused or lost request waits and is sent again, each wait appended to ``log``. A key the
-    service throttles (429) hands the request to the next key at once; ``pool`` keeps that order, so the episode stays
-    on the key that answered. When every key refused it waits THROTTLE_WAITS, never longer: an exponential wait starved
-    the models with long turns while oss120b's short turns took every freed slot (glm53 2 turns in 10 min, 12-02). A
-    failure (5xx, a lost connection) waits RETRY_WAITS, doubling over this request's failures only: counted over the
-    episode, one bad hour made every later wait 600 s (oss120b on ault, 12-01). With ``header_tries``, a 500 on a
-    tool-call header is sent again at once (it resamples) and raises HeaderError after that many."""
+    """Send one chat completion with automatic retries, recording each wait in ``log``. A throttled key (HTTP 429)
+    rotates to the next key in ``pool`` immediately; when all keys are throttled, waits within THROTTLE_WAITS without
+    exponential growth. Transient 5xx/network failures wait within RETRY_WAITS, doubling per failure of this request.
+    With ``header_tries`` > 0, HTTP 500 tool-call header parse errors retry immediately and raise HeaderError once
+    exhausted."""
     anthropic = is_anthropic(url)
     path = urllib.parse.urlsplit(url).path + request_path(url)
     data = json.dumps(wire_body(url, body)).encode()
@@ -973,7 +966,7 @@ def main() -> int:
     parser.add_argument("out", type=pathlib.Path)
     parser.add_argument("--endpoint", type=pathlib.Path, required=True)
     parser.add_argument("--study", choices=tuple(STUDIES), default="tensix")
-    # The HPCAgent-Bench paper's per-run budget (owner, 11-19), so runs and tooling can be reused; no turn limit.
+    # Default per-run token and output budgets (no turn limit).
     parser.add_argument("--tokens", type=int, default=50_000_000)
     parser.add_argument("--output", type=int, default=12_000_000)
     args = parser.parse_args()

@@ -54,7 +54,6 @@ def pipeline_sdfg(spec: BenchSpec, pipeline: str) -> dace.SDFG:
     return sdfg
 
 
-# Reproducer: an llr kernel goes from the bench sdfg to a verified program timed against the default (e35a995)
 @pytest.mark.e2e
 @pytest.mark.parametrize("kernel", ["argmax_value", "tsvc_2_vsumr"])  # tsvc_2_vpv: test_hb_plugin
 def test_an_llr_kernel_goes_from_the_bench_sdfg_to_a_verified_program_timed_against_the_default(
@@ -92,8 +91,8 @@ def test_omen_sse_sweeps_several_verified_codegen_variants_per_scope(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """OMEN's scattering self-energies (complex128, an indirect neighbor index, matmuls in an eight-deep nest) after
-    the bench's canon pipeline: every scope builds distinct variants and the whole program still verifies (the parallel
-    pipeline took 4.6 min more; test_hb_plugin covers it on tsvc_2_vpv)."""
+    the bench's canon pipeline: every scope builds distinct variants and the whole program still verifies
+    (test_hb_plugin covers the parallel pipeline on tsvc_2_vpv)."""
     monkeypatch.setenv("HPCAGENT_BENCH_FUZZ_SIZE_CAP", OMEN_SIZE_CAP)
     spec = BenchSpec.load("scattering_self_energies")
     sdfg = pipeline_sdfg(spec, "canon_cpu")

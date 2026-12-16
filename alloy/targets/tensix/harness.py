@@ -531,8 +531,8 @@ def noc_xy(dev: "ttnn.MeshDevice", x: int, y: int) -> tuple[int, int]:
     try:
         core = dev.worker_core_from_logical_core(ttnn_core(x, y))
     except AttributeError:
-        # shortcut: logical columns 0-6 are NoC x 1-7 and rows are NoC y 2-11 on an unharvested p150 (0.8x on ttsim,
-        # 12-04); a harvested card or a column past 6 needs the C++ worker_core_from_logical_core
+        # Fallback mapping for unharvested Blackhole p150 (logical x in 0..6 -> NoC x+1, y+2);
+        # harvested cards or columns past 6 require C++ worker_core_from_logical_core.
         return x + 1, y + 2
     return core.x, core.y
 

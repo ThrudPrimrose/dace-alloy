@@ -16,7 +16,7 @@ chmod +x "$tmp/bin/agent"
 echo '{}' > "$out/run.json"
 episodes() { PATH=$tmp/bin:$PATH GRADE=only PYTHON=$tmp/bin/agent MODEL=m JOBS=1 SOFTHIER_IMAGE=stub bash "$HERE/e3_episodes.sh" softhier "$tmp/run" none.json || true; }
 
-# An older verdict.json (a pre-12-01 `run` call); the grade's container is then killed before it writes one.
+# A pre-existing verdict.json must not prevent retry when the grading container is killed before writing a new one.
 echo '{"ok": true}' > "$out/verdict.json"
 printf '#!/bin/sh\nexit 137\n' > "$tmp/bin/singularity"
 chmod +x "$tmp/bin/singularity"

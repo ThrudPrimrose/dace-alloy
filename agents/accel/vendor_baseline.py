@@ -130,7 +130,7 @@ def benchmark_torch_task(target: str, kind: str, data: list[bytes], ref: np.ndar
         (label, lambda op=op: op(*tensors)) for label, op in ops
     ]
     if is_gpu:
-        # graph_or_event_ms captures the graph: inductor's own CUDA graphs would copy every input into static buffers.
+        # graph_or_event_times captures the graph; inductor's CUDA graphs would copy inputs into static buffers.
         for label, op in ops:
             compiled = torch.compile(op, mode="max-autotune-no-cudagraphs")
             candidates.append((f"{label}-max-autotune", lambda fn=compiled: fn(*tensors)))
@@ -243,7 +243,7 @@ def torch_runs(target: str, name: str) -> list[dict[str, object]]:
 def sample(target: str, name: str) -> int:
     """One process of :func:`torch_runs`: every candidate once, printed on a SAMPLE_MARK line."""
     if os.environ.get("VENDOR_CUDNN_SDPA") == "0":
-        # shortcut: the GH200 judge image lacks libcudnn_engines_runtime_compiled.so.9.24; drop once the image has it.
+        # Disable cuDNN SDPA when the GH200 image lacks libcudnn_engines_runtime_compiled.so.9.24.
         import torch
 
         torch.backends.cuda.enable_cudnn_sdp(False)

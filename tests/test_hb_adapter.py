@@ -155,7 +155,6 @@ def test_a_pick_replaces_the_references_only_when_it_is_correct_and_no_slower(
     assert faster_correct(judge, lambda: PICK, lambda: judge.score(BASE, "k"), "k") is expected  # pyright: ignore[reportArgumentType] -- test double
 
 
-# Reproducer: the pick is graded before the baseline overwrites it (1111330)
 def test_the_pick_is_graded_before_the_baseline_overwrites_the_library_they_share() -> None:
     shared = Submission(language=Language.C, source="unbuilt")
 
@@ -175,8 +174,8 @@ PROFILE_CASES = [((True, 0.53), "base"), ((True, 2.0), "pick")]
 def test_profile_delivers_its_stub_timed_pick_only_when_the_judge_grades_it_no_slower(
     pick: tuple[bool, float], expected: str
 ) -> None:
-    """A stub is timed at the fast size and the graded run is larger: a pick 0.53x the references at the graded
-    size was delivered for being correct (s115, s119)."""
+    """A stub is timed at the fast size while the graded run is larger: a pick slower than the references at the graded
+    size falls back to the baseline."""
     judge = Judge({"pick": pick, "base": (True, 1.0)})
 
     def build(selection: dict[str, Fake]) -> Submission:
@@ -199,7 +198,7 @@ def test_a_pick_is_delivered_only_when_no_slower_than_the_plain_program(
     pick: tuple[bool, float], expected: str | None
 ) -> None:
     """The per-scope references build at the strict level, slower than the plain program alloy_none delivers: a
-    pick that beat them could still lose to it, and losing delivers the plain program (``None``)."""
+    pick that beats them must still be no slower than the plain program, otherwise ``None`` is delivered."""
     judge = Judge({"pick": pick, "ref": (True, 1.0), "base": (True, 1.5)})
 
     sut = graded_pick(judge, {"r": Fake("pick")}, {"r": Fake("ref")}, library_of, lambda: BASE, "k")  # pyright: ignore[reportArgumentType] -- test double
@@ -222,7 +221,6 @@ def test_a_failed_verdict_is_not_offered_to_the_stub_ranking() -> None:
     assert [b.name for b in sut] == ["good"]
 
 
-# Reproducer: a duplicate build is not offered to the stub ranking (1111330)
 def test_a_duplicate_build_is_not_offered_to_the_stub_ranking() -> None:
     builds = [Fake("first"), Fake("again", duplicate_of="first")]
     rep = dataclasses.make_dataclass("Rep", [("builds", list)])([Fake("ref"), *builds])
@@ -239,7 +237,6 @@ def test_a_run_ranks_at_the_sizes_its_preset_grades_and_a_fuzzed_run_at_its_anch
     assert adapter.running_sizes(spec, "L+fuzz") == {"N": 4096}
 
 
-# Reproducer: the ci stub waits on the speculative route as long as the tool does (1111330)
 def test_the_ci_stub_waits_on_the_speculative_route_as_long_as_the_tool_does(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
 ) -> None:
@@ -263,10 +260,9 @@ def test_the_ci_stub_waits_on_the_speculative_route_as_long_as_the_tool_does(
     assert sut.library == str(tmp_path / "lib.so"), "the stub makes the library from the answer, as an agent would"
 
 
-# Reproducer: judge_client gave each /score the 300 s of an ordinary judge call (ffd0f07)
 def test_a_grade_slower_than_one_judge_call_is_still_read(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A large kernel's ``/score`` outlasts an ordinary judge call (300 s): the client gave up, the judge logged the
-    grade as abandoned, and the pick was dropped for the references (s4112, vag)."""
+    """A large kernel's ``/score`` can outlast an ordinary judge call (300 s), so ``judge_client`` uses the terminal
+    timeout."""
     from hpcagent_agent.tools import http_json
 
     monkeypatch.setenv("JUDGE_TIMEOUT_SECONDS", "1")
@@ -277,7 +273,6 @@ def test_a_grade_slower_than_one_judge_call_is_still_read(monkeypatch: pytest.Mo
     assert sut.timeout == http_json.terminal_timeout() and sut.timeout > 5400
 
 
-# Reproducer: the judge client called the first judge of a run that lists several (7d94b16)
 def test_the_judge_client_calls_the_workers_own_judge_when_the_run_lists_several(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -289,7 +284,6 @@ def test_the_judge_client_calls_the_workers_own_judge_when_the_run_lists_several
     assert sut.base_url == "http://judge-1:8000"
 
 
-# Reproducer: the GPU columns are canon only (7d94b16)
 def test_a_gpu_column_extends_only_the_pipeline_that_hands_a_tuner_its_offloaded_program() -> None:
     import tomllib
 
@@ -341,7 +335,7 @@ def test_a_gpu_form_calling_a_catalog_library_is_submitted_as_the_library_built_
 ) -> None:
     """The judge links a source pair's libraries only on a ``startup.load`` request, which Alloy's setups refuse, and
     takes a submitted library only from the episode's folder; so a form calling hipBLAS ships as the library built
-    there with ``-lhipblas`` (S2 on MI200: atax's hipblasDgemv)."""
+    there with ``-lhipblas``."""
     form = SimpleNamespace(code="host", device_code="device", libraries=("hipblas",), workspace_bytes="0")
     monkeypatch.setattr(adapter, "render_canonical", lambda *args: form)
     monkeypatch.setattr(adapter, "gpu_arch", lambda dialect: "gfx90a")
@@ -388,12 +382,11 @@ def test_a_gpu_form_without_libraries_is_submitted_as_its_sources(monkeypatch: p
     assert (sut.source, sut.device_source, sut.library) == ("host", "device", None)
 
 
-# Reproducer: the episode delivers the plain program and keeps its record (cce80a9)
 def test_a_profile_episode_whose_timing_crashes_delivers_the_plain_program_and_records_it(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
 ) -> None:
-    """A timing draw that crashed the reference (e.g. ``KeyError`` or ``MemoryError``) ended the
-    episode with no submission and no record; the plain program is still a correct one."""
+    """When a timing draw crashes the reference (e.g. ``KeyError`` or ``MemoryError``), the episode falls back to the
+    plain program and still writes its record."""
     kept: list[tuple[int, object]] = []
     task = Task("tsvc_2_vpv", SourceMode.ANY, Language.C)
 
@@ -419,7 +412,6 @@ def test_a_profile_episode_whose_timing_crashes_delivers_the_plain_program_and_r
     assert isinstance(data, dict) and (data["mode"], data["scopes"]) == ("profile", [])
 
 
-# Reproducer: manifest_of looked for rayleigh_ritz_rotation.yaml, the module's name (E1c 923577)
 def test_a_kernels_manifest_is_found_where_its_folder_and_module_names_differ() -> None:
     spec = BenchSpec.load("ls3df_rayleigh_ritz_rotation")
 

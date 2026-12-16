@@ -43,8 +43,7 @@ if [[ -n ${RESUME:-} ]]; then  # RESUME=<run folder>: submit its job again, keep
   echo "$RESUME"
   exit
 fi
-# v2 (12-04): runs start afresh under $ROOT-v2; the v1 runs stay in $ROOT/e3-*, kept, not used
-# feedback configurations (docs-score, tool-score) get their own study folder, never mixed with blind runs
+# Runs are stored under $ROOT-v2; feedback configurations (docs-score, tool-score) use separate study folders.
 SCORED=$(case " $CONFIGS " in *-score\ *) echo -score;; esac)
 RUN=$ROOT-v2/e3-$STUDY$SCORED/$MODEL-local-$(date +%Y%m%d-%H%M%S)-$(git -C "$HERE" rev-parse --short HEAD)
 # Every path the job reads, checked before the allocation: the key, the study's build image, the model's checkpoint,
@@ -109,8 +108,7 @@ code=\$(printf 'Authorization: Bearer %s\n' "\$(cat $KEY_FILE)" | curl -s -o /de
 echo "server ready: $CHECKPOINT on \$(hostname)"
 done_files() { find submissions -maxdepth 2 -name run.json 2>/dev/null | wc -l; }
 before=\$(done_files)
-# The episodes in the background, and a watchdog on the server: an agent retries a refused request forever, so a
-# server that died would hold every episode until the time limit.
+# Run episodes in the background with a server health watchdog so a dead server does not stall episodes until walltime.
 PYTHON=$RUN/venv/bin/python GRADE=0 SOFTHIER_IMAGE=$IMAGES/softhier-v1.toml TENSIX_IMAGE=$IMAGES/tt-metalium-v0.63.0.toml \\
   NVIDIA_IMAGE=$IMAGES/judge-nvidia-x86_64.toml ROCM_IMAGE=$IMAGES/rocm72.toml CONFIGS="$CONFIGS" TOKENS=$TOKENS \\
   REPEATS=$REPEATS MODEL=$MODEL JOBS=$JOBS timeout 22.5h bash alloy/agents/e3_episodes.sh $STUDY $RUN $RUN/endpoint.json &
@@ -131,7 +129,7 @@ done
 wait \$episodes
 left=0; while read -r task config rep; do [ -s submissions/\$task-$MODEL-\$config-r\${rep:-1}/run.json ] || left=\$((left + 1)); done < episodes.txt
 echo "episodes left: \$left, finished this job: \$((\$(done_files) - before))"
-# Again while episodes are left and this job finished one; a job that finished none crashed.
+# Resubmit while episodes remain and this job completed at least one.
 (( left == 0 || \$(done_files) == before )) || $SBATCH -o $RUN/e3-%j.out $RUN/job.sh
 EOF
 if [ "$SUBMIT" = 1 ]; then

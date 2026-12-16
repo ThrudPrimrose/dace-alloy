@@ -103,9 +103,8 @@ GREP_KEPT = {"-i", "-w"}
 
 
 def docs_request(args: dict) -> list[str]:
-    """The command line of one `docs` call. Models invent argument shapes (oss120b, E3 12-02: 73% of its calls), each
-    read as the command it names: {"args": "matmul"} and {"query" or "pattern", "path"} grep, {"path", "from", "to"}
-    reads, {"path"} or {"ls"} lists."""
+    """Normalize a `docs` tool call into CLI arguments: {"args": "matmul"} and {"query"|"pattern", "path"} map to grep,
+    {"path", "from", "to"} maps to read, and {"path"} or {"ls"} maps to ls."""
     words = shlex.split(str(args.get("args") or ""))
     if words and words[0] in ("grep", "read", "ls", "fetch"):
         return words
@@ -142,8 +141,7 @@ def grep(args: list[str]) -> tuple[str, int]:
 
 
 def read(args: list[str]) -> tuple[str, int]:
-    """read PATH [FROM [TO]]: the lines, numbered; read of a directory: its entries, as ls (qwen38 read a page
-    directory, beverin 12-06)."""
+    """Return numbered lines of PATH (optionally FROM..TO), or delegate to ls when PATH is a directory."""
     if not 1 <= len(args) <= 3:
         return USAGE, 64
     if inside(args[0]).is_dir():

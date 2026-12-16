@@ -29,7 +29,7 @@ from hpcagent_bench.tags import resolve as resolve_tag
 
 __all__ = ["DEV", "Task", "admit", "admitted", "draw", "main", "pool"]
 
-#: The kernels the tool was built and debugged on (design review F13): never in the eval set.
+#: Development kernels excluded from the evaluation set.
 DEV = frozenset({"fuse_diamond", "tsvc_2_s451", "transc_log_wide"})
 #: Calls an element expression may make, by the name the task program spells (the Tensix table's unary ops).
 CALLS = {"exp": "exp", "log": "log", "sqrt": "sqrt", "sin": "sin", "cos": "cos", "tanh": "tanh", "abs": "abs",
@@ -325,11 +325,10 @@ def admitted() -> tuple[list[Task], dict[str, str]]:
     return tasks, refused
 
 
-#: The CPU and GPU agent tasks are drawn from the studies' kernels (design review F1); ML joins at the freeze, and the
-#: draw aims for about 100 tasks per target (owner, 11-19: 20 is too few for a comparison).
+#: Benchmark tag pools and draw size for CPU and GPU evaluation tasks.
 POOL_TAGS = ("llr40", "scicomp40", "ml40")
 DRAW_COUNT = 100
-#: The draw's seed, fixed at the freeze: a run that redraws gets the same tasks.
+#: Deterministic seed for reproducible task sampling.
 DRAW_SEED = "ics27-eval"
 TARGETS = {"cpu": ("canon_cpu", Target.CPU), "gpu": ("canon_gpu", Target.GPU)}
 

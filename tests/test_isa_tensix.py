@@ -15,7 +15,6 @@ from alloy.targets.tensix import harness as tensix_harness
 from alloy.targets.tensix import isa as tensix
 
 
-# Reproducer: Tensix rows run at their own dtypes (bffc051)
 def test_every_row_at_each_of_its_dtypes_has_a_passing_run_on_the_pinned_image() -> None:
     verdicts = tensix.verdicts()
 
@@ -38,12 +37,11 @@ def test_every_row_at_each_of_its_dtypes_has_a_current_run_with_the_cards_tt_met
 
 
 def test_a_row_failing_with_the_cards_tt_metal_is_refused_with_its_sfpi_kernel_as_the_fix() -> None:
-    """Reproducer (12-03): log f32 passed on ttsim with tt-metal 0.8x and was offered, though its 0.63 spelling fails
-    on the card (rel 3.3e4) and on ttsim with tt-metal 0.63 (rel 1.04)."""
+    """An f32 ``log`` request answers with its SFPI kernel rather than ``log_tile``, at any accuracy bound."""
     from alloy.isa.ask import Feasible, Operand, Request, ask
 
     x = {"x": Operand("tile_register", "f32", (32, 32))}
-    for bound in (None, 1e15):  # 12-07: the SFPI kernel is the answer, at any bound
+    for bound in (None, 1e15):  # the SFPI kernel is the answer at any bound
         answer = ask(Request("tensix", "log", x, max_ulp=bound), verify=False)
 
         assert isinstance(answer, Feasible) and "alloy_log_f32_face" in answer.code, answer
@@ -53,7 +51,7 @@ def test_a_row_failing_with_the_cards_tt_metal_is_refused_with_its_sfpi_kernel_a
 def test_a_comparison_is_offered_in_the_cards_spelling_with_the_header_that_declares_it(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Reproducer (12-03): lt printed lt_binary_tile, which tt-metal 0.63 (the card's) does not declare."""
+    """Comparison lookups return tt-metal 0.63 spellings and the header that declares them."""
     main(["lookup", "tensix", "lt", "f32"])
 
     out = capsys.readouterr().out
@@ -191,7 +189,6 @@ def test_the_card_matmul_kernel_accumulates_every_k_tile_into_one_dst_tile(new: 
     assert sut.count("pack_tile(0, c16)") == 1 and "for (uint32_t kt = 0; kt < num_tiles; ++kt)" in sut
 
 
-# Reproducer: the Tensix reference of an elementwise row no longer forms a product (bf63651)
 @pytest.mark.parametrize("op", ["add", "sub", "mul", "div"])
 def test_the_reference_of_an_elementwise_row_takes_tiles_that_do_not_chain_as_a_product(op: str) -> None:
     import torch
@@ -345,7 +342,7 @@ def test_a_reduction_or_scan_row_is_offered_checked_on_ttsim_with_one_init_and_o
 
 
 def test_a_scan_over_more_than_one_column_of_tiles_is_refused_with_one_column_as_nearest() -> None:
-    """cumsum_tile's first flag restarts the total at the top of one column; the check ran one column (reviewer C)."""
+    """cumsum_tile's first flag restarts the total at the top of one column; the check covers one column."""
     from alloy.isa.ask import Infeasible, Operand, Request, Why, ask
 
     answer = ask(Request("tensix", "scan_add", {"x": Operand("tile_register", "f32", (64, 64))}), verify=False)
@@ -441,7 +438,7 @@ def test_a_tensix_answer_prints_every_include_its_checked_kernels_use_at_the_car
         and '#include "compute_kernel_api/eltwise_unary/eltwise_unary.h"' in printed  # init_sfpu
         and 'reader/writer: #include "dataflow_api.h"' in printed
     )  # TensorAccessor at 0.6x, no tensor_accessor.h
-    assert '"api/compute/' not in printed  # no tt-metal 0.8x spelling beside the card's (owner, 11-19)
+    assert '"api/compute/' not in printed  # no tt-metal 0.8x spelling beside the card's
     assert '#include "compute_kernel_api/eltwise_unary/trigonometry.h"' in printed  # the row's own header
 
 
@@ -503,7 +500,6 @@ def test_transpose_is_a_tensix_op_only() -> None:
     assert isinstance(ask(Request("avx2", "transpose", {"x": Operand("vector", "f32", (8,))})), Invalid)
 
 
-# Reproducer: Blackhole (tt-metal 0.63) header, scaffolding, and signature traps across lookup and ask (blackhole.csv)
 def test_blackhole_063_lookup_and_ask_give_exact_headers_scaffolding_and_signatures(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -582,7 +578,6 @@ def test_blackhole_063_lookup_and_ask_give_exact_headers_scaffolding_and_signatu
     assert "void kernel_main()" in noc_ans.setup["scaffolding"]
 
 
-# Reproducer: Blackhole tt-metal 0.63 reduction, select, log/abs/tanh header, and 0.8x-only comparison traps
 def test_blackhole_063_reduction_select_log_and_comparison_traps(capsys: pytest.CaptureFixture[str]) -> None:
     from alloy.isa.ask import Feasible, Infeasible, Operand, Request, ask
 
@@ -623,7 +618,6 @@ def test_blackhole_063_reduction_select_log_and_comparison_traps(capsys: pytest.
         assert f"tt-metal 0.63 has no {cmp_op}_binary_tile" in out
 
 
-# Reproducer: every tt-metal 0.63 header and card-spelled call must exist in the pinned v0.63.0 headers on disk
 def test_every_tensix_v06_header_and_card_function_exists_in_pinned_tt_metal_063_headers() -> None:
     import json
     import re
@@ -652,9 +646,8 @@ def test_every_tensix_v06_header_and_card_function_exists_in_pinned_tt_metal_063
 
 
 def test_the_fidelity_alloy_answers_keeps_every_fpu_row_within_its_bound_on_ttsim() -> None:
-    """Reproducer (12-04, v0.1.7): every row ran at HiFi4; LoFi, tt-metal's default, misses the bound on every FPU
-    product (f32 matmul 0.42), and HiFi2 on f32 matmul and mul. Each FPU row's chosen level holds, one level less
-    does not where alloy raised it."""
+    """Each FPU row's chosen math fidelity holds its tolerance bound on ttsim, while lower fidelities (LoFi on
+    products, and HiFi2 on f32 matmul and mul) exceed the bound."""
     fpu = [(r, d) for r in tensix.rows() if r.unit == "FPU" for d in tensix.row_dtypes(r)]
 
     chosen = {(r.op, d): tensix.fidelity(r, d) for r, d in fpu}
@@ -689,7 +682,7 @@ def test_the_harness_runs_each_row_at_the_fidelity_alloy_answers() -> None:
 
 
 def test_a_tensix_lookup_spelled_bfloat16_answers_as_bf16(capsys: pytest.CaptureFixture[str]) -> None:
-    """Reproducer (12-07): `lookup tensix matmul_tiles bfloat16` answered "Tensix computes f32, bf16 only"."""
+    """``lookup tensix matmul_tiles bfloat16`` normalizes ``bfloat16`` to ``bf16``."""
     code = main(["lookup", "tensix", "matmul_tiles", "bfloat16"])
 
     out = capsys.readouterr().out
@@ -699,15 +692,14 @@ def test_a_tensix_lookup_spelled_bfloat16_answers_as_bf16(capsys: pytest.Capture
 def test_the_tensix_note_names_the_source_format_switch_before_copying_an_f32_tile(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Reproducer (12-07): 64 of 160 Claude GEMM kernels set UnpackToDestFp32 on the f32 C tile without switching the
-    unpacker's source format, which ttsim stops on; every passing GEMM kernel switches it."""
+    """A bf16 matmul lookup documents switching the unpacker source format before copying an f32 tile to DST."""
     main(["lookup", "tensix", "matmul_tiles", "bf16"])
 
     assert "copy_tile_to_dst_init_short_with_dt(cb_bf16, cb_f32)" in capsys.readouterr().out
 
 
 def test_a_hip_matrix_lookup_states_the_tile_contract_before_the_tile(capsys: pytest.CaptureFixture[str]) -> None:
-    """Reproducer (12-07): 12 of 24 failing MI300A Haiku kernels kept the tile's transposed B or f32 output."""
+    """A HIP matrix lookup states the B layout (K x N row-major) and C/D element type contract."""
     main(["lookup", "hip", "mma", "f16"])
 
     out = capsys.readouterr().out
@@ -718,8 +710,8 @@ def test_a_hip_matrix_lookup_states_the_tile_contract_before_the_tile(capsys: py
 def test_a_mixed_format_gemm_lookup_names_the_srca_switch_and_the_matmul_reinit(
     op: str, dtype: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Reproducer (12-07): e3_gemm kernels copied the f32 C tile to DST after a bf16 matmul without switching srcA
-    from B's CB, or switched it but never back; with both switches 32 of 33 failing Claude kernels passed on ttsim."""
+    """Mixed-format GEMM lookups document switching srcA format before copying f32 C to DST and reinitializing matmul
+    afterward."""
     main(["lookup", "tensix", op, dtype])
 
     out = capsys.readouterr().out
@@ -731,8 +723,8 @@ def test_a_mixed_format_gemm_lookup_names_the_srca_switch_and_the_matmul_reinit(
 def test_an_f32_tensix_math_ask_without_a_bound_answers_with_the_sfpi_rung(
     op: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Reproducer (12-07): an f32 exp or log ask got the stock tile call (exp 1.73e-3 relative, log about 1), which
-    misses Graupel's 1e-3 tolerance; the SFPI rung holds f32 on ttsim and the card."""
+    """An f32 ``exp`` or ``log`` ask without a bound answers with the SFPI rung rather than the lower-accuracy stock
+    tile call."""
     code = main(["ask", "tensix", op, "--x", "tile_register:f32:32x32"])
 
     out = capsys.readouterr().out
@@ -749,8 +741,7 @@ def test_a_loose_bound_still_gets_the_stock_exp_tile(capsys: pytest.CaptureFixtu
 @pytest.mark.parametrize(("y", "multiply"), [("tile_register:f32:32x32", "mul_binary_tile(0, 1, 0)"),
                                              ("0.68", "mul_unary_tile(0,")])  # fmt: skip
 def test_tensix_pow_is_feasible_as_exp_of_y_log_x(y: str, multiply: str, capsys: pytest.CaptureFixture[str]) -> None:
-    """Reproducer (12-07): `ask tensix pow` was infeasible (no_row) and `--y 0.68` an argparse error in 16 Graupel
-    asks."""
+    """``ask tensix pow`` accepts both tile and scalar ``--y`` operands and composes ``exp(y * log(x))``."""
     code = main(["ask", "tensix", "pow", "--x", "tile_register:f32:32x32", "--y", y])
 
     out = capsys.readouterr().out

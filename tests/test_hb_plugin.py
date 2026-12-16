@@ -71,8 +71,8 @@ def test_every_scope_gets_several_verified_variants(tmp_path: pathlib.Path) -> N
 
 
 # Each mode once: profile and none on the llr kernel, speculative on atax (its entry keeps a transient in the judge's
-# scratch). The reference-FP flavor differs from profile only by its matrix (test_matrix.py), the parallel pipeline is
-# covered by test_every_scope_gets_several_verified_variants: their profile runs here took 6 to 9 min each.
+# scratch). The reference-FP flavor differs from profile only by its matrix (test_matrix.py), and the parallel pipeline
+# is covered by test_every_scope_gets_several_verified_variants.
 @pytest.mark.parametrize(
     ("flavor", "kernel"),
     [
@@ -116,7 +116,7 @@ def test_the_flavor_submits_a_library_the_judge_grades_correct(
         assert set(scope) == {"symbol", "reference", "chosen", "note", "axes", "search"}
         assert (scope["chosen"] == episode.PLAIN[0]) == (not scope["axes"])
         assert scope["search"]["built"] >= scope["search"]["verified"] + scope["search"]["rejected"]
-    if flavor.endswith("_profile"):  # each stub attempt, a dropped one too, counts; a timed reference took one
+    if flavor.endswith("_profile"):  # each stub attempt, a dropped one too, counts; a timed reference counts as one
         timed = [s["search"]["timed"] + (s["search"]["default_ns"] is not None) for s in record["scopes"]]  # pyright: ignore[reportGeneralTypeIssues, reportOptionalIterable] -- test double
         assert record["stubs"] >= sum(timed)  # pyright: ignore[reportOperatorIssue] -- test double
         assert all(s["search"]["default_ns"] is None or s["search"]["default_ns"] > 0 for s in record["scopes"])  # pyright: ignore[reportGeneralTypeIssues, reportOptionalIterable] -- test double

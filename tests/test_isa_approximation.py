@@ -27,7 +27,8 @@ def test_every_scalar_rung_holds_the_error_its_vector_kernel_recorded(fn: str, d
 
 @pytest.mark.parametrize("finite", [False, True])
 def test_a_c_scope_that_calls_libm_tries_every_rung_and_the_proof_prunes_relaxed(finite: bool) -> None:
-    """Declaring finite inputs no longer opens ``relaxed``: the range proof prunes it (tests/test_heuristics_ranges)."""
+    """Declaring finite inputs alone does not open ``relaxed``: the range proof prunes it
+    (tests/test_heuristics_ranges)."""
     scope = scope_with(outlined(), libm=True, reduction=False)
 
     sut = [c for c in flips(MATRIX, scope, "c", "gcc", finite_inputs=finite) if c.approx]

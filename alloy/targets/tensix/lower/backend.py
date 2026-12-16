@@ -43,13 +43,12 @@ UNARY = {"neg": "neg", "abs": "abs", "exp": "exp", "log": "log", "sqrt": "sqrt",
 #: A reduction folds its tiles into one partial tile per core with this row; the host combines the partial tiles the
 #: same way (ttsim_host.py: a sum or a max; the card's contract v2 host sums only).
 REDUCE = {"+": "add", "max": "max"}
-#: The card evidence of the rows no probe measured (tensix_card.toml): the eval task whose generated program, in the
-#: v06 spelling, the card graded correct under contract v2 (alloy-tenstorrent agents a046cb3), and its max relative
-#: error. A task of several ops bounds its result only: cos's is the error of a sum.
+#: Reference hardware validation tasks and max relative errors for ops without standalone micro-probes.
+#: Multi-op tasks bound the combined result error.
 CARD_TASKS = {
     "add": ("tsvc_2_s1351", 5.96e-08),
     "mul": ("tsvc_2_vtv", 5.96e-08),
-    "sin": ("transc_sin_small", 1.64e-07),  # transc_sin_wide passed too: abs 6.92e-06, rel 1.58 at the zeros of sin
+    "sin": ("transc_sin_small", 1.64e-07),
     "cos": ("transc_log_sincos_sum", 1.53e-08),
     "broadcast": ("neg_stride_rev", 5.96e-08),
 }

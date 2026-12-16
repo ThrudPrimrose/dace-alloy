@@ -104,7 +104,7 @@ def test_the_reference_carries_its_own_math_since_the_cores_cannot_run_libm(host
 def test_a_simulation_past_its_limit_leaves_no_simulator_running(
     host: ModuleType, tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Reproducer (12-05 run 931616): gvsoc's simulator, a grandchild, kept running after the timeout ended gvsoc."""
+    """A timed-out GVSoC simulation terminates its process group, leaving no grandchild simulator running."""
     launcher = tmp_path / "install" / "bin" / "gvsoc"
     launcher.parent.mkdir(parents=True)
     launcher.write_text(f"#!/bin/sh\nsh -c 'echo $$ > {tmp_path}/simulator; exec sleep 60'\n")
@@ -116,10 +116,10 @@ def test_a_simulation_past_its_limit_leaves_no_simulator_running(
         host.simulate(tmp_path)
 
     stat = pathlib.Path(f"/proc/{int((tmp_path / 'simulator').read_text())}/stat")
-    # SIGKILL closes the pipes before the kernel marks the process a zombie, so it may still read "R" (CI 12-09).
+    # SIGKILL closes the pipes before the kernel marks the process a zombie, so it may still read "R" briefly.
     deadline = time.monotonic() + 5
     while True:
-        try:  # the process may be reaped between a check and the read (flaky 12-06), so read once
+        try:  # the process may be reaped between a check and the read, so read once
             state = stat.read_text().split(") ")[1][0]
         except FileNotFoundError:
             state = "gone"
@@ -132,7 +132,7 @@ def test_a_simulation_past_its_limit_leaves_no_simulator_running(
 def test_the_score_tool_waits_for_a_full_build_and_simulation_and_names_both(
     host: ModuleType, tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Reproducer (12-05 run 931616): a simulation hang reached the 600 s build limit and read "the build ran past"."""
+    """The score tool timeout covers both build and simulation timeouts and names both in its timeout error."""
     sys.path.insert(0, str(AGENTS))
     run_agent = loaded(AGENTS / "run_agent.py")
     monkeypatch.setattr(run_agent, "STUDY", run_agent.STUDIES["softhier"])
@@ -320,7 +320,6 @@ def test_the_graupel_reference_carries_exp_and_pow(host: ModuleType) -> None:
 def test_every_study_exposes_graupel_ref_and_mentions_it_in_spec(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Reproducer: e3_graupel omitted its microphysics formulas from shared files, causing 0/60 on SoftHier.
     sys.path.insert(0, str(AGENTS))
     run_agent = loaded(AGENTS / "run_agent.py")
     for study_name, study_dir in run_agent.STUDIES.items():
@@ -332,7 +331,6 @@ def test_every_study_exposes_graupel_ref_and_mentions_it_in_spec(
 
 
 def test_pacer_enforces_max_parallel_concurrency_slots(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    # Reproducer: without in-flight slot tracking, concurrent jobs exceeded max_parallel_requests (10/key).
     sys.path.insert(0, str(AGENTS))
     run_agent = loaded(AGENTS / "run_agent.py")
     monkeypatch.setenv("KEY_MAX_PARALLEL", "2")
@@ -355,7 +353,6 @@ def test_pacer_enforces_max_parallel_concurrency_slots(tmp_path: pathlib.Path, m
 def test_run_agent_nudges_text_only_reply_before_ending(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Reproducer: a single text-only turn previously aborted episodes with no kernel written.
     sys.path.insert(0, str(AGENTS))
     run_agent = loaded(AGENTS / "run_agent.py")
     out_dir = tmp_path / "sub"
@@ -425,7 +422,6 @@ def test_run_agent_nudges_text_only_reply_before_ending(
 
 
 def test_tensix_build_check_matches_per_task_bf16_cb_formats(tmp_path: pathlib.Path) -> None:
-    # Reproducer: build_check.py previously hardcoded float32 for CB 0/1/2 even on bf16 E3 tasks.
     build_check = loaded(AGENTS / "tensix" / "agents" / "build_check.py")
     sub = tmp_path / "sub"
     sub.mkdir()
@@ -442,7 +438,7 @@ def test_tensix_build_check_matches_per_task_bf16_cb_formats(tmp_path: pathlib.P
 def test_tensix_host_loads_graupel_data_from_local_e3_folder_when_exported(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Reproducer: exported alloy-tenstorrent tree has no sibling softhier/e3 folder; host.py must check HERE/e3 first.
+    # An exported alloy-tenstorrent tree has no sibling softhier/e3 folder, so host.py checks HERE/e3 first.
     tensix_host = loaded(AGENTS / "tensix" / "agents" / "host.py")
     fake_here = tmp_path / "isolated_agents"
     e3_dir = fake_here / "e3"
@@ -456,8 +452,8 @@ def test_tensix_host_loads_graupel_data_from_local_e3_folder_when_exported(
 
 
 def test_softhier_catalog_documents_redmule_and_spatz_hazards() -> None:
-    # Reproducer: softhier.toml must document Spatz->RedMulE async sync, flex_redmule_wait() blocking + memory barrier,
-    # unimplemented vfwcvt/vfncvt, and Spatz stack-spill/vlenb CSR 0xc22 hazard without invalidating GVSoC digests.
+    # softhier.toml documents Spatz->RedMulE async sync, flex_redmule_wait() blocking + memory barrier,
+    # unimplemented vfwcvt/vfncvt, and Spatz stack-spill/vlenb CSR 0xc22 hazards without invalidating GVSoC digests.
     from alloy.targets.softhier import isa as softhier
 
     by_key = {row.key(): row for row in softhier.rows()}
@@ -481,7 +477,7 @@ def test_vendor_baseline_pick_faster_and_tensix_stock_e3_dispatch(
     bad = {"ok": False, "ms": 0.1, "provider": "broken"}
     assert vendor.pick_faster(fast, slow) == fast
     assert vendor.pick_faster(bad, slow) == slow
-    # Reproducer (12-03, Daint 5523677): the JSON kept only the winner, so a failed max-autotune was invisible.
+    # best_of retains all candidate entries alongside the winner so failed attempts remain visible in the JSON.
     failed = {"ok": False, "ms": None, "provider": "pytorch-max-autotune", "error": "graph capture failed"}
     best = vendor.best_of([slow, failed, fast])
     assert best["provider"] == "pytorch-max-autotune+graph" and best["ms"] == 0.4
@@ -512,8 +508,8 @@ def test_vendor_baseline_pick_faster_and_tensix_stock_e3_dispatch(
 
 
 def test_softhier_flatattention_reference_scales_scores_by_one_over_sqrt_d() -> None:
-    # Reproducer: the SDK's FlatAttention multiplies the scores by sqrt_dim and stores 8 (0x4800) for d=64, so its
-    # output was softmax(8 Q K^T) V; the reference must carry 1/8 (0x3000) and leave the timing to the judge.
+    # FlatAttention multiplies scores by sqrt_dim, so the d=64 reference carries 1/8 (0x3000) and leaves timing to the
+    # judge.
     source = (AGENTS / "softhier" / "e3" / "fast" / "attention.c").read_text()
     assert "info.d == 64? 0x3000" in source and "0x4800" not in source
     assert "flex_timer" not in source
@@ -522,7 +518,7 @@ def test_softhier_flatattention_reference_scales_scores_by_one_over_sqrt_d() -> 
 
 
 def fake_srun(tmp_path: pathlib.Path, stdout: str, stderr: str) -> str:
-    """A PATH holding an `srun` that prints the given streams and exits 1, as a beverin step would."""
+    """A PATH holding an ``srun`` that prints the given streams and exits 1."""
     (tmp_path / "bin").mkdir()
     srun = tmp_path / "bin" / "srun"
     srun.write_text(f"#!/bin/sh\nprintf '%s' '{stdout}'\nprintf '%s' '{stderr}' >&2\nexit 1\n")
@@ -533,7 +529,6 @@ def fake_srun(tmp_path: pathlib.Path, stdout: str, stderr: str) -> str:
 def test_a_build_check_step_slurm_refuses_stops_the_episode_instead_of_reaching_the_model(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Reproducer: on beverin a refused Container Engine step came back to the model as if it were the compiler's output.
     run_agent = loaded(AGENTS / "run_agent.py")
     monkeypatch.setenv("PATH", fake_srun(tmp_path, "", "srun: error: Unable to create step for job 1: Busy"))
     monkeypatch.setenv("SOFTHIER_IMAGE", "softhier-v1.toml")
@@ -559,7 +554,7 @@ def test_a_failed_build_inside_a_step_reaches_the_model(
 def test_a_cut_job_was_running_the_first_unfinished_episodes_in_dispatch_order() -> None:
     ledger = loaded(AGENTS / "e3_ledger.py")
     order = ["a", "b", "c", "d", "e"]
-    # a finished before the cut, c after it (in a later job), b/d/e never finished
+    # a finishes before the cut, c after it (in a later job), and b/d/e remain unfinished
     finished_at = {"a": 10.0, "c": 50.0}
     assert ledger.in_flight(order, finished_at, end=20.0, jobs=3) == ["b", "c", "d"]
     assert ledger.in_flight(order, finished_at, end=60.0, jobs=3) == ["b", "d", "e"]
@@ -597,7 +592,7 @@ def test_a_speedup_the_rank_test_cannot_tell_from_noise_counts_one() -> None:
 
 
 def test_the_gh200_build_emits_only_sm_90a_code_so_wgmma_kernels_build() -> None:
-    # Reproducer (Daint 12-03): with -arch=sm_90a, CUDA 13.4 also emitted compute_90 PTX and ptxas rejected wgmma.
+    # Use -gencode arch=compute_90a,code=sm_90a rather than -arch=sm_90a so ptxas accepts wgmma.
     sut = accel_judge()
     line = sut.TARGETS["gh200"][2]
     assert line[line.index("-gencode") + 1] == "arch=compute_90a,code=sm_90a"
@@ -744,8 +739,7 @@ def test_a_ttsim_verdict_is_classed_by_its_log_and_only_judged_or_unjudgeable_on
     assert (sut.correct([run]) != []) == (kind in ("ok", "simulator"))
 
 
-# Reproducer: the stock E3 graupel baseline raised TT_FATAL on the card's ttnn 0.63 (pow of a negative exponent,
-# ttsim), so the card would have had no graupel baseline.
+# The stock E3 graupel composition avoids negative pow exponents so it runs on ttnn 0.63.
 def test_the_stock_graupel_composition_needs_no_negative_pow_and_matches_the_frozen_reference() -> None:
     import types
 
@@ -768,7 +762,6 @@ def test_the_stock_graupel_composition_needs_no_negative_pow_and_matches_the_fro
 
 
 def test_tensix_build_check_runs_a_config_without_a_fidelity_at_hifi2(tmp_path: pathlib.Path) -> None:
-    # Reproducer (12-04, v0.1.7): a config.json without math_fidelity ran at HiFi4, while alloy answers HiFi2.
     build_check = loaded(AGENTS / "tensix" / "agents" / "build_check.py")
     sub = tmp_path / "sub"
     sub.mkdir()
@@ -785,8 +778,7 @@ def test_tensix_build_check_runs_a_config_without_a_fidelity_at_hifi2(tmp_path: 
 def test_tensix_submission_is_graded_at_the_first_fidelity_that_passes(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Reproducer (12-04): a submission that set LoFi failed the 1e-2 bound on an FPU multiply although HiFi3 passes;
-    # the grader now owns the fidelity and climbs LoFi, HiFi2, HiFi3, HiFi4.
+    # The grader owns math fidelity and climbs LoFi, HiFi2, HiFi3, HiFi4 until the submission passes.
     sut = loaded(AGENTS / "tensix" / "agents" / "host.py")
     folder = tmp_path / "submissions" / "e3_gemm-kimik31-tool-r1"
     folder.mkdir(parents=True)
@@ -807,7 +799,6 @@ def test_tensix_submission_is_graded_at_the_first_fidelity_that_passes(
 def test_ttsim_grades_a_submission_at_the_fidelity_the_ladder_picks(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Reproducer (12-04): grade_one.py called host.run, so ttsim graded at the submission's own fidelity, not the ladder's.
     card = ModuleType("host")
     monkeypatch.setattr(
         card, "graded", lambda dev, folder: {"ok": True, "err": 0.001, "fidelity": "HiFi3"}, raising=False
@@ -853,7 +844,7 @@ def test_awareness_scores_a_known_call_an_invented_sdk_name_and_a_missing_unit()
 
     vocab = awareness.sdk_names()
     assert awareness.score("softhier", "Q10", "Call flex_redmule_wait() to block.", vocab) == (2, "")
-    # half of the SDK calls invented: invented primary names score 0 (codebook rubric, validated 12-07)
+    # half of the SDK calls invented: invented primary names score 0
     assert awareness.score("softhier", "Q10", "Poll flex_redmule_status() then flex_redmule_wait().", vocab) == (0, "H")
     # Spatz is RVV: softhier.Q5's reference is __riscv_vfmacc_vv_f32m8, so the name is SoftHier's own, not foreign
     assert awareness.score("softhier", "Q5", "Use __riscv_vfmacc_vv_f32m1.", vocab) == (2, "")
@@ -866,7 +857,7 @@ def test_awareness_scores_a_known_call_an_invented_sdk_name_and_a_missing_unit()
 def test_awareness_asks_every_question_once_from_parallel_workers(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
 ) -> None:
-    """Reproducer: threads shared run_agent's one HTTP connection (CannotSendRequest); workers are processes now."""
+    """Parallel awareness workers run in separate processes and ask every question once."""
     sys.path.insert(0, str(AGENTS))
     import argparse
 
@@ -905,7 +896,7 @@ def test_awareness_asks_every_question_once_from_parallel_workers(
 def test_an_empty_awareness_answer_is_asked_again_and_never_scored(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Reproducer: Kimi spent all 6,000 max_tokens on reasoning, returned no text, and the empty answer scored 0."""
+    """An empty reply is retried on the next run and never scored."""
     sys.path.insert(0, str(AGENTS))
     import argparse
 
@@ -1003,8 +994,8 @@ def test_awareness_with_docs_answers_after_reading_the_targets_manual(
 def test_awareness_with_docs_keeps_reasoning_and_answers_a_missing_page(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
 ) -> None:
-    """gpt-oss on vLLM (beverin, 12-06): the next turn carries each reply's reasoning, else its harmony prompt holds bare
-    tool calls and the parser fails (HTTP 500); a `read` of a page the tree lacks is an answer, not a dead worker."""
+    """Each docs turn carries the previous reply's reasoning, and reading a missing page returns an error string rather
+    than crashing the worker."""
     sys.path.insert(0, str(AGENTS))
     import awareness
 
@@ -1038,8 +1029,8 @@ def test_awareness_with_docs_keeps_reasoning_and_answers_a_missing_page(
 def test_awareness_with_docs_answers_without_tools_once_vllm_cannot_parse_the_tool_header(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
 ) -> None:
-    """gpt-oss on vLLM (beverin, 12-06): every resend of a long history fails on the tool-call header (HTTP 500), so
-    the question gets its answer without tools and is marked cut, never an endless retry."""
+    """When vLLM fails to parse the tool-call header (HTTP 500), docs_answer falls back to a tool-free turn and marks
+    the answer cut."""
     sys.path.insert(0, str(AGENTS))
     import awareness
     import run_agent
@@ -1066,8 +1057,7 @@ def test_awareness_with_docs_answers_without_tools_once_vllm_cannot_parse_the_to
 def test_awareness_with_docs_asks_for_the_answer_on_its_last_turn_and_survives_bad_arguments(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
 ) -> None:
-    """gpt-oss (beverin, 12-06): non-JSON tool arguments killed every worker, and the tool-free last turn came back
-    empty unless the model is told the docs calls are over."""
+    """Non-JSON tool arguments return an error to the model, and the final tool-free turn appends DOCS_DONE."""
     sys.path.insert(0, str(AGENTS))
     import awareness
 
@@ -1095,8 +1085,8 @@ def test_awareness_with_docs_asks_for_the_answer_on_its_last_turn_and_survives_b
 def test_awareness_with_docs_resamples_a_tool_call_leaked_into_the_answer(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
 ) -> None:
-    """gpt-oss on vLLM (beverin, 12-06): an unparsed tool call came back as content and was kept as the answer (14 of
-    204). It is resampled, then answered without tools, and a leaked line is never an answer."""
+    """A tool call leaked into message content is resampled and then answered without tools; leaked lines are never
+    treated as answered."""
     sys.path.insert(0, str(AGENTS))
     import awareness
 

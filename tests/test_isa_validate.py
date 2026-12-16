@@ -150,8 +150,7 @@ def test_every_recorded_tier_error_reproduces_within_slack(name: str) -> None:
     ],
 )
 def test_a_chebyshev_tier_reaches_what_its_degree_allows(name: str, bound: float) -> None:
-    """A degree n interpolant errs by about h^(n+1) / (n+1)! / 2^n on half-width h, plus Horner's rounding: the old
-    coefficients sat 3 to 90 times above that."""
+    """A degree-n interpolant stays within its approximation error bound plus Horner's rounding."""
     assert TABLE.approx[name].error_abs < bound
 
 
@@ -217,7 +216,6 @@ X86_ROWS = [
 ]
 
 
-# Reproducer: ISA gate runs the table's own spellings (ea07bdd)
 @pytest.mark.avx2
 @pytest.mark.parametrize(("isa", "dtype", "op"), by_isa(sample(X86_ROWS, 24)))
 def test_an_x86_row_the_host_runs_passes_the_gate(isa: str, dtype: str, op: str) -> None:
@@ -233,7 +231,6 @@ def test_an_approximation_tier_passes_the_gate(name: str) -> None:
     assert validate_tier(name, TABLE).ok is not False
 
 
-# Reproducer: ISA gate runs the table's own spellings (ea07bdd)
 @pytest.mark.avx2
 @pytest.mark.parametrize(
     "op, dtype, wrong",
@@ -336,7 +333,7 @@ def test_an_avx512_signature_in_the_wrong_order_fails_the_gate(op: str, dtype: s
 @pytest.mark.avx2
 @pytest.mark.parametrize("dtype", ["f64", "f32", "i64", "i32"])
 def test_an_avx2_compare_spells_less_than_in_the_order_of_its_signature(dtype: str) -> None:
-    """The float rows hid their predicate in a note, the integer rows passed (a, b) to a greater-than."""
+    """Both float and integer AVX2 ``lt`` rows evaluate ``a < b`` in their signature's operand order."""
     sut = validate("avx2", "lt", dtype, TABLE)
 
     assert sut.ok is True, sut.detail
@@ -387,7 +384,7 @@ def test_a_recipe_written_in_the_wrong_order_fails_the_gate(
     "op, dtype", [("mul", "i64"), ("min", "i64"), ("max", "i64"), ("mod", "i64"), ("mod", "i32"), ("land", "i32")]
 )
 def test_a_recipe_with_no_hand_written_kernel_runs_all_the_same(op: str, dtype: str) -> None:
-    """These rows had no kernel, so they stayed unverified: their ``code`` is the kernel now."""
+    """Recipe rows without a hand-written kernel execute their ``code`` directly through the gate."""
     sut = validate("avx2", op, dtype, TABLE)
 
     assert sut.ok is True, sut.detail
@@ -400,7 +397,6 @@ def test_a_signature_naming_an_operand_the_op_does_not_have_fails_the_gate() -> 
     assert sut.ok is False
 
 
-# Reproducer: a nan result fails the gate rather than comparing false (ea07bdd)
 @pytest.mark.avx2
 def test_a_nan_result_fails_the_gate_rather_than_comparing_false() -> None:
     source = str(kernel_c("avx2", "f64", "add", TABLE)).replace(
@@ -409,13 +405,11 @@ def test_a_nan_result_fails_the_gate_rather_than_comparing_false() -> None:
     assert math.isnan(compile_run(source, c_flags("avx2", "f64")))
 
 
-# Reproducer: a kernel that skips a spelling verifies nothing (ea07bdd)
 def test_a_kernel_that_skips_a_spelling_verifies_nothing() -> None:
     assert unexercised(TABLE.entry("avx2", "add", "f64"), "_mm256_mul_pd(a, b)") == ["_mm256_add_pd"]
     assert unexercised(TABLE.entry("avx2", "scatter", "f64"), "_mm256_storeu_pd(p, v)") == []
 
 
-# Reproducer: x86 kernels on ARM (ea07bdd)
 def test_no_x86_kernel_is_built_for_an_arm_isa() -> None:
     assert "#include <arm_neon.h>" in str(kernel_c("neon", "f64", "add", TABLE))
     assert "#include <arm_sve.h>" in str(kernel_c("sve", "f64", "add", TABLE))
@@ -516,7 +510,7 @@ def test_every_rvv_row_runs_correctly_under_qemu(dtype: str, op: str) -> None:
             "f16",
             "fma",
             {"signature": "(m1, m2, add, vl) -> v"},
-        ),  # reproducer (v0.1.7): the f16 rows run, not compile only
+        ),  # f16 rows execute under qemu rather than compile-only
         ("f64", "min", {"intrinsic": "__riscv_vfmax_vv_f64m1"}),  # also differs from minimumNumber on no NaN lane
         (
             "i64",
@@ -544,21 +538,18 @@ def test_the_arm_libmvec_calls_validate_under_qemu(isa: str, op: str) -> None:
     assert "qemu" in sut.basis
 
 
-# Reproducer: an isa the host lacks is unverified and not failed (ea07bdd)
 def test_an_isa_the_host_lacks_is_unverified_and_not_failed(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(validate_module, "host_can_run", lambda isa, dtype: False)
     assert validate("avx512", "add", "f64", TABLE).ok is None
     assert validate("avx512", "sin", "f32", TABLE).ok is None  # the tier stands, the library call did not run
 
 
-# Reproducer: a missing compiler is unverified and not failed (ea07bdd)
 def test_a_missing_compiler_is_unverified_and_not_failed(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(validate_module, "host_can_run", lambda isa, dtype: True)
     monkeypatch.setattr(validate_module, "c_compiler", lambda: None)
     assert validate("avx2", "add", "f64", TABLE).ok is None
 
 
-# Reproducer: the alias runs the same kernels (ea07bdd)
 def test_the_alias_runs_the_same_kernels() -> None:
     assert host_can_run("avx512_256", "f64") == host_can_run("avx512", "f64")
     assert kernel_c("avx512_256", "f64", "add", TABLE) == kernel_c("avx512", "f64", "add", TABLE)
@@ -591,13 +582,12 @@ MNEMONIC_ROWS = [
     (isa, dtype, op)
     for isa, target in TABLE.isas.items()
     for dtype in ("f64", "f32", "f16", "i64", "i32")
-    if (isa, dtype) != ("avx512", "f16")  # no FP16 kernel runs on the hosts this gate was checked on
+    if (isa, dtype) != ("avx512", "f16")  # AVX512-FP16 is not executed on hosts without AVX512-FP16
     for op, entry in target.entries(dtype).items()
     if entry.mnemonic and not entry.approximations
 ]
 
 
-# Reproducer: a masked form keeps its inactive lanes and computes its active ones (92b86b6)
 @pytest.mark.avx512
 @pytest.mark.parametrize(("isa", "dtype", "op"), MASKED_ROWS)
 def test_a_masked_form_keeps_its_inactive_lanes_and_computes_its_active_ones(isa: str, dtype: str, op: str) -> None:
@@ -607,7 +597,6 @@ def test_a_masked_form_keeps_its_inactive_lanes_and_computes_its_active_ones(isa
     assert "masked form ran" in sut.detail
 
 
-# Reproducer: The gate runs AVX-512 masked forms and reads a row's mnemonic in its disassembly (92b86b6)
 @pytest.mark.avx512
 def test_a_masked_form_that_keeps_the_wrong_lanes_fails_its_row() -> None:
     rows = TABLE.isas["avx512"].f64
@@ -622,7 +611,6 @@ def test_a_masked_form_that_keeps_the_wrong_lanes_fails_its_row() -> None:
     assert "masked form" in sut.detail
 
 
-# Reproducer: a rows mnemonic is what gcc prints for it (92b86b6)
 @pytest.mark.gcc
 @pytest.mark.parametrize(("isa", "dtype", "op"), sample(MNEMONIC_ROWS, 24))
 def test_a_rows_mnemonic_is_what_gcc_prints_for_it(
@@ -749,7 +737,6 @@ def test_a_reduction_that_skips_a_lane_fails(isa: str, dtype: str, op: str, fiel
     assert sut.ok is False, sut.detail
 
 
-# Reproducer: a verdict says a note stays unchecked (92b86b6)
 def test_a_verdict_says_a_note_stays_unchecked() -> None:
     sut = validate("avx2", "add", "f64", TABLE)
 
@@ -809,7 +796,7 @@ def test_every_cpu_target_converts_f16_and_bf16_storage_on_f32_lanes(isa: str, o
         TABLE.entry(isa, op, "f64")
 
 
-# Reproducer (12-04, v0.1.7): qemu 8.2 (CI, Ubuntu 24.04) keeps Zvfh experimental, so every f16 RVV kernel hit SIGILL.
+# qemu 8.2 keeps Zvfh experimental and requires x-zvfh=true, whereas qemu 9+ enables it by default.
 @pytest.mark.parametrize(("banner", "suffix"), [("8.2.2 (Debian 1:8.2.2+ds-0ubuntu1)", ",x-zvfh=true"), ("9.2.0", "")])
 def test_qemu_turns_on_zvfh_however_its_version_names_it(banner: str, suffix: str, tmp_path: pathlib.Path) -> None:
     qemu = tmp_path / "qemu-riscv64"

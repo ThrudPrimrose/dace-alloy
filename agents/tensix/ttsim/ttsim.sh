@@ -5,11 +5,9 @@
 # not cycle accurate). Each call gets its own /tmp and simulator folder, so parallel calls never share a device.
 #   ttsim.sh venv                       # once: $TTSIM_VENV with torch (CPU) and ttnn==0.63.0
 #   ttsim.sh python grade_one.py FOLDER # any command, inside the image on the simulator
-# TTSIM_VERSION: the newest ttsim release that runs tt-metal 0.63 (bisected 12-03): v1.3.0-v1.9.6 do through the shim
-# (the BAR path from v1.6.1). Later releases refuse what 0.63's firmware and LLK set: DBG_FEATURE_DISABLE bit 11
-# (v1.9.7+), config register 29 (v1.10.12+), the legacy ZEROACC mode (v1.16.0+); v1.0-v1.2 lack ZEROACC
-# clear_zero_flags. v1.17.1-p063 is v1.17.1 built from source with ttsim063.patch, which restores v1.9.6's handling of
-# those three. TTSIM_HOME holds the downloads, builds and the venv (default /scratch/$USER/ttsim); TTSIM_IMAGE the
+# TTSIM_VERSION (default v1.9.6): ttsim release compatible with tt-metal 0.63 through ttsim063_shim.c (v1.3.0-v1.9.6,
+# using the PCIe BAR path from v1.6.1 onward, or v1.17.1-p063 built from source with ttsim063.patch for 0.63 firmware
+# compatibility). TTSIM_HOME holds downloads, builds, and the venv (default /scratch/$USER/ttsim); TTSIM_IMAGE is the
 # v0.63.0 image.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -28,10 +26,8 @@ if [ "${1:-}" = venv ]; then
   exec "$0" patch
 fi
 if [ "${1:-}" = patch ]; then  # this venv only runs on ttsim: never ship it to the card
-  # ttsim does not model SFPLOADMACRO and tt-metal 0.63 has no switch for it (TT_METAL_DISABLE_SFPLOADMACRO came
-  # later): exp's fast-approximation path (softmax, exp_tile<true>) takes the plain approximation path instead.
-  # shortcut: ttsim's exp is then at least as accurate as the card's, so a kernel may pass here and fail there (the
-  # card catches it); never the reverse.
+  # ttsim does not model SFPLOADMACRO and tt-metal 0.63 has no runtime toggle for it, so route exp's fast-approximation
+  # path (softmax, exp_tile<true>) through the plain approximation path instead (at least as accurate as the card).
   exp_h=$(ls "$TTSIM_VENV"/lib/python3*/site-packages/ttnn/tt_metal/third_party/tt_llk/tt_llk_blackhole/common/inc/sfpu/ckernel_sfpu_exp.h)
   sed -i 's/if constexpr (FAST_APPROX \&\& APPROXIMATION_MODE)/if constexpr (false \&\& FAST_APPROX \&\& APPROXIMATION_MODE)  \/\/ ttsim.sh patch/' "$exp_h"
   echo "patched $(grep -c 'ttsim.sh patch' "$exp_h") branches of $exp_h"

@@ -229,8 +229,7 @@ note = "fill_tile(dst, value) writes value (a float) to every element of DST til
 # A matrix product of tiles on the FPU: C (one tile) += A (one row of K tiles) x B (one column of them), accumulated in
 # DST. The FPU reads f32 operands at TF32 (A keeps 10 mantissa bits, B 9; the math fidelity sets how many of them each
 # product keeps) with fp32_dest_acc_en; without it they are cut to bf16. 0.8x starts the hardware with SrcOrder::Reverse (matmul sends in0 to SrcB) and moves the
-# transpose flag to matmul_init; 0.6x's mm_init configures everything. Sources: alloy-workspace
-# notes/isa-research/tensix-matmul.md.
+# transpose flag to matmul_init; 0.6x's mm_init configures everything.
 [[ops.mma]]
 kind = "matmul"
 unit = "FPU"
@@ -239,14 +238,13 @@ init = { v06 = "mm_init(c0, c1, c16)", v08 = "compute_kernel_hw_startup<SrcOrder
 call = { v06 = "matmul_tiles(c0, c1, 0, 0, 0, false)", v08 = "matmul_tiles(c0, c1, 0, 0, 0)" }
 domain = [-1.0, 1.0]
 
-# Reductions and the prefix sum (design 2.8 of alloy-workspace notes/isa-design.md). A reduction runs on the FPU:
+# Reductions and prefix sum. A reduction runs on the FPU:
 # reduce_tile adds every data tile into one DST tile against a scaler tile (1 in the first row of each 16x16 face for
 # SUM and MAX), and REDUCE_SCALAR leaves the value at face 0 [0, 0] with zeros elsewhere; REDUCE_ROW and REDUCE_COL
 # leave one value per row (column 0) or per column (row 0). The FPU reads f32 data at TF32. The prefix sum runs on the
 # SFPU down each column of a tile, carrying the running totals in SFPU registers to the next tile of that column
 # (first = false), so no other SFPU call may run between two tiles of one column; along rows, transpose first and
-# after. Sources: alloy-workspace notes/isa-research/tensix-primitives.md (tt-metal reduce.h, cumsum.h, and the test
-# kernels reduce_w.cpp and cumsum.cpp at v0.63.0 and v0.81.1).
+# after.
 [[ops.reduce_add]]
 kind = "reduction"
 unit = "FPU"

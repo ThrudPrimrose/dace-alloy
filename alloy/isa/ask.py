@@ -1,19 +1,16 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""One abstract machine ISA (alloy-workspace notes/isa-design.md): a :class:`Request` names a target, an operation, and
-its operands (memory space, element type, shape, layout, swizzle); :func:`ask` answers :class:`Feasible`, possibly
-several instructions, :class:`Infeasible` (the target cannot: the reason and the nearest requests it takes), or
-:class:`Invalid` (the request is wrong on every target: the reason and what a valid one has). Both carry a
-:class:`Why` code.
+"""Unified abstract machine ISA query engine.
 
-Step 1 of the design: the answer comes from today's surfaces (the vector table, the math kernels, the SIMT rows, the
-Tensix rows, and the tile plans), wrapped, so every existing answer keeps its content and its check.
+A :class:`Request` specifies a target, operation, and operands (memory space, element type, shape, layout, swizzle).
+:func:`ask` returns :class:`Feasible` (one or more instructions), :class:`Infeasible` (with reason and nearest
+supported requests), or :class:`Invalid` (malformed on every target), backed by the vector tables, math kernels,
+SIMT rows, Tensix rows, and tile plans.
 
     python -m alloy.isa ask sm90 mma --a shared:f16:64x64:row_major:b128 --b shared:f16:64x64:col_major:b128 \
         --c register:f32:64x64
 
-:func:`ask_all` answers requests that run as one kernel (design section 2.4b): a copy into shared memory and the mma it
-fills are checked as the one tile program that runs both.
+:func:`ask_all` checks a multi-step kernel sequence together (for example, a shared-memory copy feeding an MMA).
 
     python -m alloy.isa ask-all sm90 'copy src=global:f16:64x64 dst=shared:f16:64x64:row_major:b128' \
         'mma a=shared:f16:64x64:row_major:b128 b=shared:f16:64x64:col_major:b128 c=register:f32:64x64'
@@ -1554,8 +1551,7 @@ def stock_ulp(op: str, dtype: str) -> float | None:
 
 
 def tensix_math(request: Request) -> Answer | None:
-    """A Tensix math function with an SFPI rung: the most accurate rung without a bound (12-07: Graupel needs f32, the
-    tile calls hold bf16), the tile call when ``max_ulp`` admits its error, pow composed from the rungs; else None."""
+    """Resolve a Tensix math request using SFPI rungs, stock tile calls when ``max_ulp`` allows them, or composed ``pow``."""
     dtype = dtype_of(request)
     if request.op == "pow" and request.max_ulp is None:
         return tensix_pow(request, dtype)

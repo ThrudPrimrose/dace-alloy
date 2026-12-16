@@ -38,7 +38,7 @@ def test_every_row_at_every_dtype_has_a_passing_gvsoc_run_of_its_current_code() 
 
 
 def test_every_planted_wrong_row_was_run_and_failed_its_check() -> None:
-    """The checks can fail: a vfsub spelled as add, and a 2D copy with its strides swapped, both ran and were caught."""
+    """The checks can fail: a vfsub spelled as add, and a 2D copy with swapped strides, both fail verification."""
     planted = softhier.recorded()["planted"]
 
     current = {(r.key(), d): softhier.digest(r, d) for r in softhier.planted() for d in r.dtypes}
@@ -180,7 +180,8 @@ def test_an_answer_includes_only_toolchain_and_sdk_headers_that_its_setup_names(
 
 
 def test_the_v1_header_replaces_the_sdks_own_because_the_sdk_headers_include_it_beside_themselves() -> None:
-    """A -I folder ahead of the SDK's does not win over a quoted include; a stale header broke the global barrier."""
+    """A -I folder ahead of the SDK's does not win over a quoted include, so the generated header replaces the SDK's
+    own."""
     assert softhier.ARCH_HEADER.endswith("--output-dir $SOFTHIER_SDK/runtime/runtime/include")
     for line in (softhier.build_line(), softhier.link_line()):
         assert re.findall(r"-I (\S+)", line) == ["$SOFTHIER_SDK/runtime/runtime/include"]
@@ -503,7 +504,6 @@ def test_a_reduction_of_no_elements_is_invalid() -> None:
 
 @pytest.mark.parametrize("op", ["sqrt", "abs", "neg"])
 def test_a_unary_vector_op_with_its_operand_is_answered_on_spatz(op: str) -> None:
-    # reproducer: the unary rows had no operand names, so a request with x raised KeyError: 'unary'
     answer = ask(Request("softhier", op, {"x": shared("f32", 300)}), verify=False)
 
     assert isinstance(answer, Feasible) and answer.unit == "spatz", answer
@@ -511,7 +511,7 @@ def test_a_unary_vector_op_with_its_operand_is_answered_on_spatz(op: str) -> Non
 
 @pytest.mark.parametrize("op", ["exp", "log", "pow", "tanh", "sin"])
 def test_a_math_function_is_a_libm_free_rung_that_builds_under_fast_math(op: str) -> None:
-    # reproducer: SoftHier had no math answer; a newlib call halts GVSoC and the build passes -ffast-math
+    # SoftHier math answers avoid newlib calls (which halt GVSoC) and build cleanly under -ffast-math.
     answer = ask(Request("softhier", op, {"x": shared("f32", 300)}), verify=False)
 
     assert isinstance(answer, Feasible) and answer.unit == "spatz", answer
@@ -529,7 +529,7 @@ def test_a_math_function_with_no_libm_free_rung_is_refused_with_the_reason() -> 
 
 
 def test_the_image_build_adds_the_whole_register_moves_gvsoc_lacks_with_their_rvv_encodings() -> None:
-    # reproducer: GCC emits vmv1r.v for vector register copies, and GVSoC halted silently on it
+    # GCC emits vmv1r.v for vector register copies, so the image patch adds RVV whole-register moves.
     root = pathlib.Path(softhier.__file__).parents[3]
     patch = (root / "helpers" / "softhier_gvsoc_vmvnr.patch").read_text()
     added = dict(re.findall(r"^\+\s+Instr\('(vmv\dr\.v)'\s*,\s*Format_OPIVI,\s*'([01 -]+)'\)", patch, re.MULTILINE))
@@ -537,20 +537,19 @@ def test_the_image_build_adds_the_whole_register_moves_gvsoc_lacks_with_their_rv
     # RVV 1.0: funct6 100111, vm 1, simm5 = nr - 1 in the vs1 field, funct3 OPIVI (011), opcode OP-V
     assert added == {f"vmv{n}r.v": f"100111 1 ----- {n - 1:05b} 011 ----- 1010111" for n in (1, 2, 4, 8)}
     assert all(f"vmv{n}r_v_exec" in patch for n in (1, 2, 4, 8))
-    # reproducer: SoftHier's Snitch cores (rv32imfdva) decode with the timed RVV model, not isa_rvv.py
+    # SoftHier's Snitch cores (rv32imfdva) decode with the timed RVV model, not isa_rvv.py.
     assert "isa_gen/isa_rvv_timed.py" in patch and "include/isa/rv32v_timed.hpp" in patch
     assert "isa_gen/isa_rvv.py" not in patch
     assert "softhier_gvsoc_vmvnr.patch" in (root / "helpers" / "build_softhier.sh").read_text()
 
 
 def test_the_harness_runs_one_worker_per_allocated_core_by_default() -> None:
-    # reproducer: the default of 8 workers left most of a Slurm allocation idle
     assert softhier.spec()["jobs"] == len(os.sched_getaffinity(0))
 
 
 def test_the_image_build_reads_a_vector_instructions_source_at_its_operand_slot() -> None:
-    # reproducer: GVSoC's vector unit read a .vi/.vx source at in_regs[i], the immediate's or scalar's slot, so a
-    # shift chained to a load read stale elements and log, log2, log10, pow and atan came out wrong
+    # The image patch indexes vector instruction sources by operand slot so chained .vi/.vx shifts read the right
+    # register.
     root = pathlib.Path(softhier.__file__).parents[3]
     patch = (root / "helpers" / "softhier_gvsoc_chaining.patch").read_text()
     fixed = re.findall(r"^\+\s+int in_reg = insn->in_regs\[insn->decoder_item->u\.insn\.args\[insn->nb_out_reg \+ i\]"
@@ -591,7 +590,7 @@ def math_rows() -> list[Json]:
             found[kernel] = {"name": kernel, "op": op, "dtype": "f32", "kind": "binary" if binary else "unary",
                              "fn": f"alloy_vec_{kernel}", "code": f"{answer.code}\n{strip_loop(kernel, binary)}",
                              "tol": math_kernel(op, "f32", kernel.rsplit("_", 1)[1]).error_ulp * 2.0**-23}  # fmt: skip
-        # f16 data (v0.1.7): the f32 rung on widened elements; its error, then one f16 rounding (2^-11 relative)
+        # f16 data: the f32 rung on widened elements; its error, then one f16 rounding (2^-11 relative)
         halves = {name: shared("f16", 300) for name in operands}
         answer = ask(Request("softhier", op, halves), verify=False)
         if not isinstance(answer, Feasible):
@@ -606,7 +605,6 @@ def math_rows() -> list[Json]:
 @pytest.mark.rvv
 @pytest.mark.parametrize("row", [r for r in math_rows() if r["dtype"] == "f16"], ids=lambda r: str(r["name"]))
 def test_a_softhier_f16_math_answer_compiles_for_risc_v_vector(row: Json, tmp_path: pathlib.Path) -> None:
-    # reproducer (12-04, v0.1.7): the f16 wrapper called __riscv_vfslidedown_vx_f32m1, which no compiler declares
     unit = tmp_path / "f16.c"
     unit.write_text(str(row["code"]))
 
@@ -636,9 +634,9 @@ def slot_rows() -> list[Json]:
             for name, call in SLOT_PROBES.items()]  # fmt: skip
 
 
-#: One instruction sequence per GVSoC vector bug, each -x for a loaded x in v1, written in assembly so no compiler
-#: choice hides it: a splat of a scalar register the core reuses at once (vmv.v.x read it when it ended), a load
-#: chained into .vi shifts (they read the wrong operand slot), and a whole-register move (not decoded).
+#: Instruction sequences for GVSoC vector hazards, each computing -x for a loaded x in v1 in assembly so no compiler
+#: choice hides it: splatting a scalar register the core immediately reuses, a load chained into .vi shifts, and a
+#: whole-register move.
 ASM_PROBES = {
     "gvsoc_splat_of_a_reused_register": "li t0, 0x80000000\nvmv.v.x v4, t0\nli t0, 0\nvxor.vv v2, v1, v4\n",
     "gvsoc_load_chained_into_vi_shifts": "vsrl.vi v2, v1, 16\nvsll.vi v2, v2, 16\nvsll.vi v3, v1, 16\n"
@@ -676,9 +674,7 @@ def test_every_math_function_with_a_softhier_answer_has_a_harness_row() -> None:
 
 @pytest.mark.softhier
 def test_every_softhier_math_answer_and_operand_slot_probe_runs_correct_on_gvsoc() -> None:
-    # reproducer: 10 of 35 math answers were wrong: atan (gcc folded its -0.0 sign mask to 0), log, log2,
-    # log10 and pow (GVSoC's vmv.v.x read its scalar after the core reused the register); the assembly probes fail on
-    # an unpatched GVSoC (the splat and the whole-register move)
+    # Runs all SoftHier math answers, operand-slot probes, and assembly probes on GVSoC and checks every verdict.
     image = os.environ.get("SOFTHIER_IMAGE")
     rows = math_rows() + slot_rows() + asm_rows()
 
@@ -690,7 +686,7 @@ def test_every_softhier_math_answer_and_operand_slot_probe_runs_correct_on_gvsoc
 
 
 def test_a_lookup_by_the_sdk_call_answers_the_row_that_spells_it(capsys: pytest.CaptureFixture[str]) -> None:
-    """E3: GPT-OSS looked up flex_dma_async_1d, the call SPEC.md names, and was refused 140 times."""
+    """Looking up a SoftHier SDK call name (such as ``flex_dma_async_1d``) returns the matching row."""
     code = main(["lookup", "softhier", "flex_dma_async_1d", "void*"])
 
     printed = capsys.readouterr().out
@@ -700,7 +696,7 @@ def test_a_lookup_by_the_sdk_call_answers_the_row_that_spells_it(capsys: pytest.
 
 
 def test_a_copy_needs_no_element_type_and_names_its_address_forms(capsys: pytest.CaptureFixture[str]) -> None:
-    """E3: 240 lookups left out the type and got argparse's usage text; bad DMA addresses crashed 43 kernels."""
+    """Looking up ``copy`` requires no element type and lists all copy rows along with their address forms."""
     code = main(["lookup", "softhier", "copy"])
 
     printed = capsys.readouterr().out

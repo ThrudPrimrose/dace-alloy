@@ -1,5 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
-"""Regression and reproducer tests for correctness bugs found during the 20-agent code review."""
+"""Correctness checks for range analysis, disassembly prediction, verification, machine parsing, and build paths."""
 
 import ast
 import math
@@ -18,7 +18,7 @@ from alloy.isa import mathcheck, mathkernels
 
 
 def test_ranges_sinh_negative_overflow_does_not_invert_interval() -> None:
-    """Reproducer: safe() previously returned +inf on negative overflow, inverting sinh([-1000, 1])."""
+    """sinh preserves interval ordering when the lower endpoint overflows negatively."""
     ev = ranges.Evaluation({"x": ranges.Interval(-1000.0, 1.0)}, [])
     got = ranges.expression(ast.parse("sinh(x)", mode="eval").body, ev)
     assert got is not None
@@ -28,7 +28,7 @@ def test_ranges_sinh_negative_overflow_does_not_invert_interval() -> None:
 
 
 def test_ranges_log_at_zero_and_log1p_at_minus_one_are_unproven() -> None:
-    """Reproducer: log([0, 10]) and log1p([-1, 10]) previously produced NaN endpoints that join() silently dropped."""
+    """log/log2/log10 at 0 and log1p at -1 produce unproven (None) intervals."""
     for expr, interval in (
         ("log(x)", ranges.Interval(0.0, 10.0)),
         ("log2(x)", ranges.Interval(0.0, 10.0)),
@@ -40,7 +40,7 @@ def test_ranges_log_at_zero_and_log1p_at_minus_one_are_unproven() -> None:
 
 
 def test_ranges_sin_cos_on_infinite_input_are_unproven() -> None:
-    """Reproducer: sin(+-inf) is NaN, so sin/cos over an unbounded interval must not claim [-1, 1]."""
+    """sin and cos over an unbounded interval remain unproven (None), since sin/cos of infinity is NaN."""
     for fn in ("sin", "cos"):
         ev = ranges.Evaluation({"x": ranges.EVERYTHING}, [])
         assert ranges.expression(ast.parse(f"{fn}(x)", mode="eval").body, ev) is None
@@ -49,7 +49,7 @@ def test_ranges_sin_cos_on_infinite_input_are_unproven() -> None:
 
 
 def test_ranges_contract_parses_negative_exponents_and_negative_upper_bounds() -> None:
-    """Reproducer: SPAN and ABOVE regexes rejected negative exponents (1e-6) and negative upper bounds."""
+    """Contract parsing accepts scientific notation with negative exponents and negative upper bounds."""
     assert ranges.contract("finite, 1e-6 <= x <= 10.0", "f64") == ranges.Interval(1e-6, 10.0)
     assert ranges.contract("finite, -10.0 <= x <= -1e-3", "f64") == ranges.Interval(-10.0, -1e-3)
     above = ranges.contract("finite, x > 1e-6", "f64")
@@ -57,7 +57,7 @@ def test_ranges_contract_parses_negative_exponents_and_negative_upper_bounds() -
 
 
 def test_ranges_add_sub_inf_and_int_pow_closed_form() -> None:
-    """Reproducer: inf + (-inf) leaked NaN endpoints; x**2 on [0, inf] lost non-negativity; large k looped O(k)."""
+    """Interval addition of opposite infinities avoids NaN, and integer powers use closed-form bounds."""
     ev_inf = ranges.Evaluation(
         {"a": ranges.Interval(math.inf, math.inf), "b": ranges.Interval(-math.inf, -math.inf)}, []
     )
@@ -75,7 +75,7 @@ def test_ranges_add_sub_inf_and_int_pow_closed_form() -> None:
 
 
 def test_ranges_unreadable_tasklet_poisons_written_transient() -> None:
-    """Reproducer: an unreadable tasklet previously returned writes=[] and left stale proven ranges intact."""
+    """An unreadable tasklet poisons the proven range of any transient it writes."""
     import dace
 
     sdfg = dace.SDFG("poison_test")
@@ -102,14 +102,14 @@ def test_ranges_unreadable_tasklet_poisons_written_transient() -> None:
 
 
 def test_predict_comment_regex_preserves_aarch64_immediates() -> None:
-    """Reproducer: split('#', 1) truncated AArch64 instructions like 'ldr q0, [x0, #16]' at '#'."""
+    """The disassembly comment regex strips trailing comments without truncating AArch64 '#' immediates."""
     assert predict.COMMENT.sub("", "q0, [x0, #16]").strip() == "q0, [x0, #16]"
     assert predict.COMMENT.sub("", "x8, x8, #4 // increment").strip() == "x8, x8, #4"
     assert predict.COMMENT.sub("", "0x10(%rdi), %zmm0  # 0x401000 <sym>").strip() == "0x10(%rdi), %zmm0"
 
 
 def test_predict_moved_memory_handles_decimal_and_rejects_bare_minus() -> None:
-    """Reproducer: MEMORY matched bare '-' (ValueError) and parsed decimal displacements in base 16."""
+    """moved_memory parses decimal and hexadecimal displacements and rejects a bare '-'."""
     insn_dec = predict.Instruction(0, "vmovupd", "16(%rdi), %ymm0")
     assert predict.moved_memory(insn_dec, "16(%rdi)") == (16, "%rdi")
     insn_hex = predict.Instruction(0, "vmovupd", "-0x20(%rdi), %ymm0")
@@ -119,7 +119,7 @@ def test_predict_moved_memory_handles_decimal_and_rejects_bare_minus() -> None:
 
 
 def test_verify_exact_rejects_dtype_mismatch() -> None:
-    """Reproducer: compare('exact') previously compared bytes without checking dtype (int32(0) == float32(0.0))."""
+    """Exact comparison rejects arrays whose dtypes differ even when their raw bytes match."""
     from alloy.evaluate import verify
 
     ref = np.array([0], dtype=np.int32)
@@ -128,7 +128,7 @@ def test_verify_exact_rejects_dtype_mismatch() -> None:
 
 
 def test_machine_sysfs_mib_gib_and_openmp_stack_suffixes(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Reproducer: parse_sysfs_size previously rejected M/G; openmp_stack_bytes crashed on MB/KB/GB."""
+    """parse_sysfs_size accepts K/M/G suffixes and openmp_stack_bytes accepts KB/MB/GB suffixes."""
     assert machine.parse_sysfs_size("32K") == 32 << 10
     assert machine.parse_sysfs_size("16M") == 16 << 20
     assert machine.parse_sysfs_size("1G") == 1 << 30
@@ -139,7 +139,7 @@ def test_machine_sysfs_mib_gib_and_openmp_stack_suffixes(monkeypatch: pytest.Mon
 
 
 def test_mathkernels_unary_plus_is_not_negated() -> None:
-    """Reproducer: Renderer.constant negated any ast.UnaryOp, turning +1.5 into -1.5."""
+    """Renderer.constant keeps unary plus positive instead of negating it."""
     renderer = mathkernels.Renderer("scalar", "f64")
     node = ast.parse("+1.5", mode="eval").body
     assert isinstance(node, ast.UnaryOp)
@@ -148,7 +148,7 @@ def test_mathkernels_unary_plus_is_not_negated() -> None:
 
 
 def test_mathcheck_spacing_at_flt_max_is_finite() -> None:
-    """Reproducer: nextafterf(FLT_MAX, INFINITY) - FLT_MAX was INF, turning finite errors into 0 ULP."""
+    """ULP spacing at FLT_MAX stays finite and positive."""
     body = mathcheck.DRIVER.split("static double spacing")[1].split("static void compare")[0].replace("@SUFFIX@", "f")
     src = (
         "#include <float.h>\n"
@@ -169,7 +169,7 @@ def test_mathcheck_spacing_at_flt_max_is_finite() -> None:
 
 
 def test_build_write_source_does_not_cross_dedup_languages(tmp_path: pathlib.Path) -> None:
-    """Reproducer: write_source previously reused a .c path for a .cpp candidate with identical text."""
+    """write_source keeps separate files for C and C++ candidates even when their rendered text is identical."""
     from alloy import configuration_matrix
     from alloy.backend.candidates import Candidate
 

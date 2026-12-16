@@ -32,9 +32,8 @@ def test_a_host_without_cpufreq_cpuinfo_or_lscpu_measures_its_clock_within_a_fif
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """an aarch64 kernel lists no cpu MHz and a container hides cpufreq; the measured clock still answers."""
-    # only cpufreq's maximum bounds a running clock: cpuinfo lists the current or the nominal clock, which a boosting
-    # core exceeds (3.56 GHz measured against a listed 2.6 GHz on a CI VM); a guest's cpufreq lists the maximum its
-    # virtual ACPI tables advertise, which the boosting host core exceeds too (2.96 GHz against 2.3 GHz on a CI VM)
+    # Only cpufreq's maximum bounds a running clock: cpuinfo lists the current or nominal clock, which a boosting
+    # core can exceed, and a guest's cpufreq reflects virtual ACPI tables rather than the host's boost clock.
     maximum = machine.cpufreq_hz()
     guest = re.search(r"^flags\s*:.*\bhypervisor\b", pathlib.Path("/proc/cpuinfo").read_text(), re.MULTILINE)
     without_sources(monkeypatch, "cpufreq", "cpuinfo", "lscpu")

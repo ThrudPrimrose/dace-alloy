@@ -1,7 +1,7 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Every episode attempt of the E3 runs in one table: finished (run.json), superseded (archived by e3_episodes.sh),
-and cut (a job that ended while the attempt ran; before 6a0c608 its folder was deleted, so its tokens are unknown).
+"""Build a CSV table of E3 episode attempts: finished (run.json), superseded (archived by e3_episodes.sh),
+and cut (interrupted when a Slurm job ended).
 
 Usage (on ault): python e3_ledger.py OUT.csv RUN [RUN ...]
 
@@ -92,7 +92,7 @@ def cut_rows(run: pathlib.Path, order: list[str], jobs: int, archived: set[str])
     """Attempts a job end cut: inferred from sacct, plus those an rm error in a job log names."""
     sub = run / "submissions"
     finished_at = {e: (sub / e / "run.json").stat().st_mtime for e in order if (sub / e / "run.json").is_file()}
-    # An rm error in a job log names a cut attempt directly (the old e3_episodes.sh raced a dying attempt).
+    # Also collect cut attempts named directly by rm errors in job logs.
     known = {
         e: out.stem.split("-")[1]
         for out in run.glob("e3-*.out")

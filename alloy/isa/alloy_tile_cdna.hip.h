@@ -6,7 +6,7 @@
 // transposed, K contiguous), or for f16 and bf16 with BRows as K x N row-major; C is M x N row-major, f32 or (CT)
 // _Float16, read and written: C = A x B + C, accumulated in f32. A K block is 128 bytes of a row
 // for every input type: 64 halves (f16, bf16) or 128 bytes (e4m3, e5m2: the FNUZ formats of gfx942, which gfx90a
-// lacks). Facts and sources: alloy-workspace notes/isa-research/tensor.md, sections 6 to 8.
+// lacks).
 #pragma once
 // alloy-only: file
 // Blocks between "// alloy-only: <tokens>" and "// alloy-end" belong to the named types only; tile.py inlines this
@@ -26,8 +26,8 @@ typedef double alloy_doublex4 __attribute__((ext_vector_type(4)));
 enum alloy_elem { ALLOY_F16, ALLOY_BF16, ALLOY_E4M3, ALLOY_E5M2 };
 
 // Two 32x32 MFMAs on one 16-byte chunk of A and of B per lane: its first 8 bytes, then its last 8 (K = 8 each for the
-// 2-byte types, K = 16 for the 1-byte types). The 2-byte types split the chunk with a shuffle: bit casts of its 8-byte
-// halves (.x, .y) gave wrong MFMA operands on MI300A in 12 agent kernels (ROCm 7.2, 12-07), the shuffle passed in all.
+// 2-byte types, K = 16 for the 1-byte types). The 2-byte types split the chunk via __builtin_shufflevector to avoid
+// misaligned or miscompiled 8-byte half bit-casts into MFMA operand registers.
 // alloy-only: mma
 template <int E>
 __device__ __forceinline__ alloy_floatx16 alloy_mfma(alloy_long2 a, alloy_long2 b, alloy_floatx16 acc) {

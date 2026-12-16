@@ -20,7 +20,7 @@ declare -A SIF=(
 # A build_check container sees only its own study folders (the run's alloy tree and submissions): not the serve key
 # in ROOT/.key, not the rest of /capstor or /iopsstor, so never mount ROOT itself. e3_beverin.sh writes runs under
 # ROOT-v2, and the feedback configurations (-score) under their own study folder, so each needs its mount or host.py
-# is missing in the episode. One image's studies only: beverin's pyxis rejects an EDF over ~4 KB (12-06).
+# is missing in the episode. Limit mounts to one image's studies so each EDF stays under beverin's ~4 KB pyxis limit.
 declare -A STUDIES=(
   [softhier-v1]="softhier softhier-score"
   [tt-metalium-v0.63.0]=tensix
@@ -55,7 +55,7 @@ print("[env]")
 for k, v in sorted(keep.items()):
     print(f"{k} = {json.dumps(v)}")
 ' "$IMAGES/$name.sqsh" "$sif" $(mounts "${STUDIES[$name]}") > "$EDF"
-  # pyxis on beverin fails "failed to parse environment definition file" from 4070 B on (4037 B passes).
+  # Keep EDF files under 4000 bytes to stay below pyxis's ~4 KB EDF parser limit.
   size=$(wc -c < "$EDF")
   (( size <= 4000 )) || { echo "$name.toml is $size B, over beverin's ~4 KB EDF limit" >&2; exit 1; }
   ssh beverin "cat > $IMAGES/$name.toml" < "$EDF"

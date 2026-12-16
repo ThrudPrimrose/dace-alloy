@@ -31,7 +31,7 @@ def ttnn_module(top_level_mode: bool) -> types.ModuleType:
 
 
 def test_tt_metal_06_gets_32_unpack_modes() -> None:
-    # reproducer: ttsim 0.63 accepted 64 modes and aborted later with "unpack_to_dest_mode vector must have 32 elements"
+    # tt-metal 0.63 requires exactly 32 unpack_to_dest_mode entries.
     config = ttsim_host.compute_descriptor(ttnn_module(top_level_mode=False), CONFIG)
     assert len(config.unpack_to_dest_mode) == 32
     assert config.unpack_to_dest_mode[2] is Mode.UnpackToDestFp32

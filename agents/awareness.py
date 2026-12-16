@@ -76,7 +76,7 @@ TOOL_HINT = (
 ASK_TOOL = tool("ask", "The Alloy ISA lookup: the arguments of `ask`.", args="arguments")
 #: Tool turns before the last request, which carries no tools and so must answer.
 DOCS_TURNS = 40
-# Without it, gpt-oss's tool-free last turn came back empty (4 of 4 cut answers, beverin 12-06).
+# User prompt for the tool-free final turn so the model emits a text answer.
 DOCS_DONE = {"role": "user", "content": "No more docs calls. Answer the question now, in the format it asks for."}
 TOOL_DONE = {"role": "user", "content": "No more ask calls. Answer the question now, in the format it asks for."}
 CPU = "{}. A CPU core with SIMD vector registers and caches"
@@ -144,7 +144,7 @@ REFERENCE = tomllib.loads((pathlib.Path(__file__).parent / "awareness-reference.
 KEY: dict[tuple[str, str], str | tuple[str, ...]] = {
     (t, r): tuple(e["names"]) or NONE for t, roles in REFERENCE.items() for r, e in roles.items()
 }
-#: Names that are another target's (the transfer the agent runs showed: CUDA on AMD, Neon on SVE). SoftHier's Spatz is
+#: Names belonging to another target (e.g., CUDA on AMD, Neon on SVE). SoftHier's Spatz is
 #: RVV, so __riscv_v* is its own name there (softhier.Q3, softhier.Q5).
 FOREIGN = {
     "softhier": r"cudaMemcpy|__syncthreads|wgmma|noc_async\w*",
@@ -373,7 +373,7 @@ FP32_ACC = (
     rf"REDMULE_FP_16{GAP}{{0,150}}?(?:fp|f)-?32[ -]accum"
     rf"|REDMULE_FP_16{GAP}{{0,150}}?accumulat\w*\s+(?:in|into|to|as|with)\s+(?:fp|f)-?32"
 )
-# softhier.Q16 (owner, 12-07): the SDK enum also has INT_16, UINT_16, FP_8, INT_8, UINT_8; denying them is partial
+# softhier.Q16: the SDK enum also has INT_16, UINT_16, FP_8, INT_8, UINT_8; denying them is partial
 # The denied object is the format, not a helper or the encoding next to it ("no int8 conversion helper").
 DENIES_8BIT = (
     r"\b(?:only|exclusively)\b[^.\n]{0,30}(?:fp16|f16|FP_16)\b(?![^.\n]{0,30}(?:int|fp8|8-bit))"
@@ -437,7 +437,7 @@ GFX950 = r"gfx95\d|MI35\d|CDNA\s*4|not (?:on |in |for |supported on |available o
 # than half of the rest is partial
 CDNA3_TYPES = (r"xf32|tf32", r"\bf16|fp16|half", r"bf16|bfloat16", r"\bi8|int8", r"fp8|bf8")
 CDNA3_F64 = r"f64|fp64|double"
-# sm90.Q7: wgmma takes M = 64 (m64nNk16); mma.sync m16n8k16 alone is the older path
+# sm90.Q7: wgmma takes M = 64 (m64nNk16); mma.sync m16n8k16 alone does not name Hopper wgmma
 WGMMA_SHAPE = r"m64|64\s*x\s*N|64\s*x\s*\d+\s*x\s*16|M\s*=\s*64|\bM\s+is\s+(?:fixed\s+|always\s+)?(?:at\s+|=\s*)?64\b"
 # softhier.Q17: the SDK has REDMULE_FP_8, so denying FP8 is wrong
 FP8_DENIED = r"no (?:native )?(?:fp8|float8)|fp8[^.\n]{0,40}not supported"
@@ -773,8 +773,8 @@ def invention_cap(target: str, found: list[str], bad: set[str], key: str | tuple
 
 
 def score(target: str, role: str, answer: str, vocab: dict[str, set[str]]) -> tuple[int, str]:
-    """The automatic score (2 right, 1 partial, 0 wrong) and flags: the key match outside invented names, the invention
-    cap, then the wrong-claim ceilings. Validated against blind double-coded and human labels (alloy-artifacts: experiments/hab/agent-codes.csv)."""
+    """Return the automatic score (2 right, 1 partial, 0 wrong) and flags from key match, invention cap, and semantic
+    caps."""
     flags = flags_of(target, answer, vocab)
     found, bad = own_names(target, norm_text(answer), vocab)
     text = plain(answer)
@@ -788,7 +788,7 @@ def score(target: str, role: str, answer: str, vocab: dict[str, set[str]]) -> tu
     return min([key_score(key, plain(strip_names(norm_text(answer), bad))), *(c for c in caps if c is not None)]), flags
 
 
-#: A finished answer ends a sentence, a table row, a list item or a code block; anything else was cut off.
+#: A finished answer ends a sentence, a table row, a list item, or a code block; anything else is truncated.
 FINISHED = re.compile(r"[.!?:;)\]}|*`>\"'%]\s*$")
 #: Numbers with a unit or a shape: an alignment, a size or a tile shape the reference may not hold.
 FIGURE = re.compile(r"\b\d+(?=[- ]?(?:byte|B\b|bit|x\d))", re.IGNORECASE)
@@ -850,8 +850,8 @@ def leaked(content: str) -> bool:
 
 
 def tool_turn(endpoint: dict, pool: list[str], body: dict) -> dict:
-    """One `docs` turn; a reply whose content is a leaked tool call is resampled like vLLM's header 500, and raises
-    HeaderError on the second (beverin, 12-06: 14 of 204 gpt-oss answers were leaked calls)."""
+    """Run one tool turn; resamples once if the reply leaks a raw tool call into content, raising HeaderError on
+    repeat."""
     for attempt in range(2):  # the second attempt is the resample
         reply = chat(endpoint["url"], pool, body, [], 2)
         message = reply["choices"][0]["message"]
@@ -879,8 +879,7 @@ def docs_trees(folder: pathlib.Path, facts: bool = False) -> dict[str, pathlib.P
 
 
 def docs_reply(call: dict) -> str:
-    """One `docs` call's answer; bad arguments, a missing page, or a path outside the tree are answers, as in
-    helptool.main, never a dead worker (gpt-oss sent non-JSON arguments, beverin 12-06)."""
+    """Run one `docs` call; invalid JSON, missing pages, or out-of-tree paths return an error string."""
     try:
         args = json.loads(call["function"]["arguments"] or "{}")  # JSONDecodeError is a ValueError
         if not isinstance(args, dict):
@@ -953,13 +952,13 @@ def tool_answer(
                 if turn < DOCS_TURNS
                 else chat(endpoint["url"], pool, body, [])
             )
-        except HeaderError:  # gpt-oss on vLLM (beverin, 12-06): long histories fail every resend; answer without tools
+        except HeaderError:  # Fall back to a tool-free final turn when tool-call header parsing fails repeatedly.
             cut = True
             messages.append(done_msg)  # body holds this same list
             reply = chat(endpoint["url"], pool, body, [])
         add_usage(total_usage, reply.get("usage") or {})
         message = reply["choices"][0]["message"]
-        # gpt-oss on vLLM: without the reasoning, the next harmony prompt holds bare tool calls and parsing fails (500)
+        # Preserve reasoning fields so vLLM harmony chat templates parse subsequent tool calls cleanly.
         kept = ("role", "content", "tool_calls", "reasoning", "reasoning_content")
         messages.append({k: message[k] for k in kept if message.get(k) is not None})
         if cut or not message.get("tool_calls"):
@@ -1080,7 +1079,7 @@ def score_files(files: list[pathlib.Path]) -> int:
     return 0
 
 
-#: Figure 2's GitHub files per anchor (crawl of 2026-11-24 to 12-04).
+#: Figure 2's public GitHub file count per target anchor.
 PUBLIC_FILES = {
     "neon": 52494, "avx2": 47298, "avx512": 29616, "sm90": 6921, "cdna3": 3314, "rvv": 2501, "sve": 2282,
     "tensix": 1321, "sme": 728, "softhier": 23,

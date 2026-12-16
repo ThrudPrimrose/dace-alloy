@@ -40,7 +40,7 @@ def test_the_docs_md_packets_of_plugin_toml_list_exactly_the_pages_on_disk() -> 
 
 
 def test_no_docs_md_page_holds_a_word_with_a_lost_pdf_ligature() -> None:
-    # reproducer: the RVV page read "v�rst" and "�eld", so a grep for vfirst or field found nothing
+    # PDF ligatures (such as "fi") must expand cleanly rather than leaving replacement characters.
     broken = {
         page.parent.name: len(LOST_LIGATURE.findall(page.read_text())) for page in SKILLS.glob("docs-md-*/SKILL.md")
     }
@@ -48,7 +48,6 @@ def test_no_docs_md_page_holds_a_word_with_a_lost_pdf_ligature() -> None:
     assert not {name: n for name, n in broken.items() if n}, broken
 
 
-# Reproducer: docs-md must expose the exact same build_check tool surface as tool (alloy-isa), while none does not
 @pytest.mark.parametrize(
     ("docs_packet", "tool_packet", "language"),
     [
@@ -135,7 +134,6 @@ def test_a_docs_md_packet_opens_with_an_index_of_every_other_page(packet: str, m
     assert len(page_lines(pages[0])) <= 600
 
 
-# Reproducer: the index named pages `docs-md-softhier-01-all.md` with sections guessed from table captions
 @pytest.mark.parametrize("packet", ["tensix", *ISA])
 def test_every_index_line_number_lands_on_the_section_it_names(packet: str) -> None:
     pages = index_entries(packet)
@@ -159,8 +157,7 @@ def test_the_softhier_index_lists_the_rvv_numbered_sections_and_the_sdk_headers(
     assert "runtime/runtime/include/flex_runtime.h" in titles
 
 
-# Reproducer: an inline ```code``` span toggled the fence state, so every ACLE chapter after State management fell into
-# that one page, and the YAML comments "# LaTeX specific variables" became pages of their own
+# Inline code spans do not toggle fence state, and YAML frontmatter comments do not become headings.
 def test_a_markdown_source_splits_at_its_headings_outside_front_matter_and_fences_and_drops_front_matter() -> None:
     lines = ["---", "# LaTeX specific variables", "toc: true", "---", "# Preface", "text", "# Intro", "## Scope",
              'A ```"za"``` span', "```c", "# not a heading", "```", "# Neon", "## Types", "# Notices", "legal"]  # fmt: skip
@@ -170,7 +167,7 @@ def test_a_markdown_source_splits_at_its_headings_outside_front_matter_and_fence
     assert sut == [Chapter("Intro", 6, 12, ((1, "Scope"),)), Chapter("Neon", 12, 14, ((1, "Types"),))]
 
 
-#: The running page headers and footers each PDF repeated on every page.
+#: The running page headers and footers each PDF repeats on every page.
 RUNNING = re.compile(
     r"^\**(PTX ISA, Release|CUDA C\+\+ Programming Guide, Release|CUDA Math API Reference Manual, Release)"
     r'|^"AMD Instinct MI[23]00" Instruction Set Architecture$|^(Vol\. 2[A-D] \d+-\d+|\d+-\d+ Vol\. 2[A-D])$'
@@ -178,7 +175,6 @@ RUNNING = re.compile(
 )
 
 
-# Reproducer: "INSTRUCTION SET REFERENCE, V" stood 714 times in the x86 V page, "PTX ISA, Release 9.4" 755 times
 def test_no_docs_md_page_repeats_the_pdf_running_headers_and_footers() -> None:
     repeated = {
         page.parent.name: n
@@ -211,8 +207,7 @@ def test_a_packet_holds_what_the_e3_kernels_of_its_target_need(
     assert [word for word in words if word not in text] == []
 
 
-# Reproducer: "PCONFIG—Platform Configuration" opened its page as a header box and also ran in the footer, so dropping
-# every recurring header text dropped the instruction's heading
+# An instruction heading at the top of a page stays even when the same text also appears in running footers.
 def test_an_instruction_heading_atop_a_page_survives_while_its_running_footer_goes() -> None:
     lines = page_lines("docs-md-x86-04-chapter-4-instruction-set-reference-m-u")
 

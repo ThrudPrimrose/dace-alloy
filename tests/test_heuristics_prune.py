@@ -107,7 +107,6 @@ def test_a_constant_innermost_extent_is_a_known_trip_count_and_a_symbolic_one_is
     assert prune.facts(only_scope(axpy)).trip_counts == (None,)
 
 
-# Reproducer: a map around a nested sdfg counts the nested innermost map not itself (1111330)
 def test_a_map_around_a_nested_sdfg_counts_the_nested_innermost_map_not_itself() -> None:
     inner = dace.SDFG("inner")
     inner.add_array("x", [64], dace.float64)
@@ -186,8 +185,8 @@ def test_the_sweep_builds_the_defaults_first_and_skips_the_pruned_cells(tmp_path
 def test_a_scope_that_vectorizes_only_in_a_non_default_cell_keeps_its_vector_cells(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Regression: "nothing vectorizes" read only each compiler's default build, so a loop that vectorizes once an
-    emission form or an FP level allows it lost its width and tail cells before they were built."""
+    """Vector width and tail cells stay whenever a non-default cell (such as an emission form or FP level) vectorizes
+    the loop, even when the compiler's default build does not."""
     matrix = gcc_only(tmp_path)
     program = scopes.outline(axpy.to_sdfg(), matrix.libm_calls)
     compiled: list[Candidate] = []

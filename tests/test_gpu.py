@@ -37,8 +37,8 @@ unit.hip:2:1: remark:     LDS Size [bytes/block]: 512 [-Rpass-analysis=kernel-re
 """
 
 
-#: Stands in for a device compiler: answers the report recorded for the unit's block. ``spill_at`` is the block a real
-#: compiler ran out of registers at.
+#: Stands in for a device compiler: answers the report recorded for the unit's block. ``spill_at`` is the block size
+#: that triggers register spills.
 RECORDED_COMPILER = """#!{python} -I
 import pathlib, re, sys
 
@@ -154,7 +154,6 @@ def test_occupancy_past_saturation_does_not_reorder_shapes() -> None:
     assert gpu.rank_key(*first) == gpu.rank_key(*second)[:3] + (False, 40)
 
 
-# Reproducer: wave64 ranks a 32-wide row lower (7d94b16)
 def test_a_row_of_half_a_wavefront_ranks_below_a_full_one_on_hip_only() -> None:
     half = ((32, 8, 1), gpu.Usage(40, 0, 0), 0.5)
     full = ((64, 4, 1), gpu.Usage(40, 0, 0), 0.5)
@@ -163,7 +162,6 @@ def test_a_row_of_half_a_wavefront_ranks_below_a_full_one_on_hip_only() -> None:
     assert gpu.rank_key(*full, gpu.LANES["hip"]) < gpu.rank_key(*half, gpu.LANES["hip"])
 
 
-# Reproducer: the GPU path ignored the task's dialect (7d94b16)
 def test_the_gpu_form_follows_the_task_language_and_else_the_image() -> None:
     from hpcagent_bench.categories import Language, SourceMode
     from hpcagent_bench.harness.task import Task

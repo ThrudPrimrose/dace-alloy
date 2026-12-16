@@ -66,8 +66,7 @@ def test_a_scope_touching_one_vector_stops_growing_at_the_program_cap(tmp_path: 
 def test_a_timing_size_never_outgrows_the_memory_the_machine_has(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # A cache-only cap picked a 2 GiB-per-array preset on a CI runner with a large L3 and the reference ran out of
-    # memory; the memory cap must bind when it is the smaller one.
+    # When available memory is smaller than the cache-based target, the memory cap bounds the timing size.
     program, _ = program_and_cases(tmp_path, "row_sum", ROW_SUM_MANIFEST)
     manifest = write_manifest(tmp_path, "row_sum", ROW_SUM_MANIFEST)
     available = 64 * 2**20
@@ -167,7 +166,7 @@ def test_a_scope_reached_after_the_deadline_is_not_timed_and_links_its_reference
 def test_a_sum_that_rounded_alike_on_every_draw_stays_a_candidate_at_the_larger_timing_size(
     tmp_path: pathlib.Path,
 ) -> None:
-    """Reversing a sum rounds differently once the rows are long; the small draws called the output reproducible."""
+    """Reversing a sum rounds differently on long rows even when small verification draws match identically."""
     program, cases = program_and_cases(tmp_path, "row_sum", ROW_SUM_MANIFEST)
     init, summing = program.scopes
     good = build(summing, Candidate("c", "gcc"), FEW_REPS, tmp_path / "good", {})
@@ -200,29 +199,24 @@ def measured(median: float, spread: float = 0.1, status: str = "pass") -> timing
     return timing.Measured(median, median - spread, median + spread, verify.Verdict(status))  # type: ignore[arg-type]
 
 
-# Reproducer: a candidate whose interval overlaps the reference does not win (e35a995)
 def test_a_candidate_whose_interval_overlaps_the_reference_does_not_win() -> None:
     final = {timing.REFERENCE: measured(1.0), "close": measured(0.95)}
 
     assert timing.winner_of(final, ["close"]) == timing.REFERENCE
 
 
-# Reproducer: the fastest clear candidate wins past a wide faster one (e35a995)
 def test_the_fastest_clear_candidate_wins_past_a_wide_faster_one() -> None:
     final = {timing.REFERENCE: measured(1.0), "wide": measured(0.5, 0.6), "clear": measured(0.7)}
 
     assert timing.winner_of(final, ["wide", "clear"]) == "clear"
 
 
-# Reproducer: a failed candidate never wins (e35a995)
 def test_a_failed_candidate_never_wins() -> None:
     final = {timing.REFERENCE: measured(1.0), "wrong": measured(0.1, status="fail")}
 
     assert timing.winner_of(final, ["wrong"]) == timing.REFERENCE
 
 
-# Reproducer: ls3df_scf's screen grew Lb 21 -> 54 for the cache, the reference timed out there and the whole search
-# ended with no timing
 def test_a_scope_whose_reference_fails_at_the_grown_size_is_timed_at_its_preset(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

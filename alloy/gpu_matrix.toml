@@ -3,7 +3,7 @@
 # compiler (its baseline, compile, and link flags), `driver` replaces that block's driver; a compiler without `bench`
 # carries its own `compile` (with {arch} and {cuda}) and `link` flags; `report` makes the compiler print each
 # kernel's registers and spills, which speculative mode ranks. A compiler or flag this machine does not take fails its
-# build and drops out. Flags checked on 2026-11-16 against nvcc 13.3, clang 21, and ROCm 7.1 clang 20.
+# build and drops out.
 
 [compilers.nvcc]
 dialect = "cuda"

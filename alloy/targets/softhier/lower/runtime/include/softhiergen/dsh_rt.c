@@ -89,9 +89,9 @@ static void fold_slots(void* out, const void* slots, uint32_t count, uint32_t dt
     dsh_vfence();
 }
 
-// Every cluster in turn pushes `bytes` from src (+ p * src_step for peer p) to dst + sender * bytes on each peer, a
-// global barrier after each turn. All clusters pushing at once never finishes on the v1 model (seen 2026-11-19);
-// one sender at a time is the pattern bcast and scatter run.
+// Every cluster in turn pushes `bytes` from src (+ p * src_step for peer p) to dst + sender * bytes on each peer,
+// followed by a global barrier after each turn. Serializing senders avoids deadlocks on the SoftHier v1 interconnect
+// and matches the bcast/scatter pattern.
 static void push_in_turns(void* dst, const void* src, uint32_t bytes, uint32_t src_step) {
     uint32_t me = flex_get_cluster_id();
     for (uint32_t sender = 0; sender < ARCH_NUM_CLUSTER; ++sender) {

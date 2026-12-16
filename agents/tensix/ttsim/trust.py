@@ -5,8 +5,8 @@
     python trust.py setup AGENTS WORK     # WORK/<pass>/: the card-graded kernels of card_verdicts.json, and mutants
     python trust.py report WORK           # agreement with the card, mutants caught, repeat and version agreement
 
-1. Agreement: every kernel the card graded (card_verdicts.json, the card's AGENT-VERDICT lines of the alloy-tenstorrent
-   agents job, 11-18 to 11-20) gets ttsim's verdict; ok must match and, where both measured it, the error too.
+1. Agreement: every kernel in card_verdicts.json receives a ttsim verdict; ok must match and, when both report
+   an error magnitude, the errors must agree.
 2. Mutants: each card-correct kernel with a seeded bug (an operator swapped, the wrong DST tile packed, a missing
    wait) must fail on ttsim, or the filter lets wrong kernels through to the card.
 3. Stability: the same folder graded twice on one release, and on two releases, gets the same verdict.

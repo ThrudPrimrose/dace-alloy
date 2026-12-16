@@ -1,6 +1,6 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
-"""Intrinsic tasklets (owner, 11-19): a scope's innermost loop rewritten so that its body is one DaCe tasklet spelled
-from the ISA lookup's checked rows (``alloy/isa/intrinsics.toml``).
+"""Intrinsic tasklets: rewrite a scope's innermost loop into a DaCe tasklet backed by checked ISA rows
+(``alloy/isa/intrinsics.toml``).
 
 :func:`admit` reads each innermost loop's body as one expression per write: elementwise arithmetic on contiguous
 loads into contiguous stores, or one sum, min or max into a scalar. :func:`rewrite` splits an admitted loop in two: a

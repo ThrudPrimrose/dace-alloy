@@ -43,10 +43,10 @@ elif [ "$STUDY" = softhier ]; then  # docs: the bench's docs-md-softhier pages
   # docs-facts: the same pages plus the Alloy catalog page of the target
   mkdir -p docs-facts/alloy && cp -r docs/. docs-facts/ \
     && "$PYTHON" "$ALLOY/agents/tools/facts.py" softhier > docs-facts/alloy/FACTS.md && export FACTS_TREE=$RUN/docs-facts
-elif [ -n "${TT_DOCS_TREE:-}" ]; then  # explicit legacy raw tt-metal tree override
+elif [ -n "${TT_DOCS_TREE:-}" ]; then  # explicit raw tt-metal tree override
   export TT_DOCS_TREE
   "$PYTHON" "$ALLOY/agents/tools/helptool.py" docs fetch
-else  # docs: section-indexed docs-md-tensix pages matching the frozen E3 protocol
+else  # docs: section-indexed docs-md-tensix pages
   mkdir -p docs && cp -r "$ALLOY"/alloy/hb_plugin/skills/docs-md-tensix-* "$ALLOY"/alloy/hb_plugin/skills/tt-metal-* docs/ \
     && export DOCS_TREE=$RUN/docs
 fi
@@ -72,7 +72,7 @@ episode() {
   # Only a finished episode is graded: a verdict of a crashed one would count as progress and resubmit e3.sh's job forever.
   if [ "$GRADE" != 0 ] && [ -s "$out/run.json" ] && [ ! -s "$out.verdict" ]; then
     if [ "$STUDY" = softhier ]; then
-      rm -f "$out/verdict.json"  # runs before 12-01 gave agents a `run` tool that left one: only this grade's counts
+      rm -f "$out/verdict.json"  # clear any stale verdict before grading
       singularity exec -B "$RUN" -B /scratch/ybudanaz "$SOFTHIER_IMAGE" python3 "$ALLOY/agents/softhier/host.py" grade \
         "$1" "$out" > "$out.verdict.part" 2>&1 || true
       # Move only when host.py wrote verdict.json so a killed/OOM container is retried rather than marked graded.

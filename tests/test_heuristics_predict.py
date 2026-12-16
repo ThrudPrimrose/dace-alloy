@@ -279,7 +279,8 @@ def test_the_pick_is_the_correct_build_with_the_fewest_cycles_and_a_tie_goes_to_
 
 
 def test_a_reduction_takes_a_verified_reassociated_build_predicted_cheapest_and_a_tie_its_default_level() -> None:
-    """Only reassociation vectorizes an FP sum: capped at ``contract``, a reduction never took the build that does."""
+    """Only reassociation vectorizes an FP sum, so a verified reassociated build wins when predicted cheapest while a
+    tie falls back to ``contract``."""
     sdfg = load_program(f"{REDUCTIONS}:row_sum").to_sdfg()
     scope = next(s for s in scopes.outline(sdfg, MATRIX.libm_calls).scopes if s.has_reduction)
     strict, contract, reassoc = (a_build(Candidate("c", "gcc", fp_level=lv)) for lv in ("", "contract", "reassoc"))
@@ -445,8 +446,8 @@ BLOCK_TASKLET = """for (i = 0; i < N; i += 1) {
 
 
 def test_every_statement_of_a_tasklet_rendered_as_a_block_names_that_tasklet(tmp_path: pathlib.Path) -> None:
-    """the write of a WCR tasklet sits inside its block, without a comment of its own; a contracted build puts
-    the fused multiply-add on that line, so the loop named no tasklet and a scope's other loops dropped it."""
+    """The write of a WCR tasklet sits inside its block without a comment of its own, so every statement in the block
+    inherits the block's tasklet label."""
     source = tmp_path / "v0.c"
     source.write_text(BLOCK_TASKLET)
 
@@ -643,8 +644,8 @@ def test_a_plain_access_is_no_atomic(mnemonic: str) -> None:
 
 @pytest.mark.gcc
 def test_a_parallel_sum_through_an_atomic_per_element_is_predicted_at_a_team_of_one(tmp_path: pathlib.Path) -> None:
-    """CPF renders a map's WCR as ``omp atomic update``; every thread takes its turn on one address, so the
-    prediction never spreads that loop over the cores (it rated the atomic build three times cheaper than serial)."""
+    """CPF renders a map's WCR as ``omp atomic update``; every thread serializes on one address, so the prediction
+    never spreads that loop over the cores."""
     scope = only_scope(atomic_total)
     built = build(scope, Candidate("c", "gcc"), MATRIX, tmp_path, {})
 
@@ -660,9 +661,8 @@ def test_a_parallel_sum_through_an_atomic_per_element_is_predicted_at_a_team_of_
 def test_an_atomic_update_per_element_handles_one_element_per_iteration_whatever_its_read_modify_write_moves(
     tmp_path: pathlib.Path,
 ) -> None:
-    """an atomic add of a double is a load, a compare-and-swap and the array's own load, three 8-byte accesses
-    of which only the array's is per element; counted by bytes, the loop took three elements an iteration and was
-    predicted three times too cheap. Each atomic update is one element."""
+    """An atomic double add performs a load, a compare-and-swap, and the array load, yet handles one element per
+    iteration regardless of the bytes moved."""
     scope = only_scope(atomic_total)
     built = build(scope, Candidate("c", "gcc"), MATRIX, tmp_path, {})
 
@@ -680,9 +680,8 @@ def axpy_in_place(a: dace.float64[N], b: dace.float64[N]) -> None:
 
 
 def test_an_update_in_place_counts_as_a_read_and_a_write_of_its_element() -> None:
-    """``a[i] += 2 * b[i]`` is one WCR memlet on ``a``, and the element is read and written: three accesses per
-    element. Counted as two, a vector loop moving 3 x 64 bytes took 12 elements an iteration instead of 8, and the
-    memory term saw a third less traffic."""
+    """``a[i] += 2 * b[i]`` uses one WCR memlet on ``a`` that both reads and writes the element, totaling three
+    accesses per element."""
     facts = set(predict.innermost_maps(only_scope(axpy_in_place).sdfg).values())
 
     assert [f.accesses for f in facts] == [3]
@@ -695,9 +694,8 @@ def first_order_recurrence(a: dace.float64[N], b: dace.float64[N]) -> None:
 
 
 def test_a_sequential_loop_counts_its_own_accesses_and_iterations_like_a_map() -> None:
-    """a scope whose innermost loop is sequential (a recurrence, an expanded scan) had no map facts: its loop
-    fell back to one access per element, so a scalar loop moving three elements' bytes took three elements an
-    iteration, and it weighed as much as a map of any size beside it."""
+    """A scope whose innermost loop is sequential (such as a recurrence or an expanded scan) counts its array accesses
+    and iteration volume like a map."""
     facts = predict.innermost_maps(only_scope(first_order_recurrence).sdfg)
 
     assert {f.accesses for f in facts.values()} == {3}

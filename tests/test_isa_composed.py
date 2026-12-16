@@ -1,5 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
-"""The N-element reduction and scan programs an answer hands out (review R12): they run, and a wrong join fails."""
+"""The N-element reduction and scan programs an answer hands out: they run, and a wrong join fails."""
 
 import dataclasses
 

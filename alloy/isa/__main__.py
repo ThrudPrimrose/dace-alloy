@@ -73,7 +73,7 @@ GPU_ARCHS = {"sm90": "cuda"} | dict.fromkeys(tile.CDNA, "hip")
 MATRIX_WORDS = ("mma", "mfma", "wmma", "wgmma", "gemm", "matmul")
 #: Prefixes of AMD GPU (CDNA) assembly mnemonics, which the instruction table (CPU only) does not index.
 CDNA_MNEMONIC = re.compile(r"^(v_|s_|ds_|global_|buffer_|flat_|scratch_)")
-#: Names agents give a tile or ask target (E3 logs: tile cuda, tile hip, ask gh200), and the target each means.
+#: Common hardware and toolkit aliases mapped to their canonical ``tile`` / ``ask`` target name.
 TARGET_NAMES: dict[str, str] = {
     name: target
     for names, target in (
@@ -530,12 +530,11 @@ MMA_TARGETS: dict[str, tuple[str, str]] = {"cuda": ("sm90", "b128"), "sm90": ("s
                                            "gfx90a": ("gfx90a", "xor:8")}  # fmt: skip
 
 
-#: Element-type spellings a lookup accepts besides Alloy's own (12-07: "bfloat16" was refused as "f32, bf16 only").
+#: Alternate element-type aliases accepted by ``lookup``.
 DTYPE_SPELLINGS = {"bfloat16": "bf16", "float16": "f16", "half": "f16", "float32": "f32", "float": "f32",
                    "float64": "f64", "double": "f64"}  # fmt: skip
 
-#: What the tile a matrix lookup answers with assumes, printed before it (12-07: 12 of 24 failing MI300A agent kernels
-#: kept the tile's transposed B or f32 output where the task had B as K x N and an f16 output).
+#: Tile operand layout and accumulation contract printed ahead of matrix lookup answers.
 MMA_CONTRACT = dict.fromkeys(("gfx942", "gfx90a"), "  contract: this tile computes D = A x B + C with B given as K x N "
                              "row-major (f16, bf16; e4m3 and e5m2 hold Bt, N rows of K) and f32 accumulators; an f16 "
                              "lookup reads and writes C and D as f16, converted at the load and the store. For a B held "
@@ -1119,7 +1118,7 @@ def print_lines(lines: list[str]) -> None:
 
 
 def scalar(value: str) -> str:
-    """An operand given as a number (``--y 0.68``, 12-07: agents asked pow so) as one f32 register element."""
+    """Convert a numeric literal operand (e.g. ``--y 0.68``) into a scalar ``register:f32:1`` spec."""
     try:
         float(value)
     except ValueError:

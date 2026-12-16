@@ -14,7 +14,7 @@ RUNS processes of CALLS calls (every time kept under ``runs``, loaded by alloy-a
 
 check needs only the standard library and the target's compiler (inside its image on ault); grade and baseline run
 on the target machine. Speedups are over the vendor library (vendor/TARGET/: cuBLASLt on gh200, hipBLASLt on mi300a)
-where it has the task, else over the hand-written reference kernel in ref/ (owner, 12-03). Protocol
+where it has the task, else over the hand-written reference kernel in ref/. Protocol
 mw1x10-r2: two timing jobs on different nodes, each alternating candidate and reference processes (10 timed calls a
 side, one input), combined in one exact Mann-Whitney test stratified by job; not significant at 0.05 counts 1.0x.
 DATA (default /scratch/ybudanaz/agents/accel-data) holds the graupel files.
@@ -42,7 +42,7 @@ TASKS = {t["name"]: t for t in json.loads((HERE / "tasks.json").read_text())}
 DATA = pathlib.Path(os.environ.get("ACCEL_DATA", "/scratch/ybudanaz/agents/accel-data"))
 #: The GEMMs are N x N x N, the attention HEADS heads of SEQ queries and keys of HEAD_DIM; graupel is CELLS cells.
 N, SEQ, HEADS, HEAD_DIM = 4096, 4096, 16, 64
-NVEC, KE = 32768, 90  # 2.95M cells: about 0.24 ms on GH200 (8192 gave 0.061 ms)
+NVEC, KE = 32768, 90  # 2.95M cells: about 0.24 ms on GH200
 CELLS = NVEC * KE
 #: A grade or baseline: RUNS separate processes of one warm-up and CALLS timed calls; every time is kept.
 SEED, RUNS, CALLS = 2026, 5, 100
@@ -70,8 +70,8 @@ FORTRAN = {
         ["gfortran", "-fopenmp", "-lstdc++", "-lm"],
     ),
 }
-#: Per target: the submission's file, the reference's suffix, and the build line before the sources. gh200 names the
-#: gencode: CUDA 13.4's -arch=sm_90a also emits compute_90 PTX, whose ptxas rejects wgmma (Daint, 12-03).
+#: Per target: the submission's file, the reference's suffix, and the build line before the sources. gh200 specifies
+#: -gencode explicitly because -arch=sm_90a also emits compute_90 PTX, whose ptxas rejects wgmma.
 TARGETS = {
     "gh200": (
         "kernel.cu",
@@ -139,8 +139,8 @@ def build_fortran(target: str, source: pathlib.Path, work: pathlib.Path) -> str:
 
 
 def check(target: str, name: str, folder: pathlib.Path) -> str:
-    """The agents' build_check: the kernel built and linked into the fixed host, "build ok" or the errors. It never
-    runs the kernel, so it tells nothing of correctness or time (blind episodes, frozen E3 protocol 12-01)."""
+    """The agents' build_check: compiles and links the kernel into the fixed host, returning "build ok" or compiler
+    errors. It never runs the kernel, so blind episodes receive no correctness or timing feedback."""
     source = folder / TARGETS[target][0]
     if name not in TASKS:
         return f"build: unknown task {name}"

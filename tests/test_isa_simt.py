@@ -71,7 +71,6 @@ def test_a_packed_half_addition_is_checked_in_both_halves() -> None:
     assert row.ref == "(a + c) + 2.0f * (b + a)", "the halves add different operands, so a swap shows"
 
 
-# Reproducer: a NaN stays the worst error of a CUDA/HIP row (7d94b16)
 def test_a_nan_on_any_lane_stays_the_programs_worst_error() -> None:
     row = next(r for r in simt.rows() if r.op == "rsqrt")
 
@@ -80,7 +79,6 @@ def test_a_nan_on_any_lane_stays_the_programs_worst_error() -> None:
     assert "if (rel != rel || rel > worst) worst = rel;" in sut
 
 
-# Reproducer: cross-lane rows get asymmetric inputs (7d94b16)
 @pytest.mark.parametrize("op", ["reduce_add", "reduce_min", "reduce_max", "scan_add", "atomic_add", "ballot_count"])
 def test_a_cross_lane_rows_inputs_tell_its_result_from_an_untouched_output(op: str) -> None:
     row = next(r for r in simt.rows() if r.op == op)
@@ -93,7 +91,6 @@ def test_a_cross_lane_rows_inputs_tell_its_result_from_an_untouched_output(op: s
         assert positive != lanes - positive
 
 
-# Reproducer: a request the tool cannot answer prints nothing to stdout (7d94b16)
 @pytest.mark.parametrize(
     "argv",
     [
