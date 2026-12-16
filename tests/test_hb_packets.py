@@ -117,7 +117,7 @@ def test_the_speculative_tool_answers_c_sources_and_a_makefile_the_agent_submits
         assert (folder / scope["source"]).is_file()
         assert scope["compiler"] in (folder / "Makefile").read_text()
     assert "## " in pathlib.Path(str(result["report"])).read_text(), "the answer names the report's file"
-    (call_kept,) = recorded_calls(agent)  # A4: the episode's record names the call and what it returned
+    (call_kept,) = recorded_calls(agent)  # the episode's record names the call and what it returned
     assert (call_kept["tool"], call_kept["ok"], call_kept["arguments"]) == (
         "alloy_speculative",
         True,

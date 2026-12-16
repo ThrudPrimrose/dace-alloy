@@ -589,9 +589,8 @@ def gpu_arch(dialect: str) -> str:
 def gpu_libraries(
     task: Task, spec: BenchSpec, program: dace.SDFG, folder: pathlib.Path | None = None
 ) -> list[tuple[gpu_build.GpuBuild, Submission]]:
-    """The device candidates of ``program`` (A10: compiler, floating-point level, unsafe atomics and intrinsic tasklets,
-    :mod:`alloy.gpu_build`), each built into a library, the default first; a build this machine refuses or a
-    duplicate device object drops out."""
+    """Build device candidates of ``program`` (compiler, FP level, unsafe atomics, intrinsic tasklets via
+    :mod:`alloy.gpu_build`), dropping unsupported builds and duplicate device objects."""
     dialect = form_dialect(task)
 
     def rendered_form(intrinsic: bool) -> RenderedForm:

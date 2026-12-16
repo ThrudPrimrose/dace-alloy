@@ -1,5 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
-"""A10: a GPU program's device candidates (compiler and floating-point level), built into libraries with the judge's
+"""A GPU program's device candidates (compiler and floating-point level), built into libraries with the judge's
 recipe, and speculative mode's ranking of them by the compilers' resource reports."""
 
 import pathlib

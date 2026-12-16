@@ -193,8 +193,7 @@ def constrained(manifest: Manifest, sizes: dict[str, int]) -> dict[str, int] | N
 DOMAIN_CALLS = frozenset(
     "sqrt log log2 log10 log1p pow asin acos acosh atanh lgamma tgamma fmod py_mod PyMod FtnMod CMod".split()
 )
-#: Sizes of the derived draws: one below any vector length and odd ones, so a vector loop has a remainder; each size
-#: symbol of a draw takes a different one (A8), so a program that confuses two extents fails verification.
+#: Sizes for derived draws (distinct odd/small values so vector remainders and dimension swaps are tested).
 DERIVED_SIZES = (37, 61, 3, 50)
 
 
@@ -241,9 +240,8 @@ def domain_gap(sdfg: dace.SDFG) -> str:
 def drawn_values(
     rng: np.random.Generator, shape: tuple[int, ...], dtype: np.dtype, array: bool
 ) -> np.ndarray | np.generic:
-    """Values at ``dtype`` of both signs (A8): half uniform in [-1, 1), half of magnitude 10^u for u uniform in
-    [-3, 3], so a wrong sign or a scale-dependent error shows; both truth values for booleans, both parts for complex
-    numbers."""
+    """Draw mixed-sign, mixed-scale values for ``dtype`` (half uniform in ``[-1, 1)``, half log-uniform in magnitude)
+    so sign and scale errors surface during verification."""
     size = shape if array else None
     uniform = 2.0 * rng.random(size) - 1.0
     spread = np.where(rng.random(size) < 0.5, -1.0, 1.0) * 10.0 ** rng.uniform(-3.0, 3.0, size)

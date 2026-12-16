@@ -454,7 +454,7 @@ def test_an_fma_that_rounds_the_product_first_fails_its_check(dtype: str) -> Non
 
 
 def test_the_product_bound_is_a_few_times_the_error_measured_on_gvsoc() -> None:
-    measured = 2.2130849714876254e-4  # the mma run of 2026-11-18, before this bound
+    measured = 2.2130849714876254e-4  # representative measured mma error
 
     assert measured < vector_row("mma", "f16")["tol"] <= 5 * measured
 
@@ -529,7 +529,7 @@ def test_a_math_function_with_no_libm_free_rung_is_refused_with_the_reason() -> 
 
 
 def test_the_image_build_adds_the_whole_register_moves_gvsoc_lacks_with_their_rvv_encodings() -> None:
-    # reproducer: GCC emits vmv1r.v for vector register copies, and GVSoC halted silently on it (2026-12-01)
+    # reproducer: GCC emits vmv1r.v for vector register copies, and GVSoC halted silently on it
     root = pathlib.Path(softhier.__file__).parents[3]
     patch = (root / "helpers" / "softhier_gvsoc_vmvnr.patch").read_text()
     added = dict(re.findall(r"^\+\s+Instr\('(vmv\dr\.v)'\s*,\s*Format_OPIVI,\s*'([01 -]+)'\)", patch, re.MULTILINE))
@@ -537,20 +537,20 @@ def test_the_image_build_adds_the_whole_register_moves_gvsoc_lacks_with_their_rv
     # RVV 1.0: funct6 100111, vm 1, simm5 = nr - 1 in the vs1 field, funct3 OPIVI (011), opcode OP-V
     assert added == {f"vmv{n}r.v": f"100111 1 ----- {n - 1:05b} 011 ----- 1010111" for n in (1, 2, 4, 8)}
     assert all(f"vmv{n}r_v_exec" in patch for n in (1, 2, 4, 8))
-    # reproducer: SoftHier's Snitch cores (rv32imfdva) decode with the timed RVV model, not isa_rvv.py (2026-12-01)
+    # reproducer: SoftHier's Snitch cores (rv32imfdva) decode with the timed RVV model, not isa_rvv.py
     assert "isa_gen/isa_rvv_timed.py" in patch and "include/isa/rv32v_timed.hpp" in patch
     assert "isa_gen/isa_rvv.py" not in patch
     assert "softhier_gvsoc_vmvnr.patch" in (root / "helpers" / "build_softhier.sh").read_text()
 
 
 def test_the_harness_runs_one_worker_per_allocated_core_by_default() -> None:
-    # reproducer: the default of 8 workers left most of a Slurm allocation idle (2026-12-01)
+    # reproducer: the default of 8 workers left most of a Slurm allocation idle
     assert softhier.spec()["jobs"] == len(os.sched_getaffinity(0))
 
 
 def test_the_image_build_reads_a_vector_instructions_source_at_its_operand_slot() -> None:
     # reproducer: GVSoC's vector unit read a .vi/.vx source at in_regs[i], the immediate's or scalar's slot, so a
-    # shift chained to a load read stale elements and log, log2, log10, pow and atan came out wrong (2026-12-01)
+    # shift chained to a load read stale elements and log, log2, log10, pow and atan came out wrong
     root = pathlib.Path(softhier.__file__).parents[3]
     patch = (root / "helpers" / "softhier_gvsoc_chaining.patch").read_text()
     fixed = re.findall(r"^\+\s+int in_reg = insn->in_regs\[insn->decoder_item->u\.insn\.args\[insn->nb_out_reg \+ i\]"
@@ -676,7 +676,7 @@ def test_every_math_function_with_a_softhier_answer_has_a_harness_row() -> None:
 
 @pytest.mark.softhier
 def test_every_softhier_math_answer_and_operand_slot_probe_runs_correct_on_gvsoc() -> None:
-    # reproducer: 10 of 35 math answers were wrong (2026-12-01): atan (gcc folded its -0.0 sign mask to 0), log, log2,
+    # reproducer: 10 of 35 math answers were wrong: atan (gcc folded its -0.0 sign mask to 0), log, log2,
     # log10 and pow (GVSoC's vmv.v.x read its scalar after the core reused the register); the assembly probes fail on
     # an unpatched GVSoC (the splat and the whole-register move)
     image = os.environ.get("SOFTHIER_IMAGE")

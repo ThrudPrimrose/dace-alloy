@@ -707,7 +707,7 @@ def test_every_sve_dtype_has_a_tail_predicate() -> None:
 
 
 def test_a_scalar_fma_reverses_to_the_packed_math_on_one_lane_once() -> None:
-    """A9.5: vfmadd231sd is vfmadd231pd's math on one lane, said once, never claimed as a packed row."""
+    """vfmadd231sd is vfmadd231pd's math on one lane, said once, never claimed as a packed row."""
     from alloy.isa.table import load as load_table
 
     sut = load_table().reverse("vfmadd231sd")
@@ -717,7 +717,7 @@ def test_a_scalar_fma_reverses_to_the_packed_math_on_one_lane_once() -> None:
 
 
 def test_a_function_with_only_kernels_answers_lookup_json_with_its_rungs(capsys: pytest.CaptureFixture[str]) -> None:
-    """A9.6: the JSON form answers as the text form does, one record per rung, where it used to refuse."""
+    """the JSON form answers as the text form does, one record per rung, where it used to refuse."""
 
     code = main(["lookup", "avx512", "log1p", "f64", "--no-verify", "--json"])
 

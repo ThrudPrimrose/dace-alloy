@@ -58,6 +58,9 @@ softhier = ["argparse==1.4.0", "beautifulsoup4==4.15.0", "hjson==3.1.0", "html2t
 dev-nvidia = ["dace-alloy[dev,nvgpu]"]
 dev-amd = ["dace-alloy[dev,amdgpu]"]
 
+[dependency-groups]
+sphinx = ["sphinx>=7", "sphinx-rtd-theme", "sphinx-autodoc-typehints"]
+
 # Alloy's optimizer flavor as an HPCAgent-Bench plugin (alloy/hb_plugin/plugin.toml).
 [project.entry-points."hpcagent_bench.plugins"]
 alloy = "alloy.hb_plugin"

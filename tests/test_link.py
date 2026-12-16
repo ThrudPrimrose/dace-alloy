@@ -102,7 +102,7 @@ def vector_symbols(path: pathlib.Path, *options: str) -> list[str]:
 
 
 def private_vector_calls(built: Build) -> bool:
-    """A7: the scope's archive defines the vector routines it calls as local symbols and calls none outside."""
+    """the scope's archive defines the vector routines it calls as local symbols and calls none outside."""
     assert built.archive is not None, built.error
     listing = subprocess.run(["nm", str(built.archive)], capture_output=True, text=True, check=True).stdout
     kinds = {line.split()[-2] for line in listing.splitlines() if len(line.split()) >= 2 and "_ZGV" in line}

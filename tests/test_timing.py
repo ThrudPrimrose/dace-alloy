@@ -222,7 +222,7 @@ def test_a_failed_candidate_never_wins() -> None:
 
 
 # Reproducer: ls3df_scf's screen grew Lb 21 -> 54 for the cache, the reference timed out there and the whole search
-# ended with no timing (ault 931330)
+# ended with no timing
 def test_a_scope_whose_reference_fails_at_the_grown_size_is_timed_at_its_preset(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -31,7 +31,7 @@ def without_sources(monkeypatch: pytest.MonkeyPatch, *names: str) -> None:
 def test_a_host_without_cpufreq_cpuinfo_or_lscpu_measures_its_clock_within_a_fifth(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A3: an aarch64 kernel lists no cpu MHz and a container hides cpufreq; the measured clock still answers."""
+    """an aarch64 kernel lists no cpu MHz and a container hides cpufreq; the measured clock still answers."""
     # only cpufreq's maximum bounds a running clock: cpuinfo lists the current or the nominal clock, which a boosting
     # core exceeds (3.56 GHz measured against a listed 2.6 GHz on a CI VM); a guest's cpufreq lists the maximum its
     # virtual ACPI tables advertise, which the boosting host core exceeds too (2.96 GHz against 2.3 GHz on a CI VM)
@@ -83,7 +83,7 @@ def test_lscpu_fields_are_read_from_nested_children() -> None:
 def test_a_team_reaches_the_l3_of_the_complexes_it_spans_and_a_serial_build_one(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A9.1, team-aware (owner, 2026-11-16): three 32 MiB L3s of eight cores each, as an EPYC's complexes."""
+    """Team-aware L3 detection: three 32 MiB L3s of eight cores each, as an EPYC's complexes."""
     monkeypatch.setattr(machine, "cache_instances", lambda: [(32 << 20, 8)] * 3)
     monkeypatch.setattr(machine, "physical_cores", lambda: tuple(range(24)))
 
@@ -97,7 +97,7 @@ def test_a_sysfs_cpu_list_reads_ranges_and_singles() -> None:
 
 
 def test_the_copy_measurement_holds_at_most_an_eighth_of_the_available_memory(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A9.3: 128 MiB per core on a 64-core node with little free memory would push the probe into swap."""
+    """128 MiB per core on a 64-core node with little free memory would push the probe into swap."""
     monkeypatch.setattr(machine, "available_memory", lambda: 4 << 30)
 
     assert machine.stream_bytes_per_thread(64) == 8 << 20  # 512 MiB budget / (2 x 64) = 4 MiB, raised to the floor
@@ -143,7 +143,7 @@ def test_a_region_probe_that_fails_prices_a_region_at_the_default(
 
 
 def test_the_region_cost_is_measured_on_the_matrix_runtime_of_this_host() -> None:
-    """A15: the prediction's region cost comes from this host and runtime, not Zen 4's constant."""
+    """the prediction's region cost comes from this host and runtime, not Zen 4's constant."""
     from alloy import configuration_matrix
     from alloy.backend import runtime
     from alloy.heuristics import predict

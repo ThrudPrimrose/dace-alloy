@@ -30,10 +30,15 @@ def lower(sdfg: SDFG, target: Literal["tensix"], scalars: dict[str, float] | Non
           name: str | None = None) -> "Program": ...  # fmt: skip
 def lower(sdfg: SDFG, target: Literal["softhier", "tensix"], scalars: dict[str, float] | None = None,
           name: str | None = None) -> "str | Program":  # fmt: skip
-    """Lowers ``sdfg`` (all symbols specialized) in place for ``target`` and returns its generated sources: SoftHier's
-    C++ unit, or Tensix's reader, compute and writer kernels (``scalars``: the values of its scalar arguments, which
-    Tensix fills into tiles; ``name`` names the Tensix program, by default the SDFG's). Raises the backend's
-    :class:`Unsupported` refusal when it does not take the program."""
+    """Lower a specialized ``sdfg`` in place for a tile accelerator target.
+
+    :param sdfg: Input SDFG with all size symbols specialized.
+    :param target: Tile backend name (``"softhier"`` or ``"tensix"``).
+    :param scalars: Optional scalar argument values (used by Tensix to fill scalar tiles).
+    :param name: Optional program name override for Tensix (defaults to ``sdfg.name``).
+    :return: Generated SoftHier C++ unit string or Tensix :class:`~alloy.targets.tensix.lower.split.Program`.
+    :raises Unsupported: If the target backend cannot lower the SDFG.
+    """
     # The backends import this module for the front, so they are imported here, at the call
     if target == "softhier":
         from alloy.targets.softhier.lower import program
@@ -45,8 +50,13 @@ def lower(sdfg: SDFG, target: Literal["softhier", "tensix"], scalars: dict[str, 
 
 
 def front(sdfg: SDFG, width: int | tuple[int, ...], fuse_multiply_add: bool) -> None:
-    """:func:`fuse`, then :func:`vectorize` at ``width`` lanes (or per-dimension widths, innermost last): the tile nodes
-    both backends expand."""
+    """Run shared tile front-end passes (:func:`fuse` followed by :func:`vectorize`) on ``sdfg``.
+
+    :param sdfg: Specialized SDFG to transform in place.
+    :param width: Tile lane width (or tuple of per-dimension widths, innermost last).
+    :param fuse_multiply_add: Whether to fuse multiply-add operations into ``TileFMA``.
+    :raises Unsupported: If ``width`` does not evenly divide every elementwise extent.
+    """
     # A specialized size becomes its value in every shape and range: the vectorizer then proves the tiles divide it,
     # where it would guard a symbol at run time outside every kernel
     sdfg.replace_dict({name: value for name, value in sdfg.constants.items() if name in sdfg.symbols})
@@ -61,9 +71,10 @@ def front(sdfg: SDFG, width: int | tuple[int, ...], fuse_multiply_add: bool) -> 
 
 
 def fuse(sdfg: SDFG) -> None:
-    """``numpy.where`` becomes an elementwise map with a ternary (the vectorizer makes it a TileITE), elementwise maps
-    fuse, and an in-place update (``y[:] = a * x + y``) writes y directly: folded while the map body is still a
-    tasklet RedundantArray can prove elementwise, it does not become a second kernel through memory."""
+    """Expand ``numpy.where``, simplify (keeping dead-dataflow elimination off), and fuse elementwise maps in ``sdfg``.
+
+    :param sdfg: SDFG to transform in place.
+    """
     for node, state in list(sdfg.all_nodes_recursive()):
         if isinstance(node, MergeLibraryNode):
             node.implementation = "pure"
@@ -76,8 +87,13 @@ def fuse(sdfg: SDFG) -> None:
 
 
 def vectorize(sdfg: SDFG, width: int | tuple[int, ...], fuse_multiply_add: bool) -> None:
-    """Elementwise maps to tile maps of tile nodes, ``width`` lanes each; raises ValueError when ``width`` does not
-    divide an elementwise extent (no backend takes a masked remainder tile)."""
+    """Lower elementwise maps in ``sdfg`` to tile maps of ``width`` lanes via ``VectorizeCPUMultiDim``.
+
+    :param sdfg: SDFG to vectorize in place.
+    :param width: Tile width or per-dimension widths (innermost last).
+    :param fuse_multiply_add: Whether to form ``TileFMA`` nodes.
+    :raises ValueError: If ``width`` does not divide an elementwise extent.
+    """
     widths = width if isinstance(width, tuple) else (width,)
     config = VectorizeConfig(widths=widths, target_isa=ISA.SCALAR, assume_even=True,
                              fuse_multiply_add=fuse_multiply_add)  # fmt: skip

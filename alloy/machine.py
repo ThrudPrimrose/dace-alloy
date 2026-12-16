@@ -233,8 +233,8 @@ STREAM_MEMORY_SHARE = 0.125
 
 
 def stream_bytes_per_thread(threads: int) -> int:
-    """Bytes each thread's copy streams: :data:`STREAM_BYTES_PER_THREAD`, less where the copies of every thread would
-    hold more than :data:`STREAM_MEMORY_SHARE` of the available memory (A9.3), and never below 8 MiB."""
+    """Bytes each thread's copy streams: :data:`STREAM_BYTES_PER_THREAD`, capped so total allocations stay within
+    :data:`STREAM_MEMORY_SHARE` of available memory and at least 8 MiB."""
     budget = int(STREAM_MEMORY_SHARE * available_memory()) // (2 * max(1, threads))
     return max(8 << 20, min(STREAM_BYTES_PER_THREAD, budget))
 
@@ -409,9 +409,8 @@ REGION_NS = 470.0
 
 @dataclass(slots=True, frozen=True)
 class RegionCost:
-    """What a parallel region with a worksharing loop costs a team on every physical core, in ns: ``measured`` on
-    the process's OpenMP runtime (A15), or ``default`` (:data:`REGION_NS`) without the runtime or when the probe does
-    not build, run to its end, or print a number."""
+    """Measured or fallback parallel-region cost (ns) for a team across physical cores: ``measured`` on the active
+    OpenMP runtime or ``default`` (:data:`REGION_NS`) if the probe cannot run."""
 
     ns: float
     source: str

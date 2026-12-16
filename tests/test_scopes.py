@@ -149,7 +149,7 @@ def row_totals_in_order(a: dace.float64[N, K], out: dace.float64[N]) -> None:
 
 
 def test_an_update_in_place_writes_each_element_once_so_its_scope_does_not_reduce() -> None:
-    """A12: ``a[i] += ...`` is a WCR memlet that no two iterations share, so nothing reassociates: a scope that only
+    """``a[i] += ...`` is a WCR memlet that no two iterations share, so nothing reassociates: a scope that only
     updates in place takes the FP default of an elementwise scope and is verified at one team size."""
     (sut,) = scopes.outline(update_in_place.to_sdfg(), MATRIX.libm_calls).scopes
 

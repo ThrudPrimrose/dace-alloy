@@ -1191,7 +1191,7 @@ def test_a_kernel_that_reads_early_or_skips_a_fence_is_refused_naming_the_missin
         assert sut.nearest == (missing,)
 
 
-# Review of 2026-11-17 (reviewers A and C): each fix with its case.
+# Regression cases for review fixes.
 # Reproducer: device-row answers bind the names their code uses (lane = threadIdx.x % warpSize) (a90d357)
 def test_a_device_row_answer_binds_the_names_its_code_uses() -> None:
     sut = ask(Request("gfx90a", "scan_add", {"x": Operand("register", "f32")}))

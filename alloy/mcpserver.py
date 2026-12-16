@@ -1,13 +1,11 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
-"""Alloy as an MCP server: the tools an HPCAgent-Bench agent gets (``alloy_profile``, ``alloy_speculative``,
-``alloy_reference``, ``alloy_sweep``, ``alloy_isa``) for any MCP client, on this machine, outside the bench.
+"""Alloy standalone MCP server exposing ``alloy_profile``, ``alloy_speculative``, ``alloy_reference``,
+``alloy_sweep``, and ``alloy_isa`` over stdio.
 
-    pip install 'dace-alloy[mcp]'           # [mcp,bench] for profile mode and manifests
-    alloy-mcp                               # stdio; e.g. `claude mcp add alloy -- alloy-mcp`
+.. code-block:: bash
 
-A program is a ``@dace.program`` named ``file.py:function`` or a saved ``.sdfg``; C goes through
-``python -m alloy.frontend.cnumpy`` first. Each code-generation call runs :func:`alloy.api.generate` in a spawned
-process whose stdout is the server's stderr, so compiler and worker output never reach the protocol stream.
+   pip install 'dace-alloy[mcp]'
+   alloy-mcp
 """
 
 import concurrent.futures

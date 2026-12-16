@@ -1,7 +1,7 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Every function of the card's kernel API (tt-metal 0.63: compute_kernel_api/**, compute_kernel_api.h, dataflow_api.h)
-with its exact signature and header, so `reverse matmul_tiles` answers the arity the card's compiler takes.
+with its exact signature and header, so ``reverse matmul_tiles`` answers the arity the card's compiler takes.
 
     python -m alloy.targets.tensix.api <tt-metal tree> > alloy/targets/tensix/tensix_api063.toml   # once per tt-metal release
 """

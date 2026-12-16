@@ -568,7 +568,7 @@ def test_a_rendered_kernel_leaves_no_product_for_a_compiler_to_contract(fn: str,
 @pytest.mark.parametrize("dtype", ["f32", "f64"])
 def test_a_sign_mask_is_an_integer_splat_that_fast_math_cannot_fold_to_zero(dtype: str) -> None:
     # reproducer: under -ffast-math SoftHier's gcc merged atan's -0.0 splat with its 0.0 one, so every atan of a
-    # negative input came out positive (2026-12-01); the GVSoC run of test_isa_softhier checks the built kernel
+    # negative input came out positive; the GVSoC run of test_isa_softhier checks the built kernel
     rvv = Spelling("rvv", dtype)
     for level in ("strict", "relaxed", "fast"):
         k = kernel("atan", dtype, level)

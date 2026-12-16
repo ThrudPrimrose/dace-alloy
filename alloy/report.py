@@ -27,7 +27,7 @@ from alloy.records import RECORD, Parameters, Strings, dumped_json, validated_js
 
 #: The report layout; a reader refuses any other.
 SCHEMA = 9
-#: Layouts a reader accepts: 7 and 8 builds carry ``codegen_params``, the DaCe knobs spcl/dace#2837 removed.
+#: Accepted report schema versions.
 READS = (SCHEMA,)
 #: Variants listed per scope unless the caller asks for another count.
 TOP_K = 5

@@ -745,7 +745,7 @@ def test_a_ttsim_verdict_is_classed_by_its_log_and_only_judged_or_unjudgeable_on
 
 
 # Reproducer: the stock E3 graupel baseline raised TT_FATAL on the card's ttnn 0.63 (pow of a negative exponent,
-# ttsim job 930439), so the card would have had no graupel baseline.
+# ttsim), so the card would have had no graupel baseline.
 def test_the_stock_graupel_composition_needs_no_negative_pow_and_matches_the_frozen_reference() -> None:
     import types
 

@@ -811,7 +811,7 @@ def ones(count: int) -> np.ndarray:
 
 
 # Reproducer: the ICON velocity tendencies reference raised MemoryError while pickling its outputs for the parent
-# (ault 931389): the pickled copy doubled the outputs under the child's memory cap.
+#: the pickled copy doubled the outputs under the child's memory cap.
 def test_a_child_returns_an_output_larger_than_half_its_memory_cap() -> None:
     cap = 256 << 20
     count = (5 * cap // 8) // 8  # the output takes 5/8 of the cap: a second full copy does not fit

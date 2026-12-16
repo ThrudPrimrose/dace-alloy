@@ -1,6 +1,6 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Operand layouts as index maps in relayout's algebra (dace-relayout, ``docs/layout.md``): which storage position
+"""Operand layouts as index maps in relayout's algebra (dace-relayout, ``docs/layout.rst``): which storage position
 holds each element of a 2-D operand. ``ask`` compares two operands by their index maps, so two spellings of one map
 are one layout (``row_major:b128`` and ``row_major:xor:8`` on 128-byte rows), and a caller may give any layout as
 relayout operations (``--a-layout '[{"action": "block", ...}]'``).

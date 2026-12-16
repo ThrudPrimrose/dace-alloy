@@ -56,8 +56,12 @@ class Result:
 
 
 def test_cases(program: Program, manifest: Manifest | None) -> verify.Cases | None:
-    """The draws candidates are verified on: the manifest's, or without one, draws derived from the SDFG when any
-    value is a valid input (:func:`inputs.domain_gap`) and the bench's tolerance band is installed; else ``None``."""
+    """Build verification test cases from ``manifest`` or derive domain-safe draws from ``program``.
+
+    :param program: Outlined program to verify.
+    :param manifest: Optional benchmark manifest supplying input distributions and tolerances.
+    :return: Verification cases, or ``None`` if no manifest is given and inputs cannot be safely derived.
+    """
     if manifest is not None:
         draws = [inputs.draw(manifest, i) for i in range(ITERATIONS)]
         return verify.Cases(draws, manifest.outputs, inputs.grading(manifest))
@@ -68,8 +72,12 @@ def test_cases(program: Program, manifest: Manifest | None) -> verify.Cases | No
 
 
 def known_sizes(program: Program, running: dict[str, int] | None) -> dict[str, int] | None:
-    """The sizes the program will run at: what the caller declares over the constants of its SDFG; ``None`` while a
-    free symbol stays open (a manifest's presets say what may run, not what will)."""
+    """Resolve concrete runtime sizes from SDFG constants and caller-supplied overrides.
+
+    :param program: Outlined program.
+    :param running: Optional mapping of free symbol names to runtime extents.
+    :return: Complete symbol-to-size mapping, or ``None`` if any free symbol remains unbound.
+    """
     constants = {
         k: int(v)
         for k, v in program.original.constants.items()
@@ -80,9 +88,13 @@ def known_sizes(program: Program, running: dict[str, int] | None) -> dict[str, i
 
 
 def roofline_sizes(program: Program, manifest: Manifest | None, matrix: Matrix) -> dict[str, int] | None:
-    """The sizes speculative mode weighs loops and memory at while the running ones are unknown: the manifest's largest
-    preset, or without one every size symbol grown until the program fills the final timing stage's share of the
-    largest cache."""
+    """Determine problem sizes used by speculative roofline modeling when runtime sizes are unknown.
+
+    :param program: Outlined program.
+    :param manifest: Optional manifest whose largest preset is selected.
+    :param matrix: Configuration matrix defining target cache-overflow scaling.
+    :return: Symbol-to-size mapping, or ``None`` if no preset is available.
+    """
     if manifest is not None:
         presets = inputs.presets(manifest)  # the largest: at the smallest every array sits in cache
         return max(presets, key=lambda sizes: timing.footprint(program.original, sizes), default=None)
@@ -101,7 +113,15 @@ def predicted_winners(
     *,
     finite_inputs: bool,
 ) -> dict[str, Build]:
-    """Each scope's predicted pick; with nothing to check a variant, its default build."""
+    """Select each scope's predicted winner (falling back to the default build when unverified).
+
+    :param reports: Per-scope build reports.
+    :param verification: Candidate verification results, or ``None`` if verification was skipped.
+    :param predicted: Roofline predictions across scope builds.
+    :param matrix: Configuration matrix.
+    :param finite_inputs: Whether inputs are guaranteed finite (no NaN or Inf).
+    :return: Mapping from scope symbol to chosen :class:`~alloy.backend.build.Build`.
+    """
     if verification is None:
         return {rep.scope.symbol: rep.builds[0] for rep in reports}
     verdicts = verification.verdicts
@@ -114,7 +134,12 @@ def predicted_winners(
 
 
 def timed_winners(reports: list[ScopeReport], timings: Timings) -> dict[str, Build]:
-    """Each scope's fastest; every default build when the fastest together leave the band, as scopes each in it can."""
+    """Select each scope's fastest timed build, reverting all scopes to defaults if combined execution fails verification.
+
+    :param reports: Per-scope build reports.
+    :param timings: Whole-program and per-scope timing results.
+    :return: Mapping from scope symbol to chosen :class:`~alloy.backend.build.Build`.
+    """
     if not timings.program.arms["alloy_full"].verdict.ok:
         return {rep.scope.symbol: rep.builds[0] for rep in reports}
     return {rep.scope.symbol: winning_build(rep, timings.winner(rep.scope.symbol)) for rep in reports}
@@ -134,9 +159,21 @@ def selected(
     time_locally: bool,
     deadline: float | None = None,
 ) -> tuple[dict[str, Build], Timings | None, Predictions | None]:
-    """Each scope's build in ``mode``, with the timings or the predictions it was picked by: the reference build
-    (reference), the predicted fastest verified build (speculative), or the fastest timed one (profile, when it times
-    here); no pick when nothing could be timed."""
+    """Select winning builds for every scope according to ``mode``.
+
+    :param mode: Execution mode (``REFERENCE``, ``SPECULATIVE``, or ``PROFILE``).
+    :param program: Outlined program.
+    :param reports: Per-scope build reports.
+    :param verification: Candidate verification verdicts, if run.
+    :param linker: Program linker for building timed executables.
+    :param matrix: Configuration matrix.
+    :param manifest: Optional benchmark manifest.
+    :param running: Optional concrete runtime sizes for speculative ranking.
+    :param finite_inputs: Whether inputs are declared finite.
+    :param time_locally: Whether profile mode should time candidates locally.
+    :param deadline: Optional monotonic clock deadline for local timing.
+    :return: Tuple ``(winners, timings, predictions)``.
+    """
     if mode == Mode.REFERENCE:  # the reference is what every other build is verified against
         return {r.scope.symbol: r.builds[0] for r in reports}, None, None
     if mode == Mode.SPECULATIVE:
@@ -163,15 +200,23 @@ def generate(
     running: dict[str, int] | None = None,
     sources: Mapping[str, pathlib.Path] | None = None,
 ) -> Result:
-    """Outline ``sdfg`` into scopes and build every candidate under ``out``, then verify them on the manifest's
-    fuzz draws (without a manifest, on draws derived from ``sdfg`` when any value is a valid input:
-    :func:`test_cases`). In profile mode (a manifest is required), when ``time_locally``, time the survivors and link
-    the fastest, leaving untimed the scopes reached after ``deadline`` (``time.monotonic()``); a caller that times elsewhere (a benchmark's judge) passes ``time_locally=False``. In speculative mode
-    link the ones :func:`predict.choose` picks, untimed, or each scope's default build when nothing was verified.
-    ``finite_inputs`` declares no input is NaN or Inf, which opens the FP levels that need it; the manifest's input
-    ``domain`` entries are the declared ranges a ``relaxed`` rung must be proven under (:mod:`.heuristics.ranges`). ``running`` declares
-    the sizes the program will be called at: speculative mode then ranks every build, serial ones too, at those sizes.
-    ``sources`` replaces scopes' renderings with edited translation units (:func:`sweep.run`)."""
+    """Outline ``sdfg`` into scopes, sweep and verify candidates, select winners, and write ``report.md`` under ``out``.
+
+    :param sdfg: Input DaCe SDFG to optimize per scope.
+    :param out: Output directory for builds, reports, and linked ``best/`` artifacts.
+    :param manifest: Benchmark manifest supplying sizes, domains, and tolerances (required for ``PROFILE`` mode).
+    :param matrix: Optional configuration matrix overriding the shipped ``configuration_matrix.toml``.
+    :param finite_inputs: If ``True``, assume inputs contain no NaN/Inf, enabling relaxed FP levels.
+    :param time_locally: If ``True``, run local timing in ``PROFILE`` mode; set ``False`` when timing externally.
+    :param deadline: Optional monotonic timestamp after which remaining scopes are left untimed.
+    :param mode: Selection mode (:class:`~alloy.report.Mode`): ``PROFILE``, ``SPECULATIVE``, or ``REFERENCE``.
+    :param running: Optional concrete symbol sizes at which speculative mode ranks builds (including serial builds).
+    :param sources: Optional mapping from scope symbol to edited C/C++ translation-unit path.
+    :return: Structured :class:`Result` containing scope reports, verdicts, timings/predictions, winners, and advice.
+    :raises NothingToGenerate: If ``sdfg`` contains no top-level scope to outline.
+    :raises NotAScope: If ``sources`` references an unknown scope symbol.
+    :raises ValueError: If ``PROFILE`` mode is requested without a manifest.
+    """
     matrix = matrix or configuration_matrix.load()
     program = scopes.outline(sdfg, matrix.libm_calls)
     if not program.scopes:

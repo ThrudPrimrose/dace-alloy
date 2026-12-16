@@ -65,17 +65,8 @@ class EpisodeSeconds:
 
 @dataclass(slots=True, frozen=True, config=RECORD)
 class ScopeSearch:
-    """What a scope's search did. The counts are of candidates other than the reference: built (an object, no
-    duplicate), verified correct, rejected by verification, and timed as stubs. ``default_ns`` is the reference's stub
-    time, ``None`` untimed; ``best_ns_by_axis[axis]`` the fastest stub among the timed builds whose ``axis`` holds the
-    reference's value; ``best_compiler_ns`` the fastest stub among the timed builds that differ from the reference in
-    the compiler alone, the reference included (per-scope compiler selection at default flags, as MCompiler does);
-    ``predicted_gain`` the reference's predicted cycles over the delivered build's, ``None``
-    without both predictions; ``region_ns`` what the predictions charged a parallel region on this host (A15), ``None``
-    when no predicted build of the scope has one; ``fastest`` the :data:`FASTEST` builds of the fewest stub ns, fastest first (E1's hit
-    rate at 1 and 5); ``vectorized`` the loops the compiler reports vectorized in the delivered build; ``offered`` the
-    matrix cells the scope was offered and ``pruned`` those dropped before building (both other than the reference;
-    added to schema 2 on 2026-11-24, absent from older records)."""
+    """Per-scope search summary: candidate build/verification/timing counts, reference and per-axis stub timings,
+    predicted gain, host region cost, top timed candidates, vectorized loop counts, and offered/pruned counts."""
 
     built: int
     verified: int

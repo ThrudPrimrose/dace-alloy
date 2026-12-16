@@ -123,7 +123,7 @@ def test_a_derived_draw_shapes_an_array_whose_size_was_specialized_to_a_constant
 # Reproducer: each preset carries the manifest's first config row (K) (cce80a9)
 def test_a_preset_carries_the_manifests_first_configuration_the_initializer_reads() -> None:
     """ext_break_capture's initializer reads the config entry ``K``; a timing draw at a bare preset raised
-    ``KeyError: 'K'`` and the profile episode delivered nothing (E1b, ault 921253)."""
+    ``KeyError: 'K'`` and the profile episode delivered nothing."""
     spec = BenchSpec.load("ext_break_capture")
     manifest = inputs.load(paths.BENCHMARKS / spec.relative_path / f"{spec.module_name}.yaml")
 

@@ -1,13 +1,7 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
-"""What the ``alloy_profile`` and ``alloy_speculative`` agent tools get back: Alloy on the episode's kernel after the
-bench's canonical (CPF) pipeline, as plain C/C++ an agent can read, edit and rebuild without DaCe.
-
-Under ``folder``: ``report.md``, and ``best/`` with one translation unit per scope, the program entry in the bench's C
-ABI (``program.c``), a ``Makefile`` compiling each scope with its own compiler and flags, and ``advice/<symbol>.md``
-for each scope Alloy left short. The answer names these files and does not build the library in the agent's folder:
-the agent runs ``make`` and submits, or edits first (owner, 2026-11-17). The judge builds a scratch copy to check that
-the folder builds and records that library's hash. On a GPU task (``language`` hip) ``best/`` holds the bench's HIP
-form with each device map at the threadblock its compiler report ranks first (:func:`gpu_codegen`)."""
+"""Agent tool workbench for ``alloy_profile`` and ``alloy_speculative``: runs Alloy after CPF canonicalization and
+writes plain unbuilt C/C++ or HIP/CUDA sources, ``Makefile``, advice, and ``report.md`` under the episode folder,
+verifying in a scratch build that the folder compiles."""
 
 import pathlib
 import shlex

@@ -121,8 +121,16 @@ def build_key(
     finite_inputs: bool,
     running: dict[str, int] | None = None,
 ) -> str:
-    """A digest of all that decides the program :func:`compile` builds: the SDFG, what the caller declares, the matrix
-    and its compilers, the manifest, the packages doing the work, and the host and configuration they read."""
+    """Compute a SHA-256 cache key over all inputs affecting :func:`compile`.
+
+    :param sdfg: Input SDFG.
+    :param manifest: Optional benchmark manifest.
+    :param mode: Generation mode.
+    :param matrix: Active configuration matrix.
+    :param finite_inputs: Whether inputs are declared finite.
+    :param running: Optional concrete runtime sizes.
+    :return: Hexadecimal SHA-256 digest string.
+    """
     executables = sorted({e for spelled in matrix.compilers.values() for e in spelled.executables.values()})
     decided_by = {
         "sdfg": (sdfg.name, sdfg.hash_sdfg(), instrumentation(sdfg)),
@@ -172,11 +180,21 @@ def compile(
     validate: bool = True,
     return_program_handle: bool = True,
 ) -> CompiledSDFG | None:
-    """Run Alloy on ``sdfg`` (under ``out``, default ``<build folder>/alloy``) and compile the outlined program with
-    each scope's linked build: called with the same arguments as ``sdfg``. A program with no scope builds the DaCe way.
-    Profile mode needs a manifest (:func:`api.generate`); ``finite_inputs`` declares no input is NaN or Inf, ``running``
-    the sizes the program will be called at (``SDFG.compile`` has no way to say). A build under ``out`` with the same
-    :func:`build_key` is loaded, not repeated."""
+    """Compile ``sdfg`` through Alloy in an isolated worker and return a cached or freshly built ``CompiledSDFG``.
+
+    :param sdfg: Input SDFG to compile (falls back to standard DaCe compilation if no scope outlines).
+    :param manifest: Optional benchmark manifest (required for ``PROFILE`` mode).
+    :param mode: Generation mode (defaults to ``Mode.SPECULATIVE``).
+    :param matrix: Optional configuration matrix.
+    :param out: Build output directory (defaults to ``<sdfg.build_folder>/alloy``).
+    :param finite_inputs: Whether inputs are guaranteed finite.
+    :param running: Optional concrete runtime sizes for speculative ranking.
+    :param output_file: Optional destination path to copy the compiled shared library to.
+    :param validate: If ``True``, validate ``sdfg`` before building.
+    :param return_program_handle: If ``True``, return the loaded ``CompiledSDFG``; otherwise ``None``.
+    :return: Loaded ``CompiledSDFG`` handle, or ``None`` when ``return_program_handle`` is ``False``.
+    :raises RuntimeError: If the isolated Alloy build worker fails.
+    """
     matrix = matrix or configuration_matrix.load()
     out = out or pathlib.Path(sdfg.build_folder) / "alloy"
     out.mkdir(parents=True, exist_ok=True)
@@ -216,9 +234,14 @@ class CompileArgs(TypedDict, total=False):
 def gpu_speculative(
     sdfg: dace.SDFG, output_file: str | None = None, validate: bool = True, return_program_handle: bool = True
 ) -> CompiledSDFG | None:
-    """A program with GPU device maps on this machine's GPU (:func:`gpu.native_dialect`, :func:`gpu.native_arch`):
-    every device map takes the threadblock shape its compiler report ranks first (:func:`gpu.speculate`, compile-only,
-    nothing runs), then DaCe builds the program. The SDFG itself is left as it was."""
+    """Speculate compile-only thread-block shapes for GPU device maps in ``sdfg`` and compile via DaCe.
+
+    :param sdfg: Input SDFG containing GPU device maps (left unmodified).
+    :param output_file: Optional destination path for the compiled shared library.
+    :param validate: If ``True``, validate before compiling.
+    :param return_program_handle: If ``True``, return the loaded ``CompiledSDFG`` handle.
+    :return: Compiled SDFG handle, or ``None``.
+    """
     dialect = gpu.native_dialect()
     arch = gpu.native_arch(dialect)
 
@@ -236,8 +259,12 @@ def gpu_speculative(
 
 
 def speculative(sdfg: dace.SDFG, **compile_args: Unpack[CompileArgs]) -> CompiledSDFG | None:
-    """``alloy-speculative``: every scope's pick predicted, verified when no input needs a manifest; a program with
-    GPU device maps gets its threadblocks speculated (:func:`gpu_speculative`; manifest, matrix and sizes do not apply)."""
+    """DaCe ``alloy-speculative`` build-plugin entry point for CPU and GPU SDFGs.
+
+    :param sdfg: Input SDFG to compile.
+    :param compile_args: Keyword arguments forwarded to :func:`compile` or :func:`gpu_speculative`.
+    :return: Compiled SDFG handle, or ``None``.
+    """
     if gpu.device_maps(sdfg):
         return gpu_speculative(
             sdfg,

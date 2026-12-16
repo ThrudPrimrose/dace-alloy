@@ -762,8 +762,7 @@ def ladder_line(function: str, dtype: str, target: str) -> str:
 
 
 def print_kernels_json(table: Table, isa: str, function: str, dtype: str, level: str | None, verify: bool) -> int:
-    """The kernels of a function as one JSON list, one record per rung, as the text form prints them (A9.6); a rung
-    that fails its gate is left out and the exit code is 3."""
+    """Print all kernels of a function as one JSON list (one record per rung); omits failing rungs and exits with 3."""
     table.isa(isa)
     target = target_of(isa)
     find(function, dtype, level or LEVELS[0])

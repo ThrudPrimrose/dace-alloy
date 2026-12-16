@@ -21,7 +21,13 @@ ADVISED = ("avx512", "avx2", "sve", "neon")
 
 
 def scope_reason(rep: ScopeReport, verdicts: Mapping[str, Verdict], winner: Build | None) -> str:
-    """Why ``rep``'s scope needs a hand, or ``""`` when Alloy did what it could."""
+    """Determine why a scope may benefit from manual optimization, or return ``""`` if none applies.
+
+    :param rep: Scope build report.
+    :param verdicts: Candidate verification verdicts for the scope.
+    :param winner: Selected winning build, if any.
+    :return: Human-readable reason string, or ``""``.
+    """
     built = [b for b in rep.builds if not b.error]
     if not built:
         first = rep.builds[0].error.splitlines()[0] if rep.builds else "no candidate"
@@ -37,14 +43,21 @@ def scope_reason(rep: ScopeReport, verdicts: Mapping[str, Verdict], winner: Buil
 
 
 def scope_dtype(scope: Scope) -> str:
-    """The default lane of the scope's advice, for a tasklet whose own lane cannot be read: f64 when any container
-    is, f32 when only f32 is, f64 by default."""
+    """Infer the default floating-point lane type (``"f32"`` or ``"f64"``) for ``scope``.
+
+    :param scope: Outlined scope.
+    :return: ``"f32"`` if only 32-bit floats appear, else ``"f64"``.
+    """
     floats = {desc.dtype for desc in scope.sdfg.arrays.values()}
     return "f32" if dtypes.float32 in floats and dtypes.float64 not in floats else "f64"
 
 
 def advisable_isa(host_isas: tuple[str, ...]) -> str | None:
-    """The widest of ``host_isas`` the table has hints for."""
+    """Return the widest ISA in ``host_isas`` supported by the intrinsic hint table.
+
+    :param host_isas: Available host ISAs.
+    :return: ISA name, or ``None`` if none is supported.
+    """
     return next((isa for isa in ADVISED if isa in host_isas), None)
 
 
@@ -56,8 +69,15 @@ def guidance(
     *,
     finite_inputs: bool = False,
 ) -> dict[str, str]:
-    """``{scope symbol: do-it-yourself text}`` for the scopes that need a hand; a kernel is recommended from the
-    chosen build's FP level and whether the inputs are declared finite."""
+    """Generate manual optimization advice for scopes left unvectorized or calling ``libm``.
+
+    :param reports: Per-scope build reports.
+    :param verdicts: Per-scope candidate verification verdicts.
+    :param winners: Selected winning builds per scope symbol.
+    :param host_isas: Available host ISAs.
+    :param finite_inputs: Whether inputs are declared finite.
+    :return: Mapping from scope symbol to rendered advice text.
+    """
     isa = advisable_isa(host_isas)
     if isa is None:
         return {}

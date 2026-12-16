@@ -1,13 +1,8 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
-"""Probe of per-channel HBM sections on the v1 model: python -m alloy.targets.softhier.lower.gate.hbm_probe <folder>, then run build_run.sh there.
+"""Probe per-channel HBM ELF sections on SoftHier v1: verifies GVSoC preloading and cross-cluster DMA access to each
+HBM node section (``.hbm`` and ``.dsh_hbm<k>``)::
 
-Each HBM node after the first gets its own ELF section and load segment at its node base (``.dsh_hbm<k>``); node 0 is
-the SDK's ``.hbm``. The program checks that
-GVSoC preloads every node, and that every cluster's DMA reads and writes every node, with the cycles of one 4 KiB read.
-
-Result 2026-11-20 (ault job 920009, v1 image): nodes west0 0xC0000000, west1 0xC4000000, south0 0xD8000000 and south1
-0xDC000000 all preload, and every cluster reads and writes each of them correctly; a 4 KiB read takes 99-122 cycles
-from every cluster to every node.
+    python -m alloy.targets.softhier.lower.gate.hbm_probe <folder>
 """
 
 import pathlib

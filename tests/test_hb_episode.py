@@ -108,7 +108,7 @@ def test_the_compiler_only_best_is_the_fastest_build_differing_from_the_referenc
 
 
 def test_a_scope_record_keeps_the_region_cost_its_predictions_charged() -> None:
-    """The measured region cost (A15) must be in the record, or a speculative pick cannot be replayed."""
+    """The measured region cost must be in the record, or a speculative pick cannot be replayed."""
     predicted = {
         REF.name: Prediction(2.0, 2.0, 0.0, (), 1, 1.0, 1000.0, 310.0),
         CON.name: Prediction(1.0, 1.0, 0.0, (), 1),

@@ -1,5 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
-"""A13: the Tensix case study takes a kernel that is elementwise over one-dimensional arrays and calls only operations
+"""the Tensix case study takes a kernel that is elementwise over one-dimensional arrays and calls only operations
 with a Tensix row; anything else is refused with its reason."""
 
 import dace

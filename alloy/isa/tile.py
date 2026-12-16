@@ -1,12 +1,7 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The tile ISA (A11): a matrix tile operation, such as a 64x64x64 GEMM, answered per target with the loop of
-instructions that fits it, the layout and descriptors its loads need, and a C or C++ program that uses Alloy's tile
-functions on row-major tiles, checked against a host reference before it is printed.
-
-Targets: ``sm90`` (GH200), ``gfx942`` (MI300A), ``gfx90a`` (MI250X), and ``cpu``. A CPU has no swizzle, and the
-evaluated CPUs have neither AMX nor SME, so ``mma`` on a CPU is an FMA loop over blocks of four rows that the host
-compiler vectorizes (the fallback).
+"""Matrix tile ISA lowering: answers tile operations (such as 64x64x64 GEMM) per target (``sm90``, ``gfx942``,
+``gfx90a``, ``sme``, ``cpu``) with loop instructions, descriptors, and a reference-checked C/C++ program::
 
     python -m alloy.isa tile cpu gemm 64 64 64 --in f32 --acc f32
 """

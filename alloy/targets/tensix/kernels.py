@@ -1,9 +1,8 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
-"""Which loop-level kernels the Tensix case study (A13) can run: a kernel whose canonical form (the bench's
-``canon_cpu`` pipeline, what Alloy receives) is elementwise over one-dimensional arrays (each access indexes its array by the map's own parameter) and calls only operations with a
-Tensix row (``tensix.toml``). Prints, per kernel, the operations it needs and the first reason it is refused.
+"""Filter loop-level benchmark kernels eligible for Tensix lowering (1-D elementwise canonical forms using operations
+in ``tensix.toml``)::
 
-    python -m alloy.targets.tensix.kernels [kernel ...]      # default: the whole loop-level track
+    python -m alloy.targets.tensix.kernels [kernel ...]
 """
 
 import ast

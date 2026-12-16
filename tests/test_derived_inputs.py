@@ -57,7 +57,7 @@ def outer(x: dace.float64[M], y: dace.float64[N], z: dace.float64[M, N]) -> None
 
 
 def test_two_size_symbols_never_share_a_size_and_the_values_have_both_signs_and_a_spread_of_magnitudes() -> None:
-    """A8: a program that confuses M and N passes square draws; one that loses a sign passes values in [0, 1)."""
+    """A program that confuses M and N passes square draws; one that loses a sign passes values in [0, 1)."""
     sdfg = outer.to_sdfg()
 
     sut = [inputs.derived_draw(sdfg, i) for i in range(4)]

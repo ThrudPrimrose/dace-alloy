@@ -1,5 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
-"""A2: a rung above ``strict`` is built only where the declared input ranges prove each libm call's contract."""
+"""A rung above ``strict`` is built only where the declared input ranges prove each libm call's contract."""
 
 import dace
 import numpy as np
