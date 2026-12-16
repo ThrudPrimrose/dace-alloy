@@ -101,7 +101,7 @@ extra_checks = true
 [[tool.mypy.overrides]]
 module = ["dace", "dace.*", "hpcagent_bench", "hpcagent_bench.*", "hpcagent_agent", "hpcagent_agent.*", "ttnn",
     "ttnn.*", "torch", "torch.*", "tree_sitter", "tree_sitter.*", "tree_sitter_language_pack", "cupy", "cupy.*",
-    "mpmath", "mpmath.*", "sympy", "sympy.*", "yaml"]
+    "mpmath", "mpmath.*", "sympy", "sympy.*", "yaml", "pymupdf", "pymupdf.*", "pymupdf4llm", "pymupdf4llm.*"]
 follow_imports = "skip"
 ignore_missing_imports = true
 
