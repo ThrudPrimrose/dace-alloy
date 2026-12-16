@@ -24,7 +24,7 @@ import sys
 import urllib.request
 from collections import Counter
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 import platformdirs
 
@@ -299,7 +299,7 @@ def pdf_outline(path: pathlib.Path) -> list[Chapter]:
 
     with pymupdf.open(path) as doc:
         toc = [(lv, title, page - 1) for lv, title, page in doc.get_toc(simple=True)]
-        return chapters(toc, doc.page_count, doc.metadata.get("title") or "")
+        return chapters(toc, doc.page_count, (doc.metadata or {}).get("title") or "")  # a PDF may carry no metadata
 
 
 #: A fenced code block's opening or closing line (not an inline ```code``` span).
@@ -391,7 +391,8 @@ def pdf_markdown(path: pathlib.Path, outline: list[Chapter]) -> dict[int, str]:
         pages = sorted({number for chapter in outline for number in chapter_pages(chapter)})
         for number in pages:
             show_hidden_text(doc[number])
-        chunks = [chunk for i in range(0, len(pages), BATCH)
+        # page_chunks=True gives one dict per page
+        chunks = [cast(dict[str, Any], chunk) for i in range(0, len(pages), BATCH)
                   for chunk in pymupdf4llm.to_markdown(doc, pages=pages[i : i + BATCH], page_chunks=True,
                                                        show_progress=False)]  # fmt: skip
     texts = [
