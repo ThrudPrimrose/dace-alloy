@@ -377,7 +377,7 @@ def optimize(
     # every deliver builds the same .so path, so the returned library is built last
     submission = delivery(task, spec, pipeline, linker, delivered, deliver)
     timed = {
-        symbol: {arm: m.median * 1e9 for arm, m in scope.screen.items()}
+        symbol: {variant: m.median * 1e9 for variant, m in scope.screen.items()}
         for symbol, scope in (result.timings.scopes.items() if result.timings is not None else ())
     }
     record_episode(

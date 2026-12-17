@@ -150,13 +150,13 @@ def source(isa: str, op: str, dtype: str, n: int, table: Table) -> str:
 def checked(isa: str, op: str, dtype: str, n: int, table: Table) -> tuple[bool | None, str]:
     """Run the composed program: (True, basis) when it matches the reference, (False, why) when it does not or does
     not build, (None, why) when this host can run neither ``isa`` nor its emulator."""
-    arm = emulated(isa) if isa in ("neon", "sve", "rvv") else None
-    if isa in ("neon", "sve", "rvv") and arm is None:
+    emulator = emulated(isa) if isa in ("neon", "sve", "rvv") else None
+    if isa in ("neon", "sve", "rvv") and emulator is None:
         return None, f"no qemu for {isa} here"
     cc = c_compiler()
-    if arm is None and (cc is None or not host_can_run(isa, dtype)):
+    if emulator is None and (cc is None or not host_can_run(isa, dtype)):
         return None, f"this host cannot run {isa}"
-    compiler, flags, launcher = arm or (str(cc), tuple(c_flags(isa, dtype)), ())
+    compiler, flags, launcher = emulator or (str(cc), tuple(c_flags(isa, dtype)), ())
     with tempfile.TemporaryDirectory(prefix="alloy_composed_") as tmp:
         folder = pathlib.Path(tmp)
         (folder / "c.c").write_text(source(isa, op, dtype, n, table))
@@ -168,5 +168,5 @@ def checked(isa: str, op: str, dtype: str, n: int, table: Table) -> tuple[bool |
                              timeout=TIMEOUT)  # fmt: skip
     if not run.stdout.startswith("BAD=0"):
         return False, f"the {n}-element program differs from the scalar reference: {run.stdout.strip()[:120]}"
-    where = " under qemu" if arm else ""
+    where = " under qemu" if emulator else ""
     return True, f"{n}-element program{where}, equal to a scalar {op}"

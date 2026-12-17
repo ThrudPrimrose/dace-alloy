@@ -843,7 +843,7 @@ def compile_unit(source: str, cc: str, flags: list[str]) -> None:
         raise RuntimeError(f"build failed: {build.stderr.strip()[:400]}")
 
 
-def printed_mnemonics(source: str, cc: str, flags: list[str], arm: bool) -> frozenset[str]:
+def printed_mnemonics(source: str, cc: str, flags: list[str], aarch64: bool) -> frozenset[str]:
     """Every mnemonic of ``source`` compiled for its target, on aarch64 with and without the disassembler's aliases: a
     ``mov`` of a lane is an ``ins``. Empty when no disassembler is on PATH."""
     if shutil.which(DISASSEMBLER) is None:
@@ -862,7 +862,7 @@ def printed_mnemonics(source: str, cc: str, flags: list[str], arm: bool) -> froz
                 check=True,
                 timeout=COMPILE_TIMEOUT,
             ).stdout
-            for options in (((), ("-M", "no-aliases")) if arm else ((),))
+            for options in (((), ("-M", "no-aliases")) if aarch64 else ((),))
         ]
     return frozenset(name for listing in listings for name in PRINTED.findall(listing))
 

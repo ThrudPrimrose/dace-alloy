@@ -61,6 +61,8 @@ out/gemm/build_run.sh                            # build and simulate
 python examples/blocked_gemm.py out/gemm check   # compare C with A @ B
 ```
 
+On SoftHier v1 the check prints `C matches A @ B; 27355 cycles`.
+
 ## 2. GPUs: ask for each node
 
 On a GPU Alloy answers each tile node with a checked instruction sequence. A node becomes a `Request`: its memlet

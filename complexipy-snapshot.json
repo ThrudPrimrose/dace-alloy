@@ -54,7 +54,7 @@
     "file_name": "timing.py",
     "functions": [
       {
-        "name": "time_arms",
+        "name": "time_variants",
         "complexity": 16
       }
     ]

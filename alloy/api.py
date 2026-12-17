@@ -141,7 +141,7 @@ def timed_winners(reports: list[ScopeReport], timings: Timings) -> dict[str, Bui
     :param timings: Whole-program and per-scope timing results.
     :return: Mapping from scope symbol to chosen :class:`~alloy.backend.build.Build`.
     """
-    if not timings.program.arms["alloy_full"].verdict.ok:
+    if not timings.program.variants["alloy_full"].verdict.ok:
         return {rep.scope.symbol: rep.builds[0] for rep in reports}
     return {rep.scope.symbol: winning_build(rep, timings.winner(rep.scope.symbol)) for rep in reports}
 

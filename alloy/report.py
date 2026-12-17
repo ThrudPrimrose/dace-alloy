@@ -198,7 +198,7 @@ def honored(b: Build, matrix: Matrix) -> bool | None:
     return b.masked_ops > 0
 
 
-def arm(rep: ScopeReport, b: Build) -> str:
+def timing_key(rep: ScopeReport, b: Build) -> str:
     """The timing key of ``b``: the scope's first build is timed as the reference."""
     return REFERENCE if b is rep.builds[0] else b.name
 
@@ -211,10 +211,10 @@ def drop_reason(rep: ScopeReport, b: Build, verdict: Verdict | None, timing: Sco
         return "duplicate"
     if verdict is not None and not verdict.ok:
         return verdict.status
-    if timing is not None and arm(rep, b) not in timing.screen:
+    if timing is not None and timing_key(rep, b) not in timing.screen:
         return "not_screened"
-    if timing is not None and not timing.screen[arm(rep, b)].verdict.ok:
-        return timing.screen[arm(rep, b)].verdict.status
+    if timing is not None and not timing.screen[timing_key(rep, b)].verdict.ok:
+        return timing.screen[timing_key(rep, b)].verdict.status
     return None
 
 
@@ -225,7 +225,7 @@ def ranked(
     last); neither, sweep order."""
     usable = [b for b in rep.builds if drop_reason(rep, b, verdicts.get(b.name), timing) is None]
     if timing is not None:
-        return sorted(usable, key=lambda b: (math.isnan(m := timing.screen[arm(rep, b)].median), m))
+        return sorted(usable, key=lambda b: (math.isnan(m := timing.screen[timing_key(rep, b)].median), m))
     if scores:
         return sorted(usable, key=lambda b: scores[b.name].cycles_per_element if b.name in scores else math.inf)
     return usable
@@ -240,8 +240,8 @@ def variant(
     matrix: Matrix,
     prediction: Prediction | None,
 ) -> Variant:
-    screen = timing.screen.get(arm(rep, b)) if timing else None
-    final = timing.final.get(arm(rep, b)) if timing else None
+    screen = timing.screen.get(timing_key(rep, b)) if timing else None
+    final = timing.final.get(timing_key(rep, b)) if timing else None
     base = timing.screen[REFERENCE].median if timing else math.nan
     return Variant(
         rank=rank,
@@ -314,7 +314,7 @@ def cell(
     predicted ``cycles/elem``; ``None`` when it has neither."""
     note = " not honored" if honored(b, matrix) is False else ""
     if timing is not None:
-        median, base = timing.screen[arm(rep, b)].median, timing.screen[REFERENCE].median
+        median, base = timing.screen[timing_key(rep, b)].median, timing.screen[REFERENCE].median
         return median, f"{1e3 * median:.3f} ({base / median:.2f}x){note}"
     if b.name in scores:
         cost = scores[b.name].cycles_per_element
@@ -374,11 +374,11 @@ def final(
         chosen.setdefault(rep.scope.symbol, rep.builds[0].name if winner == REFERENCE else winner)
     program = None
     if timing is not None:
-        default, full = timing.program.arms["dace_default"], timing.program.arms["alloy_full"]
+        default, full = timing.program.variants["dace_default"], timing.program.variants["alloy_full"]
         verdict = correctness(full.verdict)
-        assert verdict is not None, "a timed program arm carries its verdict"
+        assert verdict is not None, "a timed program variant carries its verdict"
         baseline, alloy = as_time(default), as_time(full)
-        assert baseline is not None and alloy is not None, "both program arms are timed"
+        assert baseline is not None and alloy is not None, "both program variants are timed"
         program = ProgramRecord(
             sizes=timing.program.sizes,
             baseline=baseline,

@@ -287,16 +287,16 @@ def measure(
 ) -> Measured | None:
     """Run ``k`` on this host, under qemu for an aarch64 ``isa``; None when neither can execute ``isa``. ``cc`` picks
     the host compiler (the default: :func:`c_compiler`)."""
-    arm = emulated(isa)
+    emulator = emulated(isa)
     cc = cc or c_compiler()
-    if arm is None and (not host_can_run(isa, k.dtype) or cc is None):
+    if emulator is None and (not host_can_run(isa, k.dtype) or cc is None):
         return None
     with tempfile.TemporaryDirectory(prefix="alloy_math_") as tmp:
         folder = pathlib.Path(tmp)
         unit, main = driver(k, isa, samples)
         (folder / "k.c").write_text(unit)
         (folder / "d.c").write_text(main)
-        compiler, machine, launcher = arm or (str(cc), c_flags(isa, k.dtype), [])
+        compiler, machine, launcher = emulator or (str(cc), c_flags(isa, k.dtype), [])
         link = [flag for flag in machine if flag == "-static"]
         unit_flags = [flag for flag in machine if flag != "-static"]
         built([compiler, "-O2", *flags, *unit_flags, "-c", str(folder / "k.c"), "-o", str(folder / "k.o")], k, isa)

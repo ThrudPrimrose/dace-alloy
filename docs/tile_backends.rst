@@ -129,4 +129,4 @@ extent.
   Spatz loop, strided copies inside a row, copies between placed arrays, and collectives in kernels with more
   iterations than clusters.
 * **Tensix** also refuses non-``float32`` inputs, reductions other than sum and max, combining collectives, live
-  sets larger than DST, more cores than tiles, and matrix products with ``N != K``.
+  sets larger than DST, and more cores than tiles.

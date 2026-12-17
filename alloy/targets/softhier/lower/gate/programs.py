@@ -125,6 +125,11 @@ def gemm(A: dace.float16[64, 64], B: dace.float16[64, 64], C: dace.float16[64, 6
     C[:] = A @ B
 
 
+@dace.program
+def matmul_wide_k(A: dace.float32[64, 96], B: dace.float32[96, 32], C: dace.float32[64, 32]) -> None:
+    C[:] = A @ B
+
+
 #: The 2D block-tiled GEMM: 2 x 2 blocks of 128 x 128 over the clusters, K = 256 in four 64-deep panels.
 GEMM_N = 256
 
@@ -210,6 +215,7 @@ def cases() -> list[Case]:
     alpha = f32(1.5)
     pos = rng.uniform(0.5, 1.0, N).astype(f32)
     ga, gb = (rng.uniform(-1, 1, (64, 64)).astype(numpy.float16) for _ in range(2))
+    ra, rb = rng.uniform(-1, 1, (64, 96)).astype(f32), rng.uniform(-1, 1, (96, 32)).astype(f32)
     rows = rng.uniform(-4, 4, (P, 1024)).astype(f32)
     ia, ib = (rng.integers(-50, 50, N).astype(numpy.int32) for _ in range(2))
     nan_a, nan_b = a.copy(), b.copy()  # NumPy's NaN: a NaN operand (or element) gives NaN
@@ -277,6 +283,13 @@ def cases() -> list[Case]:
             lambda: gemm.to_sdfg(simplify=True),
             {"A": ga, "B": gb},
             {"C": (ga.astype(numpy.float64) @ gb.astype(numpy.float64)).astype(numpy.float16)},
+            1e-3,
+        ),
+        Case(
+            "float32 matrix product, N != K (64 x 96 by 96 x 32)",
+            lambda: matmul_wide_k.to_sdfg(simplify=True),
+            {"A": ra, "B": rb},
+            {"C": ra.astype(numpy.float64) @ rb.astype(numpy.float64)},
             1e-3,
         ),
         Case(

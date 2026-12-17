@@ -180,7 +180,7 @@ def run(dev: "ttnn.MeshDevice", folder: pathlib.Path) -> Json:
         want = None
     else:
         xs, want = operands(task)
-    tiles = xs[0].numel() // (32 * 32)
+    tiles = int(task["output_tiles"]) if "output_tiles" in task else xs[0].numel() // (32 * 32)  # a matmul's C
     grid = dev.compute_with_storage_grid_size()
     cores = [(x, y) for y in range(grid.y) for x in range(grid.x)]  # core index = y * grid.x + x
     cores = cores[: task["options"]["cores"] or len(cores)]
@@ -201,7 +201,7 @@ def run(dev: "ttnn.MeshDevice", folder: pathlib.Path) -> Json:
     tensors = [ttnn.from_torch(x.float(), dtype=ttnn.float32, layout=ttnn.TILE_LAYOUT, device=dev,
                                memory_config=memory(name)) for name, x in zip(names, xs)]  # fmt: skip
     reduce = bool(task["reduce"])
-    out_shape = [32 * len(cores), 32] if reduce else list(xs[0].shape)
+    out_shape = [32 * len(cores), 32] if reduce else [32 * tiles, 32]
     out_names = task["output"] if isinstance(task["output"], list) else [task["output"]]  # output k from CB 16 + k
     outs = [ttnn.allocate_tensor_on_device(ttnn.Shape(out_shape), ttnn.float32, ttnn.TILE_LAYOUT, dev, memory(o))
              for o in out_names]  # fmt: skip
