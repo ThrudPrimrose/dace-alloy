@@ -1,4 +1,5 @@
-# Copyright 2026 ETH Zurich and the Alloy authors.
+# Copyright 2026-2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Alloy as an HPCAgent-Bench flavor plugin end to end on one kernel: every scope gets several verified
 variants, and the CPU profile, speculative and none flavors submit a library the judge grades correct and record
 the episode. The ``alloy`` CI job runs it."""
@@ -21,19 +22,15 @@ from hpcagent_bench.precision import Precision
 from hpcagent_bench.spec import BenchSpec
 
 from alloy.hb_plugin import episode
+from helpers import SMALL_GRADES, bench_config
 
 KERNEL = "tsvc_2_vpv"
 
 
 @pytest.fixture(autouse=True)
-def small_grades(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    """Every grade at S, as HPCAgent-Bench's own suite runs them: the shipped rungs are XL, the timed draws are
-    around the fuzz anchor and the held-out cases at declared rungs."""
-    monkeypatch.setenv("HPCAGENT_BENCH_FUZZ_SIZE_CAP", "4096")
-    monkeypatch.setenv("HPCAGENT_BENCH_MEASUREMENT_TIMING_BACKEND", "min_of_k")
-    monkeypatch.setenv("HPCAGENT_BENCH_SERVICE_PRESET", "S")
-    monkeypatch.setenv("HPCAGENT_BENCH_FUZZ_ANCHOR", "S")
-    with config.overridden("fuzz.hidden_correctness_presets", ["S"] * 5):
+def small_grades() -> Iterator[None]:
+    """Every grade at S (:data:`helpers.SMALL_GRADES`)."""
+    with bench_config(SMALL_GRADES):
         yield
 
 

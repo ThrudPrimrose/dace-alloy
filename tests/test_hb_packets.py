@@ -26,6 +26,7 @@ from hpcagent_bench.harness.sandbox import AGENT_FOLDERS_LOG, AgentFolderLine
 from hpcagent_bench.plugin_api import ServiceConfig, make_server
 
 from alloy.jsontype import Json
+from helpers import SMALL_GRADES, bench_config
 
 KERNEL = "tsvc_2_vpv"
 
@@ -59,15 +60,11 @@ def call(mode: str, shared: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> Fa
 def judge_url(monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path) -> Iterator[str]:
     """An in-process judge grading at S, as HPCAgent-Bench's own suite does."""
     monkeypatch.setenv("HPCAGENT_BENCH_SHARED_DIR", str(tmp_path))
-    monkeypatch.setenv("HPCAGENT_BENCH_FUZZ_SIZE_CAP", "4096")
-    monkeypatch.setenv("HPCAGENT_BENCH_MEASUREMENT_TIMING_BACKEND", "min_of_k")
-    monkeypatch.setenv("HPCAGENT_BENCH_SERVICE_PRESET", "S")
-    monkeypatch.setenv("HPCAGENT_BENCH_FUZZ_ANCHOR", "S")
     server = make_server(
         "127.0.0.1", 0, ServiceConfig(baseline=Baseline.C, oracle=Oracle.AUTO, input_mode=InputMode.ANY, repeat=3)
     )
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    with config.overridden("fuzz.hidden_correctness_presets", ["S"] * 5):
+    with bench_config(SMALL_GRADES):
         yield f"http://127.0.0.1:{server.server_address[1]}"
     server.shutdown()
     server.server_close()

@@ -1,13 +1,16 @@
-# Copyright 2026 ETH Zurich and the Alloy authors.
+# Copyright 2026-2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Shared test helpers: example programs, the shipped matrix, and matrix variants."""
 
+import contextlib
 import importlib.util
 import pathlib
 import subprocess
-from collections.abc import Sequence
+from collections.abc import Iterator, Mapping, Sequence
 
 import pytest
 from dace.frontend.python.parser import DaceProgram
+from hpcagent_bench import config
 
 from alloy import api, configuration_matrix
 from alloy.backend.build import Build, compile_source, deduplicated, write_source
@@ -21,6 +24,25 @@ EXAMPLES = pathlib.Path(__file__).parent.parent / "examples"
 EXAMPLE = EXAMPLES / "two_scopes.py"
 REDUCTIONS = EXAMPLES / "reductions.py"
 MATRIX = configuration_matrix.load()
+#: Every grade at S, as HPCAgent-Bench's own suite runs them: the shipped rungs are XL, the timed draws are around the
+#: fuzz anchor and the held-out cases at declared rungs.
+SMALL_GRADES = {
+    "fuzz.size_cap": 4096,
+    "measurement.timing_backend": "min_of_k",
+    "service.preset": "S",
+    "fuzz.anchor": "S",
+    "fuzz.hidden_correctness_presets": ["S"] * 5,
+}
+
+
+@contextlib.contextmanager
+def bench_config(values: Mapping[str, object]) -> Iterator[None]:
+    """Override the bench config keys in ``values`` for the whole process (judge threads and, through the run file,
+    child processes) for the block. The bench reads no config key from the environment."""
+    with contextlib.ExitStack() as stack:
+        for dotted, value in values.items():
+            stack.enter_context(config.overridden(dotted, value))
+        yield
 
 
 #: The toolchain mark a case on each ISA carries (conftest.NEEDS says what each needs).

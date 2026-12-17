@@ -1,4 +1,5 @@
-# Copyright 2026 ETH Zurich and the Alloy authors.
+# Copyright 2026-2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 import dataclasses
 import math
 import pathlib
@@ -14,7 +15,7 @@ from hpcagent_bench.spec import BenchSpec
 
 from alloy import api
 from alloy.frontend import inputs
-from helpers import MATRIX, gcc_only
+from helpers import MATRIX, bench_config, gcc_only
 
 SMALL = dataclasses.replace(
     MATRIX,
@@ -35,7 +36,7 @@ TINY = dataclasses.replace(
         SMALL.timing, screen_cache_factor=1e-6, final_cache_factor=1e-6, max_program_cache_factor=1e-6
     ),
 )
-OMEN_SIZE_CAP = "8"
+OMEN_SIZE_CAP = 8
 
 
 def dace_program(bench: Benchmark) -> DaceProgram:
@@ -87,18 +88,16 @@ def test_a_caller_that_times_elsewhere_gets_verified_builds_and_no_local_timing(
 
 
 @pytest.mark.e2e
-def test_omen_sse_sweeps_several_verified_codegen_variants_per_scope(
-    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_omen_sse_sweeps_several_verified_codegen_variants_per_scope(tmp_path: pathlib.Path) -> None:
     """OMEN's scattering self-energies (complex128, an indirect neighbor index, matmuls in an eight-deep nest) after
     the bench's canon pipeline: every scope builds distinct variants and the whole program still verifies
     (test_hb_plugin covers the parallel pipeline on tsvc_2_vpv)."""
-    monkeypatch.setenv("HPCAGENT_BENCH_FUZZ_SIZE_CAP", OMEN_SIZE_CAP)
     spec = BenchSpec.load("scattering_self_energies")
     sdfg = pipeline_sdfg(spec, "canon_cpu")
     manifest = inputs.load(paths.BENCHMARKS / spec.relative_path / f"{spec.module_name}.yaml")
 
-    sut = api.generate(sdfg, tmp_path, manifest=manifest, matrix=TINY)
+    with bench_config({"fuzz.size_cap": OMEN_SIZE_CAP}):
+        sut = api.generate(sdfg, tmp_path, manifest=manifest, matrix=TINY)
 
     assert sut.scopes and sut.verification is not None and sut.timings is not None
     for rep in sut.scopes:
