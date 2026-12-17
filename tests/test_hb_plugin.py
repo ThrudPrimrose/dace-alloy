@@ -29,8 +29,8 @@ KERNEL = "tsvc_2_vpv"
 
 @pytest.fixture(autouse=True)
 def small_grades() -> Iterator[None]:
-    """Every grade at S (:data:`helpers.SMALL_GRADES`)."""
-    with bench_config(SMALL_GRADES):
+    """Every grade at S (:data:`helpers.SMALL_GRADES`), of agent files in the shared root itself."""
+    with bench_config({**SMALL_GRADES, "grading.require_agent_folders": False}):
         yield
 
 

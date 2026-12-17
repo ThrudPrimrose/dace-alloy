@@ -1,6 +1,8 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
 name: alloy
+# Routes import the bench only through hpcagent_bench.plugin_api.
+api: 1
 description: "Alloy: every scope's rendering candidates built and verified; the fastest by judge timing (profile) or the predicted pick (speculative) delivered."
 # Every candidate links LLVM's OpenMP (configuration_matrix.toml): the judge serves libomp to Alloy's processes.
 openmp: libomp

@@ -1,15 +1,18 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The judge half of ``alloy_sweep``: the agent's edited units are read from its own folder only."""
 
 import pathlib
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from http import HTTPMethod
 
 import pytest
 from hpcagent_bench import plugins
 from hpcagent_bench.harness.routes import ROUTES, RouteRequest
 from hpcagent_bench.harness.sandbox import agent_root
+
+from helpers import bench_config
 
 plugins.load()  # the plugin's routes load under the bench's plugin package, once
 copied_units: Callable[[RouteRequest, pathlib.Path], dict[str, str]] = sys.modules[
@@ -22,11 +25,13 @@ def request(folder: str) -> RouteRequest:
 
 
 @pytest.fixture
-def root(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> pathlib.Path:
+def root(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[pathlib.Path]:
+    """The episode's folder: the shared root itself, as in a run without per-agent folders."""
     monkeypatch.setenv("HPCAGENT_BENCH_SHARED_DIR", str(tmp_path / "shared"))
-    folder: pathlib.Path = agent_root("e1")
-    folder.mkdir(parents=True, exist_ok=True)
-    return folder
+    with bench_config({"grading.require_agent_folders": False}):
+        folder: pathlib.Path = agent_root("e1")
+        folder.mkdir(parents=True, exist_ok=True)
+        yield folder
 
 
 def test_each_scope_unit_is_copied_under_its_symbol(root: pathlib.Path, tmp_path: pathlib.Path) -> None:

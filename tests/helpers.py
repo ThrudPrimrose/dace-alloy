@@ -31,6 +31,8 @@ SMALL_GRADES = {
     "service.preset": "S",
     "fuzz.anchor": "S",
     "fuzz.hidden_correctness_presets": ["S"] * 5,
+    # A test judge grades on the published development key: it records nothing.
+    "record.enabled": False,
 }
 
 

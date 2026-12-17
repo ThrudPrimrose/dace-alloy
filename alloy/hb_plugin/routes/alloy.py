@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """``POST /alloy/<mode>``: the judge half of the ``alloy_profile`` and ``alloy_speculative`` tools. Alloy runs in a
 spawned process of its own (the judge's threads never fork) while the call holds a device slot, so profile mode times
 alone. The agent's own mistake (a kernel Alloy cannot take) answers 400; Alloy failing is the judge's fault (500)."""
@@ -13,16 +14,23 @@ import time
 from collections.abc import Mapping
 from http import HTTPMethod, HTTPStatus
 
-from hpcagent_bench import config
-from hpcagent_bench.harness.judge_wire import JudgeAnswer, JudgeError
-from hpcagent_bench.harness.native_call import grading_cpus
-from hpcagent_bench.harness.routes import Judge, RouteRequest, route
-from hpcagent_bench.harness.sandbox import agent_root, read_resolved, resolve_shared
-from hpcagent_bench.harness.service import JUDGE_FAULT_CAUSE
-from hpcagent_bench.plugins import openmp_environment
-from hpcagent_bench.precision import precision_from_datatype
-from hpcagent_bench.spec import BenchSpec
-from hpcagent_bench.support.bindings.contract import graded_datatype
+from hpcagent_bench.plugin_api import (
+    JUDGE_FAULT_CAUSE,
+    BenchSpec,
+    Judge,
+    JudgeAnswer,
+    JudgeError,
+    RouteRequest,
+    agent_root,
+    current_config,
+    graded_datatype,
+    grading_cpus,
+    openmp_environment,
+    precision_from_datatype,
+    read_resolved,
+    resolve_shared,
+    route,
+)
 
 from alloy.api import NotAScope, NothingToGenerate
 from alloy.hb_plugin.adapter import running_sizes
@@ -75,7 +83,7 @@ def generate(judge: Judge, request: RouteRequest, spelled: str) -> Outcome | Non
     parent.mkdir(parents=True, exist_ok=True)
     spec = BenchSpec.load(kernel)
     precision = precision_from_datatype(graded_datatype(spec, judge.cfg.datatype))
-    running = running_sizes(spec, config.current().service.preset)
+    running = running_sizes(spec, current_config().service.preset)
     with judge.device_slot() as slot:
         if slot is None:
             return None

@@ -235,8 +235,9 @@ def test_each_isa_query_of_an_episode_appends_one_tool_line(
 ) -> None:
     monkeypatch.setenv("HPCAGENT_BENCH_SHARED_DIR", str(tmp_path))
 
-    isa_call("lookup", ["avx2", "fma", "f64"])
-    isa_call("validate", [])
+    with bench_config({"grading.require_agent_folders": False}):  # the episode writes the shared root itself
+        isa_call("lookup", ["avx2", "fma", "f64"])
+        isa_call("validate", [])
 
     sut = recorded_calls(tmp_path)
     assert [(c["tool"], c["ok"], c["library_sha256"], c["unit_sha256"]) for c in sut] == [

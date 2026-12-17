@@ -81,8 +81,8 @@ alloy = ["configuration_matrix.toml", "gpu_matrix.toml", "isa/*.h", "isa/*.cuh",
 # The v1.2.0 port tests against the unreleased dace-extended v1.2.0 candidate and the bench's v1.2.0 branch; the
 # release replaces these with the PyPI floors.
 dace-extended = { git = "https://github.com/ThrudPrimrose/dace", rev = "986eb303ad8df8d22b492d94dffdef537c3446c5" }
-hpcagent-bench = { git = "https://github.com/spcl/HPCAgent-Bench.git", rev = "95fd36bc61604b383063636ffc6df41e8d00b556" }
-hpcagent-agent = { git = "https://github.com/spcl/HPCAgent-Bench.git", rev = "95fd36bc61604b383063636ffc6df41e8d00b556", subdirectory = "agent" }
+hpcagent-bench = { git = "https://github.com/spcl/HPCAgent-Bench.git", rev = "12d0d8d0a7814b7873f0254127df5366f80b73f7" }
+hpcagent-agent = { git = "https://github.com/spcl/HPCAgent-Bench.git", rev = "12d0d8d0a7814b7873f0254127df5366f80b73f7", subdirectory = "agent" }
 
 [tool.uv]
 conflicts = [[{ extra = "nvgpu" }, { extra = "amdgpu" }], [{ extra = "dev-nvidia" }, { extra = "dev-amd" }],
