@@ -3,6 +3,7 @@
 """the tile ISA. A CPU answers a GEMM tile with the FMA fallback (no AMX or SME on the evaluated CPUs), checked
 against an f64 reference, and refuses a tile type it has no instruction for."""
 
+import importlib.util
 import pathlib
 import re
 import shutil
@@ -342,11 +343,13 @@ def test_tile_isa_example_answers_the_blocked_gemm_copy_and_mma_as_one_kernel(
 ) -> None:
     """examples/tile_isa.py: the load_a copy and the mma of examples/blocked_gemm.py, read from their memlets, are
     one feasible kernel whose copy fills the mma's A."""
-    monkeypatch.syspath_prepend(str(EXAMPLES))
-    from blocked_gemm import SHAPE, blocked_gemm
-    from tile_isa import requests
+    monkeypatch.syspath_prepend(str(EXAMPLES))  # tile_isa imports blocked_gemm
+    spec = importlib.util.spec_from_file_location("tile_isa", EXAMPLES / "tile_isa.py")
+    assert spec is not None and spec.loader is not None
+    example = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(example)
 
-    sut = ask_all(requests(blocked_gemm(**SHAPE), target), verify=False)
+    sut = ask_all(example.requests(example.blocked_gemm(**example.SHAPE), target), verify=False)
 
     assert isinstance(sut, Combined) and sut.feeds == ("copy 0 fills a of mma 1",)
     assert tuple(a.unit for a in sut.answers) == units
