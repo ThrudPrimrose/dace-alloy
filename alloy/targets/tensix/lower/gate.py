@@ -61,8 +61,8 @@ def widths(sdfg: dace.SDFG) -> int | tuple[int, int]:
 
 def lower(sdfg: dace.SDFG, scalars: dict[str, float], name: str | None = None) -> Program:
     """The Tensix program of ``sdfg`` for ttsim's tt-metal (v08): a collective's NoC kernel, or the shared front and the
-    kernel split; ``scalars`` are the values of its scalar arguments. Raises :class:`Refused` (or DaCe's error) when
-    the split does not take it."""
+    kernel split; ``scalars`` are the values of its scalar arguments. Raises :class:`Refused` when the split does not
+    take it."""
     task = task_of(sdfg, name)
     if (node := collectives.comm_node(sdfg)) is not None:
         return collectives.program(task, sdfg, node)
@@ -88,7 +88,7 @@ def generated() -> tuple[dict[str, tuple[Case, Program]], dict[str, str]]:
     for case in all_cases():
         try:
             made[case.name] = (case, lowered(case))
-        except Exception as err:  # every refusal is a row of the table, whatever raised it
+        except tilelower.Unsupported as err:  # each refusal is a row of the table; a crash raises
             refused[case.name] = f"{type(err).__name__}: {str(err).splitlines()[0][:160]}"
     for name, (source, call, wrong) in PLANTED.items():
         case, prog = made[source]

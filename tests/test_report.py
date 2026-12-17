@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The report: the program and scope trees, each scope's top-k variants ranked by time against its baseline with
 the reasons the rest dropped out, the scope x build config verdict with the chosen candidate and full argv, and a
 ``report.json`` that loads back exactly and refuses anything else."""

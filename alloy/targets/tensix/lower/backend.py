@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Tensix code for DaCe's tile nodes (``dace.libraries.tileops``): ``TileBinop``, ``TileUnop`` and ``TileReduce`` as
 the init and call of a checked row of ``alloy/targets/tensix/tensix.toml``. A tile is one 32x32 Tensix tile in DST (1024 lanes,
 full tiles only, no lane masks).

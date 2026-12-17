@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The pydantic configuration of every record Alloy reads or writes, and constructors whose errors name the file."""
 
 import pathlib

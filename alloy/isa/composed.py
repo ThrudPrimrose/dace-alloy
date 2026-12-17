@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """A CPU reduction or scan over N elements as one program, run against a scalar reference (review R12).
 
 The row of one register is checked on its own (:mod:`alloy.isa.validate`); an answer over several registers adds

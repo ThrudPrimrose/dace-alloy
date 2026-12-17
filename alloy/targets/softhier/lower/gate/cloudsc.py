@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """CloudSC nests of HPCAgent-Bench as gate cases (:mod:`alloy.gate`) for both tile backends. Each nest is a float32
 DaCe transcription of the bench's NumPy reference, its sizes specialized small; the inputs are the bench
 initializer's draws (the atmospheric state) and the reference is the bench's NumPy program at float64.

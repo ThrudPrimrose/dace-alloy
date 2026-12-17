@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Whole programs from scope archives: a candidate is one archive copy plus a replayed DaCe build. A timer wraps each
 scope's entry; a stub keeps the program's signature but stops after one scope, so a judge can time that scope."""
 

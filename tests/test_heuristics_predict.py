@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Speculative mode: the innermost loops of a build's disassembly, the bytes their memory operations move, llvm-mca's
 cycles per element of the hot loop, the per-scope pick (fewest cycles, ties to the default FP level), and an untimed
 run that links its picks."""

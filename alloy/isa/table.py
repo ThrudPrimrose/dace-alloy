@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The instruction lookup table: every abstract math op (:mod:`alloy.isa.ops`) spelled per ISA and dtype, loaded from
 ``intrinsics.toml`` and indexed both ways: op -> intrinsic, and intrinsic or mnemonic -> op."""
 

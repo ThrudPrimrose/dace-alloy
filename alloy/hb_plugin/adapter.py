@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Alloy on HPCAgent-Bench: Alloy builds and verifies every scope's candidates, the judge times each as a
 ``/profile`` stub, and the chosen library is scored once with ``/score``."""
 

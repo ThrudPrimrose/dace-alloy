@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Maintainer tool: writes ``alloy/isa/costs.toml`` (``python helpers/isacost.py``). Each table row with a mnemonic is
 compiled alone (``validate.row_unit``) by clang to assembly for its ISA, and the instructions that spell the row's
 mnemonic go through ``llvm-mca -instruction-info`` for the CPU :data:`alloy.isa.costs.CPUS` names: µops, latency and

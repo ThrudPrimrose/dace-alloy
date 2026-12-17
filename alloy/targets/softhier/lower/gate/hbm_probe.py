@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Probe per-channel HBM ELF sections on SoftHier v1: verifies GVSoC preloading and cross-cluster DMA access to each
 HBM node section (``.hbm`` and ``.dsh_hbm<k>``)::
 

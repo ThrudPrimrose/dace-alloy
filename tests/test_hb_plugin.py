@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Alloy as an HPCAgent-Bench flavor plugin end to end on one kernel: every scope gets several verified
 variants, and the CPU profile, speculative and none flavors submit a library the judge grades correct and record
 the episode. The ``alloy`` CI job runs it."""

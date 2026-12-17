@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """DaCe's communication nodes inside a SoftHier kernel: the ranks are the clusters of the mesh and the buffers TCDM
 arrays. Each expands to one call of the runtime (``dsh_rt.c``): iDMA pushes into the peers' TCDM between global
 barriers, Spatz combining the slots of a reduction in rank order.

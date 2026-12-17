@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """C to NumPy: a deterministic translation of one C kernel in canonical C form into a NumPy kernel, so DaCe can parse
 it and Alloy can tune it.
 

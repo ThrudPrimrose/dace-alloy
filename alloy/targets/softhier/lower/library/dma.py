@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Copies inside a kernel as iDMA transfers (``flex_dma_async_1d`` / ``_2d``), issued by the DMA core.
 
 The transfer is asynchronous: the ``DmaWait`` node that :mod:`alloy.targets.softhier.lower.passes` places after it completes it.

@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Main-memory bandwidth: measured by a parallel copy, with the installed modules' theoretical peak from a saved
 ``dmidecode -t 17`` recorded beside it."""
 

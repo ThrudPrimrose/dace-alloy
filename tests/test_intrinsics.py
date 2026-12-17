@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Intrinsic tasklets: which innermost loops the lookup rows spell, the tasklets built from the rows, and the GPU
 device tasklets compiled by the device compilers (no device needed)."""
 

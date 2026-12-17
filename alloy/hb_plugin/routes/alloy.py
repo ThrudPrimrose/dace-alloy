@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """``POST /alloy/<mode>``: the judge half of the ``alloy_profile`` and ``alloy_speculative`` tools. Alloy runs in a
 spawned process of its own (the judge's threads never fork) while the call holds a device slot, so profile mode times
 alone. The agent's own mistake (a kernel Alloy cannot take) answers 400; Alloy failing is the judge's fault (500)."""

@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Intrinsic tasklets: rewrite a scope's innermost loop into a DaCe tasklet backed by checked ISA rows
 (``alloy/isa/intrinsics.toml``).
 

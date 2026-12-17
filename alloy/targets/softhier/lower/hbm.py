@@ -1,3 +1,5 @@
+# Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Array placement over the HBM nodes (``data.Array.placement``).
 
 Node ``k`` of a placement is HBM node ``k`` of :func:`.arch.node_bases`. A placed array is one C array per node, its

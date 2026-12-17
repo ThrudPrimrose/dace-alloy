@@ -3,7 +3,7 @@
 """Sphinx configuration for Alloy documentation (aligned with DaCe's doc style)."""
 
 import importlib.metadata
-import logging as _logging
+import logging
 import os
 import sys
 
@@ -12,11 +12,7 @@ sys.path.insert(0, os.path.abspath(".."))
 project = "DaCe Alloy"
 copyright = "2026, Scalable Parallel Computing Laboratory, ETH Zurich"
 author = "Scalable Parallel Computing Laboratory, ETH Zurich and the Alloy authors"
-
-try:
-    release = importlib.metadata.version("dace-alloy")
-except importlib.metadata.PackageNotFoundError:
-    release = "0.2.0"
+release = importlib.metadata.version("dace-alloy")
 
 extensions = [
     "sphinx.ext.autodoc",
@@ -28,20 +24,15 @@ extensions = [
 autodoc_mock_imports = ["mcp", "hpcagent_bench", "hpcagent_agent", "cupy", "ttnn", "torch"]
 
 
-class _SympyClassVarForwardRefFilter(_logging.Filter):
-    _signature = "name 'ClassVar' is not defined"
+class SympyClassVarFilter(logging.Filter):
+    """Drops the warning sphinx_autodoc_typehints gives on SymPy's unresolvable ``ClassVar`` forward reference."""
 
-    def filter(self, record: _logging.LogRecord) -> bool:
-        try:
-            msg = record.getMessage()
-        except Exception:
-            return True
-        return self._signature not in msg
+    def filter(self, record: logging.LogRecord) -> bool:
+        return "name 'ClassVar' is not defined" not in record.getMessage()
 
 
-_filter = _SympyClassVarForwardRefFilter()
-for _name in ("sphinx", "sphinx_autodoc_typehints"):
-    _logging.getLogger(_name).addFilter(_filter)
+for logger in ("sphinx", "sphinx_autodoc_typehints"):
+    logging.getLogger(logger).addFilter(SympyClassVarFilter())
 
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 

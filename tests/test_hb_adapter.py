@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The Alloy adapter's inner tier without a judge: a pick is delivered only when the judge grades it correct and no
 slower than the plain program, a GPU stub's time is read from either profile, the profile budget scales by E1b's
 factor, and a rendered library asks for the scratch its entry carves transients from."""

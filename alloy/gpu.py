@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Speculative threadblock shapes for a GPU program's device maps. Every shape of a map's rank is rendered by CPF in
 the device dialect and compiled for the device; each map then takes the shape its compiler report ranks first, and
 nothing is run: no spills, then occupancy (counted only up to :data:`OCCUPANCY_SATURATION`, past which latency is

@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Kernels whose flat offsets run through the generated ``<array>_idx`` helpers. ``T`` repeats the body
 inside the program so a cache-resident size is not drowned by the Python call."""
 

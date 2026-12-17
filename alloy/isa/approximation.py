@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The approximation axis: a scope's libm calls answered by inline ladder kernels (:mod:`alloy.isa.mathkernels`) at
 one rung, rendered as scalar C that the scope's own compiler vectorizes inside its loop.
 

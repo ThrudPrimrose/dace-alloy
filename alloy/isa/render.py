@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Renders the ISA table into markdown skill pages — the agent-facing context generated from the
 single source of truth (``intrinsics.toml``). Run ``python -m alloy.isa.render`` after changing the
 table; never edit the pages by hand."""

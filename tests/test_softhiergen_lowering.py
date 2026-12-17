@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Lowering and code generation, without the toolchain or the simulator."""
 
+import importlib.util
+
 import dace
 import numpy
 import pytest
@@ -15,6 +17,7 @@ from alloy import tilelower
 from alloy.targets.softhier.lower import passes, program, storage
 from alloy.targets.softhier.lower.library import collectives, dma, redmule, rvv, sync
 from alloy.targets.softhier.lower.library.common import LoweringError
+from helpers import EXAMPLES
 
 
 def copy_state(
@@ -448,3 +451,19 @@ def test_cumsum_scans_each_share_and_adds_the_earlier_totals() -> None:
     code = program.generate(cumsum.to_sdfg(simplify=True))
     assert "dsh_allgather(" in code
     assert "dsh_rvv_add_s_f32(" in code
+
+
+def test_blocked_gemm_example_zeroes_each_c_block_streams_k_panels_through_redmule_and_stores_it_once() -> None:
+    """examples/blocked_gemm.py: per C block one Spatz fill, then per K panel two 2D iDMA loads and one RedMulE
+    product (64 x 64 x 64), then one 2D store of the block; the 16 blocks stride over the 4 clusters."""
+    spec = importlib.util.spec_from_file_location("blocked_gemm", EXAMPLES / "blocked_gemm.py")
+    assert spec is not None and spec.loader is not None
+    example = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(example)
+    code = tilelower.lower(example.blocked_gemm(**example.SHAPE), "softhier")
+    order = ["dsh_rvv_fill_f16(c,", "for (int p = 0; p < 4", "load_a_dma", "load_b_dma",
+             "dsh_redmule_mma(a, b, c, 64, 64, 64);", "store_c_dma"]  # fmt: skip
+    positions = [code.index(text) for text in order]
+    assert positions == sorted(positions)
+    assert "__it < 16; __it += 4" in code
+    assert code.count("dsh_redmule_mma(") == code.count("dsh_rvv_fill_f16(") == 1

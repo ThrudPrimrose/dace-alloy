@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The cost column: llvm-mca's model of each row's compiled instruction, in register form, on the paper's CPUs."""
 
 import importlib.util

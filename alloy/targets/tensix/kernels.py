@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Filter loop-level benchmark kernels eligible for Tensix lowering (1-D elementwise canonical forms using operations
 in ``tensix.toml``)::
 

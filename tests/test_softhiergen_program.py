@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The program folder: the data unit, the result parser and, with the toolchain, a full build."""
 
 import os

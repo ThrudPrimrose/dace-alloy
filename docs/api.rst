@@ -1,3 +1,6 @@
+.. Copyright 2026 ETH Zurich and the Alloy authors.
+.. SPDX-License-Identifier: GPL-3.0-or-later
+
 API Reference
 =============
 
@@ -10,11 +13,6 @@ Core Entry Points
    :show-inheritance:
 
 .. automodule:: alloy.dace_backend
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: alloy.tilelower
    :members:
    :undoc-members:
    :show-inheritance:
@@ -55,3 +53,14 @@ GPU & Machine Discovery
    :members:
    :undoc-members:
    :show-inheritance:
+
+Tile Backends
+-------------
+
+.. automodule:: alloy.tilelower
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+.. automodule:: alloy.targets.softhier.lower.program
+   :members: generate, write_folder, read_results

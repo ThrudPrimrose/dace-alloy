@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Do-it-yourself advice for the emission path: when Alloy cannot emit or validate vector code for a
 scope, the agent gets a text response with three parts — the reason, a do-it-yourself instruction, and
 hints computed from the scope's own tasklets: every Python tasklet is collected, classified by what it

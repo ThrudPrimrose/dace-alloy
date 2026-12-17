@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Tensix tile programs of the eval tasks (``eval_set.admitted()``, which equals alloy-tenstorrent's
 ``agents/tasks.json``), from DaCe's tile nodes.
 

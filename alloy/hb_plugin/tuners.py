@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Alloy's optimizer flavors: they tune a DaCe pipeline's SDFG and deliver the library the judge grades."""
 
 import pathlib

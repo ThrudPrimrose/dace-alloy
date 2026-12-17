@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Whether every libm call of a scope provably stays inside a rung's contract, by interval arithmetic over the scope's
 tasklets from the inputs' declared ranges.
 

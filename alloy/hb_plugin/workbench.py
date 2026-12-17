@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Agent tool workbench for ``alloy_profile`` and ``alloy_speculative``: runs Alloy after CPF canonicalization and
 writes plain unbuilt C/C++ or HIP/CUDA sources, ``Makefile``, advice, and ``report.md`` under the episode folder,
 verifying in a scratch build that the folder compiles."""

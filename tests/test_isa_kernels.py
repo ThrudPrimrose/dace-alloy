@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Math kernels: every function comes back as intrinsics at three levels. Each kernel is run against a wider libm
 at its recorded error, and the gate is shown to fail on a broken kernel."""
 

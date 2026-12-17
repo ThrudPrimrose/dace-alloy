@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """``SoftHierCodeGen``: emits each ``SoftHier_Device`` map as a kernel function of one C++ unit.
 
 Every core of every cluster runs the unit's ``__dsh_program``, which calls the kernels in program order with a

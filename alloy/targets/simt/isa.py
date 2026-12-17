@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The CUDA and HIP rows (``simt.toml``) and their verdicts (``simt_verified.toml``).
 
 A row is device code for one thread or one warp. Each is checked by a generated program: one block of one warp runs the

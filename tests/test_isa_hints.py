@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Do-it-yourself advice: the response body when Alloy cannot emit or validate vector code — a text
 reason, the do-it-yourself instruction, and hints computed from the scope's own Python tasklets (each
 classified and mapped to the relevant intrinsics with their traps and validation status)."""

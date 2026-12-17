@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Split a dace program into scopes: one per top-level nest or library node, each with a fixed C ABI."""
 
 import copy

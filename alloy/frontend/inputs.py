@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Program inputs from an HPCAgent-Bench manifest (``parameters`` presets with a ``fuzzed`` range, ``args``), drawn by
 the bench's fuzzer and initializer; a manifest outside the corpus names its kernel as ``file.py:function``."""
 
@@ -11,8 +12,8 @@ from typing import TYPE_CHECKING, Any, cast
 import dace
 import numpy as np
 import pydantic.dataclasses
-from dace.ordered import OrderedSet
 from dace.sdfg import nodes
+from ordered_set import OrderedSet
 
 from alloy.frontend import scopes
 from alloy.records import FOREIGN_RECORD, Strings, constructed

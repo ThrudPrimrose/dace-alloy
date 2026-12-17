@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """A rung above ``strict`` is built only where the declared input ranges prove each libm call's contract."""
 
 import dace

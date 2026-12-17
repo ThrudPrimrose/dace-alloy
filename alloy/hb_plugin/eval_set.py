@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The agent study's Tensix tasks: every bench kernel the fixed host contract can run, as a program over whole arrays.
 
 A kernel is admitted when its canonical NumPy form is a sequence of full-range loop nests whose statements write

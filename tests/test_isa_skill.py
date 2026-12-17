@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The alloy-isa skill page names what the lookup takes: a target, space, swizzle, or tile type the code adds must
 reach the agents' page, and every command the page shows must exist."""
 

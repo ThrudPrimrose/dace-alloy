@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """GPU candidates (A10): a GPU program's host and device units built into one library along the device axes of
 ``gpu_matrix.toml``, the compiler and the floating-point level, with the judge's own build recipe
 (``hpcagent_bench.languages.build_shared_lib_commands``) where the bench has one, so the default candidate is the

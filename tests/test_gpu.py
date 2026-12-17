@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """GPU threadblock speculation: the compiler reports are read right, occupancy follows the SM limits, every device
 map of a bench kernel gets a shape the report ranks first, and a tie keeps the pipeline's own block."""
 

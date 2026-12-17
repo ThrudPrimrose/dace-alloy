@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The type of a parsed TOML or JSON table, shared by the modules that read row files, verdicts and task lists."""
 
 from typing import Any

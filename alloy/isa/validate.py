@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Numerical validation of table entries: the intrinsic or recipe of a row is run before a lookup returns it where
 that is possible, and every row that did not run says unverified. An AVX-512 row's masked form runs too, a row's
 mnemonic is looked for in the disassembly of the compiled row, and notes are not checked.

@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Map fission: a map's body cut at a node set into up to three maps, ``before | set | after``, every value crossing a
 cut widened to an array over the map's range. :func:`cuts` is the default work/depth heuristic that picks the set;
 :func:`split` applies cuts to a copy of a scope with DaCe's own transformations (nest the body, fission its state at

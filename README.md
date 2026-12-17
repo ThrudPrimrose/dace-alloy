@@ -36,6 +36,10 @@ if __name__ == "__main__":  # worker processes re-import __main__
 - **MCP server**: `claude mcp add alloy -- alloy-mcp` exposes `alloy_profile`, `alloy_speculative`, `alloy_reference`,
   `alloy_sweep`, and `alloy_isa` over stdio.
 - **HPCAgent-Bench plugin**: registered via `alloy/hb_plugin`.
+- **Tile accelerators**: `alloy.tilelower.lower(sdfg, "softhier" | "tensix")` lowers a specialized SDFG, including
+  tile nodes a DaCe transformation placed (SoftHier). [examples/blocked_gemm.py](examples/blocked_gemm.py) builds a
+  2D-blocked GEMM from DaCe tile nodes and lowers it; [Tile Backends](docs/tile_backends.rst) lists what each backend
+  takes.
 
 ## Package layout
 
@@ -54,7 +58,8 @@ if __name__ == "__main__":  # worker processes re-import __main__
 - `alloy/targets/`: target-specific ISA tables, harnesses, and DaCe tile lowering backends (`tensix`, `softhier`,
   `simt`).
 - `docs/`: Sphinx reStructuredText documentation (`docs/index.rst`, built for Read the Docs).
-- `examples/`, `samples/`, `tests/`: example programs, A/B studies, and pytest suites.
+- `examples/`: the quick start's `two_scopes.py`, test programs, and `blocked_gemm.py` (tile nodes lowered to SoftHier).
+- `samples/`, `tests/`: A/B studies and pytest suites.
 
 ## Documentation
 

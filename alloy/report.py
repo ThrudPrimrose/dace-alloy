@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The report of one Alloy run: the program's control-flow tree, every scope with its own tree and its top-k
 variants against its baseline (the matrix-default build), and the verdict -- scope x build config, the chosen
 candidate per scope and the full compile and link argv. ``report.json`` is the record; ``report.md`` is rendered

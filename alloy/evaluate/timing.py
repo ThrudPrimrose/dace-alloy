@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Time the verified candidates of every scope inside the whole program, then alloy-full (every scope's winner)
 against DaCe's default CPU codegen. The arms of one comparison run in one child on one set of buffers, alternating
 forward and reversed order, at sizes that keep the working set out of cache (``docs/design.rst``, Timing)."""

@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The schedule axis: legality per ISA with reasons, C skeletons composed from the table's entries,
 and a compile-and-run numerical check of every skeleton the host can execute."""
 

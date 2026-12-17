@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Measures a math kernel: compiles it into a driver that samples its grids against a wider libm reference, and on
 ``strict`` kernels also compares the special values with libm: NaN, infinities and signed zeros must match exactly.
 """

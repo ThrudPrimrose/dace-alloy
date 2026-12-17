@@ -16,6 +16,7 @@ authors = [{ name = "Yakup Budanaz", email = "budanaz.yakup@gmail.com" }]
 keywords = ["dace", "sdfg", "code-generation", "compilers", "autotuning", "hpc"]
 dependencies = [
     "numpy",
+    "ordered-set",
     "platformdirs>=4",
     "pydantic>=2",
     "pyyaml",

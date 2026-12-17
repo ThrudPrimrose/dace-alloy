@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """An Alloy flavor's record of one episode, kept as the bench's plugin record (``plugin_records/alloy.json``, archived
 with the grade): what each scope delivered and along which axes, and what its search built, verified and timed."""
 

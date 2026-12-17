@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Tile nodes on the Spatz vector unit: a call of a ``dsh_rvv_*`` loop (``dsh_rvv.h``) on the compute core.
 
 Tile operands are contiguous TCDM runs, read in place; a ``Scalar`` or ``Symbol`` operand is one value (the ``vf`` /

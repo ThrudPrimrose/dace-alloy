@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Inputs without a manifest: the outputs are the arguments the SDFG writes, any value is valid unless a call is
 defined on part of the reals or an integer argument may index, and a draw sizes every symbol odd."""
 

@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The machine abstract math ISA: the small op vocabulary an agent reasons in when it reads or writes vector
 code, independent of the target. Every entry maps to a concrete intrinsic per ISA and dtype in
 :data:`alloy.isa.table`; the table, not this module, carries spellings and operand orders.

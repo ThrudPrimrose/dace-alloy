@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The Tensix eval set: which bench kernels the host contract runs, as whole-array programs."""
 
 import pytest

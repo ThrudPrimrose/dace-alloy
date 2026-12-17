@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Alloy's one entry point: an SDFG in, every scope's candidates built, verified, timed and reported."""
 
 import importlib.util

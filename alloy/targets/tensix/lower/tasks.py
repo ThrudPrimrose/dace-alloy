@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The eval tasks' tile programs: each task's bench kernel through the bench's canonical pipeline (what Alloy
 receives), DaCe's vectorizer at one Tensix tile (1024 lanes), the sweep's placement on the task's arrays, and the
 Tensix kernel split."""

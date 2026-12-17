@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """An Alloy episode's plugin record: the delivered build's axes, the search's counts, the default's and the per-axis
 best stub times, the compiler-only best, the plain program's empty axes, truncation under the bench's cap, and a tuner outside a run."""
 

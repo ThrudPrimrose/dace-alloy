@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Build a lowered SDFG into a SoftHier program folder, and read its results after GVSoC has run it.
 
 A folder holds ``kernels.cpp`` (the generated unit), ``main.c`` (the program's arrays as preloaded ``.hbm`` data, a

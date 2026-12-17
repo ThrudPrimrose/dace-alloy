@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """alloy_isa restricted to the task's target: the per-target packets set the env, the tool refuses other targets."""
 
 import tomllib

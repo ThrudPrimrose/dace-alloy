@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Sweep pruning: a scope's static facts and each compiler's default build rule out the cells that cannot change
 the code (vector cells when nothing vectorizes, tails when the vector length divides every trip count, FP levels
 with nothing to rewrite), and the sweep reports every pruned cell with its reason."""

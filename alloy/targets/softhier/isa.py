@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The SoftHier v1 rows (``softhier.toml``) and their verdicts (``softhier_verified.toml``).
 
 A SoftHier row is C that a kernel on the GVSoC model ``pulp.chips.soft_hier_old.flex_cluster`` calls: an RVV loop on

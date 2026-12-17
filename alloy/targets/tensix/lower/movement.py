@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Tensix data movement as copy, wait and sync nodes in the tile body, on the design of DaCe's ``InsertAsyncWaits``
 (the asynchronous TMA loads of the GPU backend) and the model softhiergen uses for iDMA.
 

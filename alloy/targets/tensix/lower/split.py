@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The Tensix kernel split: a vectorized SDFG (DaCe's tile nodes at 1024 lanes, ``tensix`` implementations from
 :mod:`alloy.targets.tensix.lower.backend`) partitioned into ``reader.cpp``, ``compute.cpp`` and ``writer.cpp`` with their
 circular buffers, under the eval contract v2 (alloy-tenstorrent ``agents/SPEC.md``, "Eval tasks: the whole device").

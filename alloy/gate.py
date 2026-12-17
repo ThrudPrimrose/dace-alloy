@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The gate both tile backends share (softhiergen on GVSoC, tensixgen on ttsim): a NumPy program with its inputs and
 its NumPy reference, and the check of an output against that reference."""
 

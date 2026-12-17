@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The default Tensix collectives: Bcast, Allgather, Gather, Scatter and Alltoall of the shared gate's in-kernel form
 (rank c loads row c of X, runs the collective, stores its output to row c of Y; root 0), each one dataflow kernel per
 rank that moves whole tiles and computes nothing.

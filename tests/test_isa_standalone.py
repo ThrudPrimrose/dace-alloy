@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Every answer's code is one self-contained block: it compiles with nothing but its setup's build line, no include
 path and no Alloy header beside it."""
 

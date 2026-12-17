@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The Tensix backend of DaCe's tile nodes: expansions from the checked rows, the kernel split under contract v2,
 and (mark ``tensix``) every eval task's program correct on ttsim."""
 

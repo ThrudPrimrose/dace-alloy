@@ -1,24 +1,69 @@
+.. Copyright 2026 ETH Zurich and the Alloy authors.
+.. SPDX-License-Identifier: GPL-3.0-or-later
+
 Tile Accelerator Backends
 =========================
 
-Alloy lowers specialized DaCe SDFGs to two tile accelerators: **SoftHier v1**
-(``alloy/targets/softhier/lower/``, simulated on GVSoC) and **Tenstorrent Tensix**
-(``alloy/targets/tensix/lower/``, simulated on ``ttsim``). Both generate verified baseline code that moves data
-in program order; overlapping transfers, multicast trees, and cross-kernel on-chip residency are left to higher
-levels or agents via ``alloy.isa ask``.
+Alloy lowers specialized DaCe SDFGs to two tile accelerators: **SoftHier v1** (``alloy/targets/softhier/lower/``,
+simulated on GVSoC) and **Tenstorrent Tensix** (``alloy/targets/tensix/lower/``, simulated on ``ttsim``). Both emit
+baseline code that moves data in program order. Overlapped transfers, multicast, and on-chip residency across
+kernels are left to the caller.
 
-Shared Infrastructure
----------------------
+One call lowers an SDFG in place, with every size symbol specialized:
 
-* **Entry** (:func:`alloy.tilelower.lower`): lowers an SDFG in place for ``"softhier"`` or ``"tensix"`` and
-  returns target sources.
-* **Front-end** (:func:`alloy.tilelower.front`): substitutes specialized constants, expands ``numpy.where``,
-  simplifies and fuses elementwise maps, and runs DaCe's ``VectorizeCPUMultiDim`` at the target tile width
-  (power-of-two lanes up to 256 for SoftHier; 32x32 = 1024-element tiles for Tensix).
-* **Loud refusals** (:class:`alloy.tilelower.Unsupported`): base exception for both backends; neither falls back
-  silently to unmodeled scalar loops.
-* **Verification gate** (:mod:`alloy.gate`): checks outputs against float64 references (exact for integer/bool)
-  and verifies that planted-bug mutants fail.
+.. code-block:: python
+
+   from alloy import tilelower
+
+   unit = tilelower.lower(sdfg, "softhier")   # the C++ unit (str)
+   prog = tilelower.lower(sdfg, "tensix")     # a Program: reader, compute and writer kernels
+
+A program or node a backend cannot lower raises :class:`alloy.tilelower.Unsupported` with the reason. Neither
+backend falls back to scalar loops it does not model.
+
+Lowering Tile Nodes from a DaCe Transformation
+----------------------------------------------
+
+SoftHier lowers tile nodes that a transformation placed itself. Emit this structure and call
+``tilelower.lower(sdfg, "softhier")``:
+
+* **Kernels.** Each top-level map is one kernel. Its iterations stride over the clusters (iteration ``it`` runs on
+  cluster ``it % clusters``). Outside kernels, the top level holds only access nodes, in a straight sequence of
+  states.
+* **Memory.** Alloy sets the storages: global arrays to HBM, transients inside a kernel to the cluster's TCDM
+  (scalars to registers).
+* **Data movement.** A ``CopyLibraryNode`` between an HBM subset and a TCDM tile becomes an iDMA transfer (1D or
+  row-strided 2D). Tile nodes read only TCDM tiles, each one contiguous run.
+* **Compute.** ``TileMMA`` (float16) runs on RedMulE, ``_cin`` and ``_c`` the same tile. ``TileBinop``,
+  ``TileUnop``, ``TileFMA``, ``TileITE``, ``TileReduce``, ``TileScan`` and a constant ``TileGather`` (a fill) run on
+  Spatz.
+* **Loops.** A nested map with ``ScheduleType.Sequential`` inside a kernel becomes a plain loop (a K loop).
+* **Synchronization.** Alloy adds the engine wait and a cluster barrier after every iDMA, RedMulE and Spatz node.
+  ``Sync`` and the ``dace.libraries.comm`` collectives lower too. A collective or grid-scope ``Sync`` needs a kernel
+  of one iteration per cluster.
+
+`examples/blocked_gemm.py <https://github.com/ThrudPrimrose/dace-alloy/blob/main/examples/blocked_gemm.py>`_
+builds a 2D-blocked float16 GEMM this way: a map over C's blocks, a zeroed C tile, a sequential K loop of two copies
+and one ``TileMMA``, then one copy back. Each cluster reads its panels from HBM, so no data crosses the NoC between
+clusters.
+
+.. code-block:: bash
+
+   python examples/blocked_gemm.py                  # print the generated C++ unit
+   python examples/blocked_gemm.py out/gemm         # write a GVSoC program folder
+   out/gemm/build_run.sh                            # build and simulate (SoftHier SDK, GVSoC)
+   python examples/blocked_gemm.py out/gemm check   # compare C with A @ B
+
+Tensix takes no placed tile nodes. It lowers a whole NumPy program (see below).
+
+Lowering a NumPy Program
+------------------------
+
+Both backends lower an SDFG straight from a ``@dace.program``. :func:`alloy.tilelower.front` first substitutes the
+specialized sizes, expands ``numpy.where``, fuses elementwise maps, and runs DaCe's ``VectorizeCPUMultiDim`` at the
+target tile width (power-of-two lanes up to 256 on SoftHier, 32 x 32 tiles on Tensix). Whole-array nodes the
+vectorizer leaves become backend kernels: on SoftHier a matrix product, reduction, scan, copy, or ``Allreduce``; on
+Tensix one matrix product or one collective.
 
 Backend Comparison
 ------------------
@@ -30,38 +75,40 @@ Backend Comparison
    * - Aspect
      - SoftHier v1
      - Tenstorrent Tensix
+   * - Input
+     - NumPy program, or placed tile nodes
+     - NumPy program: elementwise maps, one matrix product, or one collective
    * - Compute engines
-     - Spatz RVV loops on core 0; RedMulE for f16 GEMM
-     - SFPU and FPU calls on 32x32 DST tiles
+     - Spatz RVV on core 0; RedMulE for float16 matrix products
+     - SFPU and FPU on 32 x 32 DST tiles
    * - Data movement
-     - iDMA copies on DMA core with ``DmaWait`` + cluster ``Sync``
-     - NoC reads/writes with ``NocWait`` + circular-buffer ``Sync``
+     - iDMA on the DMA core, then a wait and a cluster barrier
+     - NoC reads and writes, circular-buffer handoff
    * - Work distribution
-     - Round-robin cluster striping over flattened kernel iterations
-     - Even tile split across cores (host sums reduction partials)
+     - Kernel iterations striped over clusters; a matrix product in 2D blocks over the cluster grid
+     - Tiles split evenly over cores (the host sums reduction partials)
    * - Memory layout
-     - Single HBM region or block/page-cyclic HBM placement
-     - Interleaved DRAM pages or L1 height sharding
+     - One HBM region, or block/page-cyclic placement over HBM nodes
+     - Interleaved DRAM pages, or L1 height sharding
    * - Element types
      - ``float32``, ``float16``, ``int32``
      - ``float32``
    * - Collectives
-     - ``Allreduce``, ``Reduce``, ``ReduceScatter``, ``Bcast``, ``Allgather``, ``Gather``, ``Scatter``, ``Alltoall``, ``Barrier``
+     - ``Allreduce``, ``Reduce``, ``ReduceScatter``, ``Bcast``, ``Allgather``, ``Gather``, ``Scatter``,
+       ``Alltoall``, ``Barrier``
      - ``Bcast`` (multicast), ``Allgather``, ``Gather``, ``Scatter``, ``Alltoall`` on whole tiles
    * - ``exp`` / ``log``
-     - Scalar Spatz loop over strict Remez ladder
+     - Scalar Spatz loop over a strict Remez ladder
      - SFPU rows on ``ttsim``; card-checked SFPI rungs on tt-metal 0.6x
 
-Refusal Rules & Known Limits
-----------------------------
+Refusals
+--------
 
-Both backends refuse masked tiles/copies and non-contiguous tile operands.
+Both backends refuse masked tiles and non-contiguous tile operands: the tile width must divide every elementwise
+extent.
 
-* **SoftHier** refuses top-level control flow around kernels, ``int32`` division or reversed subtraction,
-  ``float16`` sums, non-supported unary ops, strided inner copy dims, placed-to-placed copies, and collectives
-  in kernels with more iterations than clusters. Because GVSoC halts on RVV mask instructions and newlib
-  transcendentals, comparisons/selects run as scalar loops and ``exp``/``log`` use range-reduced Remez kernels.
-* **Tensix** refuses non-``float32`` inputs, multi-output programs in card contract v2, non-sum/max reductions,
-  multi-state tile copy chains, combining collectives, live sets exceeding DST capacity, more cores than tiles,
-  and unsupported placements. On tt-metal 0.6x hardware, card-checked SFPI rungs substitute for ``exp_tile`` and
-  ``log_tile`` to preserve f32 accuracy.
+* **SoftHier** also refuses control flow around kernels, ``int32`` division and reversed subtraction, ``float16`` sums, unary ops without a
+  Spatz loop, strided copies inside a row, copies between placed arrays, and collectives in kernels with more
+  iterations than clusters.
+* **Tensix** also refuses non-``float32`` inputs, reductions other than sum and max, combining collectives, live
+  sets larger than DST, more cores than tiles, and matrix products with ``N != K``.

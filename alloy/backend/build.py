@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Render a scope under a candidate, compile it to a static archive, and keep the vectorizer's remarks."""
 
 import copy

@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Verify every built candidate inside the whole program: a candidate is one archive copy plus a replayed DaCe build
 (command cache + precompiled header), built in a worker process (DaCe's configuration is process-wide) while earlier
 candidates run. Every other scope keeps its reference archive, and the outputs are compared against the all-reference

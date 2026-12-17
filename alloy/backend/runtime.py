@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The process's one OpenMP runtime: where its shared object is, what it exports, and whether an object file's
 OpenMP calls resolve against it. gcc emits ``GOMP_*`` calls, clang/icx/nvc emit ``__kmpc_*``; LLVM libomp and NVHPC
 libnvomp export both, gcc's libgomp only its own."""

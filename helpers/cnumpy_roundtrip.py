@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Round trip of the C-to-NumPy lifter over the HPCAgent-Bench corpus: each kernel's NumPy goes to C (the bench's
 emitter), the C comes back to NumPy (:mod:`alloy.frontend.cnumpy`), and the lifted kernel runs against the bench's
 reference on preset S at the bench's tolerance. ``--reference`` lifts the hand-written ``*_reference.c`` instead.

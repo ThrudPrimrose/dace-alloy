@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """What one call of a scope does at known sizes: the OpenMP regions it enters and the elements it handles, read from
 its SDFG. A loop variable a bound depends on stands at the middle of its range, exact for a triangular nest."""
 

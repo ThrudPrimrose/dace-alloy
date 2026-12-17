@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The SoftHier lowering of a NumPy program's SDFG, in place.
 
 1. Global arrays go to HBM.
@@ -28,6 +29,7 @@ from dace.transformation.dataflow import (
     RedundantSecondArray,
     TrivialTaskletElimination,
 )
+from ordered_set import OrderedSet
 
 from alloy import tilelower
 from alloy.targets.softhier.lower import hbm, storage
@@ -231,5 +233,5 @@ def insert_sync(sdfg: SDFG) -> None:
             barrier = Sync(f"sync_{node.label}", scope=SyncScope.BLOCK)
             barrier.implementation = sync.IMPLEMENTATION
             state.add_nedge(last, barrier, Memlet())
-            for reader in dict.fromkeys(readers):
+            for reader in OrderedSet(readers):
                 state.add_nedge(barrier, reader, Memlet())

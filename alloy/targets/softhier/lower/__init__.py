@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """SoftHier code generation for DaCe. Importing the package registers the storages, the schedule, the code
 generation target and the SoftHier expansions of DaCe's tile, copy, sync and communication nodes."""
 

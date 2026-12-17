@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Alloy standalone MCP server exposing ``alloy_profile``, ``alloy_speculative``, ``alloy_reference``,
 ``alloy_sweep``, and ``alloy_isa`` over stdio.
 

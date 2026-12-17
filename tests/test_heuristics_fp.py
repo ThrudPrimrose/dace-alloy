@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The default FP level: contraction for a scope that reduces, the finite-math level only when the inputs are
 declared finite, the level without errno otherwise."""
 

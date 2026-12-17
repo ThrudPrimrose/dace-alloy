@@ -1,3 +1,6 @@
+.. Copyright 2026 ETH Zurich and the Alloy authors.
+.. SPDX-License-Identifier: GPL-3.0-or-later
+
 DaCe Alloy: Per-Scope Code Generation & ISA Backend
 ===================================================
 
@@ -13,7 +16,8 @@ Alloy also provides:
 * **DaCe build plugin** (``compiler.build_plugin = alloy-speculative``) for CPU and GPU SDFGs.
 * **Execution-checked cross-ISA lookup** (``python -m alloy.isa``) covering x86, Arm, RISC-V, CUDA, HIP,
   Tenstorrent Tensix, and SoftHier v1.
-* **Tile accelerator backends** lowering DaCe SDFGs to Tenstorrent Tensix and SoftHier v1.
+* **Tile accelerator backends** lowering DaCe SDFGs, including tile nodes a DaCe transformation placed, to
+  Tenstorrent Tensix and SoftHier v1 (:doc:`tile_backends`).
 * **HPCAgent-Bench plugin and standalone MCP server** (``alloy-mcp``).
 
 Quick start
