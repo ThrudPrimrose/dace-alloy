@@ -255,7 +255,7 @@ jobs:
         run: |
           dirs="$GITHUB_WORKSPACE/alloy/alloy/hb_plugin"
           echo "HPCAGENT_BENCH_USER_PLUGIN_DIRS=$dirs" >> "$GITHUB_ENV"
-          HPCAGENT_BENCH_USER_PLUGIN_DIRS="$dirs" python -m hpcagent_bench.plugins install
+          HPCAGENT_BENCH_USER_PLUGIN_DIRS="$dirs" python -m hpcagent_agent.plugins install
           HPCAGENT_BENCH_USER_PLUGIN_DIRS="$dirs" python -m hpcagent_bench.plugins check
       - name: Stub episodes and every packet's prompts
         timeout-minutes: 40
