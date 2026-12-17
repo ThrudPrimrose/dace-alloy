@@ -16,7 +16,7 @@ from collections.abc import Callable
 from typing import Any, ClassVar
 
 import dace
-from dace import data, dtypes, library
+from dace import data, dtypes, library, subsets, symbolic
 from dace.frontend.operations import detect_reduction_type
 from dace.libraries.blas import Gemm, MatMul
 from dace.libraries.comm.nodes import Allgather, Allreduce
@@ -38,6 +38,12 @@ from alloy.targets.softhier.lower.library.common import LoweringError, edge_desc
 IMPLEMENTATION = "SoftHierKernel"
 #: The map parameter: the cluster.
 CLUSTER = "c"
+
+
+def blocks(*dims: tuple[Any, Any]) -> subsets.Range:
+    """The subset of one half-open ``(begin, end)`` per dimension."""
+    return subsets.Range([(begin, end - 1, 1) for begin, end in dims])
+
 
 REDUCTIONS = {
     dtypes.ReductionType.Sum: ("+", "sum"),
@@ -64,38 +70,42 @@ class Kernel:
         self.reads: dict[str, nodes.AccessNode] = {}
         self.writes: dict[str, nodes.AccessNode] = {}
 
-    def share(self, conn: str) -> tuple[int, str]:
+    def share(self, conn: str) -> tuple[int, subsets.Range]:
         """Rows per cluster of an array split along its leading dim, and the subset of cluster ``c``."""
         desc = self.sdfg.arrays[conn]
         rows = int(desc.shape[0])
         if rows % V1.num_clusters:
             raise LoweringError(f"{conn}: {rows} rows do not split over {V1.num_clusters} clusters")
         share = rows // V1.num_clusters
-        rest = "".join(f", 0:{size}" for size in desc.shape[1:])
-        return share, f"{conn}[{CLUSTER} * {share}:({CLUSTER} + 1) * {share}{rest}]"
+        cluster = symbolic.pystr_to_symbolic(CLUSTER)
+        return share, blocks((cluster * share, (cluster + 1) * share), *((0, size) for size in desc.shape[1:]))
 
     def tcdm(self, name: str, shape: tuple[int, ...], dtype: dtypes.typeclass) -> str:
         self.sdfg.add_array(name, shape, dtype, storage=storage.TCDM, transient=True)
         return name
 
-    def load(self, conn: str, subset: str, tile: str) -> nodes.AccessNode:
+    def load(self, conn: str, subset: subsets.Range, tile: str) -> nodes.AccessNode:
         """An iDMA copy from HBM ``subset`` into the TCDM array ``tile``; the access node of ``tile``."""
         copy = CopyLibraryNode(f"load_{tile}")
         copy.implementation = dma.IMPLEMENTATION
         if conn not in self.reads:
             self.reads[conn] = self.state.add_read(conn)
         target = self.state.add_access(tile)
-        self.state.add_memlet_path(self.reads[conn], self.entry, copy, dst_conn="_cpy_in", memlet=Memlet(subset))
+        self.state.add_memlet_path(
+            self.reads[conn], self.entry, copy, dst_conn="_cpy_in", memlet=Memlet(data=conn, subset=subset)
+        )
         self.state.add_edge(copy, "_cpy_out", target, None, Memlet.from_array(tile, self.sdfg.arrays[tile]))
         return target
 
-    def store(self, tile: nodes.AccessNode, conn: str, subset: str) -> None:
+    def store(self, tile: nodes.AccessNode, conn: str, subset: subsets.Range) -> None:
         copy = CopyLibraryNode(f"store_{tile.data}")
         copy.implementation = dma.IMPLEMENTATION
         if conn not in self.writes:
             self.writes[conn] = self.state.add_write(conn)
         self.state.add_edge(tile, None, copy, "_cpy_in", Memlet.from_array(tile.data, self.sdfg.arrays[tile.data]))
-        self.state.add_memlet_path(copy, self.exit, self.writes[conn], src_conn="_cpy_out", memlet=Memlet(subset))
+        self.state.add_memlet_path(
+            copy, self.exit, self.writes[conn], src_conn="_cpy_out", memlet=Memlet(data=conn, subset=subset)
+        )
 
     def compute(
         self, node: nodes.LibraryNode, inputs: dict[str, nodes.AccessNode], output: str, conn: str
@@ -162,8 +172,9 @@ def matmul_kernel(node: MatMul | Gemm, state: dace.SDFGState, sdfg: dace.SDFG) -
     grid_x = V1.num_cluster_x
     k = int(a.shape[1])
     # x without %: a placed copy prints a symbolic modulo as c_mod, which the SoftHier runtime does not define
-    x, y = f"({CLUSTER} - {grid_x} * ({CLUSTER} // {grid_x}))", f"({CLUSTER} // {grid_x})"
-    rows, cols = f"{y} * {tm}:({y} + 1) * {tm}", f"{x} * {tn}:({x} + 1) * {tn}"
+    x = symbolic.pystr_to_symbolic(f"{CLUSTER} - {grid_x} * ({CLUSTER} // {grid_x})")
+    y = symbolic.pystr_to_symbolic(f"{CLUSTER} // {grid_x}")
+    rows, cols = (y * tm, (y + 1) * tm), (x * tn, (x + 1) * tn)
     panels = [
         (kernel.tcdm(f"a_panel{i}", (tm, depth), a.dtype), kernel.tcdm(f"b_panel{i}", (depth, tn), b.dtype))
         for i in (0, 1)
@@ -173,9 +184,9 @@ def matmul_kernel(node: MatMul | Gemm, state: dace.SDFGState, sdfg: dace.SDFG) -
     c_tile: nodes.AccessNode | None = None
     for step in range(k // depth):
         a_name, b_name = panels[step % 2]
-        span = f"{step * depth}:{(step + 1) * depth}"
-        a_panel = kernel.load("_a", f"_a[{rows}, {span}]", a_name)
-        b_panel = kernel.load("_b", f"_b[{span}, {cols}]", b_name)
+        span = (step * depth, (step + 1) * depth)
+        a_panel = kernel.load("_a", blocks(rows, span), a_name)
+        b_panel = kernel.load("_b", blocks(span, cols), b_name)
         if step >= 2:  # the product two panels back read these buffers
             for panel in (a_panel, b_panel):
                 kernel.state.add_nedge(products[step - 2], kernel.state.in_edges(panel)[0].src, Memlet())
@@ -185,7 +196,7 @@ def matmul_kernel(node: MatMul | Gemm, state: dace.SDFGState, sdfg: dace.SDFG) -
         c_tile = kernel.compute(mma, inputs, c_name, "_c")
         products.append(mma)
     assert c_tile is not None  # k >= 1: a matrix has at least one column
-    kernel.store(c_tile, "_c", f"_c[{rows}, {cols}]")
+    kernel.store(c_tile, "_c", blocks(rows, cols))
     return kernel.sdfg
 
 

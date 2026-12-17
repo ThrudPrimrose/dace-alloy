@@ -242,7 +242,10 @@ def test_redmule_kernel_zeroes_c_passes_m_k_n_and_waits_before_the_store() -> No
 
 def test_a_gemm_deeper_than_one_panel_accumulates_its_k_panels_through_two_alternating_buffers() -> None:
     """256 x 256 x 256 on the 2 x 2 clusters: 128 x 128 blocks, K in four 64-deep panels. Panels alternate between
-    two buffers, only the first product zeroes C, and each later one accumulates (beta 1, no fill)."""
+    two buffers, only the first product zeroes C, and each later one accumulates (beta 1, no fill).
+
+    Reproducer (never remove): the cluster's column block was a subset string that dace 1.2.0 failed to parse
+    (IndentationError on "_b[0:64, (c - 2 * (c // 2)) * 128:...]")."""
 
     @dace.program
     def mm(A: dace.float16[256, 256], B: dace.float16[256, 256], C: dace.float16[256, 256]) -> None:
