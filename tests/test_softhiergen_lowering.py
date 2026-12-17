@@ -110,6 +110,22 @@ def test_vector_add_kernel_strides_over_clusters_and_uses_spatz() -> None:
     assert 'extern "C" float A[];' in code
 
 
+def test_a_sum_is_reduced_per_cluster_combined_by_an_allreduce_and_stored_to_its_one_element() -> None:
+    """Reproducer (never remove): the reduce kernel's store took the subset string "_out[0]" after its HBM subsets
+    became ranges."""
+
+    @dace.program
+    def total(x: dace.float32[1024], s: dace.float32[1]) -> None:
+        s[:] = numpy.sum(x)
+
+    code = program.generate(total.to_sdfg(simplify=True))
+
+    assert "dsh_dma_1d(dsh_addr(part), dsh_addr((x + (256 * c))), 1024);" in code
+    assert "partial[0] = dsh_rvv_redsum_f32(part, 256);" in code
+    assert "dsh_allreduce(total, partial, __scratch, 1, DSH_F32, DSH_SUM);" in code
+    assert "dsh_dma_1d(dsh_addr(s), dsh_addr(total), 4);" in code
+
+
 def test_relay_through_a_temporary_is_folded() -> None:
     """``s[:] = sum(x)`` writes the reduction straight into s, so no top-level copy is left."""
 

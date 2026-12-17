@@ -13,9 +13,10 @@ longer fits in TCDM. The matrix product is the exception: 2D blocks over the clu
 
 import math
 from collections.abc import Callable
-from typing import Any, ClassVar
+from typing import Any, ClassVar, cast
 
 import dace
+import sympy
 from dace import data, dtypes, library, subsets, symbolic
 from dace.frontend.operations import detect_reduction_type
 from dace.libraries.blas import Gemm, MatMul
@@ -77,7 +78,7 @@ class Kernel:
         if rows % V1.num_clusters:
             raise LoweringError(f"{conn}: {rows} rows do not split over {V1.num_clusters} clusters")
         share = rows // V1.num_clusters
-        cluster = symbolic.pystr_to_symbolic(CLUSTER)
+        cluster = dace.symbol(CLUSTER)
         return share, blocks((cluster * share, (cluster + 1) * share), *((0, size) for size in desc.shape[1:]))
 
     def tcdm(self, name: str, shape: tuple[int, ...], dtype: dtypes.typeclass) -> str:
@@ -172,8 +173,8 @@ def matmul_kernel(node: MatMul | Gemm, state: dace.SDFGState, sdfg: dace.SDFG) -
     grid_x = V1.num_cluster_x
     k = int(a.shape[1])
     # x without %: a placed copy prints a symbolic modulo as c_mod, which the SoftHier runtime does not define
-    x = symbolic.pystr_to_symbolic(f"{CLUSTER} - {grid_x} * ({CLUSTER} // {grid_x})")
-    y = symbolic.pystr_to_symbolic(f"{CLUSTER} // {grid_x}")
+    x = cast("sympy.Expr", symbolic.pystr_to_symbolic(f"{CLUSTER} - {grid_x} * ({CLUSTER} // {grid_x})"))
+    y = cast("sympy.Expr", symbolic.pystr_to_symbolic(f"{CLUSTER} // {grid_x}"))
     rows, cols = (y * tm, (y + 1) * tm), (x * tn, (x + 1) * tn)
     panels = [
         (kernel.tcdm(f"a_panel{i}", (tm, depth), a.dtype), kernel.tcdm(f"b_panel{i}", (depth, tn), b.dtype))
@@ -217,7 +218,7 @@ def reduce_kernel(node: Reduce, state: dace.SDFGState, sdfg: dace.SDFG) -> dace.
     combine = Allreduce("combine", op=comm_op)
     combine.implementation = collectives.IMPLEMENTATION
     total = kernel.compute(combine, {"_inbuffer": partial}, kernel.tcdm("total", (1,), source.dtype), "_outbuffer")
-    kernel.store(total, "_out", "_out[0]")
+    kernel.store(total, "_out", blocks((0, 1)))
     return kernel.sdfg
 
 
