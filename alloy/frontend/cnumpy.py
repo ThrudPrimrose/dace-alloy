@@ -15,6 +15,8 @@ turns the syntax tree into loop-level Python, delinearizing ``A[(i)*(N) + (j)]``
 statements for element-wise nests, ``np.sum`` for reductions); :func:`emit` prints the module in the bench's
 canonical NumPy form.
 
+Usage::
+
     python -m alloy.frontend.cnumpy KERNEL.c BINDING.json [--out kernel.py] [--sdfg kernel.sdfg]
 """
 
@@ -171,7 +173,7 @@ class Array:
 
     dtype: str
     shape: tuple[str, ...]
-    #: Indexed with one subscript per axis (``t[i][j]``, a local C array), not through a flat index.
+    #: Indexed with one subscript per axis (``t[i][j]``, a local C array) instead of a flat index.
     nested: bool = False
 
 

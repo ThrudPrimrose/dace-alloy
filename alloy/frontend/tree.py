@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The outlined program's control flow as a tree of records, which ``report.json`` carries and ``report.md`` prints.
 A slim port of NestForge's tree printer (same rows and connectors, no work and depth); duplicated on purpose, so
 neither project imports the other for it."""

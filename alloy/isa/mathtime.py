@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Times a math kernel on this host: nanoseconds per element of ``y[i] += f(x[i])`` over an array that fits the
 first-level cache, for a kernel inlined in the loop, for the library calls the compiler makes of the same loop, and
 for SLEEF's vector calls when SLEEF is installed. Every repetition is kept (``Timed.samples``), so a report can give

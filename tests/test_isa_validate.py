@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The numerical validation gate: every spelling is checked by a compiled kernel (on ISAs the host
 runs) or a tier re-measurement before an agent sees it; failures attach the candidate spellings."""
 

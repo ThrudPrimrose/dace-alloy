@@ -645,7 +645,7 @@ def tensix_misuse(op: str, dtype: str) -> None:
 
 def tensix_lookup(op: str, dtype: str, as_json: bool) -> int:
     """Every Tensix row of ``op`` at ``dtype`` with its recorded ttsim verdict; exit 2 when a row failed its run, as a
-    failed SIMD row does. A row without a current record is unverified, not failed."""
+    failed SIMD row does. A row without a current record counts as unverified."""
     tensix_misuse(op, dtype)
     found = [r for r in tensix.rows() if r.op == op]
     if not found and (declared := tensix_api.answer(op)) is not None:

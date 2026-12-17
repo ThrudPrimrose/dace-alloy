@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The ISA lookup table: pinned rows in both directions, the abstract op set, agreement with the
 matrix's ISA widths, every spelling verified against the clang resource headers, and the CLI."""
 

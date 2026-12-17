@@ -1,3 +1,4 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Alloy as an HPCAgent-Bench tuner plugin (``plugin.yaml``): the ``alloy_profile`` tuner and its DaCe
 columns, registered through the ``hpcagent_bench.plugins`` entry point."""

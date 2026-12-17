@@ -125,6 +125,11 @@ def gemm(A: dace.float16[64, 64], B: dace.float16[64, 64], C: dace.float16[64, 6
     C[:] = A @ B
 
 
+@dace.program
+def matmul_wide_k(A: dace.float32[64, 96], B: dace.float32[96, 32], C: dace.float32[64, 32]) -> None:
+    C[:] = A @ B
+
+
 #: The 2D block-tiled GEMM: 2 x 2 blocks of 128 x 128 over the clusters, K = 256 in four 64-deep panels.
 GEMM_N = 256
 
@@ -142,7 +147,7 @@ def copy_chain(A: dace.float32[N], C: dace.float32[N]) -> None:
 
 
 def allreduce() -> dace.SDFG:
-    """``dace.comm.Allreduce(X, "MPI_SUM")`` as the frontend builds it (an in-place node on ``X``); the frontend
+    """``dace.comm.Allreduce(X, "MPI_SUM")`` as the frontend builds it (an in-place node on ``X``). The frontend
     itself needs mpi4py. Row ``c`` of ``X`` is cluster ``c``'s buffer."""
     sdfg = dace.SDFG("allreduce")
     sdfg.add_array("X", (P, 1024), dace.float32)
@@ -210,6 +215,7 @@ def cases() -> list[Case]:
     alpha = f32(1.5)
     pos = rng.uniform(0.5, 1.0, N).astype(f32)
     ga, gb = (rng.uniform(-1, 1, (64, 64)).astype(numpy.float16) for _ in range(2))
+    ra, rb = rng.uniform(-1, 1, (64, 96)).astype(f32), rng.uniform(-1, 1, (96, 32)).astype(f32)
     rows = rng.uniform(-4, 4, (P, 1024)).astype(f32)
     ia, ib = (rng.integers(-50, 50, N).astype(numpy.int32) for _ in range(2))
     nan_a, nan_b = a.copy(), b.copy()  # NumPy's NaN: a NaN operand (or element) gives NaN
@@ -280,6 +286,13 @@ def cases() -> list[Case]:
             1e-3,
         ),
         Case(
+            "float32 matrix product, N != K (64 x 96 by 96 x 32)",
+            lambda: matmul_wide_k.to_sdfg(simplify=True),
+            {"A": ra, "B": rb},
+            {"C": ra.astype(numpy.float64) @ rb.astype(numpy.float64)},
+            1e-3,
+        ),
+        Case(
             "unary (neg, abs, sqrt)",
             lambda: unary.to_sdfg(simplify=True),
             {"x": a},
@@ -323,7 +336,11 @@ def cases() -> list[Case]:
             0.0,
         ),  # fmt: skip
         Case(
-            "relu (a scalar arm)", lambda: relu.to_sdfg(simplify=True), {"x": a}, {"y": numpy.where(a > 0, a, 0)}, 0.0
+            "relu (a scalar branch)",
+            lambda: relu.to_sdfg(simplify=True),
+            {"x": a},
+            {"y": numpy.where(a > 0, a, 0)},
+            0.0,
         ),
         Case(
             "ragged length (4000)",
@@ -383,7 +400,7 @@ def grid_sync() -> dace.SDFG:
 
 
 def collective_cases() -> list[Case]:
-    """The other collectives, rank c = cluster c, root 0; one 1024-float block (a Tensix tile) per rank; and the 2D
+    """The other collectives, rank c = cluster c, root 0. One 1024-float block (a Tensix tile) per rank. And the 2D
     iDMA copy."""
     n = 1024
     X = numpy.random.default_rng(9).uniform(-4, 4, (P, P * n)).astype(numpy.float32)
@@ -459,7 +476,7 @@ def placed(make: Callable[[], dace.SDFG], **maps: tuple[int, Callable[..., objec
 
 def placement_cases() -> list[Case]:
     """Arrays placed over the HBM nodes (west0, west1, south0, south1): copies that stay on one node and copies cut
-    where a block ends, in 1D and 2D; block-cyclic, blocked and page-cyclic placements."""
+    where a block ends, in 1D and 2D. Block-cyclic, blocked and page-cyclic placements."""
     rng = numpy.random.default_rng(11)
     f32 = numpy.float32
     a, b = rng.uniform(-4, 4, N).astype(f32), rng.uniform(-4, 4, N).astype(f32)

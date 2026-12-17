@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The front both tile backends share (softhiergen, tensixgen): a NumPy program's SDFG to tile nodes at the target's
 tile width. Each backend then places the arrays and expands the tile nodes to its own rows; :func:`lower` is the one
 entry point to both."""
@@ -38,15 +39,18 @@ def lower(sdfg: SDFG, target: Literal["softhier", "tensix"], scalars: dict[str, 
     :param name: Optional program name override for Tensix (defaults to ``sdfg.name``).
     :return: Generated SoftHier C++ unit string or Tensix :class:`~alloy.targets.tensix.lower.split.Program`.
     :raises Unsupported: If the target backend cannot lower the SDFG.
+    :raises ValueError: If ``target`` names no tile backend.
     """
     # The backends import this module for the front, so they are imported here, at the call
     if target == "softhier":
         from alloy.targets.softhier.lower import program
 
         return program.generate(sdfg)
-    from alloy.targets.tensix.lower import gate
+    if target == "tensix":
+        from alloy.targets.tensix.lower import gate
 
-    return gate.lower(sdfg, scalars or {}, name)
+        return gate.lower(sdfg, scalars or {}, name)
+    raise ValueError(f"unknown tile target {target!r}: expected 'softhier' or 'tensix'")
 
 
 def front(sdfg: SDFG, width: int | tuple[int, ...], fuse_multiply_add: bool) -> None:

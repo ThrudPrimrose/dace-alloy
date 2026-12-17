@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Two scopes: a libm-bound elementwise map, then a sum reduction."""
 
 import dace

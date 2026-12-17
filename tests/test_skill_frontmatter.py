@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Every skill page's frontmatter is valid YAML the bench can load."""
 
 import pathlib

@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Speculative mode's score: a build's predicted cycles per element of its scope, from llvm-mca on the object's
 innermost loops, grouped into source loops by the maps their lines render and weighted by their iteration volumes."""
 

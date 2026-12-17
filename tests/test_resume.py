@@ -1,6 +1,6 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""A stopped search resumes where it stopped: finished compiles, linked programs and screened arms are kept."""
+"""A stopped search resumes where it stopped: finished compiles, linked programs and screened variants are kept."""
 
 import pathlib
 import subprocess
@@ -18,7 +18,7 @@ from helpers import MATRIX, SCALE_MANIFEST, handwritten_archive, program_and_cas
 CANDIDATES = ("a", "b", "c", "d", "e")
 
 
-def arms_in(tmp_path: pathlib.Path) -> timing.Arms:
+def variants_in(tmp_path: pathlib.Path) -> timing.Variants:
     """The reference and five candidates, each program folder stamped as :meth:`Linker.compile` leaves it."""
     folders = {}
     for name in (timing.REFERENCE, *CANDIDATES):
@@ -26,39 +26,39 @@ def arms_in(tmp_path: pathlib.Path) -> timing.Arms:
         folder.mkdir(parents=True)
         (folder / "alloy.stamp").write_text(f"stamp-{name}")
         folders[name] = folder
-    return timing.Arms(folders, dict.fromkeys(folders, "exact"), "s", ("out",), frozenset(), Grading())
+    return timing.Variants(folders, dict.fromkeys(folders, "exact"), "s", ("out",), frozenset(), Grading())
 
 
 class MeasureSpy:
-    """Records the arms of every screening round; ``fail_at`` makes that round raise, as a killed job stops."""
+    """Records the variants of every screening round; ``fail_at`` makes that round raise, as a killed job stops."""
 
     def __init__(self, fail_at: int = -1) -> None:
         self.rounds: list[list[str]] = []
         self.fail_at = fail_at
 
-    def __call__(self, arms: timing.Arms, *_: object) -> dict[str, timing.Measured]:
+    def __call__(self, variants: timing.Variants, *_: object) -> dict[str, timing.Measured]:
         if len(self.rounds) == self.fail_at:
             raise KeyboardInterrupt
-        self.rounds.append(list(arms.folders))
-        return {n: timing.Measured(1.0, 0.9, 1.1, Verdict("exact")) for n in arms.folders}
+        self.rounds.append(list(variants.folders))
+        return {n: timing.Measured(1.0, 0.9, 1.1, Verdict("exact")) for n in variants.folders}
 
 
-def screen(arms: timing.Arms, path: pathlib.Path) -> timing.Checkpoint | None:
+def screen(variants: timing.Variants, path: pathlib.Path) -> timing.Checkpoint | None:
     draw = Draw(values={}, sizes={"N": 64})
-    return timing.screened(arms, draw, 1, (0,), 3, 2, path, None)
+    return timing.screened(variants, draw, 1, (0,), 3, 2, path, None)
 
 
 def test_a_screen_stopped_midway_resumes_with_the_arms_it_had_not_timed(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    arms, path = arms_in(tmp_path), tmp_path / "timing" / "s.json"
+    variants, path = variants_in(tmp_path), tmp_path / "timing" / "s.json"
     monkeypatch.setattr(timing, "measure", MeasureSpy(fail_at=1))
     with pytest.raises(KeyboardInterrupt):
-        screen(arms, path)
+        screen(variants, path)
     spy = MeasureSpy()
     monkeypatch.setattr(timing, "measure", spy)
 
-    sut = screen(arms, path)
+    sut = screen(variants, path)
 
     assert spy.rounds == [[timing.REFERENCE, "c", "d"], [timing.REFERENCE, "e"]]
     assert sut is not None and set(sut.screen) == {timing.REFERENCE, *CANDIDATES}
@@ -67,14 +67,14 @@ def test_a_screen_stopped_midway_resumes_with_the_arms_it_had_not_timed(
 def test_an_arm_whose_program_changed_since_the_checkpoint_is_timed_again(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    arms, path = arms_in(tmp_path), tmp_path / "timing" / "s.json"
+    variants, path = variants_in(tmp_path), tmp_path / "timing" / "s.json"
     monkeypatch.setattr(timing, "measure", MeasureSpy())
-    screen(arms, path)
-    (arms.folders["b"] / "alloy.stamp").write_text("rebuilt")
+    screen(variants, path)
+    (variants.folders["b"] / "alloy.stamp").write_text("rebuilt")
     spy = MeasureSpy()
     monkeypatch.setattr(timing, "measure", spy)
 
-    screen(arms, path)
+    screen(variants, path)
 
     assert spy.rounds == [[timing.REFERENCE, "b"]]
 
@@ -85,7 +85,9 @@ def test_a_screen_past_its_deadline_times_nothing_and_says_so(
     spy = MeasureSpy()
     monkeypatch.setattr(timing, "measure", spy)
 
-    sut = timing.screened(arms_in(tmp_path), Draw(values={}, sizes={"N": 64}), 1, (0,), 3, 2, tmp_path / "t.json", 0.0)
+    sut = timing.screened(
+        variants_in(tmp_path), Draw(values={}, sizes={"N": 64}), 1, (0,), 3, 2, tmp_path / "t.json", 0.0
+    )
 
     assert (sut, spy.rounds) == (None, [])
 

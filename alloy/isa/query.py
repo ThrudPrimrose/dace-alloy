@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """One ``python -m alloy.isa`` query in a process of its own: what the ``alloy_isa`` tool answers, on the bench's
 judge (:mod:`alloy.hb_plugin.routes.alloy`) and on Alloy's own MCP server (:mod:`alloy.mcpserver`)."""
 

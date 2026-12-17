@@ -1,12 +1,13 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Numerical validation of table entries: the intrinsic or recipe of a row is run before a lookup returns it where
 that is possible, and every row that did not run says unverified. An AVX-512 row's masked form runs too, a row's
 mnemonic is looked for in the disassembly of the compiled row, and notes are not checked.
 
 An entry runs natively (AVX2+FMA, AVX-512F+DQ, aarch64) or under qemu-aarch64 or qemu-riscv64 when that and the
-cross compiler are on PATH: fixed inputs, on buffers no vector boundary aligns, through a small compiled C kernel that calls the row in its
-signature's operand order, or runs its ``code`` as written, against a scalar reference and a per-op tolerance;
-:func:`unexercised` refuses a kernel that skips a spelling. An approximation tier is re-measured in numpy against libm:
+cross compiler are on PATH: fixed inputs, on buffers no vector boundary aligns, through a small compiled C kernel that
+calls the row in its signature's operand order, or runs its ``code`` as written, against a scalar reference and a
+per-op tolerance. :func:`unexercised` refuses a kernel that skips a spelling. An approximation tier is re-measured in numpy against libm:
 the recorded ``error_ulp`` must reproduce within a slack, which catches transcription errors in the coefficients. On a
 failure :func:`candidates_for` names a shortlist.
 
@@ -809,7 +810,7 @@ def target_compiler(isa: str) -> str | None:
 
 
 class HostCannotRun(RuntimeError):
-    """The toolchain or the host, not the row, stopped the kernel."""
+    """The toolchain or the host stopped the kernel before the row ran."""
 
 
 @functools.lru_cache(maxsize=None, typed=True)
@@ -842,7 +843,7 @@ def compile_unit(source: str, cc: str, flags: list[str]) -> None:
         raise RuntimeError(f"build failed: {build.stderr.strip()[:400]}")
 
 
-def printed_mnemonics(source: str, cc: str, flags: list[str], arm: bool) -> frozenset[str]:
+def printed_mnemonics(source: str, cc: str, flags: list[str], aarch64: bool) -> frozenset[str]:
     """Every mnemonic of ``source`` compiled for its target, on aarch64 with and without the disassembler's aliases: a
     ``mov`` of a lane is an ``ins``. Empty when no disassembler is on PATH."""
     if shutil.which(DISASSEMBLER) is None:
@@ -861,7 +862,7 @@ def printed_mnemonics(source: str, cc: str, flags: list[str], arm: bool) -> froz
                 check=True,
                 timeout=COMPILE_TIMEOUT,
             ).stdout
-            for options in (((), ("-M", "no-aliases")) if arm else ((),))
+            for options in (((), ("-M", "no-aliases")) if aarch64 else ((),))
         ]
     return frozenset(name for listing in listings for name in PRINTED.findall(listing))
 

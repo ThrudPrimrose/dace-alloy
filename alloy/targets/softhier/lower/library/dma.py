@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Copies inside a kernel as iDMA transfers (``flex_dma_async_1d`` / ``_2d``), issued by the DMA core.
 
 The transfer is asynchronous: the ``DmaWait`` node that :mod:`alloy.targets.softhier.lower.passes` places after it completes it.
@@ -79,7 +80,7 @@ def node_side(
     edge: MultiConnectorEdge[Memlet], desc: data.Array, state: dace.SDFGState, node: nodes.Node, sdfg: dace.SDFG
 ) -> tuple[str, Rows | None] | None:
     """The address and the rows of a copy's side on a placed array, if the copy provably stays in one block of every
-    distributed dimension, so on one node, where it is a box of the node's share; ``None`` otherwise."""
+    distributed dimension, so on one node, where it is a box of the node's share. ``None`` otherwise."""
     place, subset = desc.placement, edge.data.subset
     ranges = enclosing_ranges(state, node)
     for (begin, _, step), size, block in zip(subset.ranges, subset.size_exact(), hbm.blocks(place), strict=True):  # pyright: ignore[reportAttributeAccessIssue, reportOptionalMemberAccess] -- DaCe's annotation
@@ -102,8 +103,7 @@ def split_call(
     """A copy between a placed array and the connector ``other`` as one 1D transfer per run: each row of the placed
     side is cut where a block of its last dimension ends.
 
-    shortcut: one 1D transfer per run, issued in a loop on the DMA core; merge runs into 2D transfers when copies
-    across blocks show in the cycle counts.
+    shortcut: one 1D transfer per run, issued in a loop on the DMA core.
     """
     place, subset = desc.placement, edge.data.subset
     sizes = [int(size) for size in subset.size_exact()]  # pyright: ignore[reportAttributeAccessIssue, reportOptionalMemberAccess] -- DaCe's annotation
@@ -149,7 +149,7 @@ def copy_edges(
 
 
 def dma_call(node: CopyLibraryNode, state: dace.SDFGState, sdfg: dace.SDFG) -> str:
-    """The iDMA call of a copy node; raises when the copy is no 1D or 2D transfer."""
+    """The iDMA call of a copy node. Raises when the copy is no 1D or 2D transfer."""
     if isinstance(node, MaskedCopyLibraryNode) and node.has_mask:
         raise LoweringError(f"{node.label}: a masked copy has no iDMA lowering")
     src, dst = copy_edges(node, state)

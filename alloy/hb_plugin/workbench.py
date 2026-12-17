@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Agent tool workbench for ``alloy_profile`` and ``alloy_speculative``: runs Alloy after CPF canonicalization and
 writes plain unbuilt C/C++ or HIP/CUDA sources, ``Makefile``, advice, and ``report.md`` under the episode folder,
 verifying in a scratch build that the folder compiles."""
@@ -62,7 +63,7 @@ class CodegenRequest(pydantic.BaseModel):
 
 class CodegenAnswer(pydantic.BaseModel):
     """Where the sources are, how to build and submit them, each scope's build, and the paths of the report and the
-    advice; never the built library, which the agent makes itself."""
+    advice. Never the built library, which the agent makes itself."""
 
     model_config = pydantic.ConfigDict(extra="forbid", frozen=True)
 
@@ -110,7 +111,7 @@ def advice_files(best: pathlib.Path, advice: dict[str, str]) -> dict[str, str]:
 
 def bench_entry(linker: Linker, plan: Best, winners: dict[str, Build], spec: BenchSpec, precision: Precision) -> str:
     """Write ``best/program.c`` in the bench's C ABI calling every scope's ``lib<symbol>.a``, and the Makefile that
-    builds it; returns the scratch bytes the entry requests."""
+    builds it. Returns the scratch bytes the entry requests."""
     best = linker.out / "best"
     archives = {scope.symbol: best / f"lib{scope.symbol}.a" for scope in plan.scopes}
     sdfg = linker.library_sdfg(archives, frozenset(b.candidate for b in winners.values()))

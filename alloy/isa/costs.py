@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """What a table row's instruction costs on the CPUs the paper's machines carry, as llvm-mca models them: µops,
 latency and reciprocal throughput per instruction (``costs.toml``, written by ``helpers/isacost.py``).
 

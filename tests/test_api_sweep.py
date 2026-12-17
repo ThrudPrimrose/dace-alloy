@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """``alloy_sweep``'s core: a scope's edited translation unit swept in place of its rendering, verified against the
 rendering of the program itself."""
 

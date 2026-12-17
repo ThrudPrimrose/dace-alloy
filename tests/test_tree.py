@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The report's control-flow tree: every block in execution order, loops with their domain, branches with their
 condition, and each outlined scope as a row labeled with its entry symbol."""
 

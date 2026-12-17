@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Math kernels: every function comes back as intrinsics at three levels. Each kernel is run against a wider libm
 at its recorded error, and the gate is shown to fail on a broken kernel."""
 
@@ -270,9 +271,9 @@ int main(void) {
 @pytest.mark.parametrize("dtype", ["f64", "f32"])
 def test_the_arm_fmod_recipes_compute_fmod(isa: str, dtype: str, tmp_path: pathlib.Path) -> None:
     """The table's own recipe steps run: divide, truncate, subtract the multiple."""
-    arm = emulated(isa)
-    assert arm is not None, "the aarch64 mark promises qemu-aarch64 and aarch64-linux-gnu-gcc"
-    cc, flags, launcher = arm
+    emulator = emulated(isa)
+    assert emulator is not None, "the aarch64 mark promises qemu-aarch64 and aarch64-linux-gnu-gcc"
+    cc, flags, launcher = emulator
     div, trunc, fnma = load().entry(isa, "mod", dtype).recipe
     r = Renderer(isa, dtype)
     pg = "" if isa == "neon" else f"{r.fields['p']}, "

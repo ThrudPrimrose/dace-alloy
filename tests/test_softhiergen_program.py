@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The program folder: the data unit, the result parser and, with the toolchain, a full build."""
 
 import os
@@ -21,7 +22,7 @@ def test_dump_round_trip_restores_float16_arrays(tmp_path: pathlib.Path) -> None
     """main.c dumps 32-bit words; the parser reassembles an odd-length float16 array from them."""
     values = numpy.arange(5, dtype=numpy.float16)
     raw = numpy.frombuffer(values.tobytes() + b"\0\0", dtype=numpy.uint32).tolist()
-    (tmp_path / "meta.json").write_text('[{"name": "v", "dtype": "<f2", "shape": [5]}]')
+    (tmp_path / "meta.json").write_text('{"arrays": [{"name": "v", "dtype": "<f2", "shape": [5]}]}')
     lines = [f"DSH v {w:x}" for w in raw] + ["DSH-CYCLES 77"]
     (tmp_path / "gvsoc.out").write_text("\n".join(lines))
     arrays, cycles = program.read_results(tmp_path)
@@ -35,7 +36,7 @@ def test_scalar_argument_is_a_constant_of_the_data_unit() -> None:
     source, meta = program.main_unit(sdfg, {"a": numpy.float32(1.5), "x": numpy.ones(512, numpy.float16)})
     assert "const float a = 0x1.8000000000000p+0f;" in source
     assert '__attribute__((section(".hbm"), aligned(64))) _Float16 x[512] = {0x1.0000000000000p+0f, ' in source
-    assert [entry["name"] for entry in meta] == ["x", "y"]
+    assert [entry.name for entry in meta.arrays] == ["x", "y"]
     assert '_Static_assert(ARCH_NUM_CLUSTER == 4, "' in source
 
 

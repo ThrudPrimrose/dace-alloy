@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Map fission: the work/depth heuristic cuts a map whose body keeps more values live than the registers hold, where
 the fewest values cross; a cut at a node set splits the map into ``before | set | after`` with the scope's results
 bit for bit."""

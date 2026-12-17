@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The SoftHier storages and schedule, registered into DaCe's extensible enums."""
 
 from dace import dtypes

@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Program inputs from an HPCAgent-Bench manifest (``parameters`` presets with a ``fuzzed`` range, ``args``), drawn by
 the bench's fuzzer and initializer; a manifest outside the corpus names its kernel as ``file.py:function``."""
 

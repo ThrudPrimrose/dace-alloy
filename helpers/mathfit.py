@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Maintainer tool: fits the polynomials and writes ``mathkernels.toml`` (``python helpers/mathfit.py``), or the
 Chebyshev tiers of ``intrinsics.toml`` (``python helpers/mathfit.py tiers``).
 

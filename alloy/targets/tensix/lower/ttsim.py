@@ -49,7 +49,7 @@ def parse(stdout: str) -> list[Verdict]:
 
 
 def run(folders: list[pathlib.Path], cache: pathlib.Path, image: str = tensix.IMAGE) -> list[Verdict]:
-    """The programs in ``folders`` (spelled for tt-metal 0.8x) on ttsim, in this order; the torch wheel the host needs
+    """The programs in ``folders`` (spelled for tt-metal 0.8x) on ttsim, in this order. The torch wheel the host needs
     is cached under ``cache`` between runs."""
     if shutil.which("docker") is None:
         raise RuntimeError("docker is not on PATH: the programs run inside a tt-metal image")

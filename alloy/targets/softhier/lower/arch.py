@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The SoftHier v1 architecture: the configuration of the simulator model and of the SDK header.
 
 The values are those Alloy's checked SoftHier rows ran on (``alloy/targets/softhier/softhier.toml``, ``[target.config]``): the SDK's

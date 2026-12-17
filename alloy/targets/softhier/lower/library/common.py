@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """What the SoftHier expansions share: core roles, operand checks and the guarded tasklet."""
 
 from collections.abc import Mapping
@@ -21,7 +22,7 @@ RVV_SUFFIX = {dtypes.float32: "f32", dtypes.float16: "f16", dtypes.int32: "i32"}
 
 
 class LoweringError(Unsupported):
-    """A node has no legal SoftHier lowering; the message says why."""
+    """A node has no legal SoftHier lowering. The message says why."""
 
 
 def edge_desc(sdfg: dace.SDFG, edge: MultiConnectorEdge[Memlet]) -> data.Data:
@@ -58,7 +59,7 @@ def guarded_tasklet(
     role: str,
     body: str,
 ) -> nodes.Tasklet:
-    """A tasklet whose ``body`` runs on the core of ``role`` only; every core still defines its connectors."""
+    """A tasklet whose ``body`` runs on the core of ``role`` only. Every core still defines its connectors."""
     return nodes.Tasklet(
         label,
         inputs=dict(inputs),
@@ -70,7 +71,7 @@ def guarded_tasklet(
 
 
 def side_effect_tasklet(state: dace.SDFGState, label: str, code: str) -> nodes.Tasklet:
-    """A tasklet without connectors (a barrier or a wait). The expansion takes over the node's empty edges; without
+    """A tasklet without connectors (a barrier or a wait). The expansion takes over the node's empty edges. Without
     any, it would not add the tasklet to the state."""
     tasklet = nodes.Tasklet(label, code=code, language=dtypes.Language.CPP, side_effects=True)
     state.add_node(tasklet)

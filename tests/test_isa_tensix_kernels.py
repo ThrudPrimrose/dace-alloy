@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """the Tensix case study takes a kernel that is elementwise over one-dimensional arrays and calls only operations
 with a Tensix row; anything else is refused with its reason."""
 

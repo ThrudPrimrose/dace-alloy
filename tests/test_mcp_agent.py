@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """A mock agent drives ``alloy-mcp`` over stdio as an MCP client would: it lists the tools, asks the ISA reference,
 takes the reference C, edits a scope, sweeps the edit, and builds the program the answer points it to."""
 

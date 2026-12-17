@@ -36,6 +36,27 @@ if __name__ == "__main__":  # worker processes re-import __main__
 - **MCP server**: `claude mcp add alloy -- alloy-mcp` exposes `alloy_profile`, `alloy_speculative`, `alloy_reference`,
   `alloy_sweep`, and `alloy_isa` over stdio.
 - **HPCAgent-Bench plugin**: registered via `alloy/hb_plugin`.
+- **Tile accelerators**: Alloy lowers the tile library nodes a DaCe transformation emits (see below).
+
+## Lowering tile nodes
+
+A `CopyLibraryNode` and a `TileMMA` from a DaCe transformation, lowered on SoftHier (the SDFG is rewritten):
+
+```python
+from alloy import tilelower
+unit = tilelower.lower(sdfg, "softhier")   # copy: iDMA, TileMMA: RedMulE; C++ source
+```
+
+and answered on a GPU (NVIDIA TMA + `wgmma`, AMD LDS + MFMA, also Tensix, SME, AVX-512):
+
+```python
+from alloy.isa.ask import Operand, Request, ask_all
+tile = Operand("shared", "f16", (64, 64), "row_major", "b128")
+ask_all([Request("sm90", "copy", {"src": Operand("global", "f16", (64, 64)), "dst": tile}),
+         Request("sm90", "mma", {"a": tile, "b": tile, "c": Operand("register", "f32", (64, 64))})])
+```
+
+Full sample: [examples/tile_lowering.md](examples/tile_lowering.md).
 
 ## Package layout
 
@@ -54,7 +75,8 @@ if __name__ == "__main__":  # worker processes re-import __main__
 - `alloy/targets/`: target-specific ISA tables, harnesses, and DaCe tile lowering backends (`tensix`, `softhier`,
   `simt`).
 - `docs/`: Sphinx reStructuredText documentation (`docs/index.rst`, built for Read the Docs).
-- `examples/`, `samples/`, `tests/`: example programs, A/B studies, and pytest suites.
+- `examples/`: the quick start's `two_scopes.py`, test programs, and the tile-node samples ([examples/README.md](examples/README.md)).
+- `samples/`, `tests/`: A/B studies and pytest suites.
 
 ## Documentation
 

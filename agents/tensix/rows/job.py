@@ -1,3 +1,5 @@
+# Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Runs the Tensix rows on the device and turns the verdicts into exit codes, since the check run reports only those.
 
 job.py run            # every row; exit 0 when the harness printed a verdict for every row, 100 + their count when for some, else died()

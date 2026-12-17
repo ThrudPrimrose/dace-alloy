@@ -1,3 +1,5 @@
+# Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Array placement over the HBM nodes (``data.Array.placement``).
 
 Node ``k`` of a placement is HBM node ``k`` of :func:`.arch.node_bases`. A placed array is one C array per node, its
@@ -41,7 +43,7 @@ def value(source: object, constants: Mapping[str, Any]) -> sympy.Expr:
 
 
 def node_count(name: str, desc: data.Array, constants: Mapping[str, Any]) -> int:
-    """The nodes of ``desc``'s placement; raises unless every element has its own (node, offset) and every node's
+    """The nodes of ``desc``'s placement. Raises unless every element has its own (node, offset) and every node's
     share fits one HBM node."""
     place = desc.placement
     try:

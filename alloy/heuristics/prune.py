@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Which sweep cells are worth building: a scope's static facts and the builds before them (each compiler's default,
 then every cell without a vector width or tail) rule out the cells that cannot change the code, and every pruned cell
 keeps its reason for the report."""

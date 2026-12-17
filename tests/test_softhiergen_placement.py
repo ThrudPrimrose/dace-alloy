@@ -4,7 +4,6 @@
 and main.c's scatter with read_results' gather."""
 
 import itertools
-import json
 import pathlib
 import subprocess
 from collections.abc import Callable
@@ -18,6 +17,7 @@ from dace.libraries.standard.nodes.copy import CopyLibraryNode
 from dace.memlet import Memlet
 from dace.sdfg.state import SDFGState
 
+from alloy.records import dumped_json
 from alloy.targets.softhier.lower import hbm, passes, program, storage
 from alloy.targets.softhier.lower.arch import node_bases
 from alloy.targets.softhier.lower.library import dma
@@ -286,7 +286,7 @@ def test_main_scatters_shares_into_node_sections_and_results_gather_them(tmp_pat
             .view(numpy.uint32)
             .tolist()
         )
-    (tmp_path / "meta.json").write_text(json.dumps(meta))
+    (tmp_path / "meta.json").write_text(dumped_json(meta))
     (tmp_path / "gvsoc.out").write_text("\n".join(f"DSH X {w:x}" for w in words))
     arrays, _ = program.read_results(tmp_path)
     numpy.testing.assert_array_equal(arrays["X"], values)

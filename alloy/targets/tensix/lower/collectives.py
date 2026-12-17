@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The default Tensix collectives: Bcast, Allgather, Gather, Scatter and Alltoall of the shared gate's in-kernel form
 (rank c loads row c of X, runs the collective, stores its output to row c of Y; root 0), each one dataflow kernel per
 rank that moves whole tiles and computes nothing.
@@ -6,9 +7,9 @@ rank that moves whole tiles and computes nothing.
 Rank p runs on logical core (p, 0). A rank reads its X row from DRAM into CB 0 and writes its output from CB 1 to its
 Y row. Between ranks the data moves over the NoC into the receiver's CB 1 (every core has its CBs at the same L1
 address), and semaphore 0 counts what has arrived:
-- Bcast multicasts the root's row to the other ranks and sets their semaphores by multicast;
+- Bcast multicasts the root's row to the other ranks and sets their semaphores by multicast.
 - Allgather, Gather, Scatter and Alltoall write each block to its receiver (a rank's own block too, a NoC write to
-  itself) and raise the receiver's semaphore by one; a receiver waits for its count.
+  itself) and raise the receiver's semaphore by one. A receiver waits for its count.
 
 The row's load and store are the copy and wait nodes of :mod:`alloy.targets.tensix.lower.movement`, as in the split's tile
 bodies: ``read_row`` is the X copy and its read :class:`~alloy.targets.tensix.lower.movement.NocWait`, ``write_row`` the Y copy

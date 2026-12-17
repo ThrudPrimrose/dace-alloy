@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 import dataclasses
 import math
 import pathlib
@@ -91,7 +92,10 @@ def test_the_scope_timer_reads_nothing_for_an_empty_scope_and_time_for_a_real_on
     draw = inputs.at(write_manifest(tmp_path, "scale", SCALE_MANIFEST), {"N": 4 * 2**20})
 
     sut = verify.in_child(
-        timing.time_arms, (folders, scope.symbol, {**draw.values, **draw.sizes}, 3), machine.physical_cores()[:4], 1.0
+        timing.time_variants,
+        (folders, scope.symbol, {**draw.values, **draw.sizes}, 3),
+        machine.physical_cores()[:4],
+        1.0,
     )
 
     assert not isinstance(sut, str), sut
@@ -121,8 +125,8 @@ def test_alloy_full_links_every_scope_winner_and_matches_dace_default(
     timings = timing.time_program(linker, reports, verification, write_manifest(tmp_path, "row_sum", ROW_SUM_MANIFEST))
     sut = timings.program
 
-    assert set(sut.arms) == {"dace_default", "alloy_full"}
-    assert all(m.verdict.ok and math.isfinite(m.median) for m in sut.arms.values())
+    assert set(sut.variants) == {"dace_default", "alloy_full"}
+    assert all(m.verdict.ok and math.isfinite(m.median) for m in sut.variants.values())
     assert timing.footprint(program.original, sut.sizes) >= 2 * machine.largest_cache_bytes()
     assert all(r.winner in r.final for r in timings.scopes.values())
 
@@ -143,7 +147,7 @@ def test_alloy_full_runs_the_build_each_scope_timing_named(
 
     sut = timing.time_program(Linker(program, FEW_REPS, tmp_path / "out"), [report], verification, manifest)
 
-    assert sut.program.arms["alloy_full"].verdict.status == "fail"
+    assert sut.program.variants["alloy_full"].verdict.status == "fail"
 
 
 def test_a_scope_reached_after_the_deadline_is_not_timed_and_links_its_reference(tmp_path: pathlib.Path) -> None:
@@ -160,7 +164,7 @@ def test_a_scope_reached_after_the_deadline_is_not_timed_and_links_its_reference
     )
 
     assert (sut.scopes, sut.winner(scope.symbol)) == ({}, timing.REFERENCE)
-    assert sut.program.arms["alloy_full"].verdict.ok
+    assert sut.program.variants["alloy_full"].verdict.ok
 
 
 def test_a_sum_that_rounded_alike_on_every_draw_stays_a_candidate_at_the_larger_timing_size(
@@ -229,10 +233,10 @@ def test_a_scope_whose_reference_fails_at_the_grown_size_is_timed_at_its_preset(
     verification = verify.verify(program, FEW_REPS, [report], cases, tmp_path / "out")
     real = timing.measure
 
-    def slow_past_the_preset(arms: timing.Arms, draw: inputs.Draw, *rest: object) -> dict[str, timing.Measured]:
+    def slow_past_the_preset(variants: timing.Variants, draw: inputs.Draw, *rest: object) -> dict[str, timing.Measured]:
         if draw.sizes["N"] > 512:  # SCALE_MANIFEST's one preset
             raise timing.ReferenceFailed(f"the reference crashed at {draw.sizes}: timed out")
-        return real(arms, draw, *rest)  # type: ignore[arg-type]
+        return real(variants, draw, *rest)  # type: ignore[arg-type]
 
     monkeypatch.setattr(timing, "measure", slow_past_the_preset)
     manifest = write_manifest(tmp_path, "scale", SCALE_MANIFEST)

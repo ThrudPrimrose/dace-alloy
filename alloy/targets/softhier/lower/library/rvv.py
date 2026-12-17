@@ -1,7 +1,8 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Tile nodes on the Spatz vector unit: a call of a ``dsh_rvv_*`` loop (``dsh_rvv.h``) on the compute core.
 
-Tile operands are contiguous TCDM runs, read in place; a ``Scalar`` or ``Symbol`` operand is one value (the ``vf`` /
+Tile operands are contiguous TCDM runs, read in place. A ``Scalar`` or ``Symbol`` operand is one value (the ``vf`` /
 ``vx`` forms). The tile is walked as ``prod(widths)`` elements.
 """
 
@@ -76,7 +77,7 @@ class Call:
             raise LoweringError(reason)
 
     def tile(self, conn: str, dtype: dace.typeclass | None = None) -> str:
-        """``conn`` read in place; its element type must be ``dtype``, the loop's by default."""
+        """``conn`` read in place. Its element type must be ``dtype``, the loop's by default."""
         edge = in_edges(self.state, self.node)[conn]
         self.check(tcdm_tile_reason(self.sdfg, edge, f"{self.node.label}: {conn}"))
         if edge_desc(self.sdfg, edge).dtype != (dtype or self.dtype):
@@ -260,7 +261,7 @@ class ExpandReduceRVV(ExpandTransformation):
 
 
 def compare(node: TileBinop, state: dace.SDFGState, sdfg: dace.SDFG) -> nodes.Tasklet:
-    """A comparison into a bool tile: ``x CMP y`` or ``x CMP s``; ``s CMP x`` is ``x`` compared the other way."""
+    """A comparison into a bool tile: ``x CMP y`` or ``x CMP s``. ``s CMP x`` is ``x`` compared the other way."""
     a, b = node.operands()
     if TILE not in (a.kind, b.kind):
         raise LoweringError(f"{node.label}: one side of {node.op!r} must be a tile")
@@ -299,7 +300,7 @@ class ExpandITERVV(ExpandTransformation):
         elif then.kind == TILE:
             body = f"dsh_rvv_select_es_{s}(_o, {mask}, {call.tile('_t')}, {call.value(otherwise)}, {n});"
         else:
-            raise LoweringError(f"{node.label}: one arm must be a tile")
+            raise LoweringError(f"{node.label}: one branch must be a tile")
         return call.tasklet(body)
 
 
@@ -312,7 +313,7 @@ class ExpandScanRVV(ExpandTransformation):
     """An inclusive scan of a one-dim tile, a scalar loop on the compute core: RVV has no scan instruction, and the
     log-step slide-and-add costs more than the loop at Spatz's strip lengths.
 
-    shortcut: scalar; a vslideup ladder per strip (alloy/isa intrinsics.toml rvv scan_add) once it runs on GVSoC."""
+    shortcut: scalar."""
 
     environments: ClassVar[list[type]] = []
 

@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The N-element reduction and scan programs an answer hands out: they run, and a wrong join fails."""
 
 import dataclasses

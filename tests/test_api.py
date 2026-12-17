@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 import dataclasses
 import math
 import pathlib
@@ -101,7 +102,7 @@ def test_a_small_program_goes_through_the_whole_sweep_and_links_a_verified_winne
     assert {"c_gcc_strict_default_none_serial", "c_clang_strict_default_none_serial"} <= set(
         sut.timings.scopes[scope.symbol].screen
     ), "the serial builds are screened like any other candidate"
-    full = sut.timings.program.arms["alloy_full"]
+    full = sut.timings.program.variants["alloy_full"]
     assert full.verdict.ok and math.isfinite(full.median)
 
 
@@ -112,9 +113,9 @@ def last_distinct_build(rep: ScopeReport) -> str:
     return name
 
 
-def picked(reports: list[ScopeReport], arm: Verdict) -> Timings:
-    """Timings naming each scope's last distinct build, with ``arm`` as alloy-full's verdict."""
-    measured = Measured(1e-3, 1e-3, 1e-3, arm)
+def picked(reports: list[ScopeReport], full: Verdict) -> Timings:
+    """Timings naming each scope's last distinct build, with ``full`` as alloy-full's verdict."""
+    measured = Measured(1e-3, 1e-3, 1e-3, full)
     named = {r.scope.symbol: last_distinct_build(r) for r in reports}
     scoped = {
         symbol: ScopeTiming(
@@ -155,7 +156,7 @@ def test_what_best_links_is_the_build_the_speculative_pick_names(
 
 
 def profile_run(
-    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch, arm: Verdict
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch, full: Verdict
 ) -> tuple[api.Result, list[ScopeReport]]:
     """A profile run of ``scale`` whose timing names a winner without timing anything."""
     manifest = write_manifest(tmp_path, "scale", SCALE_MANIFEST)
@@ -163,7 +164,7 @@ def profile_run(
 
     def time_program(_: object, reports: list[ScopeReport], *__: object) -> Timings:
         seen.extend(reports)
-        return picked(reports, arm)
+        return picked(reports, full)
 
     monkeypatch.setattr(timing, "time_program", time_program)
     sdfg = load_program(f"{REDUCTIONS}:scale").to_sdfg()

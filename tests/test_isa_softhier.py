@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The SoftHier v1 rows: each one recorded as run on GVSoC, the planted wrong rows recorded as failed, the lookup
 answering from those records with code that builds alone, and the programs the harness runs."""
 

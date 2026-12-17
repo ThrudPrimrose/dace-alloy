@@ -1,3 +1,6 @@
+.. Copyright 2026 ETH Zurich and the Alloy authors.
+.. SPDX-License-Identifier: GPL-3.0-or-later
+
 DaCe Alloy: Per-Scope Code Generation & ISA Backend
 ===================================================
 
@@ -13,7 +16,8 @@ Alloy also provides:
 * **DaCe build plugin** (``compiler.build_plugin = alloy-speculative``) for CPU and GPU SDFGs.
 * **Execution-checked cross-ISA lookup** (``python -m alloy.isa``) covering x86, Arm, RISC-V, CUDA, HIP,
   Tenstorrent Tensix, and SoftHier v1.
-* **Tile accelerator backends** lowering DaCe SDFGs to Tenstorrent Tensix and SoftHier v1.
+* **Tile accelerator backends** lowering DaCe SDFGs, including tile nodes a DaCe transformation placed, to
+  Tenstorrent Tensix and SoftHier v1 (:doc:`tile_backends`).
 * **HPCAgent-Bench plugin and standalone MCP server** (``alloy-mcp``).
 
 Quick start
@@ -36,6 +40,29 @@ Quick start
        result = api.generate(two_scopes.to_sdfg(), pathlib.Path("out"), manifest=manifest)
 
 To use Alloy transparently through DaCe's ``SDFG.compile()``, set ``compiler.build_plugin = alloy-speculative``.
+
+Lowering tile nodes
+-------------------
+
+A ``CopyLibraryNode`` and a ``TileMMA`` from a DaCe transformation, lowered on SoftHier (the SDFG is rewritten):
+
+.. code-block:: python
+
+   from alloy import tilelower
+   unit = tilelower.lower(sdfg, "softhier")   # copy: iDMA, TileMMA: RedMulE; C++ source
+
+and answered on a GPU (NVIDIA TMA + ``wgmma``, AMD LDS + MFMA, also Tensix, SME, AVX-512):
+
+.. code-block:: python
+
+   from alloy.isa.ask import Operand, Request, ask_all
+   tile = Operand("shared", "f16", (64, 64), "row_major", "b128")
+   ask_all([Request("sm90", "copy", {"src": Operand("global", "f16", (64, 64)), "dst": tile}),
+            Request("sm90", "mma", {"a": tile, "b": tile, "c": Operand("register", "f32", (64, 64))})])
+
+Full sample: `examples/tile_lowering.md
+<https://github.com/ThrudPrimrose/dace-alloy/blob/main/examples/tile_lowering.md>`_. :doc:`tile_backends` lists what
+each target takes.
 
 .. toctree::
    :caption: User Guide

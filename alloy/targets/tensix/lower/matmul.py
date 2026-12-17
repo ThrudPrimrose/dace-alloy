@@ -6,11 +6,8 @@
 
 The arrays are 32 x 32 blocks of the matrices, block (i, j) of an M x N matrix at tile i * N/32 + j: the gate saves
 each matrix in that order (:func:`blocked`), so the host's tile, 1024 consecutive elements, is one block. Output tile
-t = (t / NT, t % NT) accumulates, in DST, A's row of KT tiles times B's column of KT tiles; the host gives each core a
-range of output tiles.
-
-shortcut: the host sizes the output and the core split like the first input, so N must equal K; give the host the
-output's own shape when a rectangular product is needed.
+t = (t / NT, t % NT) accumulates, in DST, A's row of KT tiles times B's column of KT tiles. The host gives each core a
+range of output tiles: the descriptor's ``output_tiles`` (M/32 x N/32) sizes the output and the split.
 """
 
 from typing import Any
@@ -132,15 +129,13 @@ void kernel_main() {{
 
 
 def program(task: Json, sdfg: dace.SDFG, node: MatMul | Gemm, version: str = "v08") -> Program:
-    """The Tensix program of ``C = A @ B``: whole 32 x 32 tiles, N = K (see the module's shortcut)."""
+    """The Tensix program of ``C = A @ B`` on whole 32 x 32 tiles."""
     if isinstance(node, Gemm) and (node.alpha != 1 or node.beta != 0 or node.transA or node.transB):
         raise Refused(f"{node.label}: Tensix computes C = A @ B (alpha 1, beta 0, no transposes)")
     a, b = (str(entry[0]) for entry in task["inputs"])  # [name, low, high]
     (m, k), n = (int(s) for s in sdfg.arrays[a].shape), int(sdfg.arrays[b].shape[1])
     if m % TILE or k % TILE or n % TILE:
         raise Refused(f"{node.label}: {m} x {k} by {k} x {n}; a Tensix matmul takes whole 32 x 32 tiles")
-    if n != k:
-        raise Refused(f"{node.label}: N {n} != K {k}; the host sizes the output like A")
     (row,) = [r for r in tensix.rows() if r.op == "mma" and r.unit == "FPU"]
     new = version == "v08"
     interleaved = {"kind": "interleaved", "cores": 0, "tiles": 0, "map": None}
@@ -150,6 +145,7 @@ def program(task: Json, sdfg: dace.SDFG, node: MatMul | Gemm, version: str = "v0
         "options": {"cores": 0},
         "placement": dict.fromkeys((a, b, str(task["output"])), interleaved),
         "blocked": [a, b, str(task["output"])],
+        "output_tiles": m // TILE * (n // TILE),
         "rows": {"mma": f"row mma FPU (matmul), {tensix.spelled(row.call, version)}"},
     }
     config: dict[str, object] = {

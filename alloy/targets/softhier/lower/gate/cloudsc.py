@@ -1,6 +1,7 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """CloudSC nests of HPCAgent-Bench as gate cases (:mod:`alloy.gate`) for both tile backends. Each nest is a float32
-DaCe transcription of the bench's NumPy reference, its sizes specialized small; the inputs are the bench
+DaCe transcription of the bench's NumPy reference, its sizes specialized small. The inputs are the bench
 initializer's draws (the atmospheric state) and the reference is the bench's NumPy program at float64.
 
 The bench's own DaCe port is not taken: it computes in float64 where NumPy promotes (``numpy.full(shape, 1.0)``, the
@@ -94,7 +95,7 @@ def init(
     za: dace.float32[KLEV, KLON],
     zqx: dace.float32[NCLV, KLEV, KLON],
 ) -> None:
-    """cloudsc_init: the state after one time step of the tendencies; vapour (species NCLV - 1) comes from pq."""
+    """cloudsc_init: the state after one time step of the tendencies. Vapour (species NCLV - 1) comes from pq."""
     ztp1[:] = pt + PTSPHY * ptend_t
     za[:] = pa + PTSPHY * ptend_a
     zqx[NCLV - 1, :, :] = pq + PTSPHY * ptend_q
@@ -129,7 +130,7 @@ def specialized(program: DaceProgram, sizes: dict[str, int]) -> Callable[[], dac
 
 
 def nest_case(name: str, program: DaceProgram, sizes: dict[str, int]) -> Case:
-    """``name`` on its bench initializer's draws at ``sizes``; the reference is its bench NumPy program at float64."""
+    """``name`` on its bench initializer's draws at ``sizes``. The reference is its bench NumPy program at float64."""
     from hpcagent_bench.spec import KERNELS, BenchSpec
 
     spec = BenchSpec.load(next(kernel for kernel in KERNELS if kernel.rsplit("/", 1)[-1] == name))

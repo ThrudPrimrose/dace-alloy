@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Tensix code for DaCe's tile nodes (``dace.libraries.tileops``): ``TileBinop``, ``TileUnop`` and ``TileReduce`` as
 the init and call of a checked row of ``alloy/targets/tensix/tensix.toml``. A tile is one 32x32 Tensix tile in DST (1024 lanes,
 full tiles only, no lane masks).
@@ -59,7 +60,7 @@ DST_ARGS = {"unary": (0,), "binary_sfpu": (0, 1, 2), "fill": (0,), "ternary_sfpu
 
 
 class Refused(Unsupported):
-    """A node or scope the Tensix backend does not compute; the message says why."""
+    """A node or scope the Tensix backend does not compute. The message says why."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,7 +80,7 @@ class Rule:
 
 def rule(op: str, version: str = "v06") -> Rule:
     """The SFPU row of ``op`` (the FPU reads TF32, about 1e-3 relative) with a passing ttsim run at f32, spelled for
-    ``version``; its most accurate SFPI rung instead where the platform that version runs on measured the row above
+    ``version``. Its most accurate SFPI rung instead where the platform that version runs on measured the row above
     :data:`TASK_RTOL`: the card (tt-metal 0.63) for ``v06``, ttsim (0.8x) for ``v08``, whose run every row passed."""
     rows = [r for r in tensix.rows() if r.op == op and r.unit == "SFPU" and r.kind in DST_ARGS]
     if not rows:
@@ -115,7 +116,7 @@ def rule(op: str, version: str = "v06") -> Rule:
 
 
 def place(call: str, func: str, values: dict[int, str]) -> str:
-    """``call`` with the arguments of ``func`` at the positions of ``values`` replaced; each replaced argument must be
+    """``call`` with the arguments of ``func`` at the positions of ``values`` replaced. Each replaced argument must be
     an integer literal (the DST tile the row was checked on)."""
     at = call.find(func)
     if at < 0:
@@ -144,7 +145,7 @@ def place(call: str, func: str, values: dict[int, str]) -> str:
 
 
 def op_of(node: nodes.LibraryNode) -> str:
-    """The Tensix row op a tile node runs; :class:`Refused` when none does."""
+    """The Tensix row op a tile node runs. :class:`Refused` when none does."""
     if masked(node):
         raise Refused(f"{node.label}: a masked tile")
     if isinstance(node, TileBinop) and node.op in BINARY:
@@ -177,7 +178,7 @@ def constant(node: nodes.LibraryNode, expr: str | None) -> float:
 
 
 def code(op: str, connectors: tuple[str, ...], value: float = 0.0, version: str = "v06") -> tuple[str, str]:
-    """The init and the call of ``op`` on DST tiles named ``connectors`` for tt-metal ``version``; a fill writes
+    """The init and the call of ``op`` on DST tiles named ``connectors`` for tt-metal ``version``. A fill writes
     ``value``."""
     if not math.isfinite(value):
         raise Refused(f"the constant {value} is not finite: no C literal spells it")

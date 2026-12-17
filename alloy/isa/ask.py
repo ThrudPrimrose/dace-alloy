@@ -177,7 +177,7 @@ def space_named(word: str, target: str, text: str) -> str:
 @dataclass(config=STRICT)
 class Operand:
     """One operand: where it lives, its element type, its shape (``()`` a scalar, ``(lanes,)`` a vector, ``(rows,
-    cols)`` a tile), its layout, and its swizzle. The alignment a tile needs is the answer's setup, not an operand's."""
+    cols)`` a tile), its layout, and its swizzle. The alignment a tile needs belongs to the answer's setup."""
 
     space: Space
     dtype: str

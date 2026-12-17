@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The candidate space for one scope, swept one factor at a time from the matrix's defaults."""
 
 import ctypes.util

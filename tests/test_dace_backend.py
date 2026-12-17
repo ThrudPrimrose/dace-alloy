@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Alloy as DaCe's backend: the compiled program keeps the SDFG's signature, links every scope from the build Alloy
 picked, and computes what DaCe's own build computes; ``SDFG.compile`` hands over when ``compiler.build_plugin``
 names Alloy's entry point."""

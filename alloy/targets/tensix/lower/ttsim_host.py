@@ -11,7 +11,7 @@ the descriptor's ``placement`` says: interleaved DRAM, or L1 height sharded over
     python3 ttsim_host.py FOLDER...   # each: reader.cpp, compute.cpp, writer.cpp, config.json, program.json
 
 A folder with ``inputs.npz`` (the shared gate's case, alloy.targets.tensix.lower.gate) runs those arrays instead, at their own
-tile count, and saves the output as ``got.npy`` (a reduction's partial tiles summed in float64, or their max); the
+tile count, and saves the output as ``got.npy`` (a reduction's partial tiles summed in float64, or their max). The
 gate compares it.
 """
 
@@ -122,7 +122,7 @@ def compute_descriptor(module: ModuleType, cfg: Json) -> "ttnn.ComputeConfigDesc
 
 def run_collective(dev: "ttnn.MeshDevice", folder: pathlib.Path, task: Json) -> Json:
     """A collective of alloy.targets.tensix.lower.collectives: reader.cpp on ranks 0..P-1 = logical cores (p, 0), X and Y from
-    inputs.npz, CB 0 an X row, CB 1 a Y row, semaphore 0 at zero; saves Y as got.npy."""
+    inputs.npz, CB 0 an X row, CB 1 a Y row, semaphore 0 at zero. Saves Y as got.npy."""
     import numpy
     import torch
     import ttnn  # pyright: ignore[reportMissingImports] -- only inside the tt-metal image
@@ -180,7 +180,7 @@ def run(dev: "ttnn.MeshDevice", folder: pathlib.Path) -> Json:
         want = None
     else:
         xs, want = operands(task)
-    tiles = xs[0].numel() // (32 * 32)
+    tiles = int(task["output_tiles"]) if "output_tiles" in task else xs[0].numel() // (32 * 32)  # a matmul's C
     grid = dev.compute_with_storage_grid_size()
     cores = [(x, y) for y in range(grid.y) for x in range(grid.x)]  # core index = y * grid.x + x
     cores = cores[: task["options"]["cores"] or len(cores)]
@@ -201,7 +201,7 @@ def run(dev: "ttnn.MeshDevice", folder: pathlib.Path) -> Json:
     tensors = [ttnn.from_torch(x.float(), dtype=ttnn.float32, layout=ttnn.TILE_LAYOUT, device=dev,
                                memory_config=memory(name)) for name, x in zip(names, xs)]  # fmt: skip
     reduce = bool(task["reduce"])
-    out_shape = [32 * len(cores), 32] if reduce else list(xs[0].shape)
+    out_shape = [32 * len(cores), 32] if reduce else [32 * tiles, 32]
     out_names = task["output"] if isinstance(task["output"], list) else [task["output"]]  # output k from CB 16 + k
     outs = [ttnn.allocate_tensor_on_device(ttnn.Shape(out_shape), ttnn.float32, ttnn.TILE_LAYOUT, dev, memory(o))
              for o in out_names]  # fmt: skip

@@ -1,4 +1,4 @@
-# Copyright 2026-2026 ETH Zurich and the Alloy authors.
+# Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
 import dataclasses
 import math
@@ -69,7 +69,7 @@ def test_an_llr_kernel_goes_from_the_bench_sdfg_to_a_verified_program_timed_agai
 
     assert sut.scopes and sut.verification is not None and sut.timings is not None
     assert all(any(v.ok for v in sut.verification.verdicts[r.scope.symbol].values()) for r in sut.scopes)
-    full, default = sut.timings.program.arms["alloy_full"], sut.timings.program.arms["dace_default"]
+    full, default = sut.timings.program.variants["alloy_full"], sut.timings.program.variants["dace_default"]
     assert full.verdict.ok
     assert math.isfinite(default.median / full.median)
 
@@ -105,7 +105,7 @@ def test_omen_sse_sweeps_several_verified_codegen_variants_per_scope(tmp_path: p
         variants = [build.name for build in rep.builds[1:]]
         assert len(variants) >= 2, f"{rep.scope.symbol}: only {variants} besides the reference"
         assert any(verdicts[name].ok for name in variants), f"{rep.scope.symbol}: no variant verified"
-    full, default = sut.timings.program.arms["alloy_full"], sut.timings.program.arms["dace_default"]
+    full, default = sut.timings.program.variants["alloy_full"], sut.timings.program.variants["dace_default"]
     assert full.verdict.ok
     assert math.isfinite(default.median / full.median)
 

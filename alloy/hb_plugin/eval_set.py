@@ -4,9 +4,9 @@
 
 A kernel is admitted when its canonical NumPy form is a sequence of full-range loop nests whose statements write
 ``X[i, j, ...]`` from reads at the same index (the nest's own variables, in order), using only operations the Tensix
-table holds, or reduce such an expression into one value (``acc = acc + e`` or ``acc = max(acc, e)``); it reads at
+table holds, or reduce such an expression into one value (``acc = acc + e`` or ``acc = max(acc, e)``). It reads at
 most three input arrays (an output read in place counts) and writes one. The task keeps the bench's input domains and
-scalars; :data:`TOOL_OPS` names the operations, so the host evaluates one program in torch (the float64 reference)
+scalars. :data:`TOOL_OPS` names the operations, so the host evaluates one program in torch (the float64 reference)
 and in ttnn (the stock-op baseline). ``python -m alloy.hb_plugin.eval_set`` prints the admitted tasks as JSON."""
 
 import ast
@@ -44,7 +44,7 @@ BENCHMARKS = pathlib.Path(hpcagent_bench.__file__).parent / "benchmarks"
 
 
 class Refused(ValueError):
-    """The kernel does not fit the host contract; the message says where."""
+    """The kernel does not fit the host contract. The message says where."""
 
 
 @dataclasses.dataclass(slots=True, frozen=True)
@@ -91,7 +91,7 @@ def element(e: ast.expr, index: list[str], scalars: dict[str, float], arrays: se
 
 
 def full_range(loop: ast.For, extents: dict[str, str]) -> str:
-    """The loop variable of a loop over a whole axis, forward or reversed; records the axis bound."""
+    """The loop variable of a loop over a whole axis, forward or reversed. Records the axis bound."""
     if not (isinstance(loop.target, ast.Name) and isinstance(loop.iter, ast.Call) and not loop.orelse):
         raise Refused(f"line {loop.lineno}: not a plain range loop")
     func, args = loop.iter.func, [ast.unparse(a) for a in loop.iter.args]
@@ -214,7 +214,7 @@ def statements(fn: ast.FunctionDef, scalars: dict[str, float]) -> Iterator[tuple
 def loop_statements(
     st: ast.For, zeroed: set[str], scalars: dict[str, float]
 ) -> Iterator[tuple[str, str, set[str], bool]]:
-    """(target, expression, arrays read, reduces) per assignment of the loop nest ``st``; an assignment to an
+    """(target, expression, arrays read, reduces) per assignment of the loop nest ``st``. An assignment to an
     accumulator in ``zeroed`` reduces."""
     index, body = nest(st, {})
     for inner in per_element(body, index, zeroed):
@@ -370,7 +370,7 @@ def draw(target: str, count: int, keep: Callable[[str], bool]) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """``eval_set`` prints the Tensix tasks as JSON; ``eval_set draw cpu|gpu [N]`` the drawn kernels, one per line."""
+    """``eval_set`` prints the Tensix tasks as JSON. ``eval_set draw cpu|gpu [N]`` prints the drawn kernels, one per line."""
     args = sys.argv[1:] if argv is None else argv
     if args[:1] == ["draw"]:
         target, count = args[1], int(args[2]) if len(args) > 2 else DRAW_COUNT

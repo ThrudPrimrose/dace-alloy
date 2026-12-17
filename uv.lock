@@ -1365,6 +1365,7 @@ requires-dist = [
     { name = "mypy", marker = "extra == 'dev'" },
     { name = "ninja", marker = "extra == 'softhier'", specifier = "==1.13.2" },
     { name = "numpy" },
+    { name = "ordered-set" },
     { name = "ordered-set", specifier = ">=4.1.0" },
     { name = "pandas", marker = "extra == 'softhier'", specifier = "==3.0.6" },
     { name = "pexpect", marker = "extra == 'softhier'", specifier = "==4.9.0" },

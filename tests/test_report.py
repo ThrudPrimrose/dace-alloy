@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The report: the program and scope trees, each scope's top-k variants ranked by time against its baseline with
 the reasons the rest dropped out, the scope x build config verdict with the chosen candidate and full argv, and a
 ``report.json`` that loads back exactly and refuses anything else."""
@@ -94,7 +95,7 @@ def test_the_verdict_matrix_has_each_configs_fastest_variant_and_the_chosen_one(
     _, rep = scope_and_builds(tmp_path)
     timing = Timings(
         scopes={rep.scope.symbol: timed(rep)},
-        program=ProgramTiming(arms={"dace_default": ms(6e-3), "alloy_full": ms(2e-3)}, sizes={"N": 128}),
+        program=ProgramTiming(variants={"dace_default": ms(6e-3), "alloy_full": ms(2e-3)}, sizes={"N": 128}),
     )
 
     sut = report.final([rep], {rep.scope.symbol: verdicts(rep)}, timing, None, MATRIX)
@@ -124,7 +125,7 @@ def a_report(tmp_path: pathlib.Path) -> report.Report:
     scope_timing.screen["unmeasured"] = nan
     timing = Timings(
         scopes={rep.scope.symbol: scope_timing},
-        program=ProgramTiming(arms={"dace_default": ms(6e-3), "alloy_full": ms(2e-3)}, sizes={"N": 128, "f": True}),
+        program=ProgramTiming(variants={"dace_default": ms(6e-3), "alloy_full": ms(2e-3)}, sizes={"N": 128, "f": True}),
     )
     verification = Verification(
         verdicts={rep.scope.symbol: verdicts(rep)}, nondeterministic=frozenset({"out"}), programs={}, reference=tmp_path

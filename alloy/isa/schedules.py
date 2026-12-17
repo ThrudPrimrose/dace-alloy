@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The schedule axis: which loop schedules an ISA offers, why not the rest, and ready-to-edit C
 skeletons for each legal (isa, schedule, dtype) — the canonical axpy ``C[i] = a*X[i] + Y[i]`` from the
 ESSENTIALS sheets, composed from the table's own entries (loads, stores, broadcast, fma, gen_mask), so

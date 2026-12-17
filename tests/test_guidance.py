@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """A scope Alloy leaves short gets the reason and the intrinsics its own tasklets need."""
 
 from types import SimpleNamespace

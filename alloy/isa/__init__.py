@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Alloy's ISA layer: the machine abstract math ISA (:data:`OPS`) and the op x dtype x ISA instruction
 table that spells it (``intrinsics.toml``), both directions — ``lookup`` for writing vector code,
 ``reverse`` for reading a build's intrinsics or its disassembly mnemonics back into math."""

@@ -4,7 +4,7 @@
 
 A Tensix row is no intrinsic: it is the compute-kernel call that applies an op to a tile in DST, on the SFPU or the
 FPU. Rows are verified by running them (``harness.py``) inside a tt-metal image on Tenstorrent's simulator
-ttsim, or on a Blackhole; ``python -m alloy.targets.tensix.isa verify`` does the first and records what it saw.
+ttsim, or on a Blackhole. ``python -m alloy.targets.tensix.isa verify`` does the first and records what it saw.
 
     python -m alloy.targets.tensix.isa verify [--ttsim PATH] [--image REF]   # rerun every row on ttsim, rewrite verdicts
 """
@@ -105,7 +105,7 @@ class Row:
 
 @dataclass(frozen=True, slots=True, config=ConfigDict(extra="forbid"))
 class Verdict:
-    """One row's run at one dtype; ``digest`` is :func:`digest` of the row as it ran."""
+    """One row's run at one dtype. ``digest`` is :func:`digest` of the row as it ran."""
 
     op: str
     dtype: str
@@ -270,7 +270,7 @@ def card_spelled(row: Row, field: Literal["init", "call"]) -> str:
 
 
 def tolerance(row: "Row", dtype: str) -> float:
-    """The relative error a run of ``row`` may show: none for a move, which changes no bit; else per dtype."""
+    """The relative error a run of ``row`` may show: none for a move, which changes no bit. Else per dtype."""
     return 0.0 if row.kind in ("move", "layout") else TOLERANCE[dtype]
 
 
@@ -287,7 +287,7 @@ def fidelity_table() -> dict[tuple[str, str], dict[str, float]]:
 
 
 def fidelity_errors(op: str, dtype: str) -> dict[str, float]:
-    """FPU row ``op`` at ``dtype``: math fidelity -> its max relative error on ttsim with tt-metal 0.63; empty for a
+    """FPU row ``op`` at ``dtype``: math fidelity -> its max relative error on ttsim with tt-metal 0.63. Empty for a
     row off the FPU, which reads the same at every fidelity."""
     return dict(fidelity_table().get((op, dtype), {}))
 
@@ -327,7 +327,7 @@ def ttsim(cache: pathlib.Path) -> pathlib.Path:
 
 def run_harness(library: pathlib.Path, image: str, ops: tuple[str, ...] = ()) -> list[Verdict]:
     """The harness over every row (or the rows of ``ops``) inside ``image`` on the simulator ``library`` (its folder
-    mounted as /sim); the Blackhole SoC descriptor is copied beside the library from the image, as tt-metal before
+    mounted as /sim). The Blackhole SoC descriptor is copied beside the library from the image, as tt-metal before
     0.83 needs."""
     chosen = [r for r in harness_rows() if not ops or r["op"] in ops]
     if shutil.which("docker") is None:
@@ -384,7 +384,7 @@ def verdicts_text(found: list[Verdict], library: pathlib.Path, image: str) -> st
 
 
 def verify(cache: pathlib.Path, image: str = IMAGE, ops: tuple[str, ...] = ()) -> list[Verdict]:
-    """Every row run on ttsim, or only the rows of ``ops``; the verdicts rewrite :data:`VERDICTS_PATH`. With ``ops``,
+    """Every row run on ttsim, or only the rows of ``ops``. The verdicts rewrite :data:`VERDICTS_PATH`. With ``ops``,
     the other rows keep their records, which must come from the same image."""
     library = ttsim(cache)
     found = run_harness(library, image, ops)

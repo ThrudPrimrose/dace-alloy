@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Typed view of ``configuration_matrix.toml``: :func:`load` validates the file against pydantic models, which refuse
 unknown or missing keys and wrong types, then checks that every cross reference names a declared entry."""
 

@@ -1,10 +1,10 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """DaCe's communication nodes inside a SoftHier kernel: the ranks are the clusters of the mesh and the buffers TCDM
 arrays. Each expands to one call of the runtime (``dsh_rt.c``): iDMA pushes into the peers' TCDM between global
 barriers, Spatz combining the slots of a reduction in rank order.
 
-shortcut: an all-to-all pattern runs as P turns of one sender each (all at once hangs the v1 model);
-a ring or tree when meshes grow past a few clusters.
+shortcut: an all-to-all pattern runs as P turns of one sender each (all at once hangs the v1 model).
 """
 
 from typing import ClassVar
@@ -57,7 +57,7 @@ COUNTS = {
 
 
 def collective_tasklet(node: nodes.LibraryNode, state: dace.SDFGState, sdfg: dace.SDFG) -> nodes.Tasklet:
-    """The tasklet calling the runtime collective of ``node``; every core of every cluster runs it."""
+    """The tasklet calling the runtime collective of ``node``. Every core of every cluster runs it."""
     ins, outs = in_edges(state, node), out_edges(state, node)
     buffers = {conn: edge for conn, edge in (*ins.items(), *outs.items()) if conn in ("_inbuffer", "_outbuffer")}
     for conn, edge in buffers.items():

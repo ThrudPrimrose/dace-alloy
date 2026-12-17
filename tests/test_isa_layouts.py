@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Operand layouts as relayout index maps (alloy.isa.layouts): the named swizzles, their equality where they are one
 map, and layouts given as relayout operations."""
 

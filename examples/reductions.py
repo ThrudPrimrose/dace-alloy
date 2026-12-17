@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Kernels with a known accumulation length: K for a matmul, N for a row sum or a running sum, 1 for an elementwise
 map."""
 

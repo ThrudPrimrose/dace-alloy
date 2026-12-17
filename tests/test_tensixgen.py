@@ -299,7 +299,7 @@ def test_the_shared_gate_cases_lower_on_tensix_where_contract_v2_admits_them() -
 
     by_name = {case.name: case for case in cases()}
     for name in ("vector add", "axpy", "sum reduction", "unary (neg, abs, sqrt)", "ladder exp and log (softplus)",
-                 "relu (a scalar arm)"):  # fmt: skip
+                 "relu (a scalar branch)"):  # fmt: skip
         assert lowered(by_name[name]).compute
     assert "fill_tile(" in lowered(by_name["numpy.full in a where (a filled tile)"]).compute
     where = lowered(by_name["compare and select (where)"]).compute

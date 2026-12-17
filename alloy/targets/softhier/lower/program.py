@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Build a lowered SDFG into a SoftHier program folder, and read its results after GVSoC has run it.
 
 A folder holds ``kernels.cpp`` (the generated unit), ``main.c`` (the program's arrays as preloaded ``.hbm`` data, a
@@ -6,19 +7,20 @@ placed array as one share per HBM node in the node's section, and ``main``: the 
 cycle count, and a dump of every array), the runtime headers and ``build_run.sh``, which compiles with the SDK's flags,
 links with its start code and linker script (plus a section per HBM node when arrays are placed), and runs GVSoC.
 
-shortcut: inputs are baked into the ELF, so new data means a relink; preload separately when programs get large.
+shortcut: inputs are baked into the ELF, so new data means a relink.
 """
 
-import json
 import pathlib
 import shutil
 from collections.abc import Mapping
 from typing import Any
 
 import numpy
+import pydantic
 from dace import config, data, dtypes
 from dace.sdfg import SDFG
 
+from alloy.records import RECORD, dumped_json, validated_json
 from alloy.targets.softhier.lower import hbm, passes, storage
 from alloy.targets.softhier.lower.arch import TARGET, V1, node_bases
 from alloy.targets.softhier.lower.codegen.target import SoftHierCodeGen, static_size
@@ -143,9 +145,29 @@ def placed_shares(
     return lines, dumps, positions
 
 
-def main_unit(sdfg: SDFG, inputs: Inputs) -> tuple[str, list[dict[str, Any]]]:
+@pydantic.dataclasses.dataclass(slots=True, frozen=True, config=RECORD)
+class Dumped:
+    """One array ``main`` dumps: its NumPy dtype string and shape, and for a placed array the position of each
+    element in the dumped shares."""
+
+    name: str
+    dtype: str
+    shape: tuple[int, ...]
+    positions: tuple[int, ...] | None = None
+
+
+@pydantic.dataclasses.dataclass(slots=True, frozen=True, config=RECORD)
+class Meta:
+    """``meta.json``: the arrays ``main`` dumps, in dump order."""
+
+    arrays: tuple[Dumped, ...]
+
+
+def main_unit(sdfg: SDFG, inputs: Inputs) -> tuple[str, Meta]:
     """``main.c`` and the metadata of the arrays it dumps, in dump order."""
-    data_lines, dumps, meta = [], [], []
+    data_lines: list[str] = []
+    dumps: list[str] = []
+    meta: list[Dumped] = []
     for name, desc in sdfg.arrays.items():
         if desc.transient:
             continue
@@ -160,16 +182,14 @@ def main_unit(sdfg: SDFG, inputs: Inputs) -> tuple[str, list[dict[str, Any]]]:
             lines, calls, positions = placed_shares(name, desc, array, sdfg.constants)
             data_lines += lines
             dumps += calls
-            meta.append(
-                {"name": name, "dtype": array.dtype.str, "shape": list(array.shape), "positions": positions.tolist()}
-            )
+            meta.append(Dumped(name, array.dtype.str, tuple(array.shape), tuple(int(p) for p in positions.flat)))
             continue
         body = ", ".join(scalar_literal(value) for value in array.flat)
         data_lines.append(
             f'__attribute__((section(".hbm"), aligned(64))) {c_type(desc.dtype)} {name}[{array.size}] = {{{body}}};'
         )
         dumps.append(f'        dump("{name}", {name}, {array.nbytes});')
-        meta.append({"name": name, "dtype": array.dtype.str, "shape": list(array.shape)})
+        meta.append(Dumped(name, array.dtype.str, tuple(array.shape)))
     source = f"""#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -232,7 +252,7 @@ int main(void) {{
     return 0;
 }}
 """
-    return source, meta
+    return source, Meta(tuple(meta))
 
 
 def write_folder(folder: pathlib.Path, sdfg: SDFG, kernels: str, inputs: Inputs) -> None:
@@ -262,7 +282,7 @@ def write_folder(folder: pathlib.Path, sdfg: SDFG, kernels: str, inputs: Inputs)
     (folder / "kernels.cpp").write_text(kernels)
     source, meta = main_unit(sdfg, inputs)
     (folder / "main.c").write_text(source)
-    (folder / "meta.json").write_text(json.dumps(meta))
+    (folder / "meta.json").write_text(dumped_json(meta))
     (folder / "arch.py").write_text(V1.to_arch_py())
     shutil.copytree(RUNTIME, folder / "include", dirs_exist_ok=True)
     (folder / "include" / "softhiergen" / "dsh_ladder.c").write_text(rvv.ladder_unit())
@@ -283,14 +303,14 @@ def read_results(folder: pathlib.Path) -> tuple[dict[str, numpy.ndarray], int]:
         elif line.startswith("DSH-CYCLES "):
             cycles = int(parts[1])
     arrays = {}
-    for entry in json.loads((folder / "meta.json").read_text()):
-        dtype = numpy.dtype(entry["dtype"])
-        raw = numpy.array(found.get(entry["name"], []), dtype=numpy.uint32).tobytes()
+    for entry in validated_json(Meta, folder / "meta.json").arrays:
+        dtype = numpy.dtype(entry.dtype)
+        raw = numpy.array(found.get(entry.name, []), dtype=numpy.uint32).tobytes()
         # A placed array was dumped share by share: its elements sit at their positions in the shares
-        positions = numpy.array(entry["positions"]) if "positions" in entry else None
-        count = int(numpy.prod(entry["shape"])) if positions is None else int(positions.max()) + 1
+        positions = None if entry.positions is None else numpy.array(entry.positions)
+        count = int(numpy.prod(entry.shape)) if positions is None else int(positions.max()) + 1
         if len(raw) < count * dtype.itemsize:
-            raise ValueError(f"{entry['name']}: the run printed {len(raw)} bytes of {count * dtype.itemsize}")
+            raise ValueError(f"{entry.name}: the run printed {len(raw)} bytes of {count * dtype.itemsize}")
         values = numpy.frombuffer(raw[: count * dtype.itemsize], dtype=dtype)
-        arrays[entry["name"]] = (values if positions is None else values[positions]).reshape(entry["shape"])
+        arrays[entry.name] = (values if positions is None else values[positions]).reshape(entry.shape)
     return arrays, cycles
