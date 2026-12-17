@@ -362,15 +362,3 @@ def test_data_movement_is_copy_wait_and_sync_nodes_in_the_tile_body() -> None:
     assert {"cb_push_0", "cb_push_1", "cb_wait_16", "cb_pop_16"} <= syncs.keys()
     (store,) = [n for n in state.nodes() if n.label.startswith("store_")]
     assert state.edges_between(syncs["cb_wait_16"], store) and state.edges_between(store, waits["write"])
-
-
-def test_a_matrix_product_whose_n_differs_from_k_sizes_its_output_by_m_and_n() -> None:
-    """64 x 96 by 96 x 32: C is 2 x 1 tiles, each reading A's row of 3 tiles; the host sizes C from ``output_tiles``."""
-    from alloy.targets.softhier.lower.gate.programs import cases
-    from alloy.targets.tensix.lower.gate import lowered
-
-    (case,) = [c for c in cases() if c.name.startswith("float32 matrix product, N != K")]
-    sut = lowered(case)
-
-    assert sut.descriptor["output_tiles"] == 2
-    assert "constexpr uint32_t KT = 3, NT = 1;" in sut.reader

@@ -16,14 +16,14 @@ map blocks (i, j):                      # one C block per iteration
     C[i, j] = CopyLibraryNode(c)        # store_c
 ```
 
-Alloy lowers tile nodes in two ways:
+Alloy lowers in two ways: `tilelower.lower` rewrites an SDFG into target code, and `isa.ask` answers one tile node at a time.
 
 | Target | How | Copy | MMA |
 | --- | --- | --- | --- |
 | SoftHier v1 | `tilelower.lower` rewrites the SDFG and emits C++ | iDMA | RedMulE |
 | NVIDIA sm90 (GH200) | `isa.ask_all` answers the nodes as one kernel | TMA | `wgmma` |
 | AMD gfx942 (MI300A), gfx90a (MI250X) | `isa.ask_all` | `global_load` + LDS store | MFMA |
-| Tenstorrent Tensix | `isa.ask` | reader kernel into a circular buffer | `matmul_tiles` |
+| Tenstorrent Tensix | `tilelower.lower` on a NumPy program, or `isa.ask` | reader kernel into a circular buffer | `matmul_tiles` |
 | Arm SME, AVX-512, AVX2, NEON, SVE | `isa.ask` | vector loads | `svmopa` / FMA |
 
 `tilelower.lower` changes the SDFG. `ask` and `ask_all` change nothing: they return the instructions, the host
@@ -141,6 +141,39 @@ python -m alloy.isa ask avx512 mma --a global:f32:64x64 --b global:f32:64x64 --c
 Tensix answers `matmul_tiles` per 32 x 32 tile (checked on `ttsim`), SME `svmopa` outer products into ZA, AVX-512
 broadcast FMAs. A request in the wrong space or type is refused with the fix, for example
 `tensix mma reads a from tile_register, not shared`.
+
+## 3. Tensix: lower a NumPy program
+
+Tensix takes no tile nodes placed by hand. `tilelower.lower` takes the whole program and returns its reader,
+compute and writer kernels:
+
+```python
+import pathlib
+
+import dace
+from alloy import tilelower
+
+@dace.program
+def matmul(A: dace.float32[64, 96], B: dace.float32[96, 32], C: dace.float32[64, 32]) -> None:
+    C[:] = A @ B
+
+program = tilelower.lower(matmul.to_sdfg(simplify=True), "tensix")
+program.write(pathlib.Path("out/matmul"))   # reader.cpp, compute.cpp, writer.cpp, config and descriptor
+```
+
+The reader streams A's row of tiles and B's column of tiles into two circular buffers. The compute kernel accumulates
+each 32 x 32 tile of C in DST:
+
+```cpp
+for (uint32_t t = 0; t < num_tiles; ++t) {          // this core's tiles of C
+    for (uint32_t kt = 0; kt < 3; ++kt) {           // K = 96: three tiles
+        matmul_tiles(c0, c1, 0, 0, 0);
+    }
+    pack_tile(0, c16);                              // to the writer's buffer
+}
+```
+
+The CI job runs this program on `ttsim` as a case of the shared gate.
 
 ## Shapes and checks
 

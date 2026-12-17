@@ -4,11 +4,9 @@
 
 import dace
 import numpy
-import pytest
 
 from alloy.targets.softhier.lower.gate.programs import gemm
 from alloy.targets.tensix.lower import gate, matmul
-from alloy.targets.tensix.lower.backend import Refused
 
 
 def test_block_i_j_of_a_matrix_is_tile_i_times_column_tiles_plus_j() -> None:
@@ -31,12 +29,16 @@ def test_a_64_cube_product_accumulates_two_k_tiles_with_the_matmul_row() -> None
     assert prog.descriptor["blocked"] == ["A", "B", "C"]
 
 
-def test_a_product_whose_n_differs_from_k_is_refused() -> None:
+def test_a_product_whose_n_differs_from_k_sizes_its_output_by_m_and_n() -> None:
+    """64 x 32 by 32 x 64: C is 2 x 2 tiles, each reading A's row of one tile and B's column of one tile."""
+
     @dace.program
     def wide(A: dace.float16[64, 32], B: dace.float16[32, 64], C: dace.float16[64, 64]) -> None:
         C[:] = A @ B
 
     sdfg = wide.to_sdfg(simplify=True)
 
-    with pytest.raises(Refused, match="N 64 != K 32"):
-        matmul.program(gate.task_of(sdfg, "wide"), sdfg, matmul.matmul_node(sdfg))
+    sut = matmul.program(gate.task_of(sdfg, "wide"), sdfg, matmul.matmul_node(sdfg))
+
+    assert sut.descriptor["output_tiles"] == 4
+    assert "constexpr uint32_t KT = 1, NT = 2;" in sut.reader
