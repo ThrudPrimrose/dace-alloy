@@ -80,7 +80,7 @@ alloy = ["configuration_matrix.toml", "gpu_matrix.toml", "isa/*.h", "isa/*.cuh",
 [tool.uv.sources]
 # The v1.2.0 port tests against the unreleased dace-extended v1.2.0 candidate and the bench's v1.2.0 branch; the
 # release replaces these with the PyPI floors.
-dace-extended = { git = "https://github.com/ThrudPrimrose/dace", rev = "83b0f9c36410b60801d3786c3d19bc6b4d9a7da8" }
+dace-extended = { git = "https://github.com/ThrudPrimrose/dace", rev = "986eb303ad8df8d22b492d94dffdef537c3446c5" }
 hpcagent-bench = { git = "https://github.com/spcl/HPCAgent-Bench.git", rev = "95fd36bc61604b383063636ffc6df41e8d00b556" }
 hpcagent-agent = { git = "https://github.com/spcl/HPCAgent-Bench.git", rev = "95fd36bc61604b383063636ffc6df41e8d00b556", subdirectory = "agent" }
 
@@ -90,7 +90,9 @@ conflicts = [[{ extra = "nvgpu" }, { extra = "amdgpu" }], [{ extra = "dev-nvidia
 # No ROCm wheel exists: cupy builds from its sdist for HIP (CUPY_INSTALL_USE_HIP=1 at install time).
 no-binary-package = ["cupy"]
 # The pinned bench still names a bare `dace`; dropped, so dace-extended alone installs the `dace` package.
-override-dependencies = ["dace ; sys_platform == 'never'"]
+# The bench's v1.2.0 branch pins its own dace-extended candidate; the port's candidate wins.
+override-dependencies = ["dace ; sys_platform == 'never'",
+    "dace-extended @ git+https://github.com/ThrudPrimrose/dace@986eb303ad8df8d22b492d94dffdef537c3446c5"]
 
 [tool.mypy]
 # Strict static typing for Alloy's own code, as in a statically typed language. The untyped libraries it calls (DaCe,

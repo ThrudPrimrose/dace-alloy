@@ -34,7 +34,10 @@ conflicts = [[
 ]]
 
 [manifest]
-overrides = [{ name = "dace", marker = "sys_platform == 'never'" }]
+overrides = [
+    { name = "dace", marker = "sys_platform == 'never'" },
+    { name = "dace-extended", git = "https://github.com/ThrudPrimrose/dace?rev=986eb303ad8df8d22b492d94dffdef537c3446c5" },
+]
 
 [[package]]
 name = "accelerate"
@@ -1346,7 +1349,7 @@ requires-dist = [
     { name = "dace-alloy", extras = ["bench", "docs", "mcp"], marker = "extra == 'dev'" },
     { name = "dace-alloy", extras = ["dev", "amdgpu"], marker = "extra == 'dev-amd'" },
     { name = "dace-alloy", extras = ["dev", "nvgpu"], marker = "extra == 'dev-nvidia'" },
-    { name = "dace-extended", git = "https://github.com/ThrudPrimrose/dace?rev=83b0f9c36410b60801d3786c3d19bc6b4d9a7da8" },
+    { name = "dace-extended", git = "https://github.com/ThrudPrimrose/dace?rev=986eb303ad8df8d22b492d94dffdef537c3446c5" },
     { name = "dace-relayout", specifier = ">=0.1.2" },
     { name = "hjson", marker = "extra == 'softhier'", specifier = "==3.1.0" },
     { name = "hpcagent-agent", marker = "extra == 'bench'", git = "https://github.com/spcl/HPCAgent-Bench.git?subdirectory=agent&rev=95fd36bc61604b383063636ffc6df41e8d00b556" },
@@ -1406,7 +1409,7 @@ sphinx = [
 [[package]]
 name = "dace-extended"
 version = "2.0.0b2"
-source = { git = "https://github.com/ThrudPrimrose/dace?rev=83b0f9c36410b60801d3786c3d19bc6b4d9a7da8#83b0f9c36410b60801d3786c3d19bc6b4d9a7da8" }
+source = { git = "https://github.com/ThrudPrimrose/dace?rev=986eb303ad8df8d22b492d94dffdef537c3446c5#986eb303ad8df8d22b492d94dffdef537c3446c5" }
 dependencies = [
     { name = "astunparse" },
     { name = "cmake" },
