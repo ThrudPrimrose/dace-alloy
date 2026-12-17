@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Sweep pruning: a scope's static facts and each compiler's default build rule out the cells that cannot change
 the code (vector cells when nothing vectorizes, tails when the vector length divides every trip count, FP levels
 with nothing to rewrite), and the sweep reports every pruned cell with its reason."""
@@ -71,6 +72,7 @@ def test_a_multiply_feeding_an_add_is_contractible_and_a_lone_multiply_is_not() 
 def canonical_dot() -> dace.SDFG:
     """A dot product in canonicalize's shape: each product lands in a private scalar, which sums into ``out``."""
     sdfg = dace.SDFG("canonical_dot")
+    sdfg.add_symbol("N", dace.int64)
     sdfg.add_array("a", [N], dace.float64)
     sdfg.add_array("b", [N], dace.float64)
     sdfg.add_array("out", [1], dace.float64)
@@ -114,6 +116,7 @@ def test_a_map_around_a_nested_sdfg_counts_the_nested_innermost_map_not_itself()
         "one", {"j": "0:64"}, {}, "o = 1.0", {"o": dace.Memlet("x[j]")}, external_edges=True
     )
     sdfg = dace.SDFG("outer")
+    sdfg.add_symbol("N", dace.int64)
     sdfg.add_array("x", [N, 64], dace.float64)
     state = sdfg.add_state()
     entry, leave = state.add_map("rows", {"i": "0:N"})

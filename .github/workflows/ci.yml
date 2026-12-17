@@ -196,12 +196,13 @@ jobs:
   # checks that it loads, and plays the stub episodes the plugin's [ci] block names (the bench's own
   # tests/test_user_plugin_episodes.py).
   # The bench's CI installs no plugin; this job is where the integration is tested.
-  bench-plugin:
+  # The bench's setup action restores GCC 16.2.0 from a cache its own `gcc` job fills; caches are per repository, so
+  # this job builds and saves it here with the bench's script, once per key.
+  gcc:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    env:
-      PYTHON_VERSION: '3.14'
-      PYTHONHASHSEED: '0'
+    timeout-minutes: 45
+    outputs:
+      rev: ${{ steps.pin.outputs.rev }}
     steps:
       - name: The bench commit pyproject.toml pins
         id: pin
@@ -211,10 +212,40 @@ jobs:
           gh api -H "Accept: application/vnd.github.raw" \
             "repos/${{ github.repository }}/contents/pyproject.toml?ref=${{ github.sha }}" > /tmp/pyproject.toml
           echo "rev=$(grep -oP 'HPCAgent-Bench\.git", rev = "\K[0-9a-f]{40}' /tmp/pyproject.toml | head -1)" >> "$GITHUB_OUTPUT"
+      - name: GCC 16.2.0 restore
+        id: gcc
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/gcc-16.2.0
+          key: gcc-16.2.0-${{ runner.os }}-${{ runner.arch }}-v1
+          lookup-only: true
       - uses: actions/checkout@v4
+        if: ${{ steps.gcc.outputs.cache-hit != 'true' }}
         with:
           repository: spcl/HPCAgent-Bench
           ref: ${{ steps.pin.outputs.rev }}
+      - name: GCC 16.2.0 build
+        if: ${{ steps.gcc.outputs.cache-hit != 'true' }}
+        run: .github/scripts/build_gcc.sh "$HOME/gcc-16.2.0"
+      - name: GCC 16.2.0 save
+        if: ${{ steps.gcc.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v5
+        with:
+          path: ~/gcc-16.2.0
+          key: gcc-16.2.0-${{ runner.os }}-${{ runner.arch }}-v1
+
+  bench-plugin:
+    needs: gcc
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      PYTHON_VERSION: '3.14'
+      PYTHONHASHSEED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: spcl/HPCAgent-Bench
+          ref: ${{ needs.gcc.outputs.rev }}
           submodules: recursive
       - uses: actions/checkout@v4
         with:

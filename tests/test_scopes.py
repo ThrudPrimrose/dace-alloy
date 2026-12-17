@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 import dace
 import pytest
 from dace.libraries.blas import nodes as blas
@@ -48,6 +49,7 @@ def test_the_accumulation_length_is_the_reduced_extent_of_each_scope(kernel: str
 def canonical_sum() -> dace.SDFG:
     """A sum in canonicalize's shape: each element lands in a private scalar, which accumulates into ``out``."""
     sdfg = dace.SDFG("canonical_sum")
+    sdfg.add_symbol("N", dace.int64)
     sdfg.add_array("a", [N], dace.float64)
     sdfg.add_array("out", [1], dace.float64)
     sdfg.add_scalar("element", dace.float64, transient=True)

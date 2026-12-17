@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 import pathlib
 import re
 
@@ -84,6 +85,7 @@ def test_a_derived_complex_argument_has_an_imaginary_part() -> None:
 
 def test_a_symbol_that_only_bounds_a_loop_is_a_domain_gap() -> None:
     sdfg = dace.SDFG("indexed")
+    sdfg.add_symbol("N", dace.int64)
     sdfg.add_array("a", ["N"], dace.float64)
     sdfg.add_symbol("K", dace.int64)
     sdfg.add_state().add_tasklet("t", {}, {}, "x = K", dace.Language.CPP)
@@ -95,6 +97,7 @@ def test_a_symbol_that_only_bounds_a_loop_is_a_domain_gap() -> None:
 
 def test_a_size_padded_by_one_is_still_an_array_extent() -> None:
     sdfg = dace.SDFG("padded")
+    sdfg.add_symbol("N", dace.int64)
     sdfg.add_array("a", ["N + 1"], dace.float64)
 
     sut = inputs.domain_gap(sdfg)
@@ -104,6 +107,7 @@ def test_a_size_padded_by_one_is_still_an_array_extent() -> None:
 
 def test_a_derived_draw_shapes_an_array_whose_size_was_specialized_to_a_constant() -> None:
     sdfg = dace.SDFG("specialized")
+    sdfg.add_symbol("N", dace.int64)
     sdfg.add_array("a", ["N"], dace.float64)
     sdfg.add_array("b", [4], dace.float64)
     sdfg.add_constant("N", 10)

@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Speculative mode: the innermost loops of a build's disassembly, the bytes their memory operations move, llvm-mca's
 cycles per element of the hot loop, the per-scope pick (fewest cycles, ties to the default FP level), and an untimed
 run that links its picks."""
@@ -183,6 +184,7 @@ def test_a_load_of_another_array_or_of_a_later_element_stays_a_load() -> None:
 
 def scan_scope() -> scopes.Scope:
     sdfg = dace.SDFG("scan")
+    sdfg.add_symbol("N", dace.int64)
     for name in "xcy":
         sdfg.add_array(name, [N], dace.float64)
     state = sdfg.add_state()

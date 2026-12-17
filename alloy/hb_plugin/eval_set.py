@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The agent study's Tensix tasks: every bench kernel the fixed host contract can run, as a program over whole arrays.
 
 A kernel is admitted when its canonical NumPy form is a sequence of full-range loop nests whose statements write
@@ -20,12 +21,13 @@ import sys
 from collections.abc import Callable, Iterator
 
 import hpcagent_bench
+import yaml
 from hpcagent_bench.cpf.cache import Target
 from hpcagent_bench.precision import Precision
 from hpcagent_bench.spec import KERNELS, BenchSpec
 from hpcagent_bench.support.distributions.domain import RawDomain
 from hpcagent_bench.support.distributions.domain import parse as parse_domain
-from hpcagent_bench.tags import resolve as resolve_tag
+from hpcagent_bench.tags import kernel_keys
 
 __all__ = ["DEV", "Task", "admit", "admitted", "draw", "main", "pool"]
 
@@ -325,8 +327,8 @@ def admitted() -> tuple[list[Task], dict[str, str]]:
     return tasks, refused
 
 
-#: Benchmark tag pools and draw size for CPU and GPU evaluation tasks.
-POOL_TAGS = ("llr40", "scicomp40", "ml40")
+#: The study tags the draw takes kernels from, frozen with their kernels, and the draw size.
+POOL_FILE = pathlib.Path(__file__).with_name("eval_pool.yaml")
 DRAW_COUNT = 100
 #: Deterministic seed for reproducible task sampling.
 DRAW_SEED = "ics27-eval"
@@ -334,8 +336,9 @@ TARGETS = {"cpu": ("canon_cpu", Target.CPU), "gpu": ("canon_gpu", Target.GPU)}
 
 
 def pool() -> list[str]:
-    """The kernels of :data:`POOL_TAGS`, sorted, without the dev kernels."""
-    names = {name for tag in POOL_TAGS for name in resolve_tag(tag)}
+    """The kernels of :data:`POOL_FILE`, sorted, without the dev kernels."""
+    tags: dict[str, list[str]] = yaml.safe_load(POOL_FILE.read_text(encoding="utf-8"))
+    names = {name for tag, kernels in tags.items() for name in kernel_keys(kernels, f"{POOL_FILE}: {tag}")}
     return sorted(name for name in names if name.rsplit("/", 1)[-1] not in DEV)
 
 

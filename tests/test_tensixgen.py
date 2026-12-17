@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The Tensix backend of DaCe's tile nodes: expansions from the checked rows, the kernel split under contract v2,
 and (mark ``tensix``) every eval task's program correct on ttsim."""
 
@@ -17,7 +18,8 @@ from alloy.hb_plugin import eval_set
 from alloy.jsontype import Json
 from alloy.targets.tensix.lower import ttsim
 from alloy.targets.tensix.lower.backend import Refused, code, op_of, place, rule
-from alloy.targets.tensix.lower.split import SHARDED, Options, Program, Slots, placement_of, program
+from alloy.targets.tensix.lower.split import INTERLEAVED, SHARDED, Options, Program, Slots, placement_of, program
+from alloy.targets.tensix.lower.tasks import place as place_on_cores
 from alloy.targets.tensix.lower.tasks import programs, tile_sdfg
 
 
@@ -29,6 +31,17 @@ def tasks() -> dict[str, Json]:
 @pytest.fixture(scope="module")
 def card(tasks: dict[str, Json]) -> dict[str, Program]:
     return {p.name: p for p in programs(list(tasks.values()))}
+
+
+def test_an_array_of_symbolic_size_is_placed_block_cyclically() -> None:
+    """Reproducer (never remove): dace 1.2.0 refused int_floor(N, 32) as outside the block-cyclic family."""
+    size = dace.symbol("N")
+    vector, matrix = dace.data.Array(dace.float32, [size]), dace.data.Array(dace.float32, [size, size])
+
+    sharded, interleaved = place_on_cores(vector, SHARDED, 32), place_on_cores(matrix, INTERLEAVED, 32)
+
+    assert str(sharded.index_map.exprs[0]) == "Mod(floor(i/floor(N/32)), 32)"
+    assert str(interleaved.index_map.exprs[0]) == "Mod(floor(i/32)*floor(N/32) + floor(j/32), NB)"
 
 
 def test_a_call_gets_its_dst_tiles_in_place_of_the_checked_literals_and_nothing_else() -> None:

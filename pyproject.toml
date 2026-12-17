@@ -75,7 +75,7 @@ alloy-speculative = "alloy.dace_backend:speculative"
 include = ["alloy*"]
 
 [tool.setuptools.package-data]
-alloy = ["configuration_matrix.toml", "gpu_matrix.toml", "isa/*.h", "isa/*.cuh", "hb_plugin/plugin.yaml", "hb_plugin/docs_manifest.json", "hb_plugin/skills/*/SKILL.md", "hb_plugin/prompt/*.md", "hb_plugin/prompt/*.yaml", "hb_plugin/prompt/*/*.md", "hb_plugin/tools/*.py", "hb_plugin/routes/*.py", "isa/*.toml", "targets/*/*.toml", "targets/softhier/lower/runtime/include/softhiergen/*"]
+alloy = ["configuration_matrix.toml", "gpu_matrix.toml", "isa/*.h", "isa/*.cuh", "hb_plugin/plugin.yaml", "hb_plugin/eval_pool.yaml", "hb_plugin/docs_manifest.json", "hb_plugin/skills/*/SKILL.md", "hb_plugin/prompt/*.md", "hb_plugin/prompt/*.yaml", "hb_plugin/prompt/*/*.md", "hb_plugin/tools/*.py", "hb_plugin/routes/*.py", "isa/*.toml", "targets/*/*.toml", "targets/softhier/lower/runtime/include/softhiergen/*"]
 
 [tool.uv.sources]
 # The v1.2.0 port tests against the unreleased dace-extended v1.2.0 candidate and the bench's v1.2.0 branch; the

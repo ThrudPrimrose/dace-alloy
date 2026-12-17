@@ -19,9 +19,9 @@ import json
 from collections.abc import Sequence
 
 import numpy
-from relayout import requests  # type: ignore[import-untyped]
-from relayout.expr import evaluate  # type: ignore[import-untyped]
-from relayout.ops import ArraySpec, run  # type: ignore[import-untyped]
+from relayout import requests
+from relayout.expr import evaluate
+from relayout.ops import ArraySpec, run
 
 #: Bytes of an element, per type an operand may name.
 BYTES = {"f64": 8, "f32": 4, "tf32": 4, "f16": 2, "bf16": 2, "e4m3": 1, "e5m2": 1, "i64": 8, "i32": 4, "i8": 1}
