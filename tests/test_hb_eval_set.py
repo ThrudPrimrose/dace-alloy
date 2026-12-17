@@ -1,5 +1,8 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The Tensix eval set: which bench kernels the host contract runs, as whole-array programs."""
+
+import ast
 
 import pytest
 
@@ -74,3 +77,17 @@ def test_the_draw_is_seeded_and_skips_what_keep_refuses() -> None:
     assert len(first) == 5 and not any("tsvc" in name for name in first)
     assert set(first) <= set(eval_set.pool())
     assert not {name.rsplit("/", 1)[-1] for name in eval_set.pool()} & eval_set.DEV
+
+
+def test_a_temporary_updated_in_place_in_a_loop_is_read_back_as_itself() -> None:
+    # Reproducer (never remove): ``t += e`` read ``t`` through an ast.Name with no ctx, which Indexed then read.
+    (sut,) = ast.parse(
+        "def k(a, b, c, n):\n    for i in range(n):\n        t = a[i]\n        t += b[i]\n        c[i] = t\n"
+    ).body
+    assert isinstance(sut, ast.FunctionDef)
+
+    assert list(eval_set.statements(sut, {})) == [
+        ("t", "a", {"a"}, False),
+        ("t", "(t + b)", {"t", "b"}, False),
+        ("c", "t", {"t"}, False),
+    ]

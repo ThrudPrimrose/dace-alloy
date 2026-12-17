@@ -146,7 +146,7 @@ def reduction(st: ast.Assign, acc: str, index: list[str], scalars: dict[str, flo
 def plain(st: ast.stmt) -> ast.stmt:
     """``x op= e`` as ``x = x op e``."""
     if isinstance(st, ast.AugAssign):
-        read = ast.Name(st.target.id) if isinstance(st.target, ast.Name) else st.target
+        read = ast.Name(st.target.id, ast.Load()) if isinstance(st.target, ast.Name) else st.target
         return ast.copy_location(ast.Assign([st.target], ast.BinOp(read, st.op, st.value)), st)
     if isinstance(st, ast.For):
         st.body = [plain(b) for b in st.body]
@@ -162,9 +162,9 @@ class Indexed(ast.NodeTransformer):
     def visit_Name(self, node: ast.Name) -> ast.expr:
         if node.id not in self.temps:
             return node
-        names: list[ast.expr] = [ast.Name(i) for i in self.index]
-        at = names[0] if len(names) == 1 else ast.Tuple(names)
-        return ast.copy_location(ast.Subscript(ast.Name(node.id), at, node.ctx), node)
+        names: list[ast.expr] = [ast.Name(i, ast.Load()) for i in self.index]
+        at = names[0] if len(names) == 1 else ast.Tuple(names, ast.Load())
+        return ast.copy_location(ast.Subscript(ast.Name(node.id, ast.Load()), at, node.ctx), node)
 
 
 def per_element(body: list[ast.stmt], index: list[str], zeroed: set[str]) -> list[ast.stmt]:
