@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Filter loop-level benchmark kernels eligible for Tensix lowering (1-D elementwise canonical forms using operations
 in ``tensix.toml``)::
 
@@ -82,7 +83,9 @@ def elementwise(state: dace.SDFGState, entry: nodes.MapEntry) -> str:
     return ""
 
 
-def node_fit(state: dace.SDFGState, node: nodes.Node, scope: nodes.EntryNode | None) -> tuple[set[str], str]:
+def node_fit(
+    state: dace.SDFGState, node: nodes.Node, scope: dace.SDFGState | nodes.Node | None
+) -> tuple[set[str], str]:
     """The operations ``node`` needs a Tensix row for, and why it keeps the kernel off Tensix ("" when it does not):
     a map that is not elementwise, a nested SDFG or library node, or a tasklet outside a map or with an operation no
     row computes."""

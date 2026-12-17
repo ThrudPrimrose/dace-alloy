@@ -1,7 +1,8 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """GPU candidates (A10): a GPU program's host and device units built into one library along the device axes of
 ``gpu_matrix.toml``, the compiler and the floating-point level, with the judge's own build recipe
-(``hpcagent_bench.languages.build_shared_lib_commands``) where the bench has one, so the default candidate is the
+(``hpcagent_bench.languages_build.build_shared_lib_commands``) where the bench has one, so the default candidate is the
 build the judge makes of the same source. A candidate whose compiler or flags this machine does not take fails its
 build and drops out (discovery by building), and one whose device object equals an earlier one is a duplicate."""
 
@@ -14,7 +15,7 @@ import tomllib
 from dataclasses import dataclass, field
 
 from dace.codegen import cpf
-from hpcagent_bench import languages
+from hpcagent_bench import languages_build
 from hpcagent_bench.categories import Language
 from hpcagent_bench.flags import Mode
 
@@ -154,10 +155,10 @@ def commands(
     ]
     # what the bench builds a CPF GPU form with (frameworks.dace_emit.device_units): the form's libraries, and for
     # nvcc DaCe's own device flags
-    library_compile, library_link = languages.library_build_flags(LANGUAGE[compiler.dialect], libraries)
+    library_compile, library_link = languages_build.library_build_flags(LANGUAGE[compiler.dialect], libraries)
     if compiler.bench:
         own = [f for f in cpf.CUDA_BUILD_FLAGS if not f.startswith("-std=")] if compiler.bench == "nvcc" else []
-        commands: list[list[str]] = languages.build_shared_lib_commands(
+        commands: list[list[str]] = languages_build.build_shared_lib_commands(
             LANGUAGE[compiler.dialect], device, library, mode=MODE[compiler.dialect], compiler=compiler.bench,
             cc_override=compiler.driver or None, extra_compile=[*library_compile, *own, *flags],
             extra_link=[*library_link, *compiler.link], extra_sources=[host],

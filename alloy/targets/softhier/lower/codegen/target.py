@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """``SoftHierCodeGen``: emits each ``SoftHier_Device`` map as a kernel function of one C++ unit.
 
 Every core of every cluster runs the unit's ``__dsh_program``, which calls the kernels in program order with a
@@ -70,7 +71,8 @@ class SoftHierCodeGen(TargetCodeGenerator):
         self.statics: set[str] = set()
 
         self.dispatcher.register_map_dispatcher(DEVICE, self)
-        self.dispatcher.register_array_dispatcher(list(SOFTHIER_STORAGES), self)
+        for storage in SOFTHIER_STORAGES:
+            self.dispatcher.register_array_dispatcher(storage, self)
         others = (dtypes.StorageType.Register, dtypes.StorageType.Default, dtypes.StorageType.CPU_Heap)
         for softhier in SOFTHIER_STORAGES:
             for other in (*SOFTHIER_STORAGES, *others):

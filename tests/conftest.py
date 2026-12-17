@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 import os
 import resource
 import sys
@@ -10,7 +11,12 @@ import sys
 # ImportError, which the probe catches and reports as unavailable.
 sys.modules.setdefault("mpi4py", None)  # type: ignore[arg-type]
 
+from hpcagent_agent import judge_key
+
 from alloy import machine
+
+# The suite grades on the bench's published development key, as the bench's own suite does; a deployment sets its own.
+os.environ.setdefault(judge_key.JUDGE_KEY_ENV, judge_key.PUBLIC_DEV_KEY)
 
 # An oversized test fails with MemoryError instead of exhausting the machine. The cap is a share of the machine's
 # total memory, not of what is free when a worker starts: parallel workers would make it depend on the load. The

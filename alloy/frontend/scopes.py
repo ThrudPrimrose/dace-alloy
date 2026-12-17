@@ -1,8 +1,10 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Split a dace program into scopes: one per top-level nest or library node, each with a fixed C ABI."""
 
 import copy
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -98,7 +100,7 @@ def accumulates(sdfg: dace.SDFG) -> bool:
 
 
 def reduced_extent(
-    edge: MultiConnectorEdge[dace.Memlet], scope: dict[nodes.Node, nodes.EntryNode | None]
+    edge: MultiConnectorEdge[dace.Memlet], scope: Mapping[nodes.Node, dace.SDFGState | nodes.Node | None]
 ) -> sympy.Expr:
     """Product of the extents of the enclosing map parameters the WCR ``edge`` does NOT index its destination by:
     every iteration over those writes the same element."""

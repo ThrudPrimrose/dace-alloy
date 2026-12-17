@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Render a scope under a candidate, compile it to a static archive, and keep the vectorizer's remarks."""
 
 import copy
@@ -118,10 +119,10 @@ def sve_loops(sdfg: dace.SDFG) -> dace.SDFG:
     return vectorized
 
 
-def inside_sve_map(node: nodes.Node, scopes: Mapping[nodes.Node, nodes.Node | None]) -> bool:
+def inside_sve_map(node: nodes.Node, scopes: Mapping[nodes.Node, dace.SDFGState | nodes.Node | None]) -> bool:
     """Whether any map enclosing ``node`` (``scopes`` is its state's scope_dict) is an SVE map."""
     parent = scopes.get(node)
-    while parent is not None:
+    while isinstance(parent, nodes.Node):
         if isinstance(parent, nodes.MapEntry) and parent.map.schedule == dace.ScheduleType.SVE_Map:
             return True
         parent = scopes.get(parent)

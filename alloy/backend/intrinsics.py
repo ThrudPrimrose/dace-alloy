@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Intrinsic tasklets: rewrite a scope's innermost loop into a DaCe tasklet backed by checked ISA rows
 (``alloy/isa/intrinsics.toml``).
 
@@ -709,7 +710,9 @@ def rewrite_map(state: dace.SDFGState, entry: nodes.MapEntry, plan: Plan, code: 
     begin, end, _ = ranges[-1]
     begin, end = sympy.sympify(begin), sympy.sympify(end)
     _, start = whole_blocks(begin, end, block)
-    outer = {p: str(dace.subsets.Range([r])) for p, r in zip(entry.map.params, ranges)}
+    outer: dict[str, str | dace.subsets.Subset] = {
+        p: str(dace.subsets.Range([r])) for p, r in zip(entry.map.params, ranges)
+    }
     outer[plan.variable] = f"{python(begin)}:{python(start)}:{block}"
     reads, writes = memlets(code, block)
     sources = {e.src.data: e.src for e in state.in_edges(entry) if isinstance(e.src, nodes.AccessNode)}

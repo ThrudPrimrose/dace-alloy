@@ -1,3 +1,5 @@
+# Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Arrays placed over the HBM nodes: the checks, the element positions, the iDMA addresses and the split of copies,
 and main.c's scatter with read_results' gather."""
 
@@ -86,7 +88,7 @@ def copy_sdfg(
     hbm_subset: str,
     tile_shape: tuple[int, ...],
     tile_subset: str,
-    params: dict[str, str],
+    params: dict[str, str | dace.subsets.Subset],
     load: bool = True,
 ) -> tuple[dace.SDFG, SDFGState, CopyLibraryNode]:
     """A copy between the placed HBM array X and the TCDM array t inside a map over ``params``."""

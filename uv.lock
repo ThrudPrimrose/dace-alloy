@@ -1392,7 +1392,7 @@ requires-dist = [
     { name = "sympy" },
     { name = "tabulate", marker = "extra == 'softhier'", specifier = "==0.10.0" },
     { name = "tree-sitter" },
-    { name = "tree-sitter-language-pack" },
+    { name = "tree-sitter-language-pack", specifier = ">=2.2.0" },
 ]
 provides-extras = ["bench", "mcp", "docs", "nvgpu", "amdgpu", "dev", "softhier", "dev-nvidia", "dev-amd"]
 

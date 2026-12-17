@@ -1,4 +1,5 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """C to NumPy: a deterministic translation of one C kernel in canonical C form into a NumPy kernel, so DaCe can parse
 it and Alloy can tune it.
 
@@ -1220,9 +1221,10 @@ def parameter_name(node: Node) -> Node | None:
 
 def read_file(scope: Scope) -> None:
     """The file's functions and its file-scope constants (``constexpr``, ``static const``, ``#define N 64``)."""
-    from tree_sitter_language_pack import get_parser  # the grammar loads on first use
+    import tree_sitter  # the grammar loads on first use
+    from tree_sitter_language_pack import get_language
 
-    for node in get_parser("c").parse(scope.source).root_node.named_children:
+    for node in tree_sitter.Parser(get_language("c")).parse(scope.source).root_node.named_children:
         if node.type == "function_definition":
             declarator = declarator_of(node)
             name = None if declarator is None else declarator.child_by_field_name("declarator")
