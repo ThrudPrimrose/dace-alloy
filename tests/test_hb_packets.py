@@ -16,14 +16,14 @@ import pytest
 from hpcagent_bench import config, packets, plugins, prompt_build
 from hpcagent_bench.api import RunConfig
 from hpcagent_bench.categories import Baseline, InputMode, Language, Oracle
-from hpcagent_bench.config import SubmitFeedback
+from hpcagent_bench.config_codes import SubmitFeedback
 from hpcagent_bench.harness import plugin_records, tools
 from hpcagent_bench.harness.envelope import Submission
 from hpcagent_bench.harness.judge_scheduler import DeviceSlot
 from hpcagent_bench.harness.judge_wire import GradeAnswer, JudgeAnswer
 from hpcagent_bench.harness.routes import ROUTES, RouteRequest
 from hpcagent_bench.harness.sandbox import AGENT_FOLDERS_LOG, AgentFolderLine
-from hpcagent_bench.harness.service import ServiceConfig, make_server
+from hpcagent_bench.plugin_api import ServiceConfig, make_server
 
 from alloy.jsontype import Json
 

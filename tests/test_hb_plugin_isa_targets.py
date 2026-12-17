@@ -1,11 +1,12 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """alloy_isa restricted to the task's target: the per-target packets set the env, the tool refuses other targets."""
 
-import tomllib
 from importlib import resources
 from typing import Any
 
 import pytest
+import yaml
 from hpcagent_agent.tools import http_json
 
 from alloy.hb_plugin.tools import alloy
@@ -25,7 +26,7 @@ def posted(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
 
 @pytest.mark.parametrize("target", ["tensix", "softhier"])
 def test_each_target_packet_restricts_the_tool_to_its_target(target: str) -> None:
-    packets = tomllib.loads(resources.files("alloy.hb_plugin").joinpath("plugin.toml").read_text())["packets"]
+    packets = yaml.safe_load(resources.files("alloy.hb_plugin").joinpath("plugin.yaml").read_text())["packets"]
     packet = packets[f"alloy-isa-{target}"]
     assert packet["extends"] == "alloy-isa"
     assert packet["env"] == {alloy.TARGETS_ENV: target}

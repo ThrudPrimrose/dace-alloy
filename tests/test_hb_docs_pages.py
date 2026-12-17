@@ -33,7 +33,7 @@ def test_the_tt_metal_docs_page_holds_no_raw_html() -> None:
     assert leftovers == [], leftovers[:5]
 
 
-def test_the_docs_md_packets_of_plugin_toml_list_exactly_the_pages_on_disk() -> None:
+def test_the_docs_md_packets_of_plugin_yaml_list_exactly_the_pages_on_disk() -> None:
     written = PLUGIN.read_text()
 
     assert packets_block() in written

@@ -84,4 +84,4 @@ local host.
 - **Sweep axis**: extend `Candidate` and `backend/candidates.py`, plus pruning rules in `heuristics/prune.py`.
 - **ISA row / math kernel**: update `alloy/isa/intrinsics.toml` (or `alloy/isa/ops.py` for a new op) and verify via
   `python -m alloy.isa validate`; fit math kernels with `helpers/mathfit.py`.
-- **Bench plugin / tools**: update `alloy/hb_plugin/` (`tools/alloy.py`, `routes/alloy.py`, `plugin.toml`).
+- **Bench plugin / tools**: update `alloy/hb_plugin/` (`tools/alloy.py`, `routes/alloy.py`, `plugin.yaml`).

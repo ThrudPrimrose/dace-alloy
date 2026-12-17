@@ -32,15 +32,16 @@ from hpcagent_bench.frameworks.dace_framework import (
     pool_gpu_transients,
 )
 from hpcagent_bench.frameworks.framework import framework_class
+from hpcagent_bench.harness.baseline_race import resolve_kernel_timeout
 from hpcagent_bench.harness.envelope import Submission
 from hpcagent_bench.harness.judge_wire import ScorePreview
 from hpcagent_bench.harness.pipeline import judge_endpoints
 from hpcagent_bench.harness.profile_wire import DeviceTraceReport, LinuxperfReport, ProfileAnswer
-from hpcagent_bench.harness.scoring import resolve_kernel_timeout
 from hpcagent_bench.harness.task import Task
 from hpcagent_bench.harness.tools import JudgeClient
+from hpcagent_bench.plugin_api import parse_preset
 from hpcagent_bench.precision import Precision, numpy_dtype
-from hpcagent_bench.spec import RUNGS, BenchSpec, parse_preset
+from hpcagent_bench.spec import RUNGS, BenchSpec
 
 from alloy import api, configuration_matrix, gpu, gpu_build
 from alloy.backend import intrinsics

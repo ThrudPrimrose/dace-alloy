@@ -10,7 +10,7 @@ markdown skill pages, one packet per target.
 
 A PDF is downloaded, its SHA-256 recorded, and converted by pymupdf4llm; run the PDF packets and ``index`` under
 ``uv run --with pymupdf4llm==2.1``. docs_manifest.json records, per packet, the rule, every source and every page; the
-``docs-md-<packet>`` packets of plugin.toml are rewritten from the pages on disk. Each packet opens with an index page
+``docs-md-<packet>`` packets of plugin.yaml are rewritten from the pages on disk. Each packet opens with an index page
 (``docs-md-<packet>-00-index``): every page's sections from the source's outline, with the line each starts on.
 """
 
@@ -54,7 +54,7 @@ __all__ = [
 
 SKILLS = pathlib.Path(__file__).parent / "skills"
 MANIFEST = pathlib.Path(__file__).parent / "docs_manifest.json"
-PLUGIN = pathlib.Path(__file__).parent / "plugin.toml"
+PLUGIN = pathlib.Path(__file__).parent / "plugin.yaml"
 CACHE = platformdirs.user_cache_path() / "alloy-docs"
 
 #: What docs-md holds: one rule, fixed before any eval run (fairness F17), not what a pilot needed.
@@ -463,11 +463,11 @@ def isa_pages(packet: str, tree: pathlib.Path | None) -> tuple[dict[str, str], J
     return built, manifest
 
 
-#: The generated block of plugin.toml.
-BEGIN = "# BEGIN docs-md packets: written by `python -m alloy.hb_plugin.pages`, from the pages on disk\n"
-END = "# END docs-md packets\n"
+#: The generated block of plugin.yaml, entries of its ``packets`` mapping.
+BEGIN = "  # BEGIN docs-md packets: written by `python -m alloy.hb_plugin.pages`, from the pages on disk\n"
+END = "  # END docs-md packets\n"
 #: Every docs-md packet exposes the same build_check verifier as tool (alloy-isa).
-DOCS_MD_TOOLS = 'tools = ["build_check"]\n'
+DOCS_MD_TOOLS = "    tools: [build_check]\n"
 #: An index line is cut after this many characters, the rest continued on the next line.
 INDEX_WIDTH = 200
 #: An outline-less PDF's own numbered section headings (the RVV spec's "## 3.4.2. Vector Register Grouping").
@@ -596,15 +596,15 @@ def packets_block(skills_dir: pathlib.Path = SKILLS) -> str:
     tensix_index = index_page_name("tensix")
     tensix_skills = ([tensix_index] if tensix_index in pages else []) + list(TT_PAGES)
     out += [
-        '[packets.docs-md-tensix]\nname = "Docs (tensix)"\n',
-        f"skills = {json.dumps(tensix_skills)}\n",
+        '  docs-md-tensix:\n    name: "Docs (tensix)"\n',
+        f"    skills: {json.dumps(tensix_skills)}\n",
         f"{DOCS_MD_TOOLS}\n",
     ]
     for packet, isa in ISA.items():
         targets = isa[0]
         mine = [p for p in pages if p.startswith(f"docs-md-{packet}-")]
-        listed = "".join(f'    "{p}",\n' for p in mine)
-        out += [f'[packets.docs-md-{packet}]\nname = "Docs ({targets})"\nskills = [\n{listed}]\n{DOCS_MD_TOOLS}\n']
+        listed = "".join(f'      - "{p}"\n' for p in mine)
+        out += [f'  docs-md-{packet}:\n    name: "Docs ({targets})"\n    skills:\n{listed}{DOCS_MD_TOOLS}\n']
     return "".join(out).rstrip("\n") + "\n" + END
 
 

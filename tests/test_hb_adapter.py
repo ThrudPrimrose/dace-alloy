@@ -10,11 +10,12 @@ from types import SimpleNamespace
 from typing import cast
 
 import pytest
+import yaml
 from hpcagent_bench.categories import Language, Preset, SourceMode
+from hpcagent_bench.harness.baseline_race import resolve_kernel_timeout
 from hpcagent_bench.harness.envelope import Submission
 from hpcagent_bench.harness.judge_wire import ScorePreview
 from hpcagent_bench.harness.profile_wire import DeviceTraceReport, LinuxperfReport, ProfileAnswer
-from hpcagent_bench.harness.scoring import resolve_kernel_timeout
 from hpcagent_bench.harness.task import Task
 from hpcagent_bench.precision import Precision
 from hpcagent_bench.spec import BenchSpec
@@ -285,9 +286,7 @@ def test_the_judge_client_calls_the_workers_own_judge_when_the_run_lists_several
 
 
 def test_a_gpu_column_extends_only_the_pipeline_that_hands_a_tuner_its_offloaded_program() -> None:
-    import tomllib
-
-    plugin = tomllib.loads((pathlib.Path(adapter.__file__).parent / "plugin.toml").read_text())
+    plugin = yaml.safe_load((pathlib.Path(adapter.__file__).parent / "plugin.yaml").read_text())
 
     for flavor in ("alloy_profile", "alloy_speculative"):
         gpu_columns = [column for column in plugin["flavors"][flavor]["extends"] if "_gpu_" in column]
