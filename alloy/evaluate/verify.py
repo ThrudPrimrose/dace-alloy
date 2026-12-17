@@ -341,7 +341,7 @@ def compare(
 ) -> Verdict:
     """``exact``: bit-identical, any NaN equal to any NaN. ``band``: HPCAgent-Bench's per-precision band raised to
     ``grading``'s conditioning floors, with its eps_acc*sqrt(l) floor at ``datatype``, forgiving ``grading``'s
-    ``mismatch_fraction`` of the elements; an integer or boolean output has no rounding, so only that fraction can
+    ``mismatch_fraction`` of the elements. An integer or boolean output has no rounding, so only that fraction can
     forgive it."""
     rounds = bool(np.issubdtype(ref.dtype, np.inexact))
     if tolerance == "exact" or not (rounds or grading.mismatch_fraction):
@@ -444,7 +444,7 @@ def graded(grading: Grading, name: str, expected: dict[str, np.ndarray], value: 
 
 
 def judge(tolerance: str, ref: Reference, vals: list[Outcome], lengths: list[int]) -> Verdict:
-    """The worst verdict over every iteration, every distinct result of its child and every output; nondeterministic
+    """The worst verdict over every iteration, every distinct result of its child and every output. Nondeterministic
     outputs always use ``band``."""
     worst = Verdict("exact")
     for expected_outputs, val, length in zip(ref.outputs, vals, lengths, strict=True):
@@ -524,7 +524,7 @@ def verify(
     program: Program, matrix: Matrix, reports: list[ScopeReport], cases: Cases, out: pathlib.Path
 ) -> Verification:
     """A verdict for every built candidate. Candidates' programs build in parallel builder processes and run in
-    parallel children as each is built; a duplicate object is judged on its original's outputs at its own FP level."""
+    parallel children as each is built. A duplicate object is judged on its original's outputs at its own FP level."""
     if not cases.draws or not cases.outputs:
         raise ValueError("verification needs at least one draw and one output")
     cases = at_team_sizes(program, cases)
@@ -554,7 +554,7 @@ def judge_scope(
     ran: dict[tuple[str, str], list[Outcome] | Verdict],
     lengths: list[int],
 ) -> dict[str, Verdict]:
-    """A verdict for every built candidate of ``rep``; a duplicate is judged on its original's outputs."""
+    """A verdict for every built candidate of ``rep``. A duplicate is judged on its original's outputs."""
     mine: dict[str, Verdict] = {}
     for b in rep.builds:
         if b.error or b.archive is None:

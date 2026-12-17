@@ -1,7 +1,7 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The gate: ``prepare <folder>`` lowers and generates every program into a subfolder; ``build_run.sh`` in each runs
-it next to GVSoC (``ault.sh``); ``check <folder>`` compares the dumped arrays with NumPy and prints the table."""
+"""The gate: ``prepare <folder>`` lowers and generates every program into a subfolder. ``build_run.sh`` in each runs
+it next to GVSoC (``ault.sh``). ``check <folder>`` compares the dumped arrays with NumPy and prints the table."""
 
 import pathlib
 import re

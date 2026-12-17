@@ -8,8 +8,8 @@ Every tile the body loads from or stores to an array in DRAM (or its L1 shard) m
 asynchronous NoC transfers: :func:`insert` places
 - after the loads, one :class:`NocWait` (``noc_async_read_barrier``) before the first reader of any loaded tile: a
   Tensix barrier completes every transfer issued before it, so the loads of the body are in flight together, as
-  ``InsertAsyncWaits`` issues a state's copies before its waits; then one ``Sync`` per circular buffer, the handoff
-  to the compute kernel (``cb_push_back``);
+  ``InsertAsyncWaits`` issues a state's copies before its waits. Then one ``Sync`` per circular buffer, the handoff
+  to the compute kernel (``cb_push_back``).
 - around the stores (one per output), a ``Sync`` that waits for the compute kernel's tiles (``cb_wait_front``), then
   the copies, one :class:`NocWait` (``noc_async_write_barrier``) after them all, and a ``Sync`` that frees the
   buffers (``cb_pop_front``).
@@ -118,7 +118,7 @@ def through_copy(state: dace.SDFGState, edge: MultiConnectorEdge[Memlet], name: 
 
 
 def copies_of(state: dace.SDFGState, name: str, load: bool) -> list[nodes.LibraryNode]:
-    """The copies that load tiles of ``name`` (or store them); a body that reads (writes) it directly gets one."""
+    """The copies that load tiles of ``name`` (or store them). A body that reads (writes) it directly gets one."""
     found: list[nodes.LibraryNode] = [
         n for n in state.nodes() if isinstance(n, COPIES) and (source if load else target)(state, n) == name
     ]
@@ -146,7 +146,7 @@ def sync(state: dace.SDFGState, label: str) -> Sync:
 def store_of(
     state: dace.SDFGState, output: str, body: list[nodes.Node] | None
 ) -> tuple[nodes.LibraryNode, list[nodes.Node]]:
-    """The output's store copy and the nodes that produce what it stores; for a reduction (``body``, the body's
+    """The output's store copy and the nodes that produce what it stores. For a reduction (``body``, the body's
     sinks) a copy without data edges, the contract's partial tile."""
     if body is not None:
         partial = CopyLibraryNode("store_partial_tile")

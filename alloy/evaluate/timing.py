@@ -1,7 +1,7 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Time the verified candidates of every scope inside the whole program, then alloy-full (every scope's winner)
-against DaCe's default CPU codegen. The arms of one comparison run in one child on one set of buffers, alternating
+against DaCe's default CPU codegen. The variants of one comparison run in one child on one set of buffers, alternating
 forward and reversed order, at sizes that keep the working set out of cache (``docs/design.rst``, Timing)."""
 
 import ctypes
@@ -44,7 +44,7 @@ REFERENCE = "reference"
 
 @pydantic.dataclasses.dataclass(slots=True, frozen=True, config=RECORD)
 class Measured:
-    """Median seconds of one arm with its 95% CI (NaN when its outputs failed at this size), and that verdict."""
+    """Median seconds of one variant with its 95% CI (NaN when its outputs failed at this size), and that verdict."""
 
     median: float
     low: float
@@ -54,7 +54,7 @@ class Measured:
 
 @pydantic.dataclasses.dataclass(slots=True, frozen=True, config=RECORD)
 class ScopeTiming:
-    """One scope's arms screened at ``screen_sizes`` and re-timed at ``final_sizes``, and the arm that won."""
+    """One scope's variants screened at ``screen_sizes`` and re-timed at ``final_sizes``, and the variant that won."""
 
     screen: dict[str, Measured]
     final: dict[str, Measured]
@@ -84,13 +84,13 @@ class Timings:
 
 
 class ReferenceFailed(RuntimeError):
-    """The reference crashed or timed out at a timing size: no arm can be judged or timed there."""
+    """The reference crashed or timed out at a timing size: no variant can be judged or timed there."""
 
 
 @pydantic.dataclasses.dataclass(slots=True, frozen=True, config=RECORD)
 class Checkpoint:
-    """``timing/<symbol>.json``: the arms screened so far at ``sizes``, each with the ``alloy.stamp`` of the program it
-    timed, and the scope's finished timing once there is one. A resumed run times only the arms not in it."""
+    """``timing/<symbol>.json``: the variants screened so far at ``sizes``, each with the ``alloy.stamp`` of the program it
+    timed, and the scope's finished timing once there is one. A resumed run times only the variants not in it."""
 
     sizes: Parameters
     stamps: dict[str, str]
@@ -100,7 +100,7 @@ class Checkpoint:
 
 @dataclass(slots=True, frozen=True)
 class Arms:
-    """Programs compared on one input, the first being the reference; ``symbol`` names the scope whose wrapper is
+    """Programs compared on one input, the first being the reference. ``symbol`` names the scope whose wrapper is
     read, or is empty to time the whole call."""
 
     folders: dict[str, pathlib.Path]
@@ -201,7 +201,7 @@ def stage_sizes(
     sdfg: dace.SDFG, program: dace.SDFG, manifest: Manifest, factor: float, cap_factor: float, *, grow_only: bool
 ) -> dict[str, int]:
     """The largest preset (among those whose program fits ``cap_factor`` x the largest cache, and the memory
-    :func:`machine.timing_memory_cap` leaves) scaled to ``factor`` x the largest cache; with ``grow_only``, only when
+    :func:`machine.timing_memory_cap` leaves) scaled to ``factor`` x the largest cache. With ``grow_only``, only when
     it is smaller."""
     cache = machine.largest_cache_bytes()
     cap = min(cap_factor * cache, machine.timing_memory_cap())
@@ -220,8 +220,8 @@ def clock(program: CompiledSDFG, symbol: str) -> Callable[[], float]:
 
 
 def time_arms(folders: list[str], symbol: str, args: dict[str, Any], reps: int) -> list[list[float]]:
-    """In a child: one warmup, then ``reps`` rounds calling every arm on the same buffers, reversed every other
-    round; every array is reset before each call. Seconds per arm, from the scope timer or the whole call."""
+    """In a child: one warmup, then ``reps`` rounds calling every variant on the same buffers, reversed every other
+    round. Every array is reset before each call. Seconds per variant, from the scope timer or the whole call."""
     from dace.codegen import compiler
 
     programs = [compiler.load_precompiled_sdfg(f) for f in folders]
@@ -243,7 +243,7 @@ def time_arms(folders: list[str], symbol: str, args: dict[str, Any], reps: int) 
 
 
 def check(arms: Arms, draw: Draw, length: int) -> dict[str, Verdict]:
-    """Every arm's outputs on ``draw`` against the first arm's, each in its own child, so a crash is a verdict."""
+    """Every variant's outputs on ``draw`` against the first variant's, each in its own child, so a crash is a verdict."""
     with Children() as children:
         pending = {name: children.submit(folder, draw, arms.outputs) for name, folder in arms.folders.items()}
         first_name = next(iter(pending))
@@ -252,18 +252,18 @@ def check(arms: Arms, draw: Draw, length: int) -> dict[str, Verdict]:
             raise ReferenceFailed(f"the reference crashed at {draw.sizes}: {first}")
         ref = Reference([first[0]], arms.nondeterministic, arms.grading)
         verdicts = {first_name: Verdict("exact")}  # judged against itself a nondeterministic output would fail its band
-        for name in list(pending):  # judged in turn, so each arm's outputs go before the next
+        for name in list(pending):  # judged in turn, so each variant's outputs go before the next
             verdicts[name] = judge(arms.tolerances[name], ref, [pending.pop(name).result()], [length])
         return verdicts
 
 
 def measure(arms: Arms, draw: Draw, length: int, cpus: tuple[int, ...], reps: int) -> dict[str, Measured]:
-    """Check every arm at ``draw``'s size, then time the passing ones together on ``cpus``."""
+    """Check every variant at ``draw``'s size, then time the passing ones together on ``cpus``."""
     verdicts = check(arms, draw, length)
     passing = [name for name in arms.folders if verdicts[name].ok]
     args = {**draw.values, **draw.sizes}
     times = timed(arms, passing, args, cpus, reps) if passing else None
-    if isinstance(times, str):  # one arm crashed mid-round: find it, the others keep their times
+    if isinstance(times, str):  # one variant crashed mid-round: find it, the others keep their times
         separate = {name: timed(arms, [name], args, cpus, reps) for name in passing}
         verdicts |= {n: Verdict("crashed", detail=t) for n, t in separate.items() if isinstance(t, str)}
         if not verdicts[passing[0]].ok:
@@ -298,7 +298,7 @@ def stamp_of(folder: pathlib.Path) -> str:
 
 
 def resumed(path: pathlib.Path, sizes: Parameters, stamps: dict[str, str]) -> Checkpoint:
-    """The checkpoint at ``path`` cut to the arms whose program is unchanged, or an empty one at ``sizes``."""
+    """The checkpoint at ``path`` cut to the variants whose program is unchanged, or an empty one at ``sizes``."""
     empty = Checkpoint(sizes, {}, {})
     if not path.is_file():
         return empty
@@ -314,8 +314,8 @@ def screened(
     arms: Arms, draw: Draw, length: int, cpus: tuple[int, ...], reps: int, chunk: int, path: pathlib.Path,
     deadline: float | None,
 ) -> Checkpoint | None:  # fmt: skip
-    """Every arm screened in chunks of the reference and ``chunk`` candidates, each chunk saved to ``path`` as it
-    finishes; ``None`` when ``deadline`` passes first."""
+    """Every variant screened in chunks of the reference and ``chunk`` candidates, each chunk saved to ``path`` as it
+    finishes. ``None`` when ``deadline`` passes first."""
     stamps = {n: stamp_of(f) for n, f in arms.folders.items()}
     done = resumed(path, draw.sizes, stamps)
     left = [n for n in arms.folders if n != REFERENCE and n not in done.screen]
@@ -340,7 +340,7 @@ def time_scope(
 ) -> ScopeTiming | None:
     """Screen every verified distinct candidate, re-time the fastest on every core, and pick the winner: the
     fastest whose CI lies below the reference's, else the reference. The screen resumes from
-    ``out/timing/<symbol>.json``; ``None`` when ``deadline`` passes before the scope is timed."""
+    ``out/timing/<symbol>.json``. ``None`` when ``deadline`` passes before the scope is timed."""
     matrix, symbol = linker.matrix, rep.scope.symbol
     verified = [
         b
@@ -404,7 +404,7 @@ def time_program(
     deadline: float | None = None,
 ) -> Timings:
     """Every scope's timing, then alloy-full against DaCe's default codegen on every core. A scope reached at or
-    after ``deadline`` (``time.monotonic()``) is not timed and keeps its reference; the whole-program check runs
+    after ``deadline`` (``time.monotonic()``) is not timed and keeps its reference. The whole-program check runs
     regardless, since it guards the mix of FP levels."""
     scopes: dict[str, ScopeTiming] = {}
     for rep in reports:

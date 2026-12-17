@@ -42,12 +42,12 @@ Verdicts = dict[str, dict[str, Verdict]]
 class Mode(enum.StrEnum):
     #: Candidates verified and timed; variants ranked by time.
     PROFILE = "profile"
-    #: Candidates verified, not timed; picked from the builds' reports and outputs.
+    #: Candidates verified without timing. Picked from the builds' reports and outputs.
     SPECULATIVE = "speculative"
     #: Candidates verified only: a caller that times elsewhere; the rank is sweep order.
     VERIFIED = "verified"
-    #: Each scope's reference build alone (the default rendering at the compiler's defaults), verified, not swept:
-    #: the default the other modes start from, as a ``best/`` an agent can edit.
+    #: Each scope's reference build alone (the default rendering at the compiler's defaults), verified without a sweep.
+    #: It is the default the other modes start from, as a ``best/`` an agent can edit.
     REFERENCE = "reference"
 
 
@@ -62,7 +62,7 @@ class Correctness:
 
 @dataclass(slots=True, frozen=True, config=RECORD)
 class Time:
-    """Median milliseconds with its 95% CI; NaN when the arm's outputs failed at the timed size."""
+    """Median milliseconds with its 95% CI; NaN when the variant's outputs failed at the timed size."""
 
     median_ms: float
     low_ms: float

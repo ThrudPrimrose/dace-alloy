@@ -7,7 +7,7 @@ each tile backend lowers.
     python -m alloy.targets.tensix.lower.gate          # one line per case: generated, or the refusal
     python -m alloy.targets.tensix.lower.gate run      # and every generated program on ttsim (docker), checked by alloy.gate.error
 
-A run writes each program with the case's inputs (``inputs.npz``); ttsim_host.py runs them and saves the output, which
+A run writes each program with the case's inputs (``inputs.npz``). ttsim_host.py runs them and saves the output, which
 :func:`alloy.gate.error` compares with the case's reference at its tolerance. A planted program (vector add with the
 add swapped for a sub) must come out wrong.
 """
@@ -32,7 +32,7 @@ from alloy.targets.tensix.lower.tasks import LANES
 
 def task_of(sdfg: dace.SDFG, name: str | None = None) -> dict[str, object]:
     """The eval-task form the split takes, read off the SDFG: its non-transient arrays that are read (in declaration
-    order), the one it writes, map or reduce by that array's size; ``name`` (default: the SDFG's) names the task."""
+    order), the one it writes, map or reduce by that array's size. ``name`` (default: the SDFG's) names the task."""
     name = name or sdfg.name
     arrays = [k for k, v in sdfg.arrays.items() if not v.transient and isinstance(v, data.Array)]
     found = [(n, s) for s in sdfg.states() for n in s.data_nodes() if n.data in arrays]
@@ -61,7 +61,7 @@ def widths(sdfg: dace.SDFG) -> int | tuple[int, int]:
 
 def lower(sdfg: dace.SDFG, scalars: dict[str, float], name: str | None = None) -> Program:
     """The Tensix program of ``sdfg`` for ttsim's tt-metal (v08): a collective's NoC kernel, or the shared front and the
-    kernel split; ``scalars`` are the values of its scalar arguments. Raises :class:`Refused` when the split does not
+    kernel split. ``scalars`` are the values of its scalar arguments. Raises :class:`Refused` when the split does not
     take it."""
     task = task_of(sdfg, name)
     if (node := collectives.comm_node(sdfg)) is not None:

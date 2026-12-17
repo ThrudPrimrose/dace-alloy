@@ -41,6 +41,29 @@ Quick start
 
 To use Alloy transparently through DaCe's ``SDFG.compile()``, set ``compiler.build_plugin = alloy-speculative``.
 
+Lowering tile nodes
+-------------------
+
+A ``CopyLibraryNode`` and a ``TileMMA`` from a DaCe transformation, lowered on SoftHier (the SDFG is rewritten):
+
+.. code-block:: python
+
+   from alloy import tilelower
+   unit = tilelower.lower(sdfg, "softhier")   # copy: iDMA, TileMMA: RedMulE; C++ source
+
+and answered on a GPU (NVIDIA TMA + ``wgmma``, AMD LDS + MFMA, also Tensix, SME, AVX-512):
+
+.. code-block:: python
+
+   from alloy.isa.ask import Operand, Request, ask_all
+   tile = Operand("shared", "f16", (64, 64), "row_major", "b128")
+   ask_all([Request("sm90", "copy", {"src": Operand("global", "f16", (64, 64)), "dst": tile}),
+            Request("sm90", "mma", {"a": tile, "b": tile, "c": Operand("register", "f32", (64, 64))})])
+
+Full sample: `examples/tile_lowering.md
+<https://github.com/ThrudPrimrose/dace-alloy/blob/main/examples/tile_lowering.md>`_. :doc:`tile_backends` lists what
+each target takes.
+
 .. toctree::
    :caption: User Guide
    :maxdepth: 2

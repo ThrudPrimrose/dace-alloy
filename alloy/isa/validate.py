@@ -5,9 +5,9 @@ that is possible, and every row that did not run says unverified. An AVX-512 row
 mnemonic is looked for in the disassembly of the compiled row, and notes are not checked.
 
 An entry runs natively (AVX2+FMA, AVX-512F+DQ, aarch64) or under qemu-aarch64 or qemu-riscv64 when that and the
-cross compiler are on PATH: fixed inputs, on buffers no vector boundary aligns, through a small compiled C kernel that calls the row in its
-signature's operand order, or runs its ``code`` as written, against a scalar reference and a per-op tolerance;
-:func:`unexercised` refuses a kernel that skips a spelling. An approximation tier is re-measured in numpy against libm:
+cross compiler are on PATH: fixed inputs, on buffers no vector boundary aligns, through a small compiled C kernel that
+calls the row in its signature's operand order, or runs its ``code`` as written, against a scalar reference and a
+per-op tolerance. :func:`unexercised` refuses a kernel that skips a spelling. An approximation tier is re-measured in numpy against libm:
 the recorded ``error_ulp`` must reproduce within a slack, which catches transcription errors in the coefficients. On a
 failure :func:`candidates_for` names a shortlist.
 
@@ -810,7 +810,7 @@ def target_compiler(isa: str) -> str | None:
 
 
 class HostCannotRun(RuntimeError):
-    """The toolchain or the host, not the row, stopped the kernel."""
+    """The toolchain or the host stopped the kernel before the row ran."""
 
 
 @functools.lru_cache(maxsize=None, typed=True)

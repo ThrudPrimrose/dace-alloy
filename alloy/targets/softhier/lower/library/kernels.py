@@ -4,11 +4,11 @@
 
 The vectorizer turns elementwise maps into tile nodes but leaves a matrix product, a reduction, a copy between
 arrays and a collective whole. Their ``SoftHierKernel`` expansion is a nested SDFG holding one ``SoftHier_Device``
-map over the clusters; each cluster moves its share between HBM and TCDM with iDMA copy nodes and computes with tile
+map over the clusters. Each cluster moves its share between HBM and TCDM with iDMA copy nodes and computes with tile
 and communication nodes, which expand in turn. The pipeline inlines the nested SDFG.
 
-shortcut: the leading dim is split evenly over the clusters (it must divide); a loop over tiles when one share no
-longer fits in TCDM. The matrix product is the exception: 2D blocks over the cluster grid, K in panels.
+shortcut: the leading dim is split evenly over the clusters (it must divide). A loop over tiles when one share does
+not fit in TCDM. The matrix product is the exception: 2D blocks over the cluster grid, K in panels.
 """
 
 import math
@@ -47,7 +47,7 @@ REDUCTIONS = {
 
 
 class Kernel:
-    """A nested SDFG with one map over the clusters; ``outer`` names the node's connectors' arrays."""
+    """A nested SDFG with one map over the clusters. ``outer`` names the node's connectors' arrays."""
 
     def __init__(self, label: str, node: nodes.LibraryNode, state: dace.SDFGState, sdfg: dace.SDFG) -> None:
         self.sdfg = dace.SDFG(label)
@@ -79,7 +79,7 @@ class Kernel:
         return name
 
     def load(self, conn: str, subset: str, tile: str) -> nodes.AccessNode:
-        """An iDMA copy from HBM ``subset`` into the TCDM array ``tile``; the access node of ``tile``."""
+        """An iDMA copy from HBM ``subset`` into the TCDM array ``tile``. The access node of ``tile``."""
         copy = CopyLibraryNode(f"load_{tile}")
         copy.implementation = dma.IMPLEMENTATION
         if conn not in self.reads:
@@ -133,7 +133,7 @@ GEMM_TCDM_BYTES = 512 * 1024
 
 
 def gemm_blocks(node: MatMul | Gemm, a: data.Data, b: data.Data, c: data.Data) -> tuple[int, int, int]:
-    """A cluster's C block (rows, columns) and the K depth of a panel; raises what RedMulE or the grid cannot take."""
+    """A cluster's C block (rows, columns) and the K depth of a panel. Raises what RedMulE or the grid cannot take."""
     if isinstance(node, Gemm) and (node.alpha != 1 or node.beta != 0 or node.transA or node.transB):
         raise LoweringError(f"{node.label}: SoftHier computes C = A @ B (alpha 1, beta 0, no transposes)")
     if not all(isinstance(desc, data.Array) and len(desc.shape) == 2 for desc in (a, b, c)):
@@ -154,7 +154,7 @@ def matmul_kernel(node: MatMul | Gemm, state: dace.SDFGState, sdfg: dace.SDFG) -
     accumulates the panel products in the C tile, which one 2D iDMA store writes back. A load into a buffer waits for
     the product that read the buffer two panels before (an ordering edge, as ``insert_sync`` places them).
 
-    shortcut: the grid must divide M and N; insert_sync's barrier after every node keeps the loads from overlapping
+    shortcut: the grid must divide M and N. insert_sync's barrier after every node keeps the loads from overlapping
     RedMulE, the two buffers are what an overlapping schedule needs."""
     kernel = Kernel(f"{node.label}_softhier", node, state, sdfg)
     a, b, c = (kernel.sdfg.arrays[conn] for conn in ("_a", "_b", "_c"))

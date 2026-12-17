@@ -43,7 +43,7 @@ def value(source: object, constants: Mapping[str, Any]) -> sympy.Expr:
 
 
 def node_count(name: str, desc: data.Array, constants: Mapping[str, Any]) -> int:
-    """The nodes of ``desc``'s placement; raises unless every element has its own (node, offset) and every node's
+    """The nodes of ``desc``'s placement. Raises unless every element has its own (node, offset) and every node's
     share fits one HBM node."""
     place = desc.placement
     try:

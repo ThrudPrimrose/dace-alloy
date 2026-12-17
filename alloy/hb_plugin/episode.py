@@ -100,7 +100,7 @@ class EpisodeScope:
 @dataclass(slots=True, frozen=True, config=RECORD)
 class Episode:
     """One episode of an Alloy flavor: its mode (``profile``, ``speculative`` or ``none``), kernel, stage seconds, the
-    number of stub timings it took, and every scope's record; ``truncated`` when the searches were dropped to fit the
+    number of stub timings it took, and every scope's record. ``truncated`` when the searches were dropped to fit the
     bench's cap."""
 
     schema: int
@@ -197,7 +197,7 @@ def episode(
     mode: str, kernel: str, seconds: EpisodeSeconds, stubs: int, scopes: tuple[EpisodeScope, ...]
 ) -> pydantic.JsonValue:
     """The episode's record as plain JSON, every scope's axes and search dropped (and ``truncated`` set) when it would
-    exceed :data:`BUDGET`; every scope's delivered build stays."""
+    exceed :data:`BUDGET`. Every scope's delivered build stays."""
     data = plain_json(Episode(SCHEMA, mode, kernel, seconds, stubs, scopes, truncated=False))
     if len(json.dumps(data, separators=(",", ":")).encode()) > BUDGET:
         bare = tuple(EpisodeScope(s.symbol, s.reference, s.chosen, s.note, {}, None) for s in scopes)
@@ -211,7 +211,7 @@ def plain_json(record: Episode) -> pydantic.JsonValue:
 
 
 def keep_episode(keep: Keep, data: pydantic.JsonValue) -> None:
-    """Keep ``data`` as the episode's plugin record; a tuner outside a bench run (no episode folder) logs and goes
+    """Keep ``data`` as the episode's plugin record. A tuner outside a bench run (no episode folder) logs and goes
     on."""
     try:
         keep(SCHEMA, data)
@@ -247,8 +247,8 @@ LOCKS_GUARD = threading.Lock()
 
 
 def append_tool_call(folder: pathlib.Path, call: ToolCall) -> None:
-    """Append ``call`` to the ``tools`` list of the episode folder's Alloy record (read, appended, written whole);
-    the bench archives the record with the episode's next ``/submit`` grade. A record at the bench's cap keeps its
+    """Append ``call`` to the ``tools`` list of the episode folder's Alloy record (read, appended, written whole).
+    The bench archives the record with the episode's next ``/submit`` grade. A record at the bench's cap keeps its
     earlier calls and logs the one it drops."""
     with LOCKS_GUARD:
         lock = LOCKS.setdefault(folder.resolve(), threading.Lock())

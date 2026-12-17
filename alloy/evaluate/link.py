@@ -1,7 +1,7 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Whole programs from scope archives: a candidate is one archive copy plus a replayed DaCe build. A timer wraps each
-scope's entry; a stub keeps the program's signature but stops after one scope, so a judge can time that scope."""
+scope's entry. A stub keeps the program's signature but stops after one scope, so a judge can time that scope."""
 
 import copy
 import hashlib
@@ -77,7 +77,7 @@ def link_key(name: str, flags: list[str], link: pathlib.Path) -> str:
 
 
 def built(build: Build) -> pathlib.Path:
-    """``build``'s archive; a failed build has none and raises with its error."""
+    """``build``'s archive. A failed build has none and raises with its error."""
     if build.error or build.archive is None:
         raise RuntimeError(f"{build.name} did not build: {build.error}")
     return build.archive
@@ -122,7 +122,7 @@ class Linker:
     vendor: list[str] | None = None
 
     def link_flags(self, candidates: frozenset[Candidate] | None = None) -> list[str]:
-        """The OpenMP runtime: Alloy's own process's (the default) without ``candidates``; else the first runtime of
+        """The OpenMP runtime: Alloy's own process's (the default) without ``candidates``. Else the first runtime of
         the matrix every threaded candidate's compiler spells, the one the bench grades that compiler's code on."""
         name = self.matrix.defaults.openmp_runtime
         if candidates is not None:
@@ -253,7 +253,7 @@ class Linker:
         return "\n".join([*lines, f"{commands.library}: program.c {archives} Makefile", f"\t{link_line}", ""])
 
     def stub(self, selection: dict[str, Build], symbol: str) -> dace.SDFG:
-        """The program, same signature, running the scopes before ``symbol`` and ``symbol`` from ``selection``; later
+        """The program, same signature, running the scopes before ``symbol`` and ``symbol`` from ``selection``. Later
         scopes link an empty body. The prefix is equal across ``symbol``'s candidates, so stub times rank them."""
         order = execution_order(self.program.sdfg)
         later = set(order[order.index(symbol) + 1 :])
@@ -272,7 +272,7 @@ class Linker:
         return archive
 
     def timer(self, scope: Scope) -> pathlib.Path:
-        """The object timing ``scope``'s entry; ``alloy_seconds_<symbol>()`` reads its last call."""
+        """The object timing ``scope``'s entry. ``alloy_seconds_<symbol>()`` reads its last call."""
         text = TIMER.format(symbol=scope.symbol, signature=scope.signature, arguments=", ".join(scope.abi_order))
         return self.cpp_object(f"timer_{scope.symbol}", text)
 

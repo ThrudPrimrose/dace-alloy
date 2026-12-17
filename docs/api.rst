@@ -64,3 +64,6 @@ Tile Backends
 
 .. automodule:: alloy.targets.softhier.lower.program
    :members: generate, write_folder, read_results
+
+.. automodule:: alloy.isa.ask
+   :members: Operand, Request, Feasible, Combined, Infeasible, ask, ask_all

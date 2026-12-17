@@ -4,7 +4,7 @@
 
 A row is device code for one thread or one warp. Each is checked by a generated program: one block of one warp runs the
 row on every thread, and the host compares each thread's value with the row's C reference. A dialect whose GPU this
-machine has is run; otherwise its program is compiled for the target archs and recorded as compiled, not run.
+machine has is run. Otherwise its program is compiled for the target archs and recorded as compiled, not run.
 
     python -m alloy.targets.simt.isa verify   # rerun every row, rewrite simt_verified.toml
 """

@@ -59,7 +59,7 @@ def place(desc: dace.data.Data, kind: str, cores: int) -> placement.Placement:
 
 
 def programs(tasks: list[Json], options: Options = Options(), version: str = "v06") -> list[Program]:
-    """The tile program of each eval task (``agents/tasks.json``'s form), its arrays placed as ``options`` says; a
+    """The tile program of each eval task (``agents/tasks.json``'s form), its arrays placed as ``options`` says. A
     reduction's output stays in DRAM, where each core writes its partial tile."""
     if options.placement == SHARDED and not (options.cores and TILES % options.cores == 0):
         raise Refused(f"a sharded placement needs the cores, a divisor of {TILES}; given {options.cores}")

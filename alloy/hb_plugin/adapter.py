@@ -99,7 +99,7 @@ def record_episode(
     stubs: int = 0,
     scopes: tuple[EpisodeScope, ...] = (),
 ) -> None:
-    """Keep the episode's record (:mod:`alloy.hb_plugin.episode`) through ``keep``; ``started`` is the episode's
+    """Keep the episode's record (:mod:`alloy.hb_plugin.episode`) through ``keep``. ``started`` is the episode's
     ``time.monotonic()`` start, ``stubs`` the stub timings it took, ``scopes`` every scope's record."""
     seconds = EpisodeSeconds(generate, time_stubs, score, time.monotonic() - started)
     keep_episode(keep, episode(mode, task.kernel, seconds, stubs, scopes))
@@ -136,7 +136,7 @@ def pipeline_sdfg(
     offloaded: Callable[[dace.SDFG], None] | None = None,
 ) -> dace.SDFG:
     """The kernel's SDFG at ``precision`` after the bench's DaCe pipeline ``pipeline`` for ``target``, run with the
-    symbol facts the bench's own flavor passes it; ``offloaded`` runs on a GPU program between its offload and its
+    symbol facts the bench's own flavor passes it. ``offloaded`` runs on a GPU program between its offload and its
     tiling (``PipelineContext.offloaded``)."""
     framework = framework_class(f"dace_{target.text}")(f"dace_{target.text}")
     if not isinstance(framework, DaceFramework):
@@ -196,7 +196,7 @@ def generated(
     time_locally: bool = False,
     deadline: float | None = None,
 ) -> api.Result:
-    """Alloy on ``sdfg`` under ``out``, every candidate verified at ``precision``; in profile mode timed here when
+    """Alloy on ``sdfg`` under ``out``, every candidate verified at ``precision``. In profile mode timed here when
     ``time_locally`` until ``deadline``, in speculative mode each scope's pick the prediction's at the ``running`` sizes."""
     manifest = manifest_of(spec, precision)
     result = api.generate(
@@ -231,7 +231,7 @@ def target_of(task: Task) -> Target:
 
 
 def with_scratch(submission: Submission, workspace_bytes: str) -> Submission:
-    """The entry carves its transients out of the judge's scratch; without the request they point past a null buffer."""
+    """The entry carves its transients out of the judge's scratch. Without the request they point past a null buffer."""
     if workspace_bytes != "0":
         submission.workspace_bytes = workspace_bytes
     return submission
@@ -388,7 +388,7 @@ def optimize(
         generate,
         0.0,
         score,
-        sum(map(len, timed.values())),  # every arm the timer measured, the reference among them
+        sum(map(len, timed.values())),  # every variant the timer measured, the reference among them
         scope_records(result, matrix, delivered, timed),
     )
     return submission
@@ -463,7 +463,7 @@ def graded_pick[B](
     baseline: ScorePreview | None = None,
 ) -> dict[str, B] | None:
     """``chosen`` if ``/score`` grades it correct and no slower than ``plain_program`` (graded here, or its grade
-    ``baseline`` when given); else ``None``, the plain program (:func:`plain`). A pick of every reference is no
+    ``baseline`` when given). Else ``None``, the plain program (:func:`plain`). A pick of every reference is no
     pick."""
     if chosen == references:
         return None
@@ -482,7 +482,7 @@ def public_grade(judge: JudgeClient, submission: Submission, kernel: str) -> Sco
 def faster_correct(
     judge: JudgeClient, pick: Callable[[], Submission], baseline: Callable[[], ScorePreview] | None, kernel: str
 ) -> bool:
-    """Whether ``pick`` grades correct and no slower than ``baseline``'s grade (if any); a judge that does not
+    """Whether ``pick`` grades correct and no slower than ``baseline``'s grade (if any). A judge that does not
     answer keeps the plain program, the library that is safe without a grade. The pick is graded first: the baseline
     may build into the .so they share."""
     try:
@@ -539,7 +539,7 @@ def device_submission(
     """``sdfg``'s GPU form as the submission the judge grades: the host and device sources, which it builds. A form
     that calls a catalog library (hipBLAS for a BLAS node) is built in ``folder`` with the library linked and
     submitted as that library, since the judge links a source pair's libraries only on a ``startup.load`` request,
-    which Alloy's setups refuse; ``folder`` is the episode's, the only place a submitted path may live."""
+    which Alloy's setups refuse. ``folder`` is the episode's, the only place a submitted path may live."""
     form = gpu_form(task, spec, sdfg, dialect)
     if form.libraries and folder is not None:
         return built_library(dialect, form, spec, folder)
@@ -559,7 +559,7 @@ def gpu_dialect(task: Task) -> str:
 
 
 def gpu_pipeline(task: Task, spec: BenchSpec, pipeline: str) -> gpu.Pipeline:
-    """``pipeline``'s GPU program with the given device maps' threadblock shapes; ``{}`` keeps its own blocks."""
+    """``pipeline``'s GPU program with the given device maps' threadblock shapes. ``{}`` keeps its own blocks."""
 
     def run(shapes: dict[int, gpu.Shape]) -> dace.SDFG:
         return pipeline_sdfg(spec, pipeline, task.precision, Target.GPU, offloaded=gpu.blocks(shapes))
@@ -569,7 +569,7 @@ def gpu_pipeline(task: Task, spec: BenchSpec, pipeline: str) -> gpu.Pipeline:
 
 def gpu_scopes(shapes: dict[int, gpu.Shape], delivered: bool, note: str) -> tuple[EpisodeScope, ...]:
     """A GPU episode's record per device map: its threadblock shape when ``delivered``, else the pipeline's own
-    blocks (``none``) with the reason in ``note``; one ``program`` entry when no map was identified."""
+    blocks (``none``) with the reason in ``note``. One ``program`` entry when no map was identified."""
     if not shapes:
         return (EpisodeScope("program", "pipeline", PLAIN[0], note, {}, None),)
     blocks = {ordinal: ",".join(str(n) for n in shape) for ordinal, shape in sorted(shapes.items())}
@@ -627,7 +627,7 @@ def gpu_libraries(
 def profile_gpu(task: Task, pipeline: str, keep: Keep, folder: pathlib.Path | None = None) -> Submission:
     """Every device map of ``task``'s kernel after ``pipeline`` at its profiled threadblock shape: the speculated
     shapes (:func:`alloy.gpu.speculate`), then each map's next ranked ones timed by the judge (:func:`alloy.gpu.descend`)
-    while the kernel's time allows; delivered if ``/score`` grades it correct and no slower than the pipeline's own
+    while the kernel's time allows. Delivered if ``/score`` grades it correct and no slower than the pipeline's own
     blocks, else those."""
     started = time.monotonic()
     spec = BenchSpec.load(task.kernel)

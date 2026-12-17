@@ -8,8 +8,8 @@ markdown skill pages, one packet per target.
     python -m alloy.hb_plugin.pages x86|arm|sm90|gfx942|gfx90a
     python -m alloy.hb_plugin.pages index                # every packet's index page, from the pages on disk
 
-A PDF is downloaded, its SHA-256 recorded, and converted by pymupdf4llm; run the PDF packets and ``index`` under
-``uv run --with pymupdf4llm==2.1``. docs_manifest.json records, per packet, the rule, every source and every page; the
+A PDF is downloaded, its SHA-256 recorded, and converted by pymupdf4llm. Run the PDF packets and ``index`` under
+``uv run --with pymupdf4llm==2.1``. docs_manifest.json records, per packet, the rule, every source and every page. The
 ``docs-md-<packet>`` packets of plugin.toml are rewritten from the pages on disk. Each packet opens with an index page
 (``docs-md-<packet>-00-index``): every page's sections from the source's outline, with the line each starts on.
 """
@@ -158,7 +158,7 @@ SOFTHIER_SDK = ("README.md", "runtime/runtime/include")
 
 
 def skill(name: str, description: str, when: str, body: str) -> str:
-    """A skill page; trailing blanks are cut from every line, as the repository's pre-commit hooks would."""
+    """A skill page. Trailing blanks are cut from every line, as the repository's pre-commit hooks would."""
     head = ["---", f"name: {name}", f"description: {json.dumps(description)}", f"when: {json.dumps(when)}", "---", ""]
     lines = [*head, *body.rstrip("\n").splitlines()]
     return "\n".join(line.rstrip() for line in lines) + "\n"
@@ -281,7 +281,7 @@ class Chapter:
 
 def chapters(outline: list[tuple[int, str, int]], end: int, cover: str = "") -> list[Chapter]:
     """The chapters of an outline of ``(level, title, position)``: one per entry at :func:`chapter_level`, front
-    matter left out; one chapter of the whole source when it has no such level."""
+    matter left out. One chapter of the whole source when it has no such level."""
     level = chapter_level([entry[0] for entry in outline])
     if level is None:
         return [Chapter("", 0, end, ())]
@@ -431,7 +431,7 @@ def isa_parts(packet: str) -> list[Part]:
 
 
 def part_body(part: Part, pdf: dict[int, str]) -> str:
-    """The markdown of ``part``; ``pdf``: the pages of its PDF source (:func:`pdf_markdown`)."""
+    """The markdown of ``part``. ``pdf``: the pages of its PDF source (:func:`pdf_markdown`)."""
     if part.path.suffix == ".pdf":
         return "\n".join(pdf[number] for number in chapter_pages(part.chapter))
     return "\n".join(part.path.read_text().splitlines()[part.chapter.first : part.chapter.end])
@@ -496,7 +496,7 @@ def heads(line: str, key: str) -> bool:
 
 
 def located(lines: list[str], entries: tuple[tuple[int, str], ...]) -> list[tuple[int, int, str]]:
-    """``(line, depth, title)`` of each outline entry found in ``lines``, in order, each after the last; 1-based."""
+    """``(line, depth, title)`` of each outline entry found in ``lines``, in order, each after the last. 1-based."""
     found, at = [], 0
     for depth, title in entries:
         key = norm(title)

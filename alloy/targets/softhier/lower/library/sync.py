@@ -1,7 +1,7 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Synchronization on SoftHier: DaCe's ``Sync`` node (a thread block is a cluster, the grid the mesh) and the waits for
-the two asynchronous engines, iDMA and RedMulE. Each is one call; the nodes order by empty edges."""
+the two asynchronous engines, iDMA and RedMulE. Each is one call. The nodes order by empty edges."""
 
 from typing import ClassVar
 

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """``TileMMA`` on RedMulE: ``c (M x N) += a (M x K) b (K x N)``, float16, packed row-major in TCDM.
 
-The compute core configures and triggers RedMulE; the ``RedmuleWait`` node after it completes the product. ``beta = 0``
+The compute core configures and triggers RedMulE. The ``RedmuleWait`` node after it completes the product. ``beta = 0``
 zeroes ``c`` with Spatz first, on the same core.
 """
 

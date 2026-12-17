@@ -5,8 +5,8 @@
 1. Global arrays go to HBM.
 2. DaCe's vectorizer turns elementwise maps into tile maps of tile nodes (``VectorizeCPUMultiDim``).
 3. Whole-array nodes (matrix product, reduction, copy, collective) expand to kernels (:mod:`.library.kernels`).
-4. Top-level maps become ``SoftHier_Device`` kernels; their arrays go to TCDM.
-5. Each node in a kernel gets its SoftHier implementation; the async engines get their waits and every role-guarded
+4. Top-level maps become ``SoftHier_Device`` kernels. Their arrays go to TCDM.
+5. Each node in a kernel gets its SoftHier implementation. The async engines get their waits and every role-guarded
    node a cluster barrier after it (``insert_sync``).
 6. Library nodes expand.
 """
@@ -55,10 +55,10 @@ MIN_TILE = 16
 def tile_width(sdfg: SDFG, widest: int) -> int:
     """The widest power-of-two tile up to ``widest`` (the vectorizer's rule) that divides the innermost extent of every
     top-level map, so no remainder tile, and no mask, is needed (4000 elements: 32). Maps narrower than ``MIN_TILE``
-    (a loop over clusters, a single row) do not count; with no such width, ``widest`` stays and the vectorizer refuses
+    (a loop over clusters, a single row) do not count. With no such width, ``widest`` stays and the vectorizer refuses
     an extent it does not divide.
 
-    shortcut: a ragged extent gets narrow tiles, not a masked remainder; masked Spatz loops would keep 256."""
+    shortcut: a ragged extent gets narrow tiles, not a masked remainder. Masked Spatz loops would keep 256."""
     extents = [
         int(symbolic.evaluate(node.map.range.size_exact()[-1], sdfg.constants))  # a specialized size is a constant
         for state in sdfg.states()
@@ -71,7 +71,7 @@ def tile_width(sdfg: SDFG, widest: int) -> int:
 
 
 def lower(sdfg: SDFG, tile: int = 256) -> None:
-    """Lowers ``sdfg`` (all symbols specialized) for SoftHier; ``tile`` is the widest tile the vectorizer may use."""
+    """Lowers ``sdfg`` (all symbols specialized) for SoftHier. ``tile`` is the widest tile the vectorizer may use."""
     tilelower.front(sdfg, tile_width(sdfg, tile), fuse_multiply_add=True)
     for name, desc in sdfg.arrays.items():
         if isinstance(desc, data.Array):
@@ -208,8 +208,7 @@ def insert_sync(sdfg: SDFG) -> None:
     every reader of its outputs. Collectives synchronize themselves. A copy with ``sync = False`` gets neither: the
     pass that cleared it places the wait and the barrier.
 
-    shortcut: one barrier per node, also where a later one would cover it; merge them when barriers show in the
-    cycle counts.
+    shortcut: one barrier per node, also where a later one would cover it.
     """
     waits = {dma.IMPLEMENTATION: sync.DmaWait, redmule.IMPLEMENTATION: sync.RedmuleWait}
     guarded = (dma.IMPLEMENTATION, redmule.IMPLEMENTATION, rvv.IMPLEMENTATION)

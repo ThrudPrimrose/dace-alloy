@@ -13,8 +13,10 @@ import pytest
 
 from alloy.isa import tile
 from alloy.isa.__main__ import main
+from alloy.isa.ask import Combined, ask_all
 from alloy.isa.table import load
 from alloy.isa.validate import emulated, host_can_run
+from helpers import EXAMPLES
 
 
 @pytest.mark.parametrize(("m", "n", "k", "in_type", "acc_type"), [(64, 64, 64, "f32", "f32"), (13, 7, 5, "f64", "f64"),
@@ -331,3 +333,21 @@ def test_a_cdna_gemm_with_b_as_k_rows_of_n_compiles_and_matches_the_reference_wh
 
     assert sut.verified in ("compiled", "run"), sut.detail
     assert "fB[p * N + j]" in sut.program
+
+
+@pytest.mark.parametrize(("target", "units", "spelled"), [("sm90", ("tma", "warpgroup"), "wgmma.mma_async.m64n64k16"),
+                                                          ("gfx942", ("lds", "mfma"), "v_mfma_f32_32x32x8_f16")])  # fmt: skip
+def test_tile_isa_example_answers_the_blocked_gemm_copy_and_mma_as_one_kernel(
+    target: str, units: tuple[str, str], spelled: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """examples/tile_isa.py: the load_a copy and the mma of examples/blocked_gemm.py, read from their memlets, are
+    one feasible kernel whose copy fills the mma's A."""
+    monkeypatch.syspath_prepend(str(EXAMPLES))
+    from blocked_gemm import SHAPE, blocked_gemm
+    from tile_isa import requests
+
+    sut = ask_all(requests(blocked_gemm(**SHAPE), target), verify=False)
+
+    assert isinstance(sut, Combined) and sut.feeds == ("copy 0 fills a of mma 1",)
+    assert tuple(a.unit for a in sut.answers) == units
+    assert any(spelled in step.spelling for step in sut.answers[1].steps)

@@ -33,7 +33,7 @@ def declarations(text: str) -> list[tuple[str, str]]:
 
 
 def scanned(root: pathlib.Path) -> dict[str, dict[str, str]]:
-    """name -> {signature, header} over the kernel API headers of a tt_metal/ tree; the first declaration of an
+    """name -> {signature, header} over the kernel API headers of a tt_metal/ tree. The first declaration of an
     overloaded name wins, and the others are listed in its signature."""
     include, hw = root / "include", root / "hw" / "inc"
     headers = sorted((include / "compute_kernel_api").rglob("*.h")) + [include / "compute_kernel_api.h"]

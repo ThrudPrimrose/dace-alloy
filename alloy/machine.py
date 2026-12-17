@@ -120,7 +120,7 @@ def available_memory() -> int:
     raise RuntimeError("/proc/meminfo has no MemAvailable")
 
 
-#: Copies of a timed program's containers alive at once (inputs, reference outputs, each arm's copies).
+#: Copies of a timed program's containers alive at once (inputs, reference outputs, each variant's copies).
 TIMING_COPIES = 8
 
 
@@ -446,8 +446,8 @@ def region_cost(library: pathlib.Path | None, soname: str) -> RegionCost:
 
 
 def pin_worker(cpus: set[int]) -> None:
-    """Confine a worker process to ``cpus``; an empty set (unreadable topology) leaves it unpinned. Lives here, not in
-    the route module, because a spawned worker imports the module that defines its initializer."""
+    """Confine a worker process to ``cpus``; an empty set (unreadable topology) leaves it unpinned. Lives here because a spawned
+    worker imports the module that defines its initializer."""
     if cpus:
         os.sched_setaffinity(0, cpus)
 

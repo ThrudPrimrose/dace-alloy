@@ -142,7 +142,7 @@ def copy_chain(A: dace.float32[N], C: dace.float32[N]) -> None:
 
 
 def allreduce() -> dace.SDFG:
-    """``dace.comm.Allreduce(X, "MPI_SUM")`` as the frontend builds it (an in-place node on ``X``); the frontend
+    """``dace.comm.Allreduce(X, "MPI_SUM")`` as the frontend builds it (an in-place node on ``X``). The frontend
     itself needs mpi4py. Row ``c`` of ``X`` is cluster ``c``'s buffer."""
     sdfg = dace.SDFG("allreduce")
     sdfg.add_array("X", (P, 1024), dace.float32)
@@ -323,7 +323,11 @@ def cases() -> list[Case]:
             0.0,
         ),  # fmt: skip
         Case(
-            "relu (a scalar arm)", lambda: relu.to_sdfg(simplify=True), {"x": a}, {"y": numpy.where(a > 0, a, 0)}, 0.0
+            "relu (a scalar branch)",
+            lambda: relu.to_sdfg(simplify=True),
+            {"x": a},
+            {"y": numpy.where(a > 0, a, 0)},
+            0.0,
         ),
         Case(
             "ragged length (4000)",
@@ -383,7 +387,7 @@ def grid_sync() -> dace.SDFG:
 
 
 def collective_cases() -> list[Case]:
-    """The other collectives, rank c = cluster c, root 0; one 1024-float block (a Tensix tile) per rank; and the 2D
+    """The other collectives, rank c = cluster c, root 0. One 1024-float block (a Tensix tile) per rank. And the 2D
     iDMA copy."""
     n = 1024
     X = numpy.random.default_rng(9).uniform(-4, 4, (P, P * n)).astype(numpy.float32)
@@ -459,7 +463,7 @@ def placed(make: Callable[[], dace.SDFG], **maps: tuple[int, Callable[..., objec
 
 def placement_cases() -> list[Case]:
     """Arrays placed over the HBM nodes (west0, west1, south0, south1): copies that stay on one node and copies cut
-    where a block ends, in 1D and 2D; block-cyclic, blocked and page-cyclic placements."""
+    where a block ends, in 1D and 2D. Block-cyclic, blocked and page-cyclic placements."""
     rng = numpy.random.default_rng(11)
     f32 = numpy.float32
     a, b = rng.uniform(-4, 4, N).astype(f32), rng.uniform(-4, 4, N).astype(f32)

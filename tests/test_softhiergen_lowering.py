@@ -401,7 +401,7 @@ def test_ragged_length_takes_the_widest_tile_that_divides_it() -> None:
 
 
 def test_where_is_a_spatz_compare_then_select() -> None:
-    """``numpy.where(x < z, x, z)`` compares into a bool tile and selects by it; ``relu`` selects a scalar arm."""
+    """``numpy.where(x < z, x, z)`` compares into a bool tile and selects by it; ``relu`` selects a scalar branch."""
     from alloy.targets.softhier.lower.gate.programs import relu, where
 
     code = program.generate(where.to_sdfg(simplify=True))

@@ -4,9 +4,9 @@
 
 Every core of every cluster runs the unit's ``__dsh_program``, which calls the kernels in program order with a
 global barrier between them. Cluster c runs iterations c, c + P, ... of the kernel map, flattened. The body is dispatched to DaCe's CPU generator: control flow and scalar tasklets run on every core
-(replicated); the expansions of the library nodes guard their effects by core role.
+(replicated). The expansions of the library nodes guard their effects by core role.
 
-Arrays: a ``SoftHier_TCDM`` array is a static in ``.l1`` (TCDM), at one address on every cluster; a
+Arrays: a ``SoftHier_TCDM`` array is a static in ``.l1`` (TCDM), at one address on every cluster. A
 ``SoftHier_HBM`` array is a static in ``.hbm`` (an argument is defined in the data unit), a placed one a share per HBM
 node in that node's section with a table of the shares (:mod:`alloy.targets.softhier.lower.hbm`). The linker assigns them all.
 """
@@ -154,7 +154,7 @@ class SoftHierCodeGen(TargetCodeGenerator):
 
     def open_iterations(self, entry: nodes.MapEntry, kernel: CodeIOStream) -> None:
         """Opens the loop over the map iterations this cluster runs: cluster c runs iterations c, c + P, ... of the
-        map flattened row-major; each parameter is recovered from the flat index with / and %."""
+        map flattened row-major. Each parameter is recovered from the flat index with / and %."""
         sizes = entry.map.range.size_exact()
         total = sym2cpp(math.prod(sizes))
         kernel.write(f"for (int __it = __cid; __it < {total}; __it += {self.arch.num_clusters}) {{")

@@ -7,7 +7,7 @@ placed array as one share per HBM node in the node's section, and ``main``: the 
 cycle count, and a dump of every array), the runtime headers and ``build_run.sh``, which compiles with the SDK's flags,
 links with its start code and linker script (plus a section per HBM node when arrays are placed), and runs GVSoC.
 
-shortcut: inputs are baked into the ELF, so new data means a relink; preload separately when programs get large.
+shortcut: inputs are baked into the ELF, so new data means a relink.
 """
 
 import json

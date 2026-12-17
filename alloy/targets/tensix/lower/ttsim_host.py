@@ -11,7 +11,7 @@ the descriptor's ``placement`` says: interleaved DRAM, or L1 height sharded over
     python3 ttsim_host.py FOLDER...   # each: reader.cpp, compute.cpp, writer.cpp, config.json, program.json
 
 A folder with ``inputs.npz`` (the shared gate's case, alloy.targets.tensix.lower.gate) runs those arrays instead, at their own
-tile count, and saves the output as ``got.npy`` (a reduction's partial tiles summed in float64, or their max); the
+tile count, and saves the output as ``got.npy`` (a reduction's partial tiles summed in float64, or their max). The
 gate compares it.
 """
 
@@ -122,7 +122,7 @@ def compute_descriptor(module: ModuleType, cfg: Json) -> "ttnn.ComputeConfigDesc
 
 def run_collective(dev: "ttnn.MeshDevice", folder: pathlib.Path, task: Json) -> Json:
     """A collective of alloy.targets.tensix.lower.collectives: reader.cpp on ranks 0..P-1 = logical cores (p, 0), X and Y from
-    inputs.npz, CB 0 an X row, CB 1 a Y row, semaphore 0 at zero; saves Y as got.npy."""
+    inputs.npz, CB 0 an X row, CB 1 a Y row, semaphore 0 at zero. Saves Y as got.npy."""
     import numpy
     import torch
     import ttnn  # pyright: ignore[reportMissingImports] -- only inside the tt-metal image

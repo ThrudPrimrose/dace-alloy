@@ -4,7 +4,7 @@
 
 A SoftHier row is C that a kernel on the GVSoC model ``pulp.chips.soft_hier_old.flex_cluster`` calls: an RVV loop on
 the Spatz vector unit, an iDMA copy and its wait, a RedMulE product and its wait, or a barrier. Rows are verified by
-running them on GVSoC (``harness.py``); ``python -m alloy.targets.softhier.isa verify`` does that where the simulator
+running them on GVSoC (``harness.py``). ``python -m alloy.targets.softhier.isa verify`` does that where the simulator
 is installed, and ``record`` turns the harness's output from another machine into the verdict file.
 
     python -m alloy.targets.softhier.isa arch                  # the v1 architecture file (SOFTHIER_ARCH_FILE)
@@ -101,7 +101,7 @@ class Row:
 
 @dataclass(frozen=True, slots=True, config=ConfigDict(extra="forbid"))
 class Verdict:
-    """One row's run at one element type; ``digest`` is :func:`digest` of the row as it ran."""
+    """One row's run at one element type. ``digest`` is :func:`digest` of the row as it ran."""
 
     name: str
     dtype: str
@@ -320,7 +320,7 @@ def verdicts_text(found: list[Verdict], wrong: list[Verdict], run: str, image: s
 
 
 def record(output: str, image: str = "") -> tuple[list[Verdict], list[Verdict]]:
-    """The harness's output written as :data:`VERDICTS_PATH`; every row and planted row must have a verdict."""
+    """The harness's output written as :data:`VERDICTS_PATH`. Every row and planted row must have a verdict."""
     found, wrong = parsed(output)
     expected = len(harness_rows())  # waits run inside their issuers' programs
     if len(found) + len(wrong) != expected:

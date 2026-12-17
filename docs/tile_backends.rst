@@ -56,6 +56,24 @@ clusters.
 
 Tensix takes no placed tile nodes. It lowers a whole NumPy program (see below).
 
+Tile Nodes on GPUs and Other Targets
+------------------------------------
+
+On NVIDIA ``sm90``, AMD ``gfx942`` and ``gfx90a``, Tensix, SME and the CPU vector ISAs, Alloy answers each tile node
+instead of rewriting the SDFG. A node becomes an :class:`alloy.isa.ask.Request` (its memlets give the element type
+and tile shape, the caller gives the memory space, layout and swizzle), and :func:`alloy.isa.ask.ask_all` returns
+the instructions, host setup, code to paste, and how that code was checked:
+
+* **sm90.** A copy into a 128B-swizzled shared tile is a TMA load (``cp.async.bulk.tensor.2d`` completed through an
+  mbarrier). ``TileMMA`` is ``wgmma.mma_async`` per warpgroup with an f32 accumulator.
+* **gfx942, gfx90a.** A copy is ``global_load_dwordx4`` plus an XOR-swizzled ``ds_write_b128`` into LDS.
+  ``TileMMA`` is ``v_mfma_f32_32x32x8`` per wave64.
+* **Tensix.** ``matmul_tiles`` per 32 x 32 tile, its inputs read through circular buffers.
+
+`examples/tile_isa.py <https://github.com/ThrudPrimrose/dace-alloy/blob/main/examples/tile_isa.py>`_ builds the
+requests from ``blocked_gemm.py``'s memlets. `examples/tile_lowering.md
+<https://github.com/ThrudPrimrose/dace-alloy/blob/main/examples/tile_lowering.md>`_ walks through every target.
+
 Lowering a NumPy Program
 ------------------------
 

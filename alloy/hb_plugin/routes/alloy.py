@@ -69,7 +69,7 @@ def isa_query(body: Mapping[str, object]) -> Outcome:
 
 
 def generate(judge: Judge, request: RouteRequest, spelled: str) -> Outcome | None:
-    """Alloy in mode ``spelled`` on the request's kernel; ``None`` when no device slot was granted (the judge has
+    """Alloy in mode ``spelled`` on the request's kernel. ``None`` when no device slot was granted (the judge has
     answered)."""
     kernel = str(request.body.get("kernel") or "")
     parent = agent_root(request.episode_id) / ROUTE / spelled / kernel.replace("/", "_")

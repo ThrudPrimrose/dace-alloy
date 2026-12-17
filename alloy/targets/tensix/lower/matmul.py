@@ -6,11 +6,10 @@
 
 The arrays are 32 x 32 blocks of the matrices, block (i, j) of an M x N matrix at tile i * N/32 + j: the gate saves
 each matrix in that order (:func:`blocked`), so the host's tile, 1024 consecutive elements, is one block. Output tile
-t = (t / NT, t % NT) accumulates, in DST, A's row of KT tiles times B's column of KT tiles; the host gives each core a
+t = (t / NT, t % NT) accumulates, in DST, A's row of KT tiles times B's column of KT tiles. The host gives each core a
 range of output tiles.
 
-shortcut: the host sizes the output and the core split like the first input, so N must equal K; give the host the
-output's own shape when a rectangular product is needed.
+shortcut: the host sizes the output and the core split like the first input, so N must equal K.
 """
 
 from typing import Any

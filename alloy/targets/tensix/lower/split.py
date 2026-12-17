@@ -5,8 +5,8 @@
 circular buffers, under the eval contract v2 (alloy-tenstorrent ``agents/SPEC.md``, "Eval tasks: the whole device").
 
 Contract v2: the host splits the 1024 tiles of each float32 array over the cores. Reader args are ``[n, start,
-addr...]``, input k (in the task's order) into CB k; the output leaves through CB 16. A map writes its tiles at the
-same indices (writer args ``[n, start, out]``); a reduction writes one tile of partial results per core (``[1,
+addr...]``, input k (in the task's order) into CB k. The output leaves through CB 16. A map writes its tiles at the
+same indices (writer args ``[n, start, out]``). A reduction writes one tile of partial results per core (``[1,
 core_index, out]``), which the host folds in float64.
 
 The tile body's loads become the reader and ``copy_tile`` from the CBs, its store the writer and ``pack_tile``, and
@@ -15,7 +15,7 @@ its last reader has run). ``dst_block`` tiles go through one DST acquire, op by 
 block. A reduction folds the block's tiles and the running partial tile (CB 24) into one.
 
 Each array's DaCe placement (``data.Array.placement``) says where its tiles lie: none or one tile per page dealt
-round-robin over the DRAM banks is interleaved DRAM, read and written through a ``TensorAccessor``; one contiguous
+round-robin over the DRAM banks is interleaved DRAM, read and written through a ``TensorAccessor``. One contiguous
 block of the outermost dimension per core is L1 sharded over those cores, read and written in the core's own shard."""
 
 import dataclasses
@@ -208,7 +208,7 @@ def placement_of(name: str, desc: dace.data.Array) -> int:
 
 
 def float32_tiles(state: dace.SDFGState, sdfg: dace.SDFG) -> None:
-    """Refuses a tile of another type; a comparison's bool result stays inside, as 0.0 and 1.0 in a DST tile."""
+    """Refuses a tile of another type. A comparison's bool result stays inside, as 0.0 and 1.0 in a DST tile."""
     for n in state.data_nodes():
         desc = sdfg.arrays[n.data]
         if desc.dtype != dace.float32 and not (desc.dtype == dace.bool_ and desc.transient):
@@ -217,7 +217,7 @@ def float32_tiles(state: dace.SDFGState, sdfg: dace.SDFG) -> None:
 
 def body_of(state: dace.SDFGState, sdfg: dace.SDFG, inputs: list[str], scalars: dict[str, float],
             version: str) -> Body:  # fmt: skip
-    """The steps of one tile of the tile body ``state``; input k of ``inputs`` is read into CB k."""
+    """The steps of one tile of the tile body ``state``. Input k of ``inputs`` is read into CB k."""
     float32_tiles(state, sdfg)
     reads: dict[str, int] = {}
     for e in state.edges():
@@ -311,7 +311,7 @@ class BodyBuilder:
             self.store(node, src.data, dst.data)
 
     def store(self, node: nodes.Node, tile: str, output: str) -> None:
-        """Output ``output``'s tile, packed to CB 16 + k after the block; its DST tile stays taken."""
+        """Output ``output``'s tile, packed to CB 16 + k after the block. Its DST tile stays taken."""
         if self.fold is not None or output in self.stores:
             raise Refused(f"{node.label}: a second tile leaves the body for {output}")
         self.stores[output] = self.slots.of[tile]
@@ -334,7 +334,7 @@ class BodyBuilder:
             self.steps.append(Step(init, call, tuple((conn, slots.take(data)) for conn, data in outs.items())))
 
     def operands(self, node: TileBinop | TileITE, ins: dict[str, str], init: str, call: str, out: str) -> None:
-        """A binary op (``_a``, ``_b`` into ``_c``) or a select (``_mask``, ``_t``, ``_e`` into ``_o``); a constant
+        """A binary op (``_a``, ``_b`` into ``_c``) or a select (``_mask``, ``_t``, ``_e`` into ``_o``). A constant
         operand is a filled tile."""
         if isinstance(node, TileBinop):
             given: tuple[tuple[str, str, str | None], ...] = (
@@ -406,7 +406,7 @@ def placed(step: Step, at: dict[str, str]) -> str:
 
 def compute(name: str, title: str, body: Body, block: int, inputs: int, version: str,
             outputs: list[int] | None = None) -> str:  # fmt: skip
-    """The compute kernel; ``outputs``: the DST tile of each output k, packed into CB 16 + k (None: one output, the
+    """The compute kernel. ``outputs``: the DST tile of each output k, packed into CB 16 + k (None: one output, the
     body's result)."""
     new = version == "v08"
     width, indent = body.width, "        "
@@ -595,7 +595,7 @@ def host_descriptor(task: Json, version: str, body: Body, options: Options, arra
 
 def reader(moves: movement.Movement, block: int, version: str, sharded: bool = False) -> str:
     """Spells the body's loads (:mod:`alloy.targets.tensix.lower.movement`): this core's tiles ``start .. start + n - 1`` of every
-    input, ``block`` tiles per input per wait; sharded inputs, the core's ``n`` tiles from its own L1 shard."""
+    input, ``block`` tiles per input per wait. Sharded inputs, the core's ``n`` tiles from its own L1 shard."""
     loads = moves.loads
     what = "n tiles from its L1 shard" if sharded else "tiles start .. start + n - 1"
     lines = [
@@ -640,7 +640,7 @@ def reader(moves: movement.Movement, block: int, version: str, sharded: bool = F
 
 
 def writer(moves: movement.Movement, block: int, version: str, sharded: bool = False) -> str:
-    """Writes this core's output tiles from CB 16 at ``start``: a map's ``n`` tiles, a reduction's one tile; a sharded
+    """Writes this core's output tiles from CB 16 at ``start``: a map's ``n`` tiles, a reduction's one tile. A sharded
     map's ``n`` tiles into the core's own L1 shard. Several outputs: output k from CB 16 + k, interleaved."""
     if len(moves.stores) > 1:
         return writer_outputs(moves, block, version)
@@ -761,7 +761,7 @@ class Program:
 
 def outputs_of(task: Json, body: Body, reduce: bool, version: str) -> list[str]:
     """The task's outputs, checked against its tile body: a reduction folds with ``add`` on the card (whose contract
-    v2 host sums the partial tiles) and writes one output; several outputs run on ttsim (v08) only."""
+    v2 host sums the partial tiles) and writes one output. Several outputs run on ttsim (v08) only."""
     if reduce and body.fold_op != "add" and version == "v06":
         raise Refused(f"{task['name']}: a {body.fold_op} reduction; the card's contract v2 host sums the partial tiles")
     if reduce != (body.reduce is not None):

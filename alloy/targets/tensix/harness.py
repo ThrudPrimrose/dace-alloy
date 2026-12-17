@@ -1,7 +1,7 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Runs Tensix table rows on a device ttnn opens (a Blackhole, or ttsim through TT_METAL_SIMULATOR) and prints one JSON
-verdict per row. Standalone: it runs inside a tt-metal image (Python 3.10, ttnn, torch) and never imports alloy; the
+verdict per row. Standalone: it runs inside a tt-metal image (Python 3.10, ttnn, torch) and never imports alloy. The
 kernel sources below need neither ttnn nor torch, so alloy's tests read them.
 
     python3 tensix_harness.py rows.json   # rows: [{"op", "dtype", "kind", "unit", "header", "init", "call", ...}]
@@ -45,7 +45,7 @@ OLD_EXTRA_HEADERS = dict.fromkeys(("lt", "gt", "le", "ge"), ("eltwise_unary/comp
 
 
 def compute_include(header: str, new: bool) -> str:
-    """``header`` of the compute API; 0.6x keeps ``compute_kernel_api.h`` itself at the include root."""
+    """``header`` of the compute API. 0.6x keeps ``compute_kernel_api.h`` itself at the include root."""
     if new:
         return f"api/compute/{header}"
     header = OLD_HEADER.get(header, header)
@@ -71,7 +71,7 @@ def dataflow_include(new: bool) -> str:
 
 
 def reader(offsets: list[int], new: bool, once: int = -1) -> str:
-    """A reader of ``len(offsets)`` inputs, input ``k`` into CB ``k``; its accessor's compile-time args start at
+    """A reader of ``len(offsets)`` inputs, input ``k`` into CB ``k``. Its accessor's compile-time args start at
     ``offsets[k]`` (the host knows each accessor's count). Input ``once`` (a reduction's scaler) is one tile, read
     with the first tile of the others."""
     accessors = "".join(
@@ -126,7 +126,7 @@ def spelled(value: "str | Json", new: bool) -> str:
 
 
 #: How many operands an SFPU row on several tiles copies to DST tiles 0, 1, ... (binary: a, b; ternary: the
-#: condition and both arms).
+#: condition and both branches).
 SFPU_OPERANDS = {"binary_sfpu": 2, "ternary_sfpu": 3}
 
 
@@ -141,7 +141,7 @@ def sfpu_body(count: int, init: str, call: str, new: bool) -> "tuple[str, str, s
 
 
 def move_body(kind: str, init: str, call: str, new: bool) -> "tuple[str, str, str]":
-    """A ``move`` row: the CB-to-DST copy and the pack every program has, nothing between them; a ``transpose`` row:
+    """A ``move`` row: the CB-to-DST copy and the pack every program has, nothing between them. A ``transpose`` row:
     the unpacker reads the CB's tile transposed into DST."""
     if kind == "move":
         start = "compute_kernel_hw_startup(c0, c16);\n    copy_init(c0);" if new else "init_sfpu(c0, c16);"
@@ -152,7 +152,7 @@ def move_body(kind: str, init: str, call: str, new: bool) -> "tuple[str, str, st
 
 def body(row: Json, new: bool) -> "tuple[str, str, str]":
     """The start-up, the per-tile body and the pops of ``row``'s kind: a unary row copies its tile to DST for the
-    SFPU; a binary SFPU row copies both operands to DST; a binary FPU row reads both from their CBs."""
+    SFPU. A binary SFPU row copies both operands to DST. A binary FPU row reads both from their CBs."""
     init = spelled(row["init"], new)
     call = OLD_CALL[row["op"]] if (not new and row["op"] in OLD_CALL) else spelled(row["call"], new)
     if row["kind"] == "fill":  # no operand: the input tile is read and dropped, DST tile 0 is written
@@ -181,7 +181,7 @@ def body(row: Json, new: bool) -> "tuple[str, str, str]":
 def matmul_compute(row: Json, new: bool) -> str:
     """The compute kernel of a ``matmul`` row: one output tile accumulated in DST over ``num_tiles`` K tiles (tile
     ``kt`` of A from CB 0 and of B from CB 1), as tt-metal's single-core matmul example does. 0.8x starts the hardware
-    with ``SrcOrder::Reverse`` (matmul sends in0 to SrcB) and inits with ``matmul_init``; 0.6x's ``mm_init`` does
+    with ``SrcOrder::Reverse`` (matmul sends in0 to SrcB) and inits with ``matmul_init``. 0.6x's ``mm_init`` does
     both."""
     includes = "\n".join(f'#include "{h}"' for h in compute_headers(row, new))
     entry = "void kernel_main()" if new else "namespace NAMESPACE {\nvoid MAIN"
@@ -227,7 +227,7 @@ def reduce_defines(init: str) -> str:
 def reduction_compute(row: Json, new: bool) -> str:
     """The compute kernel of a ``reduction`` row: every data tile (CB 0) reduced into one DST tile against the scaler
     tile (CB 1), packed once, as tt-metal's ``reduce_w.cpp`` test kernel does. 0.6x's templates default to the
-    ``REDUCE_OP`` and ``REDUCE_DIM`` macros, which its host defines; the kernel defines them from the row's init."""
+    ``REDUCE_OP`` and ``REDUCE_DIM`` macros, which its host defines. The kernel defines them from the row's init."""
     init = spelled(row["init"], new)
     defines = reduce_defines(init).replace(" #define", "\n#define")
     entry = "void kernel_main()" if new else "namespace NAMESPACE {\nvoid MAIN"
@@ -265,7 +265,7 @@ def reduction_compute(row: Json, new: bool) -> str:
 
 
 def layout_compute(row: Json, new: bool) -> str:
-    """The compute kernel of a ``layout`` row (tilize, untilize): CB 0 to CB 16 a tile at a time; the call acquires DST,
+    """The compute kernel of a ``layout`` row (tilize, untilize): CB 0 to CB 16 a tile at a time. The call acquires DST,
     copies, and packs itself, so the program has no tile_regs_* calls and no pack_tile."""
     includes = "\n".join(f'#include "{h}"' for h in compute_headers(row, new))
     entry = "void kernel_main()" if new else "namespace NAMESPACE {\nvoid MAIN"
@@ -383,7 +383,7 @@ def inputs(row: Json) -> list["torch.Tensor"]:
         # the maximum at row 17, column 4 of the first tile: a program that reduces only the last tile, or only a
         # tile's first face, misses it
         return [base.roll(MAX_AT + 1).reshape(TILES * 32, 32), scaler]
-    if row["kind"] == "ternary_sfpu":  # a condition of 0.0 and 1.0 about half true, then two distinct arms
+    if row["kind"] == "ternary_sfpu":  # a condition of 0.0 and 1.0 about half true, then two distinct branches
         condition = (base.roll(31) > (lo + hi) / 2).to(torch.float32)
         return [x.reshape(TILES * 32, 32) for x in (condition, base.roll(97), base.roll(194))]
     return [base.roll(k * 97).reshape(TILES * 32, 32) for k in range(count)]
@@ -526,7 +526,7 @@ def per_core(module: ModuleType, values: dict[tuple[int, int], list[int]]) -> ob
 
 
 def noc_xy(dev: "ttnn.MeshDevice", x: int, y: int) -> tuple[int, int]:
-    """The NoC coordinates of logical worker core (x, y): the device's translation in tt-metal 0.8x; 0.63's Python
+    """The NoC coordinates of logical worker core (x, y): the device's translation in tt-metal 0.8x. 0.63's Python
     binds none, so there the Blackhole p150 rule that 0.8x gives for the harness's cores."""
     try:
         core = dev.worker_core_from_logical_core(ttnn_core(x, y))
@@ -552,7 +552,7 @@ def semaphore(module: ModuleType, cores: object) -> object:
 
 
 def run_noc(dev: "ttnn.MeshDevice", row: Json, new: bool) -> Json:
-    """A NoC row: core (0, 0) sends TILES tiles from DRAM to the receivers' L1; each receiver writes what landed to its
+    """A NoC row: core (0, 0) sends TILES tiles from DRAM to the receivers' L1. Each receiver writes what landed to its
     own slot of the output, which must hold the input once per receiver, bit for bit."""
     import torch
     import ttnn  # pyright: ignore[reportMissingImports] -- only inside the tt-metal image
