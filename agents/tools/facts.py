@@ -13,7 +13,7 @@ import contextlib
 import io
 import sys
 
-from dace.ordered import OrderedSet
+from ordered_set import OrderedSet
 
 from alloy.isa.__main__ import main
 

@@ -8,7 +8,7 @@ from dace import placement
 from dace.symbolic import int_floor
 from dace.transformation.passes.vectorization.config import VectorizeConfig
 from dace.transformation.passes.vectorization.enums import ISA
-from dace.transformation.passes.vectorization.vectorize_cpu_multi_dim import VectorizeCPUMultiDim
+from dace.transformation.passes.vectorization.vectorize_multi_dim import VectorizeCPUMultiDim
 
 from alloy.jsontype import Json
 from alloy.targets.tensix.lower.backend import Refused

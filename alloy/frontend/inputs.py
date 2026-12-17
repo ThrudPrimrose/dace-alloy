@@ -11,8 +11,8 @@ from typing import TYPE_CHECKING, Any, cast
 import dace
 import numpy as np
 import pydantic.dataclasses
-from dace.ordered import OrderedSet
 from dace.sdfg import nodes
+from ordered_set import OrderedSet
 
 from alloy.frontend import scopes
 from alloy.records import FOREIGN_RECORD, Strings, constructed

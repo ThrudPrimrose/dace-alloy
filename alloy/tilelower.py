@@ -12,7 +12,7 @@ from dace.sdfg import SDFG
 from dace.transformation.dataflow import MapFusionVertical, RedundantArray, RedundantSecondArray
 from dace.transformation.passes.vectorization.config import VectorizeConfig
 from dace.transformation.passes.vectorization.enums import ISA
-from dace.transformation.passes.vectorization.vectorize_cpu_multi_dim import VectorizeCPUMultiDim
+from dace.transformation.passes.vectorization.vectorize_multi_dim import VectorizeCPUMultiDim
 
 if TYPE_CHECKING:
     from alloy.targets.tensix.lower.split import Program
