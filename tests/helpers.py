@@ -6,7 +6,7 @@ import contextlib
 import importlib.util
 import pathlib
 import subprocess
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Generator, Mapping, Sequence
 
 import pytest
 from dace.frontend.python.parser import DaceProgram
@@ -28,7 +28,6 @@ MATRIX = configuration_matrix.load()
 #: fuzz anchor and the held-out cases at declared rungs.
 SMALL_GRADES = {
     "fuzz.size_cap": 4096,
-    "measurement.timing_backend": "min_of_k",
     "service.preset": "S",
     "fuzz.anchor": "S",
     "fuzz.hidden_correctness_presets": ["S"] * 5,
@@ -36,7 +35,7 @@ SMALL_GRADES = {
 
 
 @contextlib.contextmanager
-def bench_config(values: Mapping[str, object]) -> Iterator[None]:
+def bench_config(values: Mapping[str, object]) -> Generator[None]:
     """Override the bench config keys in ``values`` for the whole process (judge threads and, through the run file,
     child processes) for the block. The bench reads no config key from the environment."""
     with contextlib.ExitStack() as stack:
