@@ -182,7 +182,7 @@ def leaf(sdfg: dace.SDFG, data: str, subset: dace.subsets.Subset | None, variabl
     if not moving:
         return Leaf("scalar", data, index)
     desc = sdfg.arrays[data]
-    if moving != [len(element) - 1] or symbolic.issymbolic(desc.strides[-1]) or int(desc.strides[-1]) != 1:
+    if moving != [len(element) - 1] or symbolic.issymbolic(desc.strides[-1]) or desc.strides[-1] != 1:
         raise Refused(f"{data}[{', '.join(index)}] is not contiguous in {variable}")
     (i,) = (s for s in element[-1].free_symbols if str(s) == variable)
     if sympy.diff(element[-1], i) != 1 or variable in names(sympy.diff(element[-1], i)):

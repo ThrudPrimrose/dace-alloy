@@ -374,6 +374,8 @@ def reduce_body(node: Reduce, state: dace.SDFGState, inputs: list[str], version:
     # shortcut: the vectorizer leaves a whole-array Reduce node (tsvc_2_s311) unvectorized; the split takes it as a
     # load and a TileReduce. Upgrade when the vectorizer lifts Reduce nodes into tile bodies.
     (edge,) = state.in_edges(node)
+    if edge.data.data is None:
+        raise Refused(f"{node.label}: its input memlet names no container")
     desc = state.sdfg.arrays[edge.data.data]
     rank = len(desc.shape)
     kind = detect_reduction_type(node.wcr)  # any spelling of a + b or max(a, b)

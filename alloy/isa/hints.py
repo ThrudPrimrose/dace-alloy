@@ -142,12 +142,10 @@ def is_copy(code: str) -> bool:
 
 def lane_of(state: "dace.SDFGState", node: "nodes.Node") -> str:
     """The lane a node writes in, or ``""`` when the table has no spelling for it (complex, narrow integers)."""
-    import dace
-
-    names = {dace.float64: "f64", dace.float32: "f32", dace.float16: "f16", dace.int64: "i64", dace.int32: "i32"}
+    names = {"float64": "f64", "float32": "f32", "float16": "f16", "int64": "i64", "int32": "i32"}
     for edge in state.out_edges(node):
         if edge.data.data is not None:
-            return names.get(state.sdfg.arrays[edge.data.data].dtype, "")
+            return names.get(state.sdfg.arrays[edge.data.data].dtype.to_string(), "")
     return ""
 
 

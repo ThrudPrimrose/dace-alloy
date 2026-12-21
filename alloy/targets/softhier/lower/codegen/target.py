@@ -93,7 +93,7 @@ class SoftHierCodeGen(TargetCodeGenerator):
                 continue
             if isinstance(desc, data.Scalar):
                 code.write(f'extern "C" const {desc.dtype.ctype} {name};')
-            elif desc.storage == HBM and hbm.placed(desc) is not None:
+            elif isinstance(desc, data.Array) and desc.storage == HBM and hbm.placed(desc) is not None:
                 code.write(hbm.shares_code(name, desc, self.sdfg.constants, desc.dtype.ctype))
             elif desc.storage == HBM:
                 code.write(f'extern "C" {desc.dtype.ctype} {name}[];')

@@ -26,6 +26,8 @@ class LoweringError(Unsupported):
 
 
 def edge_desc(sdfg: dace.SDFG, edge: MultiConnectorEdge[Memlet]) -> data.Data:
+    if edge.data.data is None:
+        raise LoweringError(f"an empty memlet into {edge.dst} has no container")
     return sdfg.arrays[edge.data.data]
 
 

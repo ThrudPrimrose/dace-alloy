@@ -629,9 +629,9 @@ def test_an_unpredicted_default_stays_however_cheap_another_build_is_predicted()
 
 
 @dace.program
-def atomic_total(a: dace.float64[N], s: dace.float64[1]) -> None:
+def atomic_scatter(a: dace.float64[N], idx: dace.int64[N], s: dace.float64[M]) -> None:
     for i in dace.map[0:N]:
-        s[0] += a[i]
+        s[idx[i]] += a[i]
 
 
 @pytest.mark.parametrize("mnemonic", ["lock", "ldadd", "ldaddal", "casal", "swpl", "ldaxr", "stlxr"])
@@ -646,9 +646,9 @@ def test_a_plain_access_is_no_atomic(mnemonic: str) -> None:
 
 @pytest.mark.gcc
 def test_a_parallel_sum_through_an_atomic_per_element_is_predicted_at_a_team_of_one(tmp_path: pathlib.Path) -> None:
-    """CPF renders a map's WCR as ``omp atomic update``; every thread serializes on one address, so the prediction
-    never spreads that loop over the cores."""
-    scope = only_scope(atomic_total)
+    """CPF renders a scatter's WCR, whose targets may collide, as ``omp atomic update``; threads serialize on the
+    shared addresses, so the prediction never spreads that loop over the cores."""
+    scope = only_scope(atomic_scatter)
     built = build(scope, Candidate("c", "gcc"), MATRIX, tmp_path, {})
 
     sut = predict.predict(built, scope, MATRIX)
@@ -665,7 +665,7 @@ def test_an_atomic_update_per_element_handles_one_element_per_iteration_whatever
 ) -> None:
     """An atomic double add performs a load, a compare-and-swap, and the array load, yet handles one element per
     iteration regardless of the bytes moved."""
-    scope = only_scope(atomic_total)
+    scope = only_scope(atomic_scatter)
     built = build(scope, Candidate("c", "gcc"), MATRIX, tmp_path, {})
 
     sut = predict.predict(built, scope, MATRIX)

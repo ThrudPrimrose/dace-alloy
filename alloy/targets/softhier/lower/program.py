@@ -178,7 +178,7 @@ def main_unit(sdfg: SDFG, inputs: Inputs) -> tuple[str, Meta]:
         array = numpy.zeros(desc.shape, dtype=desc.dtype.as_numpy_dtype())
         if name in inputs:
             array[...] = inputs[name]
-        if desc.placement is not None:
+        if isinstance(desc, data.Array) and hbm.placed(desc) is not None:
             lines, calls, positions = placed_shares(name, desc, array, sdfg.constants)
             data_lines += lines
             dumps += calls

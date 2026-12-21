@@ -126,6 +126,7 @@ def run_on_host(
     which come back gathered (store). Returns the code and, per parameter value, t or X."""
     code = dma.dma_call(node, state, sdfg)
     desc, tile = sdfg.arrays["X"], sdfg.arrays["t"]
+    assert isinstance(desc, dace.data.Array)
     count, share = hbm.node_count("X", desc, {}), hbm.share_size(desc, {})
     shares = numpy.zeros(count * share, dtype=numpy.float32)
     positions = hbm.positions(desc, {})

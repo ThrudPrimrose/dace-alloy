@@ -178,7 +178,7 @@ def check_placed_access(sdfg: SDFG) -> None:
             if isinstance(node, (nodes.AccessNode, nodes.EntryNode, nodes.ExitNode, CopyLibraryNode)):
                 continue
             for edge in state.all_edges(node):
-                if not edge.data.is_empty() and hbm.placed(state.sdfg.arrays[edge.data.data]) is not None:
+                if edge.data.data is not None and hbm.placed(state.sdfg.arrays[edge.data.data]) is not None:
                     raise LoweringError(
                         f"{node.label}: reads or writes the placed array {edge.data.data}; only a copy may"
                     )

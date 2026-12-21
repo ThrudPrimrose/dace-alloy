@@ -244,6 +244,12 @@ jobs:
         with:
           path: alloy
       - uses: ./.github/actions/setup
+      # The bench's lock installs its own dace-extended release; the plugin runs on the revision alloy pins.
+      - name: dace-extended at the revision alloy pins
+        run: |
+          pin=$(grep -oP '^dace-extended = \{ git = "\K[^"]+", rev = "[0-9a-f]{40}' alloy/pyproject.toml | sed 's/", rev = "/@/')
+          test -n "$pin"
+          uv pip install "dace-extended @ git+$pin"
       - name: Install the plugin and check that it loads
         run: |
           dirs="$GITHUB_WORKSPACE/alloy/alloy/hb_plugin"
