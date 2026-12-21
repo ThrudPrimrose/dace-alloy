@@ -102,11 +102,8 @@ jobs:
 
       # Every host compiler is on PATH here; deselected are the host-ISA mark on a runner without AVX-512 (the rows it
       # cannot run still compile, every runner) and the GPU toolkit marks (no nvcc or hipcc on hosted runners).
-      # The OpenMP launch environment HPCAgent-Bench's judge requires before numpy loads (flags.openmp_launch_env).
       - name: Tests
         run: |
-          ulimit -s "$(ulimit -H -s)"
-          export OMP_STACKSIZE=512M OMP_THREAD_LIMIT="$(nproc)"
           marks="not cuda and not hip and not tensix and not nvidia and not softhier and not softhier_sdk"
           grep -q avx512f /proc/cpuinfo || marks="not avx512 and $marks"
           PYTHONHASHSEED=0 uv run pytest -n 4 --maxfail=20 -W error --durations=25 -m "$marks" tests \
@@ -180,15 +177,11 @@ jobs:
       - run: uv sync --locked --extra dev
       - name: Tests
         run: |
-          ulimit -s "$(ulimit -H -s)"
-          export OMP_STACKSIZE=512M OMP_THREAD_LIMIT="$(nproc)"
           PYTHONHASHSEED=0 uv run pytest -n 2 --maxfail=20 -W error --durations=10 \
             tests/test_hb_plugin.py tests/test_llr_smoke.py
       # Verification and timing build gcc candidates only: here they shorten the toolchain job, the longest.
       - name: Verification and timing
         run: |
-          ulimit -s "$(ulimit -H -s)"
-          export OMP_STACKSIZE=512M OMP_THREAD_LIMIT="$(nproc)"
           PYTHONHASHSEED=0 uv run pytest -n 4 --maxfail=20 -W error --durations=10 -m "not avx512" \
             tests/test_verify.py tests/test_timing.py
 

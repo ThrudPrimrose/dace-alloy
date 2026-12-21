@@ -12,6 +12,12 @@ import sys
 sys.modules.setdefault("mpi4py", None)  # type: ignore[arg-type]
 
 from hpcagent_agent import judge_key
+from hpcagent_bench import flags
+
+# The suite is the outermost launch of every judge it grades with, so it sets the OpenMP environment the judge checks
+# for (OMP_STACKSIZE, OMP_THREAD_LIMIT, the stack at its hard limit), as the bench's own suite does. xdist workers and
+# the interpreters they spawn inherit it.
+flags.enter_openmp_launch_env()
 
 from alloy import machine
 
