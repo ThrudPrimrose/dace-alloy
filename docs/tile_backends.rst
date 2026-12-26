@@ -102,5 +102,6 @@ reductions with a start value, and nonblocking or sub-communicator collectives.
   kernels with more iterations than clusters.
 * **Tensix** also refuses control flow, a computation beside the tile body, a tile body over part of an array, a sum
   onto the output's old value, reductions other than sum and max, collectives that combine data, run over some of
-  the rows or have a root other than 0, more live tiles than DST holds, and element types other than ``float32`` (a matrix product also takes ``float16``).
+  the rows or have a root other than 0, more live tiles than DST holds, and element types other than
+  ``float32`` (a matrix product also takes ``float16``).
   :mod:`alloy.targets.tensix.lower.admission` holds these checks.
