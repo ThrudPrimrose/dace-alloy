@@ -4,6 +4,7 @@
 slower than the plain program, a GPU stub's time is read from either profile, and a rendered library asks for the scratch its entry carves transients from."""
 
 import dataclasses
+import json
 import pathlib
 from collections.abc import Sequence
 from types import SimpleNamespace
@@ -236,7 +237,7 @@ def test_a_run_ranks_at_the_sizes_its_preset_grades_and_a_fuzzed_run_at_its_anch
 def test_the_ci_stub_waits_on_the_speculative_route_as_long_as_the_tool_does(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
 ) -> None:
-    from hpcagent_agent.tools import http_json
+    from hpcagent_bench.harness.tools import JudgeClient
 
     from alloy.hb_plugin.tools.alloy import SWEEP_TIMEOUT_S
     from alloy.hb_plugin.tuners import AlloyToolStub
@@ -244,11 +245,11 @@ def test_the_ci_stub_waits_on_the_speculative_route_as_long_as_the_tool_does(
     timeouts: list[float] = []
     (tmp_path / "Makefile").write_text("all:\n\ttouch lib.so\n")
 
-    def call_json(url: str, data: bytes, timeout: float) -> dict[str, object]:
-        timeouts.append(timeout)
-        return {"result": {"folder": str(tmp_path), "builds": "lib.so", "workspace_bytes": "0"}}
+    def exchange(self: JudgeClient, req: object) -> bytes:
+        timeouts.append(self.timeout)
+        return json.dumps({"result": {"folder": str(tmp_path), "builds": "lib.so", "workspace_bytes": "0"}}).encode()
 
-    monkeypatch.setattr(http_json, "call_json", call_json)
+    monkeypatch.setattr(JudgeClient, "exchange", exchange)
 
     sut = AlloyToolStub("alloy_stub").tune(Task("k", SourceMode.ANY, Language.C), "canon_cpu")
 
