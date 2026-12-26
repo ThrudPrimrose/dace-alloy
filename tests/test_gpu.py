@@ -234,9 +234,10 @@ def test_the_submitted_hip_form_launches_every_kernel_with_its_picked_block() ->
 
     program, picks = gpu.speculate(bench_pipeline("jacobi_2d"), "cuda", "8.9")
 
-    sut = device_submission(
-        Task("jacobi_2d", SourceMode.RESTRICTED, Language.HIP), BenchSpec.load("jacobi_2d"), program, "hip"
-    )
+    with set_temporary("compiler", "cuda", "chiplet_number", value=1):  # no AMD device here to count them on
+        sut = device_submission(
+            Task("jacobi_2d", SourceMode.RESTRICTED, Language.HIP), BenchSpec.load("jacobi_2d"), program, "hip"
+        )
 
     assert sut.language is Language.HIP and sut.source and sut.device_source
     for pick in picks.values():
