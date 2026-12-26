@@ -52,6 +52,16 @@ KERNEL_IMPLEMENTATIONS: tuple[tuple[type | tuple[type, ...], str], ...] = (
 MIN_TILE = 16
 
 
+def top_level_maps(sdfg: SDFG) -> list[tuple[SDFGState, nodes.MapEntry]]:
+    """Every map outside any other, with its state: the kernels."""
+    return [
+        (state, node)
+        for state in sdfg.states()
+        for node in state.nodes()
+        if isinstance(node, nodes.MapEntry) and state.entry_node(node) is None
+    ]
+
+
 def tile_width(sdfg: SDFG, widest: int) -> int:
     """The widest power-of-two tile up to ``widest`` (the vectorizer's rule) that divides the innermost extent of every
     top-level map, so no remainder tile, and no mask, is needed (4000 elements: 32). Maps narrower than ``MIN_TILE``
@@ -60,10 +70,9 @@ def tile_width(sdfg: SDFG, widest: int) -> int:
 
     shortcut: a ragged extent gets narrow tiles, not a masked remainder. Masked Spatz loops would keep 256."""
     extents = [
-        int(symbolic.evaluate(node.map.range.size_exact()[-1], sdfg.constants))  # a specialized size is a constant
-        for state in sdfg.states()
-        for node in state.nodes()
-        if isinstance(node, nodes.MapEntry) and state.entry_node(node) is None and len(node.map.range) > 0
+        int(symbolic.evaluate(entry.map.range.size_exact()[-1], sdfg.constants))  # a specialized size is a constant
+        for _, entry in top_level_maps(sdfg)
+        if len(entry.map.range) > 0
     ]
     common = math.gcd(*(e for e in extents if e >= MIN_TILE))
     width = max((1 << k for k in range(widest.bit_length()) if 1 << k <= widest and common % (1 << k) == 0), default=1)
@@ -72,6 +81,10 @@ def tile_width(sdfg: SDFG, widest: int) -> int:
 
 def lower(sdfg: SDFG, tile: int = 256) -> None:
     """Lowers ``sdfg`` (all symbols specialized) for SoftHier. ``tile`` is the widest tile the vectorizer may use."""
+    # DaCe's vectorizer turns a copy node between arrays of one storage into a map: a kernel's DMAs stay, as its buffers
+    # are in TCDM before it runs
+    for state, entry in top_level_maps(sdfg):
+        place_in_tcdm(state, entry)
     tilelower.front(sdfg, tile_width(sdfg, tile), fuse_multiply_add=True)
     for name, desc in sdfg.arrays.items():
         if isinstance(desc, data.Array):
@@ -79,11 +92,9 @@ def lower(sdfg: SDFG, tile: int = 256) -> None:
             if hbm.placed(desc) is not None:
                 hbm.node_count(name, desc, sdfg.constants)
     expand_whole_array_nodes(sdfg)
-    for state in sdfg.states():
-        for node in state.nodes():
-            if isinstance(node, nodes.MapEntry) and state.entry_node(node) is None:
-                node.map.schedule = storage.DEVICE
-                place_in_tcdm(state, node)
+    for state, entry in top_level_maps(sdfg):
+        entry.map.schedule = storage.DEVICE
+        place_in_tcdm(state, entry)
     check_top_level(sdfg)
     check_placed_access(sdfg)
     select_implementations(sdfg)

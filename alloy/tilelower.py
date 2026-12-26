@@ -13,12 +13,12 @@ from alloy.flavour import extended_only
 
 extended_only("alloy.tilelower")
 
-from dace import dtypes
+from dace import dtypes, symbolic
 from dace.frontend.operations import detect_reduction_type
 from dace.libraries.standard.nodes import Reduce
 from dace.libraries.standard.nodes.merge_node import MergeLibraryNode
 from dace.libraries.tileops.nodes import TileMaskGen
-from dace.sdfg import SDFG, nodes
+from dace.sdfg import SDFG, SDFGState, nodes
 from dace.transformation.dataflow import MapFusionVertical, RedundantArray, RedundantSecondArray
 from dace.transformation.passes.vectorization.config import VectorizeConfig
 from dace.transformation.passes.vectorization.enums import ISA
@@ -114,13 +114,33 @@ def front(sdfg: SDFG, width: int | tuple[int, ...], fuse_multiply_add: bool) -> 
     # where it would guard a symbol at run time outside every kernel
     sdfg.replace_dict({name: value for name, value in sdfg.constants.items() if name in sdfg.symbols})
     fuse(sdfg)
+    refuse_short_maps(sdfg, width)
     try:
         vectorize(sdfg, width, fuse_multiply_add)
     except ValueError as error:  # among others a remainder tile, which would be masked: no backend takes one
         raise Unsupported(f"DaCe's vectorizer refuses the tile width {width}: {error}") from error
-    # An extent below the width passes the vectorizer as one masked tile
     if any(isinstance(node, TileMaskGen) for node, _ in sdfg.all_nodes_recursive()):
         raise Unsupported(f"the tile width {width} must divide every elementwise extent: one would be a masked tile")
+
+
+def refuse_short_maps(sdfg: SDFG, width: int | tuple[int, ...]) -> None:
+    """Refuse an elementwise map with an extent below its tile width: the vectorizer leaves it scalar, without an error.
+
+    :raises Unsupported: For the first such map.
+    """
+    widths = width if isinstance(width, tuple) else (width,)
+    for node, state in sdfg.all_nodes_recursive():
+        if not isinstance(node, nodes.MapEntry) or not isinstance(state, SDFGState):
+            continue
+        body = [inner for inner in state.scope_children()[node] if isinstance(inner, nodes.CodeNode | nodes.MapEntry)]
+        if not body or not all(isinstance(inner, nodes.Tasklet) for inner in body):
+            continue  # library nodes and inner maps: a loop over clusters or blocks takes no tile
+        extents = node.map.range.size_exact()
+        for extent, lanes in zip(reversed(extents), reversed(widths), strict=False):
+            if symbolic.simplify(extent < lanes) == True:
+                raise Unsupported(
+                    f"the tile width {width} must divide every elementwise extent: {node.label} has {extent}"
+                )
 
 
 def fuse(sdfg: SDFG) -> None:

@@ -412,6 +412,18 @@ def test_length_the_tile_does_not_divide_is_a_lowering_error() -> None:
         tilelower.lower(odd.to_sdfg(simplify=True), "tensix")
 
 
+def test_an_array_shorter_than_one_tile_is_refused() -> None:
+    """Reproducer (never remove): dace-extended 1.2.0 leaves such a map untiled without an error, and SoftHier got a
+    scalar loop over HBM."""
+
+    @dace.program
+    def short(A: dace.float32[100], B: dace.float32[100], C: dace.float32[100]) -> None:
+        C[:] = A + B
+
+    with pytest.raises(tilelower.Unsupported, match="tile width 256 .* has 100"):
+        tilelower.lower(short.to_sdfg(simplify=True), "softhier")
+
+
 def test_ragged_length_takes_the_widest_tile_that_divides_it() -> None:
     """4000 elements: no tile of 256 divides them, 32 does, so the kernel runs 125 Spatz loops of 32."""
     from alloy.gate.programs import ragged
