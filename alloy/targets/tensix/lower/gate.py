@@ -1,6 +1,6 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The shared gate's programs (:mod:`alloy.gate`, the cases of :mod:`alloy.targets.softhier.lower.gate.programs`) through the
+"""The shared gate's programs (:mod:`alloy.gate`, the cases of :mod:`alloy.gate.programs`) through the
 Tensix kernel split: each case either becomes a Tensix program or is refused with the reason, so one table shows what
 each tile backend lowers.
 
@@ -23,11 +23,29 @@ from dace import data, symbolic
 
 from alloy import tilelower
 from alloy.gate import Case, error
-from alloy.targets.softhier.lower.gate.programs import all_cases
+from alloy.gate.programs import all_cases
 from alloy.targets.tensix.lower import collectives, matmul, ttsim
 from alloy.targets.tensix.lower.backend import Refused
-from alloy.targets.tensix.lower.split import Program, program
-from alloy.targets.tensix.lower.tasks import LANES
+from alloy.targets.tensix.lower.split import LANES, Program, program
+
+
+@dace.program
+def matmul_wide_k(A: dace.float32[64, 96], B: dace.float32[96, 32], C: dace.float32[64, 32]) -> None:
+    C[:] = A @ B
+
+
+def tensix_cases() -> list[Case]:
+    """The shared cases, and a float32 matrix product, which SoftHier's RedMulE (float16) does not take."""
+    rng = numpy.random.default_rng(13)
+    a, b = (rng.uniform(-1, 1, shape).astype(numpy.float32) for shape in ((64, 96), (96, 32)))
+    wide = Case(
+        "float32 matrix product, N != K (64 x 96 by 96 x 32)",
+        lambda: matmul_wide_k.to_sdfg(simplify=True),
+        {"A": a, "B": b},
+        {"C": a.astype(numpy.float64) @ b.astype(numpy.float64)},
+        1e-3,
+    )
+    return [*all_cases(), wide]
 
 
 def task_of(sdfg: dace.SDFG, name: str | None = None) -> dict[str, object]:
@@ -62,7 +80,12 @@ def widths(sdfg: dace.SDFG) -> int | tuple[int, int]:
 def lower(sdfg: dace.SDFG, scalars: dict[str, float], name: str | None = None) -> Program:
     """The Tensix program of ``sdfg`` for ttsim's tt-metal (v08): a collective's NoC kernel, or the shared front and the
     kernel split. ``scalars`` are the values of its scalar arguments. Raises :class:`Refused` when the split does not
-    take it."""
+    take it, and ``ValueError`` unless ``scalars`` names exactly the scalar arguments."""
+    declared = {key for key, desc in sdfg.arrays.items() if isinstance(desc, data.Scalar) and not desc.transient}
+    if wrong := sorted(declared ^ scalars.keys()):
+        raise ValueError(
+            f"{sdfg.name}: scalars takes a value for each of {sorted(declared)}, wrong: {', '.join(wrong)}"
+        )
     task = task_of(sdfg, name)
     if (node := collectives.comm_node(sdfg)) is not None:
         return collectives.program(task, sdfg, node)
@@ -85,7 +108,7 @@ PLANTED = {"planted: vector add is sub": ("vector add", "add_binary_tile", "sub_
 def generated() -> tuple[dict[str, tuple[Case, Program]], dict[str, str]]:
     """Every shared case's Tensix program, and the refusal of every other case."""
     made, refused = {}, {}
-    for case in all_cases():
+    for case in tensix_cases():
         try:
             made[case.name] = (case, lowered(case))
         except tilelower.Unsupported as err:  # each refusal is a row of the table; a crash raises
@@ -130,10 +153,12 @@ def run(root: pathlib.Path, cache: pathlib.Path) -> dict[str, str]:
     return found
 
 
-def main() -> int:
+def main(arguments: list[str]) -> int:
+    if arguments not in ([], ["run"]):
+        raise SystemExit(f"expected no argument or run, got {arguments}")
     made, refused = generated()
     found: dict[str, str] = {}
-    if sys.argv[1:] == ["run"]:
+    if arguments:
         with tempfile.TemporaryDirectory(prefix="alloy_tensix_gate_") as tmp:
             found = run(pathlib.Path(tmp), ttsim.default_cache())
     print("| program | tensix |\n|---|---|")
@@ -145,4 +170,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

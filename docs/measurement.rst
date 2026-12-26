@@ -4,8 +4,7 @@
 Measurement Methodology
 =======================
 
-Every Alloy sweep and A/B study in ``samples/`` follows strict benchmarking hygiene to avoid memory-layout and
-ordering bias (Mytkowicz et al., ASPLOS '09; Hoefler & Belli, SC '15).
+Alloy's timer, and every A/B comparison of builds, avoids memory-layout and ordering bias (Mytkowicz et al., ASPLOS '09; Hoefler & Belli, SC '15).
 
 Buffer Sharing & Ordering
 -------------------------
@@ -25,5 +24,3 @@ Reporting
 * Report medians with distribution-free 95% confidence intervals from order statistics; require non-overlapping
   intervals to declare a win over the reference.
 * Record full environment metadata (CPU/GPU model, compiler versions, flags, problem sizes, thread count).
-* Package standalone A/B studies under ``samples/<name>/`` with generated sources, a self-contained harness, and
-  a concise explanation of the root cause.

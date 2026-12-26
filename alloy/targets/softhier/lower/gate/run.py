@@ -13,8 +13,8 @@ import numpy
 
 from alloy import tilelower
 from alloy.gate import error
+from alloy.gate.programs import all_cases
 from alloy.targets.softhier.lower import program
-from alloy.targets.softhier.lower.gate.programs import all_cases
 
 #: Generated programs with one call swapped, by the case they copy: the check must call each wrong
 PLANTED = {"planted: vector add is sub": ("vector add", "dsh_rvv_add_f32(", "dsh_rvv_sub_f32(")}
@@ -83,8 +83,10 @@ def check(root: pathlib.Path) -> bool:
 
 
 if __name__ == "__main__":
-    command, root = sys.argv[1], pathlib.Path(sys.argv[2])
-    if command == "prepare":
-        prepare(root)
-    else:
-        sys.exit(0 if check(root) else 1)
+    match sys.argv[1:]:
+        case ["prepare", folder]:
+            prepare(pathlib.Path(folder))
+        case ["check", folder]:
+            sys.exit(0 if check(pathlib.Path(folder)) else 1)
+        case other:
+            sys.exit(f"expected prepare <folder> or check <folder>, got {other}")

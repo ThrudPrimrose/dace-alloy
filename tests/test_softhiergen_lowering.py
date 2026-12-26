@@ -3,6 +3,7 @@
 """Lowering and code generation, without the toolchain or the simulator."""
 
 import importlib.util
+from typing import Any
 
 import dace
 import numpy
@@ -52,7 +53,7 @@ def test_column_copy_is_refused() -> None:
         dma.dma_call(node, state, sdfg)
 
 
-def binop_state(kind_b: str) -> tuple[dace.SDFG, dace.SDFGState, dace.nodes.LibraryNode]:
+def binop_state(kind_b: str) -> tuple[dace.SDFG, dace.SDFGState, Any]:
     sdfg = dace.SDFG("binop")
     for name in ("a", "c"):
         sdfg.add_array(name, (64,), dace.float32, storage=storage.TCDM, transient=True)
@@ -69,7 +70,7 @@ def binop_state(kind_b: str) -> tuple[dace.SDFG, dace.SDFGState, dace.nodes.Libr
 def test_scalar_minus_tile_takes_the_reversed_spatz_loop() -> None:
     """s - b is not b - s: the expansion calls the scalar-first loop."""
     sdfg, state, node = binop_state("Tile")
-    tasklet = rvv.ExpandBinopRVV.expansion(node, state, sdfg)
+    tasklet = rvv.binop(node, state, sdfg)
     assert "dsh_rvv_sub_r_f32(_c, (float)(_a), _b, 64);" in tasklet.code.as_string
     assert "dsh_is_compute_core()" in tasklet.code.as_string
 
@@ -79,7 +80,7 @@ def test_tile_in_hbm_is_refused() -> None:
     sdfg, state, node = binop_state("Tile")
     sdfg.arrays["a"].storage = storage.HBM
     with pytest.raises(LoweringError):
-        rvv.ExpandBinopRVV.expansion(node, state, sdfg)
+        rvv.binop(node, state, sdfg)
 
 
 def test_dma_gets_its_wait_and_a_barrier_before_its_reader() -> None:
@@ -142,7 +143,7 @@ def test_relay_through_a_temporary_is_folded() -> None:
     assert not any(isinstance(n, (CopyLibraryNode, dace.nodes.Tasklet)) for n in top)
 
 
-def unop_state(op: str) -> tuple[dace.SDFG, dace.SDFGState, dace.nodes.LibraryNode]:
+def unop_state(op: str) -> tuple[dace.SDFG, dace.SDFGState, Any]:
     sdfg = dace.SDFG("unop")
     for name in ("a", "c"):
         sdfg.add_array(name, (64,), dace.float32, storage=storage.TCDM, transient=True)
@@ -158,9 +159,9 @@ def test_sqrt_is_one_spatz_loop_exp_a_loop_over_the_ladder_kernel_and_sin_is_ref
     """sqrt maps to the vfsqrt loop; exp has no RVV instruction, so it is a scalar loop over the ladder's strict
     float32 kernel in the C unit the folder carries; sin is in neither set, so it is a lowering error."""
     sdfg, state, node = unop_state("sqrt")
-    assert "dsh_rvv_sqrt_f32(_c, _a, 64);" in rvv.ExpandUnopRVV.expansion(node, state, sdfg).code.as_string
+    assert "dsh_rvv_sqrt_f32(_c, _a, 64);" in rvv.unop(node, state, sdfg).code.as_string
     sdfg, state, node = unop_state("exp")
-    assert "dsh_scalar_exp_f32(_c, _a, 64);" in rvv.ExpandUnopRVV.expansion(node, state, sdfg).code.as_string
+    assert "dsh_scalar_exp_f32(_c, _a, 64);" in rvv.unop(node, state, sdfg).code.as_string
     unit = rvv.ladder_unit()
     for fn in rvv.LADDER:
         assert f"    for (int i = 0; i < n; ++i) z[i] = alloy_{fn}_f32_strict(x[i]);" in unit
@@ -171,7 +172,7 @@ def test_sqrt_is_one_spatz_loop_exp_a_loop_over_the_ladder_kernel_and_sin_is_ref
     assert unit.index("#define logf dsh_logf") < unit.index("logf(xs[j])")
     sdfg, state, node = unop_state("sin")
     with pytest.raises(LoweringError):
-        rvv.ExpandUnopRVV.expansion(node, state, sdfg)
+        rvv.unop(node, state, sdfg)
 
 
 def test_2d_kernel_map_runs_every_iteration() -> None:
@@ -223,7 +224,7 @@ def test_collective_in_a_map_of_more_iterations_than_clusters_is_refused() -> No
 
 def test_allgather_output_of_the_input_size_is_refused() -> None:
     """An allgather writes P times its input; an output of the input's size would be overrun."""
-    from alloy.targets.softhier.lower.gate.programs import in_kernel
+    from alloy.gate.programs import in_kernel
 
     with pytest.raises(LoweringError, match="allgather"):
         program.generate(in_kernel(lambda: Allgather("allgather"), 256, 256, False)())
@@ -241,7 +242,7 @@ def test_redmule_accumulator_must_be_the_output_container() -> None:
         state.add_edge(state.add_read(name), None, node, conn, Memlet.from_array(name, sdfg.arrays[name]))
     state.add_edge(node, "_c", state.add_write("c"), None, Memlet.from_array("c", sdfg.arrays["c"]))
     with pytest.raises(LoweringError, match="same container"):
-        redmule.ExpandMMARedMulE.expansion(node, state, sdfg)
+        redmule.mma(node, state, sdfg)
 
 
 def test_redmule_kernel_zeroes_c_passes_m_k_n_and_waits_before_the_store() -> None:
@@ -306,7 +307,7 @@ def test_strided_rows_copy_strides_by_the_step() -> None:
         dma.dma_call(node, state, sdfg)
 
 
-def mma_state(beta: int, cin: str | None) -> tuple[dace.SDFG, dace.SDFGState, dace.nodes.LibraryNode]:
+def mma_state(beta: int, cin: str | None) -> tuple[dace.SDFG, dace.SDFGState, Any]:
     """A 16 x 32 by 32 x 48 TileMMA into the 16 x 48 TCDM array ``c``; ``_cin`` reads ``cin`` when given."""
     sdfg = dace.SDFG("mma")
     for name, shape in (("a", (16, 32)), ("b", (32, 48)), ("c", (16, 48))):
@@ -324,10 +325,10 @@ def mma_state(beta: int, cin: str | None) -> tuple[dace.SDFG, dace.SDFGState, da
 def test_spatz_stores_are_fenced_before_barriers_and_redmule() -> None:
     """Spatz stores land late: each Spatz tasklet ends with dsh_vfence, and RedMulE starts after the fenced fill."""
     sdfg, state, node = binop_state("Tile")
-    code = rvv.ExpandBinopRVV.expansion(node, state, sdfg).code.as_string
+    code = rvv.binop(node, state, sdfg).code.as_string
     assert code.index("dsh_rvv_sub_r_f32(") < code.index("dsh_vfence();")
     sdfg, state, node = mma_state(0, None)
-    code = redmule.ExpandMMARedMulE.expansion(node, state, sdfg).code.as_string
+    code = redmule.mma(node, state, sdfg).code.as_string
     assert code.index("dsh_rvv_fill_f16(") < code.index("dsh_vfence();") < code.index("dsh_redmule_mma(")
 
 
@@ -335,7 +336,7 @@ def test_redmule_accumulator_must_be_the_output_subset() -> None:
     """``_cin`` reading part of c while ``_c`` writes all of it: RedMulE would accumulate onto rows _cin never read."""
     sdfg, state, node = mma_state(1, "c[0:8, 0:48]")
     with pytest.raises(LoweringError, match="same container"):
-        redmule.ExpandMMARedMulE.expansion(node, state, sdfg)
+        redmule.mma(node, state, sdfg)
 
 
 def test_grid_sync_in_a_map_of_more_iterations_than_clusters_is_refused() -> None:
@@ -359,7 +360,7 @@ def test_in_place_gather_is_refused() -> None:
 
 def tile_state(
     dtype: dace.typeclass, node: dace.nodes.LibraryNode, inputs: dict[str, str], output: tuple[str, str]
-) -> tuple[dace.SDFG, dace.SDFGState, dace.nodes.LibraryNode]:
+) -> tuple[dace.SDFG, dace.SDFGState, Any]:
     """``node`` on 64-element TCDM tiles of ``dtype``: ``inputs`` connector -> array, ``output`` (connector, array)."""
     sdfg = dace.SDFG("tile")
     for name in (*inputs.values(), output[1]):
@@ -377,7 +378,7 @@ def test_int32_division_is_refused() -> None:
     node = TileBinop("div", (64,), op="/", kind_a="Tile", kind_b="Tile")
     sdfg, state, node = tile_state(dace.int32, node, {"_a": "a", "_b": "b"}, ("_c", "c"))  # pyright: ignore[reportArgumentType] -- test double
     with pytest.raises(LoweringError, match="division"):
-        rvv.ExpandBinopRVV.expansion(node, state, sdfg)
+        rvv.binop(node, state, sdfg)
 
 
 def test_float16_sum_is_refused() -> None:
@@ -385,12 +386,12 @@ def test_float16_sum_is_refused() -> None:
     node = TileReduce("sum", (64,), op="+")
     sdfg, state, node = tile_state(dace.float16, node, {"_src": "a"}, ("_dst", "s"))  # pyright: ignore[reportArgumentType] -- test double
     with pytest.raises(LoweringError, match="float16 sum"):
-        rvv.ExpandReduceRVV.expansion(node, state, sdfg)
+        rvv.reduce(node, state, sdfg)
 
 
 def test_in_place_update_is_one_kernel_without_an_hbm_temporary() -> None:
     """``y[:] = a * x + y`` writes y in its kernel; no second copy kernel through an HBM array."""
-    from alloy.targets.softhier.lower.gate.programs import axpy
+    from alloy.gate.programs import axpy
 
     code = program.generate(axpy.to_sdfg(simplify=True))
     assert code.count("static void __dsh_kernel_") == 1
@@ -413,7 +414,7 @@ def test_length_the_tile_does_not_divide_is_a_lowering_error() -> None:
 
 def test_ragged_length_takes_the_widest_tile_that_divides_it() -> None:
     """4000 elements: no tile of 256 divides them, 32 does, so the kernel runs 125 Spatz loops of 32."""
-    from alloy.targets.softhier.lower.gate.programs import ragged
+    from alloy.gate.programs import ragged
 
     code = program.generate(ragged.to_sdfg(simplify=True))
     assert "dsh_rvv_fma_f32(y_tile_out, x_tile, z_tile, x_tile_0, 32);" in code
@@ -421,7 +422,7 @@ def test_ragged_length_takes_the_widest_tile_that_divides_it() -> None:
 
 def test_where_is_a_spatz_compare_then_select() -> None:
     """``numpy.where(x < z, x, z)`` compares into a bool tile and selects by it; ``relu`` selects a scalar branch."""
-    from alloy.targets.softhier.lower.gate.programs import relu, where
+    from alloy.gate.programs import relu, where
 
     code = program.generate(where.to_sdfg(simplify=True))
     assert "dsh_rvv_lt_f32(" in code and "dsh_rvv_select_f32(y_tile_out" in code
@@ -430,7 +431,7 @@ def test_where_is_a_spatz_compare_then_select() -> None:
 
 def test_int32_tiles_reach_the_spatz_loops_as_int32_t() -> None:
     """DaCe's int32 is ``int``, rv32 newlib's ``int32_t`` is ``long``: C++ refuses the pointer without the cast."""
-    from alloy.targets.softhier.lower.gate.programs import at_least
+    from alloy.gate.programs import at_least
 
     code = program.generate(at_least.to_sdfg(simplify=True))
     assert "dsh_rvv_ge_i32(y_tile_out, (int32_t*)" in code
@@ -439,7 +440,7 @@ def test_int32_tiles_reach_the_spatz_loops_as_int32_t() -> None:
 def test_a_rooted_collective_keeps_the_copy_that_fills_its_output() -> None:
     """Gather writes its output on the root only: the other clusters store what the init copy loads, so the shared
     front keeps that copy alive."""
-    from alloy.targets.softhier.lower.gate.programs import collective_cases
+    from alloy.gate.programs import collective_cases
 
     (gather,) = [case for case in collective_cases() if case.name == "gather"]
     assert "init_dma" in program.generate(gather.sdfg())
@@ -447,7 +448,7 @@ def test_a_rooted_collective_keeps_the_copy_that_fills_its_output() -> None:
 
 def test_numpy_full_is_the_spatz_fill() -> None:
     """The vectorizer spells ``numpy.full`` as a TileGather of a constant: Spatz fills the tile."""
-    from alloy.targets.softhier.lower.gate.programs import full_where
+    from alloy.gate.programs import full_where
 
     assert "dsh_rvv_fill_f32(" in program.generate(full_where.to_sdfg(simplify=True))
 
@@ -455,7 +456,7 @@ def test_numpy_full_is_the_spatz_fill() -> None:
 def test_a_specialized_cloudsc_nest_lowers_with_its_sizes_as_constants() -> None:
     """KLEV and KLON are specialized, not literal: the tile width and the vectorizer read their values, so no size guard
     is left outside the kernels; the Magnus exponentials are the ladder's exp loops."""
-    from alloy.targets.softhier.lower.gate.cloudsc import cloudsc_cases
+    from alloy.gate.cloudsc import cloudsc_cases
 
     (saturation, *_) = cloudsc_cases()
     code = program.generate(saturation.sdfg())
@@ -465,7 +466,7 @@ def test_a_specialized_cloudsc_nest_lowers_with_its_sizes_as_constants() -> None
 
 def test_cumsum_scans_each_share_and_adds_the_earlier_totals() -> None:
     """A cluster scans its share, the clusters allgather their totals, and each adds the totals before its own."""
-    from alloy.targets.softhier.lower.gate.programs import cumsum
+    from alloy.gate.programs import cumsum
 
     code = program.generate(cumsum.to_sdfg(simplify=True))
     assert "dsh_allgather(" in code

@@ -13,7 +13,7 @@ import pytest
 from dace.config import set_temporary
 from dace.sdfg import nodes
 
-from alloy import gpu
+from alloy import gpu, machine
 from helpers import REDUCTIONS, load_program
 
 NVCC_REPORT = """\
@@ -159,8 +159,8 @@ def test_a_row_of_half_a_wavefront_ranks_below_a_full_one_on_hip_only() -> None:
     half = ((32, 8, 1), gpu.Usage(40, 0, 0), 0.5)
     full = ((64, 4, 1), gpu.Usage(40, 0, 0), 0.5)
 
-    assert gpu.rank_key(*half, gpu.LANES["cuda"]) == gpu.rank_key(*full, gpu.LANES["cuda"])
-    assert gpu.rank_key(*full, gpu.LANES["hip"]) < gpu.rank_key(*half, gpu.LANES["hip"])
+    assert gpu.rank_key(*half, machine.WARP_LANES["cuda"]) == gpu.rank_key(*full, machine.WARP_LANES["cuda"])
+    assert gpu.rank_key(*full, machine.WARP_LANES["hip"]) < gpu.rank_key(*half, machine.WARP_LANES["hip"])
 
 
 def test_the_gpu_form_follows_the_task_language_and_else_the_image() -> None:
@@ -307,7 +307,7 @@ def test_the_gpu_tool_answers_the_ranked_hip_form_the_bench_builds(tmp_path: pat
     from hpcagent_bench.precision import Precision
 
     from alloy.hb_plugin.workbench import CodegenRequest, codegen
-    from alloy.report import Mode
+    from alloy.mode import Mode
 
     request = CodegenRequest(
         kernel="tsvc_2_vpv", mode=Mode.SPECULATIVE, precision=Precision.FP64, folder=str(tmp_path), running={},
@@ -329,8 +329,8 @@ def test_the_build_plugin_compiles_a_gpu_sdfg_with_the_block_the_report_ranks_fi
 
     recorded_compiler(tmp_path, "nvcc", NVCC_RECORDED.replace("8 bytes spill stores", "SPILL bytes spill stores"), 64)
     monkeypatch.setenv("PATH", str(tmp_path), prepend=":")
-    monkeypatch.setattr(gpu, "native_dialect", lambda: "cuda")
-    monkeypatch.setattr(gpu, "native_arch", lambda dialect: "8.9")
+    monkeypatch.setattr(machine, "native_dialect", lambda: "cuda")
+    monkeypatch.setattr(machine, "native_arch", lambda dialect: "8.9")
     compiled: list[tuple[list[gpu.Shape], str]] = []
 
     def dace_build(program: dace.SDFG, **_: object) -> str:
@@ -366,5 +366,14 @@ def test_an_amd_gpu_that_amdgpu_arch_omits_is_found_through_rocminfo(
         tool.chmod(0o755)
     monkeypatch.setenv("PATH", str(tmp_path))
 
-    assert gpu.native_dialect() == "hip"
-    assert gpu.native_arch("hip") == "gfx906"
+    assert machine.native_dialect() == "hip"
+    assert machine.native_arch("hip") == "gfx906"
+
+
+@pytest.mark.parametrize(
+    ("arch", "waves", "reason"),
+    [("gfx803", 8, "gfx8 has no entry in MAX_WAVES"), ("gfx942", None, "names no occupancy")],
+)
+def test_an_amd_occupancy_that_is_not_known_is_an_error(arch: str, waves: int | None, reason: str) -> None:
+    with pytest.raises(ValueError, match=reason):
+        gpu.occupancy(gpu.Usage(24, 0, 0, waves), (64, 1, 1), "hip", arch)

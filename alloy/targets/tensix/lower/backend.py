@@ -78,7 +78,7 @@ class Rule:
     source: str
 
 
-def rule(op: str, version: str = "v06") -> Rule:
+def rule(op: str, version: str) -> Rule:
     """The SFPU row of ``op`` (the FPU reads TF32, about 1e-3 relative) with a passing ttsim run at f32, spelled for
     ``version``. Its most accurate SFPI rung instead where the platform that version runs on measured the row above
     :data:`TASK_RTOL`: the card (tt-metal 0.63) for ``v06``, ttsim (0.8x) for ``v08``, whose run every row passed."""
@@ -177,14 +177,16 @@ def constant(node: nodes.LibraryNode, expr: str | None) -> float:
         raise Refused(f"{node.label}: the symbol {expr} has no value at generation") from err
 
 
-def code(op: str, connectors: tuple[str, ...], value: float = 0.0, version: str = "v06") -> tuple[str, str]:
-    """The init and the call of ``op`` on DST tiles named ``connectors`` for tt-metal ``version``. A fill writes
-    ``value``."""
-    if not math.isfinite(value):
+def code(op: str, connectors: tuple[str, ...], version: str, value: float | None = None) -> tuple[str, str]:
+    """The init and the call of ``op`` on DST tiles named ``connectors`` for tt-metal ``version``. A fill, and
+    only a fill, writes ``value``."""
+    if (value is None) == (op == "broadcast"):
+        raise ValueError(f"{op}: a fill takes a value, and only a fill does; given {value}")
+    if value is not None and not math.isfinite(value):
         raise Refused(f"the constant {value} is not finite: no C literal spells it")
     r = rule(op, version)
     call = place(r.call, r.func, dict(zip(r.dst, connectors, strict=True)))
-    if op == "broadcast":
+    if value is not None:
         found = re.search(r",\s*[-+0-9.eE]+f?\s*\)", call)
         if found is None:
             raise ValueError(f"a fill call names its value: {r.call}")
@@ -206,13 +208,13 @@ CONNECTORS: dict[type[nodes.LibraryNode], tuple[str, ...]] = {
 TILE_NODES = (TileBinop, TileUnop, TileReduce, TileITE, TileGather)
 
 
-def node_code(node: nodes.LibraryNode, version: str = "v06") -> tuple[str, str]:
+def node_code(node: nodes.LibraryNode, version: str) -> tuple[str, str]:
     """``node``'s init and call on DST tiles named by its connectors, for tt-metal ``version``."""
     op = op_of(node)
-    value = 0.0
+    value = None
     if op == "broadcast":
         value = constant(node, node.expr_a if isinstance(node, TileUnop) else node.src_expr)  # pyright: ignore[reportAttributeAccessIssue] -- a TileGather
-    return code(op, CONNECTORS[type(node)], value, version)
+    return code(op, CONNECTORS[type(node)], version, value)
 
 
 def use_tensix(sdfg: dace.SDFG) -> list[tuple[nodes.LibraryNode, dace.SDFGState]]:

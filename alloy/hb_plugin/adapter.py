@@ -12,7 +12,6 @@ import shutil
 import sys
 import tempfile
 import time
-import traceback
 from collections.abc import Callable, Sequence
 
 import dace
@@ -44,7 +43,7 @@ from hpcagent_bench.plugin_api import parse_preset
 from hpcagent_bench.precision import Precision, numpy_dtype
 from hpcagent_bench.spec import RUNGS, BenchSpec
 
-from alloy import api, configuration_matrix, gpu, gpu_build
+from alloy import api, configuration_matrix, gpu, gpu_build, machine
 from alloy.backend import intrinsics
 from alloy.backend.build import Build
 from alloy.backend.sweep import ScopeReport
@@ -53,7 +52,7 @@ from alloy.evaluate.link import Linker
 from alloy.evaluate.verify import Verdict
 from alloy.frontend import inputs, scopes
 from alloy.hb_plugin.episode import PLAIN, EpisodeScope, EpisodeSeconds, Keep, episode, keep_episode, scope_record
-from alloy.report import Mode
+from alloy.mode import Mode
 
 __all__ = [
     "DIALECT",
@@ -276,16 +275,9 @@ def stub_time(answer: ProfileAnswer) -> float:
     raise ValueError(f"no stub time in a {type(report).__name__} profile")
 
 
-#: Scales the kernel's agent-run budget for profile mode (E1b, the tuning-budget curve); 1 is the agent's budget.
-BUDGET_SCALE_ENV = "ALLOY_BUDGET_SCALE"
-
-
 def budget(spec: BenchSpec) -> float:
-    """The seconds profile mode may spend on ``spec``: the kernel's agent-run budget times $ALLOY_BUDGET_SCALE."""
-    scale = float(os.environ.get(BUDGET_SCALE_ENV, "1"))
-    if not scale > 0:
-        raise ValueError(f"{BUDGET_SCALE_ENV}={scale}: a positive factor")
-    return scale * float(resolve_kernel_timeout(spec))
+    """The seconds profile mode may spend on ``spec``: the kernel's agent-run budget."""
+    return float(resolve_kernel_timeout(spec))
 
 
 def judge_client() -> JudgeClient:
@@ -299,21 +291,6 @@ def judge_client() -> JudgeClient:
 def refuse_restricted(task: Task) -> None:
     if task.language not in DIALECT or task.source_mode is SourceMode.RESTRICTED:
         raise NotImplementedError(f"Alloy submits a C/C++ library; got {task.language.text}/{task.source_mode.text}")
-
-
-#: A folder that keeps profile mode's builds, linked programs and screened timings between runs of one kernel, so a
-#: search stopped by its budget or its job resumes where it stopped; one folder per Alloy version.
-RESUME_ENV = "ALLOY_RESUME_DIR"
-
-
-def search_folder(spec: BenchSpec, task: Task, pipeline: str, reference_fp: bool) -> pathlib.Path:
-    """``$ALLOY_RESUME_DIR/<kernel>-<precision>-<pipeline>[-reference_fp]`` when set, else a scratch folder."""
-    root = os.environ.get(RESUME_ENV)
-    if not root:
-        return scratch_folder(spec)
-    out = pathlib.Path(root) / f"{spec.short_name}-{task.precision.value}-{pipeline}{'-reference_fp' * reference_fp}"
-    out.mkdir(parents=True, exist_ok=True)
-    return out
 
 
 def scratch_folder(spec: BenchSpec) -> pathlib.Path:
@@ -344,20 +321,14 @@ def optimize(
         submission = rendered(task, spec, sdfg, deliver)
         record_episode(keep, Mode.PROFILE.value, task, started)
         return submission
-    out, judge = search_folder(spec, task, pipeline, reference_fp), judge_client()
+    out, judge = scratch_folder(spec), judge_client()
     # the plain program's grade first: the pick is compared to it, and its cost is what the pick's grade will take
     scoring = time.monotonic()
-    plain_grade = public_grade(judge, plain(task, spec, pipeline, deliver), task.kernel)
+    plain_grade = grade(judge, plain(task, spec, pipeline, deliver), task.kernel)
     score_cost = time.monotonic() - scoring
     generating = time.monotonic()
     # Alloy's own timer, as the alloy_profile tool's, stopped in time to grade the pick
-    try:
-        result = generated(sdfg, spec, task.precision, matrix, out, time_locally=True, deadline=deadline - score_cost)
-    except Exception:  # timing or verification crashed: the plain program is still a correct submission
-        traceback.print_exc()
-        submission = plain(task, spec, pipeline, deliver)
-        record_episode(keep, Mode.PROFILE.value, task, started, time.monotonic() - generating, 0.0, score_cost)
-        return submission
+    result = generated(sdfg, spec, task.precision, matrix, out, time_locally=True, deadline=deadline - score_cost)
     generate = time.monotonic() - generating
     linker = Linker(result.program, matrix, out)
     references = {rep.scope.symbol: rep.builds[0] for rep in result.scopes}
@@ -468,30 +439,29 @@ def graded_pick[B](
     pick."""
     if chosen == references:
         return None
-    plain_grade = (lambda: baseline) if baseline is not None else (lambda: judge.score(plain_program(), kernel))
-    return chosen if faster_correct(judge, lambda: build(chosen), plain_grade, kernel) else None
+    return chosen if faster_correct(judge, lambda: build(chosen), baseline or plain_program, kernel) else None
 
 
-def public_grade(judge: JudgeClient, submission: Submission, kernel: str) -> ScorePreview | None:
-    """``/score`` of ``submission``, or None when the judge does not answer."""
+def grade(judge: JudgeClient, submission: Submission, kernel: str) -> ScorePreview | None:
+    """``/score`` of ``submission``, or None, with the reason on stderr, when the judge gives no grade."""
     try:
         return judge.score(submission, kernel)
-    except (OSError, RuntimeError, ValueError):
+    except (OSError, RuntimeError, ValueError) as exc:
+        print(f"alloy: {kernel}: the judge gave no grade: {exc}", file=sys.stderr, flush=True)
         return None
 
 
 def faster_correct(
-    judge: JudgeClient, pick: Callable[[], Submission], baseline: Callable[[], ScorePreview] | None, kernel: str
+    judge: JudgeClient, pick: Callable[[], Submission], baseline: Callable[[], Submission] | ScorePreview, kernel: str
 ) -> bool:
-    """Whether ``pick`` grades correct and no slower than ``baseline``'s grade (if any). A judge that does not
-    answer keeps the plain program, the library that is safe without a grade. The pick is graded first: the baseline
-    may build into the .so they share."""
-    try:
-        graded = judge.score(pick(), kernel)
-        reference = baseline() if baseline is not None else None
-    except (OSError, RuntimeError, ValueError):
+    """Whether ``pick`` grades correct and no slower than ``baseline`` (a program to grade, or its grade). Without
+    both grades the plain program is kept, the library that is safe without one. A submission that does not build
+    raises. The pick is graded first: the baseline may build into the .so they share."""
+    graded = grade(judge, pick(), kernel)
+    if graded is None or not graded.correct:
         return False
-    return graded.correct and (reference is None or not reference.correct or graded.speedup >= reference.speedup)
+    reference = grade(judge, baseline(), kernel) if callable(baseline) else baseline
+    return reference is not None and (not reference.correct or graded.speedup >= reference.speedup)
 
 
 #: A GPU image -> the dialect of its device: the bench's GPU form is rendered in it (``dace_emit.device_units``) and
@@ -584,7 +554,7 @@ def gpu_scopes(shapes: dict[int, gpu.Shape], delivered: bool, note: str) -> tupl
 
 def gpu_arch(dialect: str) -> str:
     """This device's target as a compiler spells it: ``sm_89`` for CUDA, the ``gfx`` name for HIP."""
-    arch = gpu.native_arch(dialect)
+    arch = machine.native_arch(dialect)
     return f"sm_{arch.replace('.', '')}" if dialect == "cuda" else arch
 
 
@@ -637,7 +607,7 @@ def profile_gpu(task: Task, pipeline: str, keep: Keep, folder: pathlib.Path | No
     judge, size = judge_client(), fast_size(config.current().service.preset)
     default = device_submission(task, spec, run({}), form_dialect(task), folder)
     try:
-        _, picks = gpu.speculate(run, dialect, gpu.native_arch(dialect))
+        _, picks = gpu.speculate(run, dialect, machine.native_arch(dialect))
     except (OSError, RuntimeError, ValueError) as exc:
         print(f"alloy: {spec.short_name}: no speculated threadblocks, default kept: {exc}", file=sys.stderr, flush=True)
         record_episode(keep, "gpu-profile", task, started, scopes=gpu_scopes({}, False, f"no speculated blocks: {exc}"))
@@ -679,7 +649,7 @@ def profile_gpu(task: Task, pipeline: str, keep: Keep, folder: pathlib.Path | No
         best = best if best is not None else timed(program)
         if best is not None and seconds < best:
             best, chosen, build_name = seconds, library, result.candidate.name
-    kept = faster_correct(judge, lambda: chosen, lambda: judge.score(default, task.kernel), task.kernel)
+    kept = faster_correct(judge, lambda: chosen, lambda: default, task.kernel)
     note = f"profiled, device build {build_name}" if kept else "graded slower or wrong: the pipeline's blocks"
     record_episode(keep, "gpu-profile", task, started, stubs=len(costs), scopes=gpu_scopes(shapes, kept, note))
     return chosen if kept else default
@@ -707,7 +677,7 @@ def speculative_gpu(task: Task, pipeline: str, keep: Keep, folder: pathlib.Path 
     dialect, run = gpu_dialect(task), gpu_pipeline(task, spec, pipeline)
     blocks: dict[int, gpu.Shape] = {}
     try:
-        program, picks = gpu.speculate(run, dialect, gpu.native_arch(dialect))
+        program, picks = gpu.speculate(run, dialect, machine.native_arch(dialect))
         blocks = {ordinal: pick.shape for ordinal, pick in picks.items()}
         print(f"alloy: {spec.short_name}: threadblocks {blocks}", file=sys.stderr, flush=True)
         chosen, build_name = speculated_library(task, spec, program, folder)

@@ -4,26 +4,20 @@
 Architecture & Design
 =====================
 
-Alloy is a per-scope code generation backend for DaCe paired with an execution-checked cross-ISA lookup. Each
-outlined scope is compiled across a matrix of candidate configurations, verified against a reference build,
-ranked either by measurement (profile mode) or by a static roofline model (speculative mode), and linked into
-one program.
+Each outlined scope is compiled across a matrix of configurations, verified against a reference build, ranked by
+measurement (profile mode) or by a roofline model (speculative mode), and linked into one program.
 
 Entry Points
 ------------
 
-1. **DaCe build plugin** (:mod:`alloy.dace_backend`): hooks into ``SDFG.compile()`` when DaCe's
-   ``compiler.build_plugin`` is set to ``alloy-speculative``. Returns a standard ``CompiledSDFG`` linked from
-   per-scope archives. Repeated compiles with matching :func:`~alloy.dace_backend.build_key` reuse cached builds.
-   Without a manifest, speculative mode verifies on SDFG-derived draws when all inputs are domain-safe
-   (:func:`~alloy.frontend.inputs.domain_gap`), otherwise shipping each scope's default build.
-2. **Programmatic API** (:func:`alloy.api.generate`): supports ``profile``, ``speculative``, and ``reference``
-   modes with optional manifests, custom matrices, running sizes, and edited scope sources.
-3. **HPCAgent-Bench plugin & MCP server** (``alloy/hb_plugin``, :mod:`alloy.mcpserver`): exposes
-   ``alloy_profile``, ``alloy_speculative``, ``alloy_reference``, ``alloy_sweep``, and ``alloy_isa`` over stdio
-   or inside HPCAgent-Bench, accepting NumPy/SDFGs or canonical C lifted via :mod:`alloy.frontend.cnumpy`.
-4. **Tile accelerator backends** (:doc:`tile_backends`, :doc:`softhiergen`): lower DaCe tile SDFGs to
-   Tenstorrent Tensix and SoftHier v1.
+1. **Python** (:func:`alloy.api.generate`): modes ``profile``, ``speculative`` and ``reference``.
+2. **DaCe build plugin** (:mod:`alloy.dace_backend`): ``SDFG.compile()`` with ``compiler.build_plugin`` set to
+   ``alloy-speculative`` returns a normal ``CompiledSDFG``. An unchanged program reuses its build. Without a
+   manifest, the inputs to verify on are drawn from the SDFG, which needs the ``bench`` extra. A program whose inputs
+   have a domain raises :class:`~alloy.api.Unverifiable`.
+3. **HPCAgent-Bench plugin and MCP server** (``alloy/hb_plugin``, :mod:`alloy.mcpserver`): the modes and the ISA
+   lookup as tools.
+4. **Tile backends** (:doc:`tile_backends`): a separate path that lowers tile SDFGs to accelerators.
 
 CPU Sweep Axes
 --------------

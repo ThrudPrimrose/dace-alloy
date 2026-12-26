@@ -8,6 +8,10 @@ import pathlib
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from alloy.flavour import extended_only
+
+extended_only("alloy.api")
+
 import dace
 
 from alloy import configuration_matrix, guidance, machine, report
@@ -24,7 +28,7 @@ from alloy.frontend.inputs import Manifest
 from alloy.frontend.scopes import Program
 from alloy.heuristics import predict, ranges
 from alloy.heuristics.predict import Predictions
-from alloy.report import Mode
+from alloy.mode import Mode
 
 #: Fuzz draws candidates are verified on.
 ITERATIONS = 2
@@ -32,6 +36,10 @@ ITERATIONS = 2
 
 class NothingToGenerate(ValueError):
     """The program has no scope Alloy can take."""
+
+
+class Unverifiable(ValueError):
+    """Speculative mode has no inputs to verify candidates on, so it cannot tell a right build from a wrong one."""
 
 
 class NotAScope(ValueError):
@@ -56,19 +64,22 @@ class Result:
     advice: dict[str, str] | None = None
 
 
-def test_cases(program: Program, manifest: Manifest | None) -> verify.Cases | None:
+def test_cases(program: Program, manifest: Manifest | None) -> verify.Cases:
     """Build verification test cases from ``manifest`` or derive domain-safe draws from ``program``.
 
     :param program: Outlined program to verify.
     :param manifest: Optional benchmark manifest supplying input distributions and tolerances.
-    :return: Verification cases, or ``None`` if no manifest is given and inputs cannot be safely derived.
+    :return: Verification cases.
+    :raises Unverifiable: If no manifest is given and inputs cannot be safely derived.
     """
     if manifest is not None:
         draws = [inputs.draw(manifest, i) for i in range(ITERATIONS)]
         return verify.Cases(draws, manifest.outputs, inputs.grading(manifest))
     original = program.original
-    if inputs.domain_gap(original) or importlib.util.find_spec("hpcagent_bench") is None:
-        return None
+    if gap := inputs.domain_gap(original):
+        raise Unverifiable(f"{original.name}: {gap}, so its inputs need a manifest (or take mode=Mode.REFERENCE)")
+    if importlib.util.find_spec("hpcagent_bench") is None:
+        raise Unverifiable(f"{original.name}: drawing its inputs needs HPCAgent-Bench: install `dace-alloy[bench]`")
     return verify.Cases([inputs.derived_draw(original, i) for i in range(ITERATIONS)], inputs.derived_outputs(original))
 
 
@@ -108,23 +119,21 @@ def roofline_sizes(program: Program, manifest: Manifest | None, matrix: Matrix) 
 
 def predicted_winners(
     reports: list[ScopeReport],
-    verification: Verification | None,
+    verification: Verification,
     predicted: Predictions,
     matrix: Matrix,
     *,
     finite_inputs: bool,
 ) -> dict[str, Build]:
-    """Select each scope's predicted winner (falling back to the default build when unverified).
+    """Select each scope's predicted winner.
 
     :param reports: Per-scope build reports.
-    :param verification: Candidate verification results, or ``None`` if verification was skipped.
+    :param verification: Candidate verification results.
     :param predicted: Roofline predictions across scope builds.
     :param matrix: Configuration matrix.
     :param finite_inputs: Whether inputs are guaranteed finite (no NaN or Inf).
     :return: Mapping from scope symbol to chosen :class:`~alloy.backend.build.Build`.
     """
-    if verification is None:
-        return {rep.scope.symbol: rep.builds[0] for rep in reports}
     verdicts = verification.verdicts
     return {
         rep.scope.symbol: predict.choose(
@@ -178,6 +187,8 @@ def selected(
     if mode == Mode.REFERENCE:  # the reference is what every other build is verified against
         return {r.scope.symbol: r.builds[0] for r in reports}, None, None
     if mode == Mode.SPECULATIVE:
+        if verification is None:
+            raise ValueError("speculative mode picks among verified builds, and nothing was verified")
         known = known_sizes(program, running)
         sizes = known if known is not None else roofline_sizes(program, manifest, matrix)
         predicted = predict.predictions(reports, matrix, sizes, known is not None)
@@ -216,6 +227,7 @@ def generate(
     :return: Structured :class:`Result` containing scope reports, verdicts, timings/predictions, winners, and advice.
     :raises NothingToGenerate: If ``sdfg`` contains no top-level scope to outline.
     :raises NotAScope: If ``sources`` references an unknown scope symbol.
+    :raises Unverifiable: If ``SPECULATIVE`` mode has no manifest and cannot derive inputs.
     :raises ValueError: If ``PROFILE`` mode is requested without a manifest.
     """
     matrix = matrix or configuration_matrix.load()
@@ -227,6 +239,8 @@ def generate(
     if unknown := sorted(set(sources or {}) - {scope.symbol for scope in program.scopes}):
         symbols = ", ".join(scope.symbol for scope in program.scopes)
         raise NotAScope(f"{', '.join(unknown)}: no scope of {sdfg.name} has that symbol; its scopes: {symbols}")
+    # the reference build alone needs no check: every other build is verified against it
+    cases = None if mode == Mode.REFERENCE and manifest is None else test_cases(program, manifest)
     out.mkdir(parents=True, exist_ok=True)
     declared = ranges.declared(manifest.spec.init.domains) if manifest is not None and manifest.spec.init else {}
     reports = sweep.run(
@@ -239,7 +253,6 @@ def generate(
         reference_only=mode == Mode.REFERENCE,
     )
     best, commands, picked = None, None, None
-    cases = test_cases(program, manifest)
     verification = verify.verify(program, matrix, reports, cases, out) if cases is not None else None
     linker = Linker(program, matrix, out)
     winners, timings, predicted = selected(

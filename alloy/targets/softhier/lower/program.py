@@ -21,8 +21,10 @@ from dace import config, data, dtypes
 from dace.sdfg import SDFG
 
 from alloy.records import RECORD, dumped_json, validated_json
+from alloy.targets.softhier import isa
+from alloy.targets.softhier.isa import TARGET
 from alloy.targets.softhier.lower import hbm, passes, storage
-from alloy.targets.softhier.lower.arch import TARGET, V1, node_bases
+from alloy.targets.softhier.lower.arch import V1, node_bases
 from alloy.targets.softhier.lower.codegen.target import SoftHierCodeGen, static_size
 from alloy.targets.softhier.lower.library import rvv
 
@@ -31,41 +33,15 @@ RUNTIME = pathlib.Path(__file__).parent / "runtime" / "include"
 #: A program's arguments by name: an array, or a NumPy scalar for a scalar argument.
 Inputs = Mapping[str, numpy.ndarray | numpy.generic]
 
-#: The SDK's compile flags (runtime/CMakeLists.txt) with zvfh, as Alloy's rows build, without -ffast-math: it lets GCC
-#: assume no NaN or infinity.
-FLAGS = (
-    "-mabi=ilp32d -mcmodel=medlow -march=rv32imafdv_zfh_zvfh -O3 -fno-builtin -fno-tree-vectorize "
-    "-fno-common -ffunction-sections"
-)
+#: The flags Alloy's rows build with, without -ffast-math: it lets GCC assume no NaN or infinity.
+FLAGS = " ".join(flag for flag in isa.FLAGS if flag != "-ffast-math")
 CXX_FLAGS = "-std=c++17 -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -ffreestanding"
 #: The TCDM buffer main dumps arrays through, in 32-bit words.
 DUMP_WORDS = 4096
 
-BUILD_RUN = f"""#!/bin/bash
-# Builds and runs the program in this folder: SOFTHIER_SDK set, the toolchain on PATH; `build` skips the run.
-set -eo pipefail
-cd "$(dirname "$0")"
-SDK=$SOFTHIER_SDK/runtime/runtime
-riscv32-unknown-elf-g++ {FLAGS} {CXX_FLAGS} -I include -c kernels.cpp -o kernels.o
-riscv32-unknown-elf-gcc {FLAGS} -I $SDK/include -I include -c main.c -o main.o
-riscv32-unknown-elf-gcc {FLAGS} -I $SDK/include -T $SDK/flex_memory.ld -nostartfiles -Wl,--gc-sections \\
-    -o softhier.elf $SDK/flex_start.s main.o kernels.o -lm
-# The linker script's regions are larger than the memories: everything linked to L3 must fit the instruction memory,
-# .l1 the TCDM from its origin 0x10
-riscv32-unknown-elf-size -A softhier.elf | awk -v base={V1.instruction_mem_base} -v code={V1.instruction_mem_size} \\
-    -v hbm={V1.hbm_start_base} -v l1={V1.cluster_tcdm_size - 0x10} '
-    $3 !~ /^[0-9]+$/ {{ next }}
-    $1 == ".l1" && $2 > l1 {{ print ".l1 holds " $2 " bytes, the TCDM " l1; bad = 1 }}
-    $3 >= base && $3 < hbm && $3 + $2 - base > code {{
-        print $1 " ends " $3 + $2 - base " bytes in, the instruction memory holds " code; bad = 1
-    }}
-    END {{ exit bad }}'
-echo DSH-BUILT
-[ "$1" = build ] && exit 0
-SOFTHIER_ARCH_FILE=$PWD/arch.py timeout 1800 gvsoc --target={TARGET} --binary softhier.elf --work-dir $PWD run \\
-    > gvsoc.out 2>&1
-echo DSH-RAN
-"""
+#: Runs ``softhier.elf`` of the current folder on GVSoC.
+GVSOC_RUN = f"""SOFTHIER_ARCH_FILE=$PWD/arch.py timeout 1800 gvsoc --target={TARGET} --binary softhier.elf --work-dir $PWD run \\
+    > gvsoc.out 2>&1"""
 
 
 def link_script(nodes: int) -> str:
@@ -92,13 +68,33 @@ def link_script(nodes: int) -> str:
 
 
 def build_run(nodes: int) -> str:
-    """``build_run.sh`` for a program whose placed arrays span ``nodes`` HBM nodes (1: only ``.hbm``)."""
-    if nodes <= 1:
-        return BUILD_RUN
-    script = BUILD_RUN.replace("-T $SDK/flex_memory.ld", "-T link.ld")
-    return script.replace(
-        "SDK=$SOFTHIER_SDK/runtime/runtime\n", f"SDK=$SOFTHIER_SDK/runtime/runtime\n{link_script(nodes)}\n"
-    )
+    """``build_run.sh`` for a program whose placed arrays span ``nodes`` HBM nodes (1: only ``.hbm``, which the SDK's
+    own linker script holds)."""
+    script, write_script = ("link.ld", link_script(nodes) + "\n") if nodes > 1 else ("$SDK/flex_memory.ld", "")
+    return f"""#!/bin/bash
+# Builds and runs the program in this folder: SOFTHIER_SDK set, the toolchain on PATH; `build` skips the run.
+set -eo pipefail
+cd "$(dirname "$0")"
+SDK=$SOFTHIER_SDK/runtime/runtime
+{write_script}riscv32-unknown-elf-g++ {FLAGS} {CXX_FLAGS} -I include -c kernels.cpp -o kernels.o
+riscv32-unknown-elf-gcc {FLAGS} -I $SDK/include -I include -c main.c -o main.o
+riscv32-unknown-elf-gcc {FLAGS} -I $SDK/include -T {script} -nostartfiles -Wl,--gc-sections \\
+    -o softhier.elf $SDK/flex_start.s main.o kernels.o -lm
+# The linker script's regions are larger than the memories: everything linked to L3 must fit the instruction memory,
+# .l1 the TCDM from its origin 0x10
+riscv32-unknown-elf-size -A softhier.elf | awk -v base={V1.instruction_mem_base} -v code={V1.instruction_mem_size} \\
+    -v hbm={V1.hbm_start_base} -v l1={V1.cluster_tcdm_size - 0x10} '
+    $3 !~ /^[0-9]+$/ {{ next }}
+    $1 == ".l1" && $2 > l1 {{ print ".l1 holds " $2 " bytes, the TCDM " l1; bad = 1 }}
+    $3 >= base && $3 < hbm && $3 + $2 - base > code {{
+        print $1 " ends " $3 + $2 - base " bytes in, the instruction memory holds " code; bad = 1
+    }}
+    END {{ exit bad }}'
+echo DSH-BUILT
+[ "$1" = build ] && exit 0
+{GVSOC_RUN}
+echo DSH-RAN
+"""
 
 
 def generate(sdfg: SDFG, tile: int = 256) -> str:
@@ -163,21 +159,40 @@ class Meta:
     arrays: tuple[Dumped, ...]
 
 
+def argument_values(sdfg: SDFG, inputs: Inputs) -> dict[str, numpy.ndarray]:
+    """The value of every argument of ``sdfg`` before it runs. An array the program only writes may be left out of
+    ``inputs`` and starts as zeros.
+
+    :raises ValueError: If ``inputs`` names no argument, leaves out a scalar or an array the program reads, or gives a
+        value of another shape or element type."""
+    arguments = {name: desc for name, desc in sdfg.arrays.items() if not desc.transient}
+    if unknown := sorted(inputs.keys() - arguments.keys()):
+        raise ValueError(f"{sdfg.name}: no argument {', '.join(unknown)}; its arguments: {', '.join(arguments)}")
+    read, _ = sdfg.read_and_write_sets()
+    scalars = {name for name, desc in arguments.items() if isinstance(desc, data.Scalar)}
+    if missing := sorted((scalars | (read & arguments.keys())) - inputs.keys()):
+        raise ValueError(f"{sdfg.name}: reads {', '.join(missing)}, which the inputs do not give")
+    values = {}
+    for name, desc in arguments.items():
+        shape = () if name in scalars else tuple(int(hbm.value(size, sdfg.constants)) for size in desc.shape)
+        dtype = desc.dtype.as_numpy_dtype()
+        value = numpy.asarray(inputs[name]) if name in inputs else numpy.zeros(shape, dtype)
+        if value.shape != shape or value.dtype != dtype:
+            raise ValueError(f"{name}: given {value.dtype} {value.shape}, the program takes {dtype} {shape}")
+        values[name] = value
+    return values
+
+
 def main_unit(sdfg: SDFG, inputs: Inputs) -> tuple[str, Meta]:
     """``main.c`` and the metadata of the arrays it dumps, in dump order."""
     data_lines: list[str] = []
     dumps: list[str] = []
     meta: list[Dumped] = []
-    for name, desc in sdfg.arrays.items():
-        if desc.transient:
-            continue
+    for name, array in argument_values(sdfg, inputs).items():
+        desc = sdfg.arrays[name]
         if isinstance(desc, data.Scalar):
-            value = desc.dtype.as_numpy_dtype().type(inputs[name])
-            data_lines.append(f"const {c_type(desc.dtype)} {name} = {scalar_literal(value)};")
+            data_lines.append(f"const {c_type(desc.dtype)} {name} = {scalar_literal(array.flat[0])};")
             continue
-        array = numpy.zeros(desc.shape, dtype=desc.dtype.as_numpy_dtype())
-        if name in inputs:
-            array[...] = inputs[name]
         if isinstance(desc, data.Array) and hbm.placed(desc) is not None:
             lines, calls, positions = placed_shares(name, desc, array, sdfg.constants)
             data_lines += lines
@@ -265,14 +280,14 @@ def write_folder(folder: pathlib.Path, sdfg: SDFG, kernels: str, inputs: Inputs)
     used = sum(
         -(-static_size(desc, name) * desc.dtype.bytes // 64) * 64
         for name, desc in hbm_arrays.items()
-        if desc.placement is None  # pyright: ignore[reportUnnecessaryComparison] -- DaCe's annotation
+        if hbm.placed(desc) is None
     )
     if used > west:
         raise ValueError(f"{sdfg.name}: its HBM arrays take {used} bytes, the west HBM channels hold {west}")
     # Each node holds its shares of the placed arrays; node 0 also the .hbm arrays
     per_node = [used] + [0] * (len(node_bases()) - 1)
     for name, desc in hbm_arrays.items():
-        if desc.placement is not None:  # pyright: ignore[reportUnnecessaryComparison] -- DaCe's annotation
+        if hbm.placed(desc) is not None:
             for node in range(hbm.node_count(name, desc, sdfg.constants)):
                 per_node[node] += hbm.share_size(desc, sdfg.constants) * desc.dtype.bytes
     nodes = max((node + 1 for node, size in enumerate(per_node) if size), default=1)
@@ -283,7 +298,7 @@ def write_folder(folder: pathlib.Path, sdfg: SDFG, kernels: str, inputs: Inputs)
     source, meta = main_unit(sdfg, inputs)
     (folder / "main.c").write_text(source)
     (folder / "meta.json").write_text(dumped_json(meta))
-    (folder / "arch.py").write_text(V1.to_arch_py())
+    (folder / "arch.py").write_text(isa.arch())
     shutil.copytree(RUNTIME, folder / "include", dirs_exist_ok=True)
     (folder / "include" / "softhiergen" / "dsh_ladder.c").write_text(rvv.ladder_unit())
     script = folder / "build_run.sh"
@@ -295,13 +310,15 @@ def read_results(folder: pathlib.Path) -> tuple[dict[str, numpy.ndarray], int]:
     """The arrays ``main`` dumped and the cycles of ``__dsh_program`` on cluster 0, core 0."""
     text = (folder / "gvsoc.out").read_text()
     found: dict[str, list[int]] = {}
-    cycles = -1
+    cycles: int | None = None
     for line in text.splitlines():
         parts = line.split()
         if line.startswith("DSH ") and len(parts) == 3:
             found.setdefault(parts[1], []).append(int(parts[2], 16))
         elif line.startswith("DSH-CYCLES "):
             cycles = int(parts[1])
+    if cycles is None:
+        raise ValueError(f"{folder}: the run printed no cycle count")
     arrays = {}
     for entry in validated_json(Meta, folder / "meta.json").arrays:
         dtype = numpy.dtype(entry.dtype)

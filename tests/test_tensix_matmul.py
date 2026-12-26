@@ -5,7 +5,7 @@
 import dace
 import numpy
 
-from alloy.targets.softhier.lower.gate.programs import gemm
+from alloy.gate.programs import gemm
 from alloy.targets.tensix.lower import gate, matmul
 
 

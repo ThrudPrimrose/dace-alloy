@@ -6,11 +6,11 @@ The transfer is asynchronous: the ``DmaWait`` node that :mod:`alloy.targets.soft
 """
 
 import math
-from typing import Any, ClassVar
+from typing import Any
 
 import dace
 import sympy
-from dace import data, library, symbolic
+from dace import data, symbolic
 from dace.codegen.targets.cpp import sym2cpp
 from dace.libraries.standard.nodes.copy import CopyLibraryNode
 from dace.libraries.standard.nodes.copy.common import INPUT_CONNECTOR_NAME, OUTPUT_CONNECTOR_NAME
@@ -19,10 +19,16 @@ from dace.memlet import Memlet
 from dace.sdfg import nodes
 from dace.sdfg.graph import MultiConnectorEdge
 from dace.subsets import Range
-from dace.transformation.transformation import ExpandTransformation
 
 from alloy.targets.softhier.lower import hbm
-from alloy.targets.softhier.lower.library.common import DMA_CORE, LoweringError, edge_desc, guarded_tasklet, pointer_to
+from alloy.targets.softhier.lower.library.common import (
+    DMA_CORE,
+    LoweringError,
+    edge_desc,
+    guarded_tasklet,
+    pointer_to,
+    register,
+)
 
 IMPLEMENTATION = "SoftHierDMA"
 
@@ -191,7 +197,8 @@ def transfer(label: str, addresses: str, src_rows: Rows, dst_rows: Rows, size: i
     return f"dsh_dma_2d({addresses}, {row * size}, {dst_rows[2] * size}, {src_rows[2] * size}, {rows});"
 
 
-def expand(node: CopyLibraryNode, state: dace.SDFGState, sdfg: dace.SDFG) -> dace.nodes.Tasklet:
+def expand(node: CopyLibraryNode, state: dace.SDFGState, sdfg: dace.SDFG) -> nodes.Tasklet:
+    """:func:`dma_call` on the DMA core."""
     src, dst = copy_edges(node, state)
     return guarded_tasklet(
         f"{node.label}_dma",
@@ -202,19 +209,5 @@ def expand(node: CopyLibraryNode, state: dace.SDFGState, sdfg: dace.SDFG) -> dac
     )
 
 
-@library.register_expansion(CopyLibraryNode, IMPLEMENTATION)  # pyright: ignore[reportArgumentType] -- DaCe's annotation
-class ExpandCopyDMA(ExpandTransformation):
-    environments: ClassVar[list[type]] = []
-
-    @staticmethod
-    def expansion(node: CopyLibraryNode, parent_state: dace.SDFGState, parent_sdfg: dace.SDFG) -> dace.nodes.Tasklet:
-        return expand(node, parent_state, parent_sdfg)
-
-
-@library.register_expansion(MaskedCopyLibraryNode, IMPLEMENTATION)  # pyright: ignore[reportArgumentType] -- DaCe's annotation
-class ExpandMaskedCopyDMA(ExpandTransformation):
-    environments: ClassVar[list[type]] = []
-
-    @staticmethod
-    def expansion(node: CopyLibraryNode, parent_state: dace.SDFGState, parent_sdfg: dace.SDFG) -> dace.nodes.Tasklet:
-        return expand(node, parent_state, parent_sdfg)
+for node_type in (CopyLibraryNode, MaskedCopyLibraryNode):
+    register(node_type, IMPLEMENTATION, expand)

@@ -24,6 +24,10 @@ import sys
 import tempfile
 from typing import TypedDict, Unpack
 
+from alloy.flavour import extended_only
+
+extended_only("alloy.dace_backend")
+
 import dace
 from dace.codegen import compiler
 from dace.codegen.compiled_sdfg import CompiledSDFG
@@ -33,7 +37,7 @@ from alloy import api, configuration_matrix, gpu, machine
 from alloy.configuration_matrix import Matrix
 from alloy.evaluate.link import Linker, built
 from alloy.frontend.inputs import Manifest
-from alloy.report import Mode
+from alloy.mode import Mode
 
 #: The worker's exit code when no scope outlines, so DaCe's own build applies.
 NOTHING_TO_GENERATE = 4
@@ -243,8 +247,8 @@ def gpu_speculative(
     :param return_program_handle: If ``True``, return the loaded ``CompiledSDFG`` handle.
     :return: Compiled SDFG handle, or ``None``.
     """
-    dialect = gpu.native_dialect()
-    arch = gpu.native_arch(dialect)
+    dialect = machine.native_dialect()
+    arch = machine.native_arch(dialect)
 
     def pipeline(shapes: dict[int, gpu.Shape]) -> dace.SDFG:
         program = copy.deepcopy(sdfg)
@@ -267,6 +271,8 @@ def speculative(sdfg: dace.SDFG, **compile_args: Unpack[CompileArgs]) -> Compile
     :return: Compiled SDFG handle, or ``None``.
     """
     if gpu.device_maps(sdfg):
+        if cpu_only := sorted(compile_args.keys() & {"manifest", "matrix", "out", "finite_inputs", "running"}):
+            raise ValueError(f"{sdfg.name}: {', '.join(cpu_only)} apply to a CPU sweep, and this SDFG has GPU maps")
         return gpu_speculative(
             sdfg,
             compile_args.get("output_file"),

@@ -38,7 +38,7 @@ from alloy.hb_plugin.episode import ToolCall, append_tool_call, file_hash
 from alloy.hb_plugin.workbench import CodegenAnswer, CodegenRequest, codegen
 from alloy.isa import query
 from alloy.machine import pin_worker
-from alloy.report import Mode
+from alloy.mode import Mode
 
 ROUTE = "alloy"
 #: The route of the ``alloy_isa`` tool: a table query, outside the modes and the device slot.

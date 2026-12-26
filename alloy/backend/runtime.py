@@ -77,11 +77,6 @@ def openmp_needs(obj: pathlib.Path) -> frozenset[str]:
     return frozenset(s for s in symbols(obj, "-u") if OPENMP_SYMBOL.match(s))
 
 
-def unresolved(obj: pathlib.Path, library: pathlib.Path) -> list[str]:
-    """OpenMP symbols ``obj`` needs that ``library`` does not export; empty means the two link."""
-    return sorted(openmp_needs(obj) - exported(library))
-
-
 def link_flags(library: pathlib.Path, soname: str) -> list[str]:
     """Link ``library`` and find it again at load time; the rpath is a DT_RUNPATH, which ``LD_LIBRARY_PATH`` beats (a
     DT_RPATH would load this runtime beside the one the grading process runs on, the second pinned to one core)."""

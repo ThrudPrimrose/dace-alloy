@@ -10,8 +10,10 @@ import pathlib
 import shutil
 import sys
 
-from alloy.targets.softhier.lower.arch import TARGET, V1, node_bases
-from alloy.targets.softhier.lower.program import FLAGS, RUNTIME, link_script
+from alloy.targets.softhier import isa
+from alloy.targets.softhier.lower import hbm
+from alloy.targets.softhier.lower.arch import node_bases
+from alloy.targets.softhier.lower.program import FLAGS, GVSOC_RUN, RUNTIME, link_script
 
 WORDS = 1024
 
@@ -20,8 +22,9 @@ def main_c(nodes: list[tuple[str, int]]) -> str:
     arrays = []
     for k, _ in enumerate(nodes):
         body = ", ".join(f"0x{(k << 16) | i:x}u" for i in range(WORDS))
-        section = ".hbm" if k == 0 else f".dsh_hbm{k}"
-        arrays.append(f'__attribute__((section("{section}"), aligned(64))) uint32_t node{k}[{2 * WORDS}] = {{{body}}};')
+        arrays.append(
+            f'__attribute__((section("{hbm.section(k)}"), aligned(64))) uint32_t node{k}[{2 * WORDS}] = {{{body}}};'
+        )
     table = ", ".join(f"node{k}" for k in range(len(nodes)))
     names = ", ".join(f'"{name}"' for name, _ in nodes)
     return f"""#include <stdint.h>
@@ -106,8 +109,7 @@ SDK=$SOFTHIER_SDK/runtime/runtime
 riscv32-unknown-elf-gcc {FLAGS} -I $SDK/include -I include -T link.ld -nostartfiles -Wl,--gc-sections \\
     -o softhier.elf $SDK/flex_start.s main.c
 riscv32-unknown-elf-readelf -lW softhier.elf | grep LOAD
-SOFTHIER_ARCH_FILE=$PWD/arch.py timeout 1800 gvsoc --target={TARGET} --binary softhier.elf --work-dir $PWD run \\
-    > gvsoc.out 2>&1 || echo "gvsoc exit $?"
+{GVSOC_RUN} || echo "gvsoc exit $?"
 grep PROBE gvsoc.out
 """
 
@@ -116,7 +118,7 @@ def write(folder: pathlib.Path) -> None:
     nodes = node_bases()
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "main.c").write_text(main_c(nodes))
-    (folder / "arch.py").write_text(V1.to_arch_py())
+    (folder / "arch.py").write_text(isa.arch())
     shutil.copytree(RUNTIME, folder / "include", dirs_exist_ok=True)
     script = folder / "build_run.sh"
     script.write_text(build_run(nodes))

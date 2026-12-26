@@ -7,7 +7,7 @@ import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 
 from alloy import mcpserver
-from alloy.report import Mode
+from alloy.mode import Mode
 from helpers import REDUCTIONS, gcc_only
 
 

@@ -127,6 +127,9 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run pyright
       - run: uv run mypy alloy tests helpers
+      # On spcl's DaCe the ISA layer answers, and a feature of DaCe extended names its extra.
+      - name: Alloy on spcl's DaCe
+        run: uv run --locked --isolated --extra dace --extra mcp python helpers/check_spcl_dace.py
       - name: Tensix rows on ttsim
         run: PYTHONHASHSEED=0 ALLOY_TENSIX_VERDICTS=$RUNNER_TEMP/tensix_verified.toml uv run pytest --maxfail=20 -W error -m tensix tests/test_isa_tensix.py
       # Every eval task's generated program on ttsim, one container per task, at 1 tile and at the most tiles per DST
@@ -185,7 +188,7 @@ jobs:
           PYTHONHASHSEED=0 uv run pytest -n 4 --maxfail=20 -W error --durations=10 -m "not avx512" \
             tests/test_verify.py tests/test_timing.py
 
-  # Alloy as an HPCAgent-Bench user plugin: the bench at the commit pyproject.toml pins installs alloy/hb_plugin,
+  # Alloy as an HPCAgent-Bench user plugin: the bench at the release uv.lock names installs alloy/hb_plugin,
   # checks that it loads, and plays the stub episodes the plugin's [ci] block names (the bench's own
   # tests/test_user_plugin_episodes.py).
   # The bench's CI installs no plugin; this job is where the integration is tested.
@@ -197,14 +200,15 @@ jobs:
     outputs:
       rev: ${{ steps.pin.outputs.rev }}
     steps:
-      - name: The bench commit pyproject.toml pins
+      - name: The bench release uv.lock names
         id: pin
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh api -H "Accept: application/vnd.github.raw" \
-            "repos/${{ github.repository }}/contents/pyproject.toml?ref=${{ github.sha }}" > /tmp/pyproject.toml
-          echo "rev=$(grep -oP 'HPCAgent-Bench\.git", rev = "\K[0-9a-f]{40}' /tmp/pyproject.toml | head -1)" >> "$GITHUB_OUTPUT"
+            "repos/${{ github.repository }}/contents/uv.lock?ref=${{ github.sha }}" > /tmp/uv.lock
+          version=$(grep -A1 '^name = "hpcagent-bench"$' /tmp/uv.lock | grep -oP '^version = "\K[^"]+')
+          echo "rev=v$version" >> "$GITHUB_OUTPUT"
       - name: GCC 16.2.0 restore
         id: gcc
         uses: actions/cache/restore@v5
@@ -244,12 +248,6 @@ jobs:
         with:
           path: alloy
       - uses: ./.github/actions/setup
-      # The bench's lock installs its own dace-extended release; the plugin runs on the revision alloy pins.
-      - name: dace-extended at the revision alloy pins
-        run: |
-          pin=$(grep -oP '^dace-extended = \{ git = "\K[^"]+", rev = "[0-9a-f]{40}' alloy/pyproject.toml | sed 's/", rev = "/@/')
-          test -n "$pin"
-          uv pip install "dace-extended @ git+$pin"
       - name: Install the plugin and check that it loads
         run: |
           dirs="$GITHUB_WORKSPACE/alloy/alloy/hb_plugin"

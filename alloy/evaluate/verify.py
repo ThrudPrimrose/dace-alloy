@@ -398,14 +398,6 @@ class Verification:
     reference: pathlib.Path
 
 
-def reference_outputs(compiled: pathlib.Path, cases: Cases) -> Reference:
-    """The reference's outputs per draw, and which outputs change between repeated runs or team sizes of one input."""
-    with Children() as children:
-        return reference_from(
-            cases, [[f.result() for f in runs] for runs in submit_reference(children, compiled, cases)]
-        )
-
-
 def submit_reference(children: Children, compiled: pathlib.Path, cases: Cases) -> list[list[Future[Outcome]]]:
     return [[children.submit(compiled, d, cases.outputs) for _ in range(REFERENCE_RUNS)] for d in cases.draws]
 

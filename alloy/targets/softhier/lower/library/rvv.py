@@ -8,17 +8,14 @@ Tile operands are contiguous TCDM runs, read in place. A ``Scalar`` or ``Symbol`
 
 import math
 import re
-from typing import ClassVar
 
 import dace
-from dace import library
 from dace.codegen.cppunparse import pyexpr2cpp
 from dace.libraries.tileops import TileBinop, TileFMA, TileGather, TileITE, TileReduce, TileUnop
 from dace.libraries.tileops.kinds import SYMBOL, TILE
 from dace.libraries.tileops.nodes.tile_scan import TileScan
 from dace.libraries.tileops.operands import Operand
 from dace.sdfg import nodes
-from dace.transformation.transformation import ExpandTransformation
 
 from alloy.isa.mathkernels import kernel, render
 from alloy.targets.softhier.lower.library.common import (
@@ -30,6 +27,7 @@ from alloy.targets.softhier.lower.library.common import (
     in_edges,
     out_edges,
     pointer_to,
+    register,
     tcdm_tile_reason,
 )
 
@@ -107,51 +105,43 @@ def no_mask(node: nodes.LibraryNode) -> None:
         raise LoweringError(f"{node.label}: masked tiles have no Spatz lowering")
 
 
-@library.register_expansion(TileBinop, IMPLEMENTATION)  # pyright: ignore[reportArgumentType] -- DaCe's annotation
-class ExpandBinopRVV(ExpandTransformation):
-    environments: ClassVar[list[type]] = []
-
-    @staticmethod
-    def expansion(node: TileBinop, parent_state: dace.SDFGState, parent_sdfg: dace.SDFG) -> nodes.Tasklet:
-        no_mask(node)
-        if node.op in COMPARES:
-            return compare(node, parent_state, parent_sdfg)
-        if node.op not in BINOPS:
-            raise LoweringError(f"{node.label}: no Spatz loop for {node.op!r}")
-        name, commutes = BINOPS[node.op]
-        call = Call(node, parent_state, parent_sdfg, "_c")
-        if name == "div" and call.suffix == "i32":
-            raise LoweringError(f"{node.label}: RVV integer division is not among the Spatz loops")
-        a, b = node.operands()
-        n, s = call.count, call.suffix
-        if a.kind == TILE and b.kind == TILE:
-            body = f"dsh_rvv_{name}_{s}(_c, {call.tile('_a')}, {call.tile('_b')}, {n});"
-        elif a.kind == TILE:
-            body = f"dsh_rvv_{name}_s_{s}(_c, {call.tile('_a')}, {call.value(b)}, {n});"
-        elif b.kind == TILE and commutes:
-            body = f"dsh_rvv_{name}_s_{s}(_c, {call.tile('_b')}, {call.value(a)}, {n});"
-        elif b.kind == TILE and name in ("sub", "div") and s != "i32":
-            body = f"dsh_rvv_{name}_r_{s}(_c, {call.value(a)}, {call.tile('_b')}, {n});"
-        else:
-            raise LoweringError(f"{node.label}: no Spatz loop for operands {a.kind}, {b.kind} of {node.op!r}")
-        return call.tasklet(body)
+def binop(node: TileBinop, state: dace.SDFGState, sdfg: dace.SDFG) -> nodes.Tasklet:
+    """One Spatz loop over tiles, or a tile and a single value."""
+    no_mask(node)
+    if node.op in COMPARES:
+        return compare(node, state, sdfg)
+    if node.op not in BINOPS:
+        raise LoweringError(f"{node.label}: no Spatz loop for {node.op!r}")
+    name, commutes = BINOPS[node.op]
+    call = Call(node, state, sdfg, "_c")
+    if name == "div" and call.suffix == "i32":
+        raise LoweringError(f"{node.label}: RVV integer division is not among the Spatz loops")
+    a, b = node.operands()
+    n, s = call.count, call.suffix
+    if a.kind == TILE and b.kind == TILE:
+        body = f"dsh_rvv_{name}_{s}(_c, {call.tile('_a')}, {call.tile('_b')}, {n});"
+    elif a.kind == TILE:
+        body = f"dsh_rvv_{name}_s_{s}(_c, {call.tile('_a')}, {call.value(b)}, {n});"
+    elif b.kind == TILE and commutes:
+        body = f"dsh_rvv_{name}_s_{s}(_c, {call.tile('_b')}, {call.value(a)}, {n});"
+    elif b.kind == TILE and name in ("sub", "div") and s != "i32":
+        body = f"dsh_rvv_{name}_r_{s}(_c, {call.value(a)}, {call.tile('_b')}, {n});"
+    else:
+        raise LoweringError(f"{node.label}: no Spatz loop for operands {a.kind}, {b.kind} of {node.op!r}")
+    return call.tasklet(body)
 
 
-@library.register_expansion(TileUnop, IMPLEMENTATION)  # pyright: ignore[reportArgumentType] -- DaCe's annotation
-class ExpandUnopRVV(ExpandTransformation):
-    environments: ClassVar[list[type]] = []
-
-    @staticmethod
-    def expansion(node: TileUnop, parent_state: dace.SDFGState, parent_sdfg: dace.SDFG) -> nodes.Tasklet:
-        no_mask(node)
-        call = Call(node, parent_state, parent_sdfg, "_c")
-        if node.op in LADDER and call.suffix == "f32" and node.kind_a == TILE:
-            return call.tasklet(f"dsh_scalar_{node.op}_f32(_c, {call.tile('_a')}, {call.count});")
-        if node.op not in UNOPS or call.suffix == "i32" or node.kind_a != TILE:
-            raise LoweringError(
-                f"{node.label}: Spatz has {UNOPS} on float tiles and {LADDER} on float32 tiles, not {node.op!r}"
-            )
-        return call.tasklet(f"dsh_rvv_{node.op}_{call.suffix}(_c, {call.tile('_a')}, {call.count});")
+def unop(node: TileUnop, state: dace.SDFGState, sdfg: dace.SDFG) -> nodes.Tasklet:
+    """A Spatz loop (:data:`UNOPS`) or a scalar loop over a ladder kernel (:data:`LADDER`)."""
+    no_mask(node)
+    call = Call(node, state, sdfg, "_c")
+    if node.op in LADDER and call.suffix == "f32" and node.kind_a == TILE:
+        return call.tasklet(f"dsh_scalar_{node.op}_f32(_c, {call.tile('_a')}, {call.count});")
+    if node.op not in UNOPS or call.suffix == "i32" or node.kind_a != TILE:
+        raise LoweringError(
+            f"{node.label}: Spatz has {UNOPS} on float tiles and {LADDER} on float32 tiles, not {node.op!r}"
+        )
+    return call.tasklet(f"dsh_rvv_{node.op}_{call.suffix}(_c, {call.tile('_a')}, {call.count});")
 
 
 #: Round to nearest even in one RV32F instruction: newlib's rintf, which ``__builtin_rintf`` calls on rv32, stops
@@ -203,61 +193,48 @@ def ladder_unit() -> str:
     return "\n".join(lines) + "\n"
 
 
-@library.register_expansion(TileGather, IMPLEMENTATION)  # pyright: ignore[reportArgumentType] -- DaCe's annotation
-class ExpandGatherRVV(ExpandTransformation):
+def fill(node: TileGather, state: dace.SDFGState, sdfg: dace.SDFG) -> nodes.Tasklet:
     """A constant over the tile (``numpy.full``): the Spatz fill loop. A gather from memory has no Spatz loop."""
-
-    environments: ClassVar[list[type]] = []
-
-    @staticmethod
-    def expansion(node: TileGather, parent_state: dace.SDFGState, parent_sdfg: dace.SDFG) -> nodes.Tasklet:
-        if node.src_kind != SYMBOL:
-            raise LoweringError(f"{node.label}: only a constant fills a tile on Spatz, not a {node.src_kind} gather")
-        call = Call(node, parent_state, parent_sdfg, "_dst")
-        if call.suffix == "i32":
-            raise LoweringError(f"{node.label}: Spatz fills float tiles only")
-        value = f"({call.dtype.ctype})({pyexpr2cpp(node.src_expr)})"
-        return call.tasklet(f"dsh_rvv_fill_{call.suffix}(_dst, {value}, {call.count});")
+    no_mask(node)
+    if node.src_kind != SYMBOL:
+        raise LoweringError(f"{node.label}: only a constant fills a tile on Spatz, not a {node.src_kind} gather")
+    call = Call(node, state, sdfg, "_dst")
+    if call.suffix == "i32":
+        raise LoweringError(f"{node.label}: Spatz fills float tiles only")
+    value = f"({call.dtype.ctype})({pyexpr2cpp(node.src_expr)})"
+    return call.tasklet(f"dsh_rvv_fill_{call.suffix}(_dst, {value}, {call.count});")
 
 
-@library.register_expansion(TileFMA, IMPLEMENTATION)  # pyright: ignore[reportArgumentType] -- DaCe's annotation
-class ExpandFMARVV(ExpandTransformation):
-    environments: ClassVar[list[type]] = []
-
-    @staticmethod
-    def expansion(node: TileFMA, parent_state: dace.SDFGState, parent_sdfg: dace.SDFG) -> nodes.Tasklet:
-        no_mask(node)
-        call = Call(node, parent_state, parent_sdfg, "_o")
-        a, b, c = node.operands()
-        n, s = call.count, call.suffix
-        if c.kind != TILE:
-            raise LoweringError(f"{node.label}: the addend must be a tile")
-        if a.kind == TILE and b.kind == TILE:
-            body = f"dsh_rvv_fma_{s}(_o, {call.tile('_a')}, {call.tile('_b')}, {call.tile('_c')}, {n});"
-        elif b.kind == TILE:
-            body = f"dsh_rvv_fma_s_{s}(_o, {call.value(a)}, {call.tile('_b')}, {call.tile('_c')}, {n});"
-        elif a.kind == TILE:
-            body = f"dsh_rvv_fma_s_{s}(_o, {call.value(b)}, {call.tile('_a')}, {call.tile('_c')}, {n});"
-        else:
-            raise LoweringError(f"{node.label}: one factor must be a tile")
-        return call.tasklet(body)
+def fma(node: TileFMA, state: dace.SDFGState, sdfg: dace.SDFG) -> nodes.Tasklet:
+    """A fused multiply-add. A single-value factor takes the ``vf`` form."""
+    no_mask(node)
+    call = Call(node, state, sdfg, "_o")
+    a, b, c = node.operands()
+    n, s = call.count, call.suffix
+    if c.kind != TILE:
+        raise LoweringError(f"{node.label}: the addend must be a tile")
+    if a.kind == TILE and b.kind == TILE:
+        body = f"dsh_rvv_fma_{s}(_o, {call.tile('_a')}, {call.tile('_b')}, {call.tile('_c')}, {n});"
+    elif b.kind == TILE:
+        body = f"dsh_rvv_fma_s_{s}(_o, {call.value(a)}, {call.tile('_b')}, {call.tile('_c')}, {n});"
+    elif a.kind == TILE:
+        body = f"dsh_rvv_fma_s_{s}(_o, {call.value(b)}, {call.tile('_a')}, {call.tile('_c')}, {n});"
+    else:
+        raise LoweringError(f"{node.label}: one factor must be a tile")
+    return call.tasklet(body)
 
 
-@library.register_expansion(TileReduce, IMPLEMENTATION)  # pyright: ignore[reportArgumentType] -- DaCe's annotation
-class ExpandReduceRVV(ExpandTransformation):
-    environments: ClassVar[list[type]] = []
-
-    @staticmethod
-    def expansion(node: TileReduce, parent_state: dace.SDFGState, parent_sdfg: dace.SDFG) -> nodes.Tasklet:
-        no_mask(node)
-        if node.axis is not None or node.op not in REDUCTIONS:
-            raise LoweringError(f"{node.label}: Spatz reduces a whole tile with +, max or min")
-        call = Call(node, parent_state, parent_sdfg, "_dst")
-        # The Spatz model has no widening reduction (vfwredusum); a float16 sum would accumulate in float16
-        if node.op == "+" and call.suffix == "f16":
-            raise LoweringError(f"{node.label}: a float16 sum would accumulate in float16")
-        source = call.tile("_src")
-        return call.tasklet(f"_dst[0] = dsh_rvv_red{REDUCTIONS[node.op]}_{call.suffix}({source}, {call.count});")
+def reduce(node: TileReduce, state: dace.SDFGState, sdfg: dace.SDFG) -> nodes.Tasklet:
+    """A whole tile reduced to one value."""
+    no_mask(node)
+    if node.axis is not None or node.op not in REDUCTIONS:
+        raise LoweringError(f"{node.label}: Spatz reduces a whole tile with +, max or min")
+    call = Call(node, state, sdfg, "_dst")
+    # The Spatz model has no widening reduction (vfwredusum); a float16 sum would accumulate in float16
+    if node.op == "+" and call.suffix == "f16":
+        raise LoweringError(f"{node.label}: a float16 sum would accumulate in float16")
+    source = call.tile("_src")
+    return call.tasklet(f"_dst[0] = dsh_rvv_red{REDUCTIONS[node.op]}_{call.suffix}({source}, {call.count});")
 
 
 def compare(node: TileBinop, state: dace.SDFGState, sdfg: dace.SDFG) -> nodes.Tasklet:
@@ -279,51 +256,53 @@ def compare(node: TileBinop, state: dace.SDFGState, sdfg: dace.SDFG) -> nodes.Ta
     return call.tasklet(body)
 
 
-@library.register_expansion(TileITE, IMPLEMENTATION)  # pyright: ignore[reportArgumentType] -- DaCe's annotation
-class ExpandITERVV(ExpandTransformation):
+def select(node: TileITE, state: dace.SDFGState, sdfg: dace.SDFG) -> nodes.Tasklet:
     """``_o = _mask ? _t : _e`` with a bool tile as the condition: a scalar loop on the Spatz core (``dsh_rvv.h``:
     GVSoC's Spatz model stops on mask instructions)."""
-
-    environments: ClassVar[list[type]] = []
-
-    @staticmethod
-    def expansion(node: TileITE, parent_state: dace.SDFGState, parent_sdfg: dace.SDFG) -> nodes.Tasklet:
-        condition, then, otherwise = node.operands()
-        if condition.kind != TILE:
-            raise LoweringError(f"{node.label}: Spatz selects under a bool tile, not a {condition.kind} condition")
-        call = Call(node, parent_state, parent_sdfg, "_o")
-        mask, n, s = call.tile("_mask", dace.bool), call.count, call.suffix  # pyright: ignore[reportArgumentType] -- DaCe's annotation
-        if then.kind == TILE and otherwise.kind == TILE:
-            body = f"dsh_rvv_select_{s}(_o, {mask}, {call.tile('_t')}, {call.tile('_e')}, {n});"
-        elif otherwise.kind == TILE:
-            body = f"dsh_rvv_select_ts_{s}(_o, {mask}, {call.value(then)}, {call.tile('_e')}, {n});"
-        elif then.kind == TILE:
-            body = f"dsh_rvv_select_es_{s}(_o, {mask}, {call.tile('_t')}, {call.value(otherwise)}, {n});"
-        else:
-            raise LoweringError(f"{node.label}: one branch must be a tile")
-        return call.tasklet(body)
+    condition, then, otherwise = node.operands()
+    if condition.kind != TILE:
+        raise LoweringError(f"{node.label}: Spatz selects under a bool tile, not a {condition.kind} condition")
+    call = Call(node, state, sdfg, "_o")
+    mask, n, s = call.tile("_mask", dace.bool), call.count, call.suffix  # pyright: ignore[reportArgumentType] -- DaCe's annotation
+    if then.kind == TILE and otherwise.kind == TILE:
+        body = f"dsh_rvv_select_{s}(_o, {mask}, {call.tile('_t')}, {call.tile('_e')}, {n});"
+    elif otherwise.kind == TILE:
+        body = f"dsh_rvv_select_ts_{s}(_o, {mask}, {call.value(then)}, {call.tile('_e')}, {n});"
+    elif then.kind == TILE:
+        body = f"dsh_rvv_select_es_{s}(_o, {mask}, {call.tile('_t')}, {call.value(otherwise)}, {n});"
+    else:
+        raise LoweringError(f"{node.label}: one branch must be a tile")
+    return call.tasklet(body)
 
 
-#: TileScan combines as C on two values ``a`` and ``b``.
-SCAN_COMBINE = {"+": "a + b", "*": "a * b", "min": "b < a ? b : a", "max": "b > a ? b : a"}
+#: TileScan combines as C: ``acc``, and ``x`` the next element.
+SCAN_COMBINE = {"+": "acc + {x}", "*": "acc * {x}", "min": "{x} < acc ? {x} : acc", "max": "{x} > acc ? {x} : acc"}
 
 
-@library.register_expansion(TileScan, IMPLEMENTATION)  # pyright: ignore[reportArgumentType] -- DaCe's annotation
-class ExpandScanRVV(ExpandTransformation):
+def scan(node: TileScan, state: dace.SDFGState, sdfg: dace.SDFG) -> nodes.Tasklet:
     """An inclusive scan of a one-dim tile, a scalar loop on the compute core: RVV has no scan instruction, and the
     log-step slide-and-add costs more than the loop at Spatz's strip lengths.
 
     shortcut: scalar."""
+    if node.op not in SCAN_COMBINE:
+        raise LoweringError(f"{node.label}: no scan with {node.op!r}")
+    call = Call(node, state, sdfg, "_dst")
+    source, ctype = call.tile("_src"), call.dtype.ctype
+    combine = SCAN_COMBINE[node.op].format(x=f"{source}[i]")
+    body = (
+        f"{ctype} acc = {source}[0];\n_dst[0] = acc;\n"
+        f"for (size_t i = 1; i < {call.count}; ++i) {{\n    acc = {combine};\n    _dst[i] = acc;\n}}"
+    )
+    return call.tasklet(body)
 
-    environments: ClassVar[list[type]] = []
 
-    @staticmethod
-    def expansion(node: TileScan, parent_state: dace.SDFGState, parent_sdfg: dace.SDFG) -> nodes.Tasklet:
-        call = Call(node, parent_state, parent_sdfg, "_dst")
-        source, ctype = call.tile("_src"), call.dtype.ctype
-        combine = SCAN_COMBINE[node.op].replace("a", "acc").replace("b", f"{source}[i]")
-        body = (
-            f"{ctype} acc = {source}[0];\n_dst[0] = acc;\n"
-            f"for (size_t i = 1; i < {call.count}; ++i) {{\n    acc = {combine};\n    _dst[i] = acc;\n}}"
-        )
-        return call.tasklet(body)
+for node_type, build in (
+    (TileBinop, binop),
+    (TileFMA, fma),
+    (TileGather, fill),
+    (TileITE, select),
+    (TileReduce, reduce),
+    (TileScan, scan),
+    (TileUnop, unop),
+):
+    register(node_type, IMPLEMENTATION, build)

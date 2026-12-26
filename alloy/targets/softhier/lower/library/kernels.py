@@ -12,12 +12,11 @@ not fit in TCDM. The matrix product is the exception: 2D blocks over the cluster
 """
 
 import math
-from collections.abc import Callable
-from typing import Any, ClassVar, cast
+from typing import Any, cast
 
 import dace
 import sympy
-from dace import data, dtypes, library, subsets, symbolic
+from dace import data, dtypes, subsets, symbolic
 from dace.frontend.operations import detect_reduction_type
 from dace.libraries.blas import Gemm, MatMul
 from dace.libraries.comm.nodes import Allgather, Allreduce
@@ -29,12 +28,12 @@ from dace.libraries.tileops.kinds import SCALAR
 from dace.libraries.tileops.nodes.tile_scan import TileScan
 from dace.memlet import Memlet
 from dace.sdfg import nodes
-from dace.transformation.transformation import ExpandTransformation
 
 from alloy.targets.softhier.lower import storage
 from alloy.targets.softhier.lower.arch import V1
 from alloy.targets.softhier.lower.library import collectives, dma, redmule, rvv
-from alloy.targets.softhier.lower.library.common import LoweringError, edge_desc, in_edges, out_edges
+from alloy.targets.softhier.lower.library.common import LoweringError, edge_desc, in_edges, out_edges, register
+from alloy.tilelower import PRODUCT, SCAN, require, require_collective, require_neutral_start
 
 IMPLEMENTATION = "SoftHierKernel"
 #: The map parameter: the cluster.
@@ -121,22 +120,6 @@ class Kernel:
         return target
 
 
-def expansion_of(
-    build: Callable[[Any, dace.SDFGState, dace.SDFG], dace.SDFG],
-) -> type[ExpandTransformation]:
-    """An expansion class whose nested SDFG ``build(node, state, sdfg)`` returns."""
-
-    @library.expansion
-    class ExpandKernel(ExpandTransformation):
-        environments: ClassVar[list[type]] = []
-
-        @staticmethod
-        def expansion(node: nodes.LibraryNode, parent_state: dace.SDFGState, parent_sdfg: dace.SDFG) -> dace.SDFG:
-            return build(node, parent_state, parent_sdfg)
-
-    return ExpandKernel
-
-
 #: K depth of one A and one B panel: RedMulE multiplies panel by panel, through two TCDM buffers per operand.
 PANEL_K = 64
 #: The TCDM a GEMM's panel buffers and C tile may take, in bytes (the rest holds stacks and the program's dumps).
@@ -145,8 +128,7 @@ GEMM_TCDM_BYTES = 512 * 1024
 
 def gemm_blocks(node: MatMul | Gemm, a: data.Data, b: data.Data, c: data.Data) -> tuple[int, int, int]:
     """A cluster's C block (rows, columns) and the K depth of a panel. Raises what RedMulE or the grid cannot take."""
-    if isinstance(node, Gemm) and (node.alpha != 1 or node.beta != 0 or node.transA or node.transB):
-        raise LoweringError(f"{node.label}: SoftHier computes C = A @ B (alpha 1, beta 0, no transposes)")
+    require(node, PRODUCT, LoweringError)
     if not all(isinstance(desc, data.Array) and len(desc.shape) == 2 for desc in (a, b, c)):
         raise LoweringError(f"{node.label}: SoftHier multiplies two matrices")
     (m, k), n = (int(size) for size in a.shape), int(b.shape[1])
@@ -209,6 +191,7 @@ def reduce_kernel(node: Reduce, state: dace.SDFGState, sdfg: dace.SDFG) -> dace.
     reduction = detect_reduction_type(node.wcr)
     if reduction not in REDUCTIONS or len(source.shape) != 1 or node.axes not in (None, [0], (0,)):
         raise LoweringError(f"{node.label}: SoftHier reduces a whole vector with +, max or min")
+    require_neutral_start(node, source.dtype, LoweringError)
     tile_op, comm_op = REDUCTIONS[reduction]
     share, subset = kernel.share("_in")
     part = kernel.load("_in", subset, kernel.tcdm("part", (share,), source.dtype))
@@ -230,14 +213,9 @@ SCANS = {ScanOp.SUM: ("+", "off = off + t"), ScanOp.MAX: ("max", "off = t > off 
 def scan_kernel(node: Scan, state: dace.SDFGState, sdfg: dace.SDFG) -> dace.SDFG:
     """An inclusive scan of a vector: each cluster scans its share, an allgather shares the share totals, and each
     cluster combines its scan with the totals of the clusters before it."""
-    if (
-        node.op not in SCANS
-        or node.exclusive
-        or node.chains != 1
-        or str(node.stride) != "1"
-        or ("_scan_init" in in_edges(state, node))
-    ):
-        raise LoweringError(f"{node.label}: SoftHier scans inclusively with +, max or min, one chain, no init")
+    require(node, SCAN, LoweringError)
+    if node.op not in SCANS or "_scan_init" in in_edges(state, node):
+        raise LoweringError(f"{node.label}: SoftHier scans with +, max or min and no init")
     kernel = Kernel(f"{node.label}_softhier", node, state, sdfg)
     source = kernel.sdfg.arrays["_scan_in"]
     if len(source.shape) != 1:
@@ -296,6 +274,7 @@ def copy_kernel(node: CopyLibraryNode, state: dace.SDFGState, sdfg: dace.SDFG) -
 
 def allreduce_kernel(node: Allreduce, state: dace.SDFGState, sdfg: dace.SDFG) -> dace.SDFG:
     """An allreduce over the rows of an HBM array: row ``c`` is cluster ``c``'s buffer."""
+    require_collective(node, LoweringError)
     kernel = Kernel(f"{node.label}_softhier", node, state, sdfg)
     buffer = kernel.sdfg.arrays["_inbuffer"]
     share, in_subset = kernel.share("_inbuffer")
@@ -317,4 +296,4 @@ for node_type, build in (
     (Allreduce, allreduce_kernel),
     (Scan, scan_kernel),
 ):
-    node_type.register_implementation(IMPLEMENTATION, expansion_of(build))
+    register(node_type, IMPLEMENTATION, build)

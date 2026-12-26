@@ -10,23 +10,24 @@ t = (t / NT, t % NT) accumulates, in DST, A's row of KT tiles times B's column o
 range of output tiles: the descriptor's ``output_tiles`` (M/32 x N/32) sizes the output and the split.
 """
 
-from typing import Any
-
 import dace
 import numpy
 from dace.libraries.blas import Gemm, MatMul
 
+from alloy.jsontype import Json
 from alloy.targets.tensix import isa as tensix
 from alloy.targets.tensix.harness import OUT_CB, compute_headers, dataflow_include
 from alloy.targets.tensix.lower.backend import Refused
-from alloy.targets.tensix.lower.split import Program
+from alloy.targets.tensix.lower.split import Program, refuse_other_computation
+from alloy.tilelower import PRODUCT, require
 
 TILE = 32
-Json = dict[str, Any]
+#: ttsim's tt-metal, the one a matrix product is generated for.
+VERSION = "v08"
 
 
 def matmul_node(sdfg: dace.SDFG) -> MatMul | Gemm | None:
-    """The program's matrix product, when its only computation is one."""
+    """The program's one matrix product."""
     found = [n for n, _ in sdfg.all_nodes_recursive() if isinstance(n, (MatMul, Gemm))]
     return found[0] if len(found) == 1 else None
 
@@ -42,10 +43,10 @@ def unblocked(flat: numpy.ndarray, shape: tuple[int, int]) -> numpy.ndarray:
     return flat.reshape(rows // TILE, cols // TILE, TILE, TILE).transpose(0, 2, 1, 3).reshape(rows, cols)
 
 
-def reader(kt: int, nt: int, new: bool) -> str:
+def reader(kt: int, nt: int) -> str:
     return f"""// reader: for C tiles start .. start + n - 1, A's row of {kt} tiles into CB 0 and B's column into CB 1
 #include <stdint.h>
-#include "{dataflow_include(new)}"
+#include "{dataflow_include(True)}"
 
 constexpr uint32_t KT = {kt}, NT = {nt};
 
@@ -72,27 +73,25 @@ void kernel_main() {{
 """
 
 
-def compute(row: tensix.Row, kt: int, new: bool) -> str:
+def compute(row: tensix.Row, kt: int) -> str:
     fields = {"kind": row.kind, "header": row.header, "op": row.op}
-    includes = "\n".join(f'#include "{h}"' for h in compute_headers(fields, new))
-    entry = "void kernel_main()" if new else "namespace NAMESPACE {\nvoid MAIN"
-    close = "" if new else "}  // namespace NAMESPACE"
+    includes = "\n".join(f'#include "{h}"' for h in compute_headers(fields, True))
     return f"""// compute: each C tile accumulates {kt} matmul_tiles in DST (the matmul row of tensix.toml)
 #include <cstdint>
 {includes}
-{entry} {{
+void kernel_main() {{
     uint32_t num_tiles = get_arg_val<uint32_t>(0);
     constexpr auto c0 = tt::CBIndex::c_0;
     constexpr auto c1 = tt::CBIndex::c_1;
     constexpr auto c16 = tt::CBIndex::c_{OUT_CB};
-    {tensix.spelled(row.init, "v08" if new else "v06")};
+    {tensix.spelled(row.init, VERSION)};
     for (uint32_t t = 0; t < num_tiles; ++t) {{
         cb_reserve_back(c16, 1);
         tile_regs_acquire();
         for (uint32_t kt = 0; kt < {kt}; ++kt) {{
             cb_wait_front(c0, 1);
             cb_wait_front(c1, 1);
-            {tensix.spelled(row.call, "v08" if new else "v06")};
+            {tensix.spelled(row.call, VERSION)};
             cb_pop_front(c0, 1);
             cb_pop_front(c1, 1);
         }}
@@ -103,14 +102,14 @@ def compute(row: tensix.Row, kt: int, new: bool) -> str:
         cb_push_back(c16, 1);
     }}
 }}
-{close}
+
 """
 
 
-def writer(new: bool) -> str:
+def writer() -> str:
     return f"""// writer: C tiles start .. start + n - 1 from CB {OUT_CB}
 #include <stdint.h>
-#include "{dataflow_include(new)}"
+#include "{dataflow_include(True)}"
 
 void kernel_main() {{
     uint32_t num_tiles = get_arg_val<uint32_t>(0);
@@ -128,16 +127,15 @@ void kernel_main() {{
 """
 
 
-def program(task: Json, sdfg: dace.SDFG, node: MatMul | Gemm, version: str = "v08") -> Program:
+def program(task: Json, sdfg: dace.SDFG, node: MatMul | Gemm) -> Program:
     """The Tensix program of ``C = A @ B`` on whole 32 x 32 tiles."""
-    if isinstance(node, Gemm) and (node.alpha != 1 or node.beta != 0 or node.transA or node.transB):
-        raise Refused(f"{node.label}: Tensix computes C = A @ B (alpha 1, beta 0, no transposes)")
+    require(node, PRODUCT, Refused)
+    refuse_other_computation(sdfg, node)
     a, b = (str(entry[0]) for entry in task["inputs"])  # [name, low, high]
     (m, k), n = (int(s) for s in sdfg.arrays[a].shape), int(sdfg.arrays[b].shape[1])
     if m % TILE or k % TILE or n % TILE:
         raise Refused(f"{node.label}: {m} x {k} by {k} x {n}; a Tensix matmul takes whole 32 x 32 tiles")
     (row,) = [r for r in tensix.rows() if r.op == "mma" and r.unit == "FPU"]
-    new = version == "v08"
     interleaved = {"kind": "interleaved", "cores": 0, "tiles": 0, "map": None}
     descriptor: Json = {
         **task,
@@ -146,7 +144,7 @@ def program(task: Json, sdfg: dace.SDFG, node: MatMul | Gemm, version: str = "v0
         "placement": dict.fromkeys((a, b, str(task["output"])), interleaved),
         "blocked": [a, b, str(task["output"])],
         "output_tiles": m // TILE * (n // TILE),
-        "rows": {"mma": f"row mma FPU (matmul), {tensix.spelled(row.call, version)}"},
+        "rows": {"mma": f"row mma FPU (matmul), {tensix.spelled(row.call, VERSION)}"},
     }
     config: dict[str, object] = {
         "fp32_dest_acc_en": True,
@@ -155,6 +153,4 @@ def program(task: Json, sdfg: dace.SDFG, node: MatMul | Gemm, version: str = "v0
         "unpack_to_dest_fp32": [],
         "extra_cbs": [],
     }
-    return Program(
-        task["name"], reader(k // TILE, n // TILE, new), compute(row, k // TILE, new), writer(new), config, descriptor
-    )
+    return Program(task["name"], reader(k // TILE, n // TILE), compute(row, k // TILE), writer(), config, descriptor)

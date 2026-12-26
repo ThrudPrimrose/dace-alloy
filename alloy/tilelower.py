@@ -4,12 +4,21 @@
 tile width. Each backend then places the arrays and expands the tile nodes to its own rows; :func:`lower` is the one
 entry point to both."""
 
+import math
 import warnings
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Literal, overload
 
+from alloy.flavour import extended_only
+
+extended_only("alloy.tilelower")
+
+from dace import dtypes
+from dace.frontend.operations import detect_reduction_type
+from dace.libraries.standard.nodes import Reduce
 from dace.libraries.standard.nodes.merge_node import MergeLibraryNode
 from dace.libraries.tileops.nodes import TileMaskGen
-from dace.sdfg import SDFG
+from dace.sdfg import SDFG, nodes
 from dace.transformation.dataflow import MapFusionVertical, RedundantArray, RedundantSecondArray
 from dace.transformation.passes.vectorization.config import VectorizeConfig
 from dace.transformation.passes.vectorization.enums import ISA
@@ -23,9 +32,47 @@ class Unsupported(ValueError):
     """A program or node a tile backend does not lower; the message says why. Each backend's refusal is one."""
 
 
+#: The property values of DaCe's whole-array nodes that both backends compute. Any other value is refused by name, as
+#: the generated code would ignore it.
+PRODUCT = {"alpha": 1, "beta": 0, "transA": False, "transB": False, "alpha_input": False, "beta_input": False,
+           "a_split": 0, "b_split": 0, "c_split": 0, "accumulator_type": None}  # fmt: skip
+SCAN = {"exclusive": False, "chains": 1, "stride": 1, "segments": 1}
+COLLECTIVE = {"fcomm": None, "nonblocking": False}
+#: The connectors a collective may have: ``_comm`` and ``_grid`` name other ranks than the whole mesh, ``_request`` a
+#: nonblocking call.
+COLLECTIVE_CONNECTORS = frozenset({"_inbuffer", "_outbuffer", "_root"})
+
+
+def require(node: nodes.LibraryNode, supported: Mapping[str, object], refusal: type[Unsupported]) -> None:
+    """Raises ``refusal`` for the first property of ``node`` that does not hold its ``supported`` value. A name that
+    the node's class does not have is skipped (``MatMul`` has fewer than ``Gemm``)."""
+    for prop, value in node.properties():  # pyright: ignore[reportAttributeAccessIssue] -- make_properties adds it
+        if prop.attr_name in supported and value != supported[prop.attr_name]:
+            raise refusal(f"{node.label}: {prop.attr_name} = {value} has no lowering, only {supported[prop.attr_name]}")
+
+
+def require_collective(node: nodes.LibraryNode, refusal: type[Unsupported]) -> None:
+    """Raises ``refusal`` unless the collective ``node`` blocks and runs over every rank."""
+    require(node, COLLECTIVE, refusal)
+    if extra := sorted({*node.in_connectors, *node.out_connectors} - COLLECTIVE_CONNECTORS):
+        raise refusal(f"{node.label}: a collective with {', '.join(extra)} has no lowering")
+
+
+def require_neutral_start(node: Reduce, dtype: dtypes.typeclass, refusal: type[Unsupported]) -> None:
+    """Raises ``refusal`` unless the reduction ``node`` starts from its operation's identity. Without one it folds onto
+    its output, and any other start value (``numpy.max(x, initial=5)``) is part of the result."""
+    if node.identity is None:
+        raise refusal(f"{node.label}: a reduction onto its output's old value has no lowering")
+    start = float(node.identity)
+    reduction = detect_reduction_type(node.wcr)
+    neutral = None if reduction is None else dtypes.reduction_identity(dtype, reduction)
+    # an infinity of the identity's sign is as neutral as the type's extreme value
+    if neutral is None or (start != neutral and not (math.isinf(start) and start * neutral > 0)):
+        raise refusal(f"{node.label}: a reduction from the start value {node.identity} has no lowering")
+
+
 @overload
-def lower(sdfg: SDFG, target: Literal["softhier"], scalars: dict[str, float] | None = None,
-          name: str | None = None) -> str: ...  # fmt: skip
+def lower(sdfg: SDFG, target: Literal["softhier"]) -> str: ...
 @overload
 def lower(sdfg: SDFG, target: Literal["tensix"], scalars: dict[str, float] | None = None,
           name: str | None = None) -> "Program": ...  # fmt: skip
@@ -35,14 +82,16 @@ def lower(sdfg: SDFG, target: Literal["softhier", "tensix"], scalars: dict[str, 
 
     :param sdfg: Input SDFG with all size symbols specialized.
     :param target: Tile backend name (``"softhier"`` or ``"tensix"``).
-    :param scalars: Optional scalar argument values (used by Tensix to fill scalar tiles).
-    :param name: Optional program name override for Tensix (defaults to ``sdfg.name``).
+    :param scalars: Tensix only: the scalar arguments' values, which its fill tiles hold.
+    :param name: Tensix only: the program's name (defaults to ``sdfg.name``).
     :return: Generated SoftHier C++ unit string or Tensix :class:`~alloy.targets.tensix.lower.split.Program`.
     :raises Unsupported: If the target backend cannot lower the SDFG.
-    :raises ValueError: If ``target`` names no tile backend.
+    :raises ValueError: If ``target`` names no tile backend, or a SoftHier call passes a Tensix argument.
     """
     # The backends import this module for the front, so they are imported here, at the call
     if target == "softhier":
+        if scalars is not None or name is not None:
+            raise ValueError("SoftHier takes scalars with the program's inputs (program.write_folder), and no name")
         from alloy.targets.softhier.lower import program
 
         return program.generate(sdfg)
@@ -59,7 +108,7 @@ def front(sdfg: SDFG, width: int | tuple[int, ...], fuse_multiply_add: bool) -> 
     :param sdfg: Specialized SDFG to transform in place.
     :param width: Tile lane width (or tuple of per-dimension widths, innermost last).
     :param fuse_multiply_add: Whether to fuse multiply-add operations into ``TileFMA``.
-    :raises Unsupported: If ``width`` does not evenly divide every elementwise extent.
+    :raises Unsupported: If the vectorizer refuses ``width``: it must divide every elementwise extent.
     """
     # A specialized size becomes its value in every shape and range: the vectorizer then proves the tiles divide it,
     # where it would guard a symbol at run time outside every kernel
@@ -67,8 +116,8 @@ def front(sdfg: SDFG, width: int | tuple[int, ...], fuse_multiply_add: bool) -> 
     fuse(sdfg)
     try:
         vectorize(sdfg, width, fuse_multiply_add)
-    except ValueError as error:  # a remainder tile would be masked, and no backend takes a masked tile
-        raise Unsupported(f"the tile width {width} must divide every elementwise extent: {error}") from error
+    except ValueError as error:  # among others a remainder tile, which would be masked: no backend takes one
+        raise Unsupported(f"DaCe's vectorizer refuses the tile width {width}: {error}") from error
     # An extent below the width passes the vectorizer as one masked tile
     if any(isinstance(node, TileMaskGen) for node, _ in sdfg.all_nodes_recursive()):
         raise Unsupported(f"the tile width {width} must divide every elementwise extent: one would be a masked tile")

@@ -25,7 +25,7 @@ import tomllib
 from pydantic import ConfigDict
 from pydantic.dataclasses import dataclass
 
-from alloy import gpu
+from alloy import machine
 from alloy.jsontype import Json
 
 __all__ = ["DIALECTS", "Row", "Verdict", "digest", "merged", "program", "rows", "verdicts", "verify"]
@@ -34,8 +34,6 @@ HERE = pathlib.Path(__file__).parent
 ROWS_PATH = HERE / "simt.toml"
 VERDICTS_PATH = HERE / "simt_verified.toml"
 DIALECTS = ("cuda", "hip")
-#: Threads per warp the program runs: NVIDIA's warp, CDNA's wavefront (MI200, MI300).
-LANES = {"cuda": 32, "hip": 64}
 #: The archs a HIP row compiles for when this machine has no AMD GPU to run it on.
 HIP_ARCHS = ("gfx90a", "gfx942")
 DOMAIN = (-2.0, 2.0)
@@ -131,7 +129,7 @@ def verdicts(path: pathlib.Path = VERDICTS_PATH) -> dict[tuple[str, str], Verdic
 def bindings(dialect: str) -> str:
     """The names a row's code uses and what to bind them to in a kernel of any block size."""
     return (
-        f"bind: lanes = warpSize ({LANES[dialect]} on {dialect}); lane = threadIdx.x % warpSize (the lane in its "
+        f"bind: lanes = warpSize ({machine.WARP_LANES[dialect]} on {dialect}); lane = threadIdx.x % warpSize (the lane in its "
         "warp, not threadIdx.x once a block holds several warps); v = this lane's input, a, b, c = its operands; "
         "out = the result; x, y = the arrays a load reads and a store writes, i = this thread's element"
     )
@@ -146,7 +144,7 @@ def real_type(row: Row) -> str:
 def program(row: Row, dialect: str) -> str:
     """A program that runs ``row`` on one warp of ``dialect`` and prints the worst relative error over the threads
     it checks (only lane 0 for a row whose result lands there)."""
-    api, lanes = API[dialect], LANES[dialect]
+    api, lanes = API[dialect], machine.WARP_LANES[dialect]
     lo, hi = row.domain
     includes = "\n".join(
         f"#include <{h}>" for h in ["cstdio", "cmath", "cstring", *table()["target"][dialect]["headers"]]
@@ -233,7 +231,7 @@ def build(source: str, dialect: str, folder: pathlib.Path, run: bool) -> list[st
             else ["nvcc", "-O2", "-c", str(unit), "-o", str(folder / "row.o")]
         )
     if run:
-        return ["hipcc", "-O2", f"--offload-arch={gpu.native_arch('hip')}", str(unit), "-o", str(folder / "row")]
+        return ["hipcc", "-O2", f"--offload-arch={machine.native_arch('hip')}", str(unit), "-o", str(folder / "row")]
     return ["hipcc", "-O2", *(f"--offload-arch={a}" for a in HIP_ARCHS), "-c", str(unit), "-o", str(folder / "row.o")]
 
 
@@ -261,7 +259,7 @@ def check(row: Row, dialect: str, runs: bool) -> Verdict:
 @functools.lru_cache(maxsize=None, typed=True)
 def gpu_name(dialect: str) -> str:
     if dialect != "cuda":
-        return gpu.amd_gfx() or dialect
+        return machine.amd_gfx() or dialect
     argv = ["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"]
     done = subprocess.run(argv, capture_output=True, text=True, check=False)
     return done.stdout.strip().splitlines()[0] if done.returncode == 0 and done.stdout.strip() else dialect
@@ -270,7 +268,7 @@ def gpu_name(dialect: str) -> str:
 def runnable() -> frozenset[str]:
     """The dialects whose GPU this machine has."""
     try:
-        return frozenset({gpu.native_dialect()})
+        return frozenset({machine.native_dialect()})
     except RuntimeError:
         return frozenset()
 

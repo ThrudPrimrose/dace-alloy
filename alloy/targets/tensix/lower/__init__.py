@@ -4,3 +4,7 @@
 vectorized map or reduce split into reader, compute and writer kernels under the eval contract v2
 (:mod:`alloy.targets.tensix.lower.split`), the eval tasks' programs (:mod:`alloy.targets.tensix.lower.tasks`), checked on ttsim by
 :mod:`alloy.targets.tensix.lower.ttsim`."""
+
+from alloy.flavour import extended_only
+
+extended_only("alloy.targets.tensix.lower")

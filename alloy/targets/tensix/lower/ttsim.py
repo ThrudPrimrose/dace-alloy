@@ -94,5 +94,5 @@ def run_tasks(tasks: list[Json], cache: pathlib.Path, options: Options = Options
     """Each eval task's program, spelled for tt-metal 0.8x with ``options``, run on ttsim in one container."""
     cache.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="alloy_tensixgen_src_", dir=cache) as tmp:
-        folders = [p.write(pathlib.Path(tmp) / p.name) for p in programs(tasks, options, "v08")]
+        folders = [p.write(pathlib.Path(tmp) / p.name) for p in programs(tasks, "v08", options)]
         return run(folders, cache)

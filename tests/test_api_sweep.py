@@ -8,7 +8,7 @@ import pathlib
 import pytest
 
 from alloy import api
-from alloy.report import Mode
+from alloy.mode import Mode
 from helpers import REDUCTIONS, SCALE_MANIFEST, gcc_only, load_program, write_manifest
 
 

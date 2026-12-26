@@ -9,7 +9,6 @@ recorded in ``mathkernels.toml``.
 
 import dataclasses
 import functools
-import os
 import pathlib
 import re
 import statistics
@@ -185,11 +184,13 @@ def time_library(k: Kernel, isa: str) -> list[Timed]:
     return out
 
 
+#: Where the bench images and helpers/install-sleef.sh install SLEEF.
+SLEEF_PREFIX = pathlib.Path("/usr/local")
+
+
 def sleef_prefix() -> pathlib.Path | None:
-    """The SLEEF install to time against: ``$ALLOY_SLEEF_PREFIX``, else ``/usr/local`` (the bench images' prefix);
-    None when neither holds ``include/sleef.h``."""
-    prefix = pathlib.Path(os.environ.get("ALLOY_SLEEF_PREFIX", "/usr/local"))
-    return prefix if (prefix / "include" / "sleef.h").is_file() else None
+    """The SLEEF install to time against (:data:`SLEEF_PREFIX`), None when it holds no ``include/sleef.h``."""
+    return SLEEF_PREFIX if (SLEEF_PREFIX / "include" / "sleef.h").is_file() else None
 
 
 #: The SLEEF accuracy classes timed, by the Alloy level whose bound each matches (1.0 and 3.5 ulp).

@@ -3,8 +3,9 @@
 """``SoftHierCodeGen``: emits each ``SoftHier_Device`` map as a kernel function of one C++ unit.
 
 Every core of every cluster runs the unit's ``__dsh_program``, which calls the kernels in program order with a
-global barrier between them. Cluster c runs iterations c, c + P, ... of the kernel map, flattened. The body is dispatched to DaCe's CPU generator: control flow and scalar tasklets run on every core
-(replicated). The expansions of the library nodes guard their effects by core role.
+global barrier between them. Cluster c runs iterations c, c + P, ... of the kernel map, flattened. The body is
+dispatched to DaCe's CPU generator: control flow and scalar tasklets run on every core (replicated). The expansions of
+the library nodes guard their effects by core role.
 
 Arrays: a ``SoftHier_TCDM`` array is a static in ``.l1`` (TCDM), at one address on every cluster. A
 ``SoftHier_HBM`` array is a static in ``.hbm`` (an argument is defined in the data unit), a placed one a share per HBM
@@ -27,7 +28,7 @@ from dace.sdfg.graph import MultiConnectorEdge
 from dace.sdfg.state import ControlFlowRegion, StateSubgraphView
 
 from alloy.targets.softhier.lower import hbm
-from alloy.targets.softhier.lower.arch import V1, Arch
+from alloy.targets.softhier.lower.arch import V1
 from alloy.targets.softhier.lower.library.common import LoweringError
 from alloy.targets.softhier.lower.storage import DEVICE, HBM, TCDM
 
@@ -63,7 +64,6 @@ class SoftHierCodeGen(TargetCodeGenerator):
         self.dispatcher = frame_codegen.dispatcher
         self.cpu = self.dispatcher.get_generic_node_dispatcher()
         self.sdfg = sdfg
-        self.arch: Arch = V1
         self.globals = CodeIOStream()
         self.functions = CodeIOStream()
         self.kernel_code = CodeIOStream()
@@ -93,9 +93,11 @@ class SoftHierCodeGen(TargetCodeGenerator):
                 continue
             if isinstance(desc, data.Scalar):
                 code.write(f'extern "C" const {desc.dtype.ctype} {name};')
-            elif isinstance(desc, data.Array) and desc.storage == HBM and hbm.placed(desc) is not None:
+            elif not isinstance(desc, data.Array) or desc.storage != HBM:
+                raise LoweringError(f"{name}: an argument is a scalar or an HBM array, not {desc} in {desc.storage}")
+            elif hbm.placed(desc) is not None:
                 code.write(hbm.shares_code(name, desc, self.sdfg.constants, desc.dtype.ctype))
-            elif desc.storage == HBM:
+            else:
                 code.write(f'extern "C" {desc.dtype.ctype} {name}[];')
         code.write(self.globals.getvalue())
         code.write(self.functions.getvalue())
@@ -158,7 +160,7 @@ class SoftHierCodeGen(TargetCodeGenerator):
         map flattened row-major. Each parameter is recovered from the flat index with / and %."""
         sizes = entry.map.range.size_exact()
         total = sym2cpp(math.prod(sizes))
-        kernel.write(f"for (int __it = __cid; __it < {total}; __it += {self.arch.num_clusters}) {{")
+        kernel.write(f"for (int __it = __cid; __it < {total}; __it += {V1.num_clusters}) {{")
         inner = 1
         for dim in reversed(range(len(sizes))):
             begin, _, step = entry.map.range[dim]
@@ -211,12 +213,13 @@ class SoftHierCodeGen(TargetCodeGenerator):
             self.dispatcher.defined_vars.add(name, DefinedType.Pointer, f"{ctype} *")
             return
         # A transient HBM array: one object in .hbm, or a placed one's shares, defined here
-        if name not in self.statics and hbm.placed(nodedesc) is not None:
+        if name not in self.statics:
             self.statics.add(name)
-            self.globals.write(hbm.shares_code(name, nodedesc, sdfg.constants, ctype))
-        elif name not in self.statics:
-            self.statics.add(name)
-            self.globals.write(f'{ctype} {name}[{size}] __attribute__((section(".hbm"), aligned(64)));')
+            self.globals.write(
+                f'{ctype} {name}[{size}] __attribute__((section(".hbm"), aligned(64)));'
+                if hbm.placed(nodedesc) is None
+                else hbm.shares_code(name, nodedesc, sdfg.constants, ctype)
+            )
         self.dispatcher.defined_vars.add(name, DefinedType.Pointer, f"{ctype} *")
 
     def deallocate_array(  # pyright: ignore[reportIncompatibleMethodOverride] -- DaCe's annotation

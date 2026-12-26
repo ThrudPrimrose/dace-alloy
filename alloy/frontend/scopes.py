@@ -8,6 +8,10 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from alloy.flavour import extended_only
+
+extended_only("alloy.frontend.scopes")
+
 import dace
 import sympy
 from dace.libraries.blas import nodes as blas

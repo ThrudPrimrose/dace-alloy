@@ -8,19 +8,23 @@ hidden), then an innermost dimension of at least a warp (coalesced accesses), th
 A map's roofline time (its work and traffic) is the same for every shape, so it orders maps, never the shapes of one
 map; the compiler's register, spill and shared-memory counts are what a shape changes."""
 
-import functools
 import re
-import shutil
 import subprocess
 import tempfile
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+
+from alloy.flavour import extended_only
+
+extended_only("alloy.gpu")
 
 import dace
 from dace import symbolic
 from dace.codegen import cpf
 from dace.sdfg import nodes
+
+from alloy.machine import WARP_LANES
 
 __all__ = [
     "Pick",
@@ -33,8 +37,6 @@ __all__ = [
     "cuda_occupancy",
     "descend",
     "device_maps",
-    "amd_gfx",
-    "native_dialect",
     "hip_usage",
     "nvcc_usage",
     "speculate",
@@ -45,11 +47,8 @@ Shape = tuple[int, int, int]
 SHAPES_1D: tuple[Shape, ...] = ((64, 1, 1), (128, 1, 1), (256, 1, 1), (512, 1, 1), (1024, 1, 1))
 SHAPES_ND: tuple[Shape, ...] = ((32, 4, 1), (32, 8, 1), (16, 16, 1), (64, 4, 1), (32, 16, 1), (128, 2, 1))
 MAX_THREADS = 1024
-#: Threads per warp (CUDA) and the register-allocation unit of the occupancy model.
-WARP = 32
-#: Threads per warp or wavefront by dialect (CDNA runs wave64): an innermost dimension below it splits a coalesced
-#: row across the lanes of one warp.
-LANES = {"cuda": 32, "hip": 64}
+#: Threads per warp (CUDA), the register-allocation unit of the occupancy model.
+WARP = WARP_LANES["cuda"]
 #: The occupancy past which more warps hide no more latency; above it shapes tie on occupancy.
 OCCUPANCY_SATURATION = 0.5
 #: Block sizes no candidate has as its thread count, one per device map of a probe run: a map's block tells its
@@ -174,9 +173,9 @@ def hip_usage(report: str) -> dict[str, Usage]:
             fields[name][key] = value
     return {
         kernel: Usage(
-            registers=int(f.get("VGPRs", 0)),
-            spill_bytes=REGISTER_BYTES * (int(f.get("VGPRs Spill", 0)) + int(f.get("SGPRs Spill", 0))),
-            shared_bytes=int(f.get("LDS Size [bytes/block]", 0)),
+            registers=int(f["VGPRs"]),
+            spill_bytes=REGISTER_BYTES * (int(f["VGPRs Spill"]) + int(f["SGPRs Spill"])),
+            shared_bytes=int(f.get("LDS Size [bytes/block]", 0)),  # reported for a kernel, not for a function it calls
             waves=int(f["Occupancy [waves/SIMD]"]) if "Occupancy [waves/SIMD]" in f else None,
         )
         for kernel, f in fields.items()
@@ -198,8 +197,12 @@ def cuda_occupancy(usage: Usage, threads: int, limits: SmLimits) -> float:
 def occupancy(usage: Usage, shape: Shape, dialect: str, arch: str) -> float:
     if dialect == "hip":
         digits = arch.removeprefix("gfx")
-        most = MAX_WAVES.get(f"gfx{digits[:2] if len(digits) >= 4 else digits[:1]}", 8)
-        return (usage.waves or 0) / most
+        family = f"gfx{digits[:2] if len(digits) >= 4 else digits[:1]}"
+        if family not in MAX_WAVES:
+            raise ValueError(f"{arch}: the family {family} has no entry in MAX_WAVES; add its waves per SIMD")
+        if usage.waves is None:
+            raise ValueError(f"{arch}: the hipcc report names no occupancy")
+        return usage.waves / MAX_WAVES[family]
     if arch not in SM_LIMITS:
         raise ValueError(f"compute capability {arch} has no entry in SM_LIMITS; add its limits from the CUDA guide")
     return cuda_occupancy(usage, shape[0] * shape[1] * shape[2], SM_LIMITS[arch])
@@ -324,7 +327,7 @@ def speculate(pipeline: Pipeline, dialect: str, arch: str) -> tuple[dace.SDFG, d
     picks = {
         ordinal: Pick(ranked[0][0], ranked[0][1], ranked[0][2], tuple(ranked))
         for ordinal, rows in tried.items()
-        if (ranked := sorted(rows, key=lambda row: rank_key(row[0], row[1], row[2], LANES[dialect])))
+        if (ranked := sorted(rows, key=lambda row: rank_key(row[0], row[1], row[2], WARP_LANES[dialect])))
     }
     return pipeline({ordinal: pick.shape for ordinal, pick in picks.items()}), picks
 
@@ -350,42 +353,3 @@ def descend(
             if seconds is not None and (best is None or seconds < best):
                 best, shapes = seconds, trial
     return shapes
-
-
-@functools.lru_cache(maxsize=1, typed=True)
-def amd_gfx() -> str:
-    """The ``gfx`` target of this machine's first AMD GPU, "" when it has none: ``amdgpu-arch``, else the first gfx
-    agent ``rocminfo`` lists (ROCm 7's ``amdgpu-arch`` prints nothing for a gfx906, which still runs HIP)."""
-    for argv in (("amdgpu-arch",), ("rocminfo",)):
-        if shutil.which(argv[0]) is None:
-            continue
-        done = subprocess.run(argv, capture_output=True, text=True, check=False)
-        found = re.search(r"\bgfx[0-9a-f]+\b", done.stdout) if done.returncode == 0 else None
-        if found:
-            return found.group(0)
-    return ""
-
-
-@functools.lru_cache(maxsize=1, typed=True)
-def native_dialect() -> str:
-    """The dialect whose compiler report describes this machine's first GPU: ``cuda`` where ``nvidia-smi`` lists a
-    device, else ``hip`` where :func:`amd_gfx` names one; RuntimeError when neither does."""
-    if shutil.which("nvidia-smi") is not None:
-        done = subprocess.run(("nvidia-smi", "-L"), capture_output=True, text=True, check=False)
-        if done.returncode == 0 and done.stdout.strip():
-            return "cuda"
-    if amd_gfx():
-        return "hip"
-    raise RuntimeError("no GPU here: nvidia-smi lists none and amdgpu-arch and rocminfo name none")
-
-
-@functools.lru_cache(maxsize=4, typed=True)
-def native_arch(dialect: str) -> str:
-    """The compute capability (``nvidia-smi``) or ``gfx`` target (:func:`amd_gfx`) of this machine's first device."""
-    if dialect != "cuda":
-        if not (gfx := amd_gfx()):
-            raise RuntimeError("no AMD GPU here: amdgpu-arch and rocminfo name none")
-        return gfx
-    argv: Sequence[str] = ("nvidia-smi", "--query-gpu=compute_cap", "--format=csv,noheader")
-    done = subprocess.run(argv, capture_output=True, text=True, check=True)
-    return done.stdout.split()[0]

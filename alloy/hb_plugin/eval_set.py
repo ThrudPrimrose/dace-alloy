@@ -351,7 +351,8 @@ def alloy_takes(name: str, target: str) -> bool:
     try:
         with contextlib.redirect_stdout(sys.stderr):  # DaCe's parser reports on stdout, where the draw is printed
             sdfg = pipeline_sdfg(BenchSpec.load(name), pipeline, Precision.FP64, where)
-    except Exception:  # a kernel the bench's pipeline cannot build for this target is not drawn
+    except Exception as exc:  # a kernel the bench's pipeline cannot build for this target is not drawn
+        print(f"{name}: not drawn, {pipeline} fails: {type(exc).__name__}: {exc}", file=sys.stderr)
         return False
     return target == "gpu" or not nothing_to_generate(sdfg, configuration_matrix.load())
 

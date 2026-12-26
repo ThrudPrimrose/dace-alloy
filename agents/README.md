@@ -12,8 +12,16 @@ documentation tree), and one folder per study with its SPEC.md, tasks.json, brie
 
     python agents/run_agent.py TASK CONFIG OUT --endpoint ENDPOINT.json --study tensix|softhier --tokens 2500000
 
-Configurations: `none`, `docs`, `tool`; on SoftHier also `docs-facts` (`docs` over the vendor pages plus `alloy/FACTS.md`, the catalog's rows as text from `agents/tools/facts.py`, no `ask`), `tool-nocheck` (`tool` without `ask ask-all`, the sequence check), `tool-raw` (`tool` answers without notes or code: the raw-instruction granularity), and the feedback configurations `docs-score` and `tool-score`. The Tenstorrent pilot's `facts` configuration is retired: its `page` command is gone. The E3 ablation's budget is 2.5M
-tokens per run for every configuration (owner, 11-23). `python agents/test_run_agent.py` is the runner's self-check.
+| Configuration | The agent has |
+|---|---|
+| `none` | the task only |
+| `docs` | the vendor documentation |
+| `docs-facts` | the vendor pages and Alloy's rows as text (SoftHier) |
+| `tool` | Alloy's `ask` |
+| `tool-nocheck`, `tool-raw` | `tool` without the sequence check, or without notes and code (SoftHier) |
+| `docs-score`, `tool-score` | `docs` or `tool`, and the judge's score of a submission |
+
+Every configuration has 2.5M tokens per run. `python agents/test_run_agent.py` checks the runner itself.
 
 `agents/e3.sh softhier|tensix ENDPOINT [TASKS...]` runs the whole E3 grid of one model (`MODEL`) for one study as one
 ault job, against a vLLM serve job's run folder or a hosted endpoint .json that names its keys by variable

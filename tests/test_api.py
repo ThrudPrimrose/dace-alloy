@@ -15,9 +15,9 @@ from alloy.backend.sweep import ScopeReport
 from alloy.evaluate import timing
 from alloy.evaluate.timing import Measured, ProgramTiming, ScopeTiming, Timings
 from alloy.evaluate.verify import Verdict
-from alloy.frontend import inputs, scopes
+from alloy.frontend import scopes
 from alloy.heuristics import predict
-from alloy.report import Mode
+from alloy.mode import Mode
 from helpers import REDUCTIONS, SCALE_MANIFEST, gcc_and_clang, gcc_only, load_program, write_manifest
 
 N = dace.symbol("N")
@@ -53,14 +53,18 @@ def test_without_a_manifest_a_program_any_input_suits_is_verified_on_derived_dra
     assert (tmp_path / "out" / "best" / "Makefile").is_file()
 
 
-def test_without_a_manifest_a_program_whose_inputs_have_a_domain_links_every_scopes_default_build(
+def test_without_a_manifest_a_program_whose_inputs_have_a_domain_is_refused_before_the_sweep(
     tmp_path: pathlib.Path,
 ) -> None:
-    sdfg = roots.to_sdfg()
+    with pytest.raises(api.Unverifiable, match="calls sqrt, so its inputs need a manifest"):
+        api.generate(roots.to_sdfg(), tmp_path / "out", matrix=gcc_only(tmp_path), mode=Mode.SPECULATIVE)
 
-    sut = api.generate(sdfg, tmp_path / "out", matrix=gcc_only(tmp_path), mode=Mode.SPECULATIVE)
+    assert not (tmp_path / "out").exists()
 
-    assert inputs.domain_gap(sut.program.original) == "calls sqrt"
+
+def test_reference_mode_links_every_scopes_default_build_without_inputs(tmp_path: pathlib.Path) -> None:
+    sut = api.generate(roots.to_sdfg(), tmp_path / "out", matrix=gcc_only(tmp_path), mode=Mode.REFERENCE)
+
     assert len(sut.scopes) == 2 and sut.verification is None
     assert sut.winners == {rep.scope.symbol: rep.builds[0] for rep in sut.scopes}
     assert sut.report.is_file()

@@ -59,7 +59,7 @@ git -C "$HERE" archive --prefix=alloy/ HEAD | on_beverin "tar xf - -C $RUN"
 # PyPI; compute nodes need not.
 SHA=$(git -C "$HERE" rev-parse --short HEAD)
 on_beverin "cd $ROOT && if [ ! -x venv-$SHA/bin/python ]; then rm -rf src-$SHA venv-$SHA && cp -r $RUN/alloy src-$SHA \
-  && /usr/bin/python3.12 -m venv venv-$SHA && venv-$SHA/bin/pip install -q -e src-$SHA; fi && ln -s $ROOT/venv-$SHA $RUN/venv"
+  && /usr/bin/python3.12 -m venv venv-$SHA && venv-$SHA/bin/pip install -q -e 'src-$SHA[dace-extended]'; fi && ln -s $ROOT/venv-$SHA $RUN/venv"
 [ $# -eq 0 ] || for task in "$@"; do for config in $CONFIGS; do for rep in $(seq 1 "$REPEATS"); do
   echo "$task $config $rep"; done; done; done | on_beverin "cat > $RUN/episodes.txt"  # without TASKS: every task
 printf '{"url": "http://127.0.0.1:30000/v1", "model": "%s", "key_file": "%s"}\n' "$CHECKPOINT" "$KEY_FILE" \

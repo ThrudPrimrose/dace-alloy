@@ -2,21 +2,21 @@
 
 # DaCe Alloy
 
-Per-scope code generation backend for DaCe and execution-checked cross-ISA lookup. Alloy splits a DaCe SDFG into
-scopes, sweeps candidate compilers, floating-point levels, loop tails, vector math libraries, and intrinsic renderings
-per scope, verifies every candidate on fuzzed inputs, selects the best build (by timing or roofline prediction), and
-links them into one compiled program with a structured report.
+Per-scope code generation for DaCe, and an execution-checked cross-ISA lookup. Alloy splits an SDFG into scopes, builds
+each scope under many compilers, flags, math libraries and intrinsic renderings, verifies every candidate, picks the
+best by timing or by prediction, and links the picks into one program with a report.
 
 ## Install
 
 ```bash
-pip install dace-alloy          # imports as `alloy`; depends on `dace-extended` (`import dace`)
-pip install 'dace-alloy[mcp]'   # standalone MCP server (`alloy-mcp`); add `bench` for manifests & profile mode
-uv sync --extra dev             # checkout setup (CPU dev & test tools)
+pip install 'dace-alloy[bench]'           # everything: DaCe extended, and HPCAgent-Bench to draw inputs and verify
+pip install 'dace-alloy[dace-extended]'   # DaCe extended: tile lowering, reference builds, the ISA lookup
+pip install 'dace-alloy[dace]'            # spcl's DaCe: the ISA lookup and the C frontend
+uv sync --extra dev                       # a checkout
 ```
 
-Optional extras: `bench` (HPCAgent-Bench manifests and tolerances), `mcp` (stdio MCP server), `nvgpu` / `amdgpu`
-(device verification with CuPy), `dev`, `dev-nvidia`, `dev-amd`.
+Take one DaCe: `dace` and `dace-extended` install the same package. A feature that is not available names the extra it
+needs. Further extras: `mcp` (the MCP server), `nvgpu` and `amdgpu` (GPU verification with CuPy).
 
 ## Quick start
 
@@ -31,79 +31,35 @@ if __name__ == "__main__":  # worker processes re-import __main__
     result = api.generate(two_scopes.to_sdfg(), pathlib.Path("out"), manifest=manifest)
 ```
 
-- **DaCe build plugin**: set `compiler.build_plugin = alloy-speculative` and call `sdfg.compile()` (no `__main__`
-  guard needed).
-- **MCP server**: `claude mcp add alloy -- alloy-mcp` exposes `alloy_profile`, `alloy_speculative`, `alloy_reference`,
-  `alloy_sweep`, and `alloy_isa` over stdio.
-- **HPCAgent-Bench plugin**: registered via `alloy/hb_plugin`.
-- **Tile accelerators**: Alloy lowers the tile library nodes a DaCe transformation emits (see below).
+- **DaCe build plugin** (needs `bench`): set `compiler.build_plugin = alloy-speculative` and call `sdfg.compile()`.
+- **MCP server**: `claude mcp add alloy -- alloy-mcp`.
+- **ISA lookup**: `python -m alloy.isa lookup avx512 add f64`.
+- **Tile accelerators**: `alloy.tilelower.lower(sdfg, "softhier")` or `"tensix"`. The walk-through is
+  [examples/tile_lowering.md](examples/tile_lowering.md).
 
-## Lowering tile nodes
+## Where things are
 
-A `CopyLibraryNode` and a `TileMMA` from a DaCe transformation, lowered on SoftHier (the SDFG is rewritten):
+| Path | Contents |
+|---|---|
+| `alloy/api.py`, `alloy/dace_backend.py` | the entry points: Python and DaCe's build plugin |
+| `alloy/frontend/`, `backend/`, `evaluate/`, `heuristics/` | outlining, candidates and builds, verification and timing, prediction |
+| `alloy/isa/` | the checked instruction tables and `python -m alloy.isa` |
+| `alloy/targets/` | per target: ISA table, simulator harness, tile lowering |
+| `alloy/gate/` | the programs both tile backends are tested on |
+| `alloy/hb_plugin/`, `alloy/mcpserver.py` | the HPCAgent-Bench plugin and the MCP server |
+| `agents/`, `evals/` | the agent studies, and the evals of the skill pages |
 
-```python
-from alloy import tilelower
-unit = tilelower.lower(sdfg, "softhier")   # copy: iDMA, TileMMA: RedMulE; C++ source
-```
+Documentation: [Design](docs/design.rst) · [ISA lookup](docs/isa.rst) · [Tile backends](docs/tile_backends.rst) ·
+[SoftHier](docs/softhiergen.rst) · [Measurement](docs/measurement.rst) · [API](docs/api.rst) ·
+[Related work](docs/related_work.rst)
 
-and answered on a GPU (NVIDIA TMA + `wgmma`, AMD LDS + MFMA, also Tensix, SME, AVX-512):
-
-```python
-from alloy.isa.ask import Operand, Request, ask_all
-tile = Operand("shared", "f16", (64, 64), "row_major", "b128")
-ask_all([Request("sm90", "copy", {"src": Operand("global", "f16", (64, 64)), "dst": tile}),
-         Request("sm90", "mma", {"a": tile, "b": tile, "c": Operand("register", "f32", (64, 64))})])
-```
-
-Full sample: [examples/tile_lowering.md](examples/tile_lowering.md).
-
-## Package layout
-
-- `alloy/`: public API (`api.generate`), DaCe build plugin (`dace_backend`), GPU speculation/tuning (`gpu`,
-  `gpu_build`), configuration matrix (`configuration_matrix.toml`), reporting (`report`), guidance (`guidance`),
-  machine discovery (`machine`), tile lowering entry (`tilelower`), and MCP server (`mcpserver`).
-- `alloy/frontend/`: scope outlining (`scopes`), manifest/derived inputs (`inputs`), control-flow trees (`tree`), and
-  canonical C-to-NumPy lifting (`cnumpy`).
-- `alloy/backend/`: candidate enumeration (`candidates`), compilation (`build`, `sweep`), checked intrinsic tasklets
-  (`intrinsics`), and OpenMP runtime resolution (`runtime`).
-- `alloy/evaluate/`: whole-program linking (`link`), isolated verification (`verify`), and A/B timing (`timing`).
-- `alloy/heuristics/`: roofline prediction (`predict`), staged pruning (`prune`), register-pressure fission
-  (`fission`), FP defaults (`fp`), and interval range proofs (`ranges`).
-- `alloy/isa/`: execution-checked abstract math ISA (`python -m alloy.isa ...`) covering CPU SIMD (AVX2, AVX-512,
-  NEON, SVE, RVV), Remez math kernels, `llvm-mca` costs, CUDA/HIP, Arm SME, Tensix, and SoftHier v1.
-- `alloy/targets/`: target-specific ISA tables, harnesses, and DaCe tile lowering backends (`tensix`, `softhier`,
-  `simt`).
-- `docs/`: Sphinx reStructuredText documentation (`docs/index.rst`, built for Read the Docs).
-- `examples/`: the quick start's `two_scopes.py`, test programs, and the tile-node samples ([examples/README.md](examples/README.md)).
-- `samples/`, `tests/`: A/B studies and pytest suites.
-
-## Documentation
-
-Build the Sphinx docs locally (Read the Docs uses `.readthedocs.yaml` and `docs/conf.py`):
+## Development
 
 ```bash
-uv run --group sphinx sphinx-build -b html docs docs/_build/html
+uv run pytest -m "not icx" -n 3 --maxfail=10   # deselect the marks (pyproject.toml) this host lacks
+uv run --group sphinx --extra dace-extended sphinx-build -b html docs docs/_build/html
 ```
 
-Key pages: [Design](docs/design.rst) · [ISA Lookup](docs/isa.rst) · [Measurement](docs/measurement.rst) ·
-[Tile Backends](docs/tile_backends.rst) · [SoftHier Backend](docs/softhiergen.rst) · [API Reference](docs/api.rst) ·
-[Related Work](docs/related_work.rst).
-
-## Testing
-
-```bash
-uv run pytest -m "not icx" -n 3 --maxfail=10
-```
-
-Compiler, ISA, and simulator dependencies are pytest markers in `pyproject.toml`; deselect markers unavailable on the
-local host.
-
-## Extending Alloy
-
-- **Compiler / FP / ISA / tail / vector math**: edit `alloy/configuration_matrix.toml` (and
-  `alloy/configuration_matrix.py` only for new schema fields).
-- **Sweep axis**: extend `Candidate` and `backend/candidates.py`, plus pruning rules in `heuristics/prune.py`.
-- **ISA row / math kernel**: update `alloy/isa/intrinsics.toml` (or `alloy/isa/ops.py` for a new op) and verify via
-  `python -m alloy.isa validate`; fit math kernels with `helpers/mathfit.py`.
-- **Bench plugin / tools**: update `alloy/hb_plugin/` (`tools/alloy.py`, `routes/alloy.py`, `plugin.yaml`).
+- **Compiler, flag, ISA or math library**: edit `alloy/configuration_matrix.toml`.
+- **Sweep axis**: extend `Candidate` in `backend/candidates.py`, and its pruning in `heuristics/prune.py`.
+- **ISA row**: edit `alloy/isa/intrinsics.toml`, then run `python -m alloy.isa validate`.

@@ -2,6 +2,23 @@
 
 # Changelog
 
+## Unreleased
+
+- **DaCe is an extra** *(breaking)*: install `dace-alloy[dace-extended]` (every feature) or `dace-alloy[dace]` (spcl's
+  DaCe: the ISA lookup and the C frontend). The other features name the extra they need.
+- **Errors in place of silent defaults** *(breaking)*: the tile backends refuse node properties they do not compute
+  (`alpha`, `beta`, transposes, a reduction's start value, scan segments, communicators) and, on Tensix, a computation
+  beside a matrix product or collective and a root other than 0. SoftHier programs check their inputs by name, shape and
+  type. Speculative mode raises `Unverifiable` when it has no inputs to verify on: without a manifest
+  the DaCe build plugin needs the `bench` extra. A GPU SDFG refuses CPU sweep
+  arguments. A crash of Alloy's timing fails the bench episode.
+- **Removed environment variables** *(breaking)*: `ALLOY_BUDGET_SCALE`, `ALLOY_RESUME_DIR`, `ALLOY_MEMORY_DEVICES` and
+  `ALLOY_SLEEF_PREFIX`. `api.generate` still resumes in an `out` folder used before.
+- **Shared tile gate**: the programs both tile backends are tested on moved to `alloy/gate/`.
+- **Evals**: `evals/run.sh SKILL` grades a skill page on its cases.
+- **Tile backends**: SoftHier reads its architecture from `softhier.toml` and registers its expansions through one
+  function. Tensix generates one and several outputs on one path, and takes the tt-metal version explicitly.
+
 ## 0.2.0 (2026-12-11)
 
 - **Removed CPU/GPU source-form sweep axes** *(breaking)*: dropped `[codegen.knobs]` from `configuration_matrix.toml`

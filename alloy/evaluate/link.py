@@ -18,7 +18,6 @@ import dace
 from dace.codegen import cpf
 from dace.config import set_temporary
 from dace.libraries.standard.nodes import external_call
-from dace.sdfg import utils as sdutils
 from pydantic.dataclasses import dataclass as record
 
 from alloy.backend import runtime
@@ -41,22 +40,6 @@ extern "C" void __wrap_{symbol}({signature}) {{
   seconds = (double)(t1.tv_sec - t0.tv_sec) + 1e-9 * (double)(t1.tv_nsec - t0.tv_nsec);
 }}
 """
-#: A scope that runs after the stubbed one: its entry, with no body.
-EMPTY = """#include <dace/types.h>
-extern "C" void {symbol}({signature}) {{}}
-"""
-
-
-def execution_order(sdfg: dace.SDFG) -> list[str]:
-    """The scope symbols in run order: every call sits in a top-level state (a loop is outlined whole), so a
-    topological walk of the top-level blocks, then of each state, orders them."""
-    order: list[str] = []
-    for block in sdutils.dfs_topological_sort(sdfg):
-        if isinstance(block, dace.SDFGState):
-            order += [
-                n.symbol for n in sdutils.dfs_topological_sort(block) if isinstance(n, external_call.ExternalCall)
-            ]
-    return order
 
 
 def cmake_args(matrix: Matrix) -> str:
@@ -251,25 +234,6 @@ class Linker:
             lines += [f"lib{r.symbol}.a: {r.source} Makefile", f"\t{compile_line}", f"\tar rcs $@ {r.symbol}.o", ""]
         link_line = shlex.join(commands.link)
         return "\n".join([*lines, f"{commands.library}: program.c {archives} Makefile", f"\t{link_line}", ""])
-
-    def stub(self, selection: dict[str, Build], symbol: str) -> dace.SDFG:
-        """The program, same signature, running the scopes before ``symbol`` and ``symbol`` from ``selection``. Later
-        scopes link an empty body. The prefix is equal across ``symbol``'s candidates, so stub times rank them."""
-        order = execution_order(self.program.sdfg)
-        later = set(order[order.index(symbol) + 1 :])
-        scopes = {r.symbol: r for r in self.program.scopes}
-        archives = {s: self.empty(scopes[s]) if s in later else built(selection[s]) for s in order}
-        candidates = frozenset(selection[s].candidate for s in order if s not in later)
-        return self.library_sdfg(archives, candidates)
-
-    def empty(self, scope: Scope) -> pathlib.Path:
-        """The archive of ``scope``'s entry with an empty body."""
-        archive = self.out / "link" / f"libempty_{scope.symbol}.a"
-        obj = self.cpp_object(f"empty_{scope.symbol}", EMPTY.format(symbol=scope.symbol, signature=scope.signature))
-        if not archive.is_file() or archive.stat().st_mtime < obj.stat().st_mtime:
-            archive.unlink(missing_ok=True)
-            subprocess.run(["ar", "rcs", str(archive), str(obj)], check=True)
-        return archive
 
     def timer(self, scope: Scope) -> pathlib.Path:
         """The object timing ``scope``'s entry. ``alloy_seconds_<symbol>()`` reads its last call."""

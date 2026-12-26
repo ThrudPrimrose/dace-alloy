@@ -12,12 +12,10 @@ from dace.transformation.passes.vectorization.vectorize_multi_dim import Vectori
 
 from alloy.jsontype import Json
 from alloy.targets.tensix.lower.backend import Refused
-from alloy.targets.tensix.lower.split import INTERLEAVED, SHARDED, TILES, Options, Program, program
+from alloy.targets.tensix.lower.split import INTERLEAVED, LANES, SHARDED, TILES, Options, Program, program
 
-__all__ = ["LANES", "place", "programs", "tile_sdfg"]
+__all__ = ["place", "programs", "tile_sdfg"]
 
-#: One Tensix tile, 32 x 32 elements.
-LANES = 1024
 #: The DRAM banks interleaved pages are dealt over: the host's device decides.
 BANKS = dace.symbol("NB")
 
@@ -57,7 +55,7 @@ def place(desc: dace.data.Data, kind: str, cores: int) -> placement.Placement:
     return placement.Placement(BANKS, placement.SymbolicLambda(lambda i, j: ((i // 32) * per_row + j // 32) % BANKS))
 
 
-def programs(tasks: list[Json], options: Options = Options(), version: str = "v06") -> list[Program]:
+def programs(tasks: list[Json], version: str, options: Options = Options()) -> list[Program]:
     """The tile program of each eval task (``agents/tasks.json``'s form), its arrays placed as ``options`` says. A
     reduction's output stays in DRAM, where each core writes its partial tile."""
     if options.placement == SHARDED and not (options.cores and TILES % options.cores == 0):
@@ -71,5 +69,5 @@ def programs(tasks: list[Json], options: Options = Options(), version: str = "v0
             if isinstance(desc, dace.data.Array):  # the split refuses any other
                 kind = options.placement if name in inputs or task["kind"] != "reduce" else INTERLEAVED
                 desc.placement = place(desc, kind, options.cores)
-        out.append(program(task, sdfg, scalars, options, version))
+        out.append(program(task, sdfg, scalars, version, options))
     return out

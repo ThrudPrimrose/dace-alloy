@@ -21,16 +21,17 @@ that is not whole tiles. Moving data more cleverly (overlap, pipelined multicast
 """
 
 import dace
+from dace import symbolic
 from dace.libraries.comm.nodes import Allgather, Alltoall, Bcast, Gather, Scatter
 from dace.libraries.comm.nodes.node import CommNode
+from dace.sdfg import nodes
 
 from alloy.jsontype import Json
 from alloy.targets.tensix.harness import dataflow_include
 from alloy.targets.tensix.lower import movement
 from alloy.targets.tensix.lower.backend import Refused
-from alloy.targets.tensix.lower.split import Program
-
-TILE = 1024
+from alloy.targets.tensix.lower.split import LANES, Program, refuse_other_computation
+from alloy.tilelower import require_collective
 
 #: The body of each collective after the prologue: ``in``, ``out`` are CB 0 and CB 1, ``bytes`` a tile, ``IN`` and
 #: ``OUT`` the tiles of an X row and a Y row, ``P`` the ranks.
@@ -95,12 +96,12 @@ def comm_node(sdfg: dace.SDFG) -> CommNode | None:
     return found[0] if found else None
 
 
-def kernel(node: CommNode, moves: movement.Movement, ranks: int, in_tiles: int, out_tiles: int, new: bool) -> str:
+def kernel(node: CommNode, moves: movement.Movement, ranks: int, in_tiles: int, out_tiles: int) -> str:
     """The one dataflow kernel every rank runs. Runtime args: rank, X and Y addresses, the multicast rectangle of
     ranks 1..P-1, then each rank's virtual NoC coordinates."""
     return f"""// {type(node).__name__} over {ranks} ranks: an X row is {in_tiles} tiles, a Y row {out_tiles} (alloy.targets.tensix.lower.collectives)
 #include <stdint.h>
-#include "{dataflow_include(new)}"
+#include "{dataflow_include(True)}"
 
 constexpr uint32_t P = {ranks}, IN = {in_tiles}, OUT = {out_tiles};
 
@@ -136,15 +137,55 @@ void kernel_main() {{
 """
 
 
-def program(task: Json, sdfg: dace.SDFG, node: CommNode, version: str = "v08") -> Program:
+def root_of(state: dace.SDFGState, node: CommNode) -> nodes.Tasklet | None:
+    """The tasklet that sets the root of ``node``, None for a collective without a root. The kernel's root is rank 0,
+    so any other root is refused."""
+    for edge in state.in_edges(node):
+        if edge.dst_conn != "_root":
+            continue
+        writers = [e.src for e in state.in_edges(edge.src)]
+        if len(writers) == 1 and isinstance(writers[0], nodes.Tasklet):
+            (tasklet,) = writers
+            if tasklet.code.as_string.partition("=")[2].strip(" ;\n") == "0":
+                return tasklet
+        raise Refused(f"{node.label}: the root is not the constant 0, the root of the Tensix collectives")
+    return None
+
+
+def check_form(sdfg: dace.SDFG, state: dace.SDFGState, node: CommNode) -> None:
+    """Refuses what :func:`kernel` would ignore: a computation beside the collective, a root other than 0, and a copy
+    that moves anything but the rank's own row of X or Y."""
+    require_collective(node, Refused)
+    refuse_other_computation(sdfg, node, root_of(state, node), state.entry_node(node))
+    if {name for name, desc in sdfg.arrays.items() if not desc.transient} != {"X", "Y"}:
+        raise Refused(
+            f"{node.label}: a Tensix collective reads X and writes Y, the program has {', '.join(sdfg.arrays)}"
+        )
+    entry = state.entry_node(node)
+    if not isinstance(entry, nodes.MapEntry) or len(entry.map.params) != 1:
+        raise Refused(f"{node.label}: a Tensix collective runs in a map over the ranks")
+    rank = symbolic.pystr_to_symbolic(entry.map.params[0])
+    for copy in state.nodes():
+        if not isinstance(copy, movement.COPIES):
+            continue
+        for edge in state.all_edges(copy):
+            if edge.data.data not in ("X", "Y"):
+                continue
+            (first, last, _), whole = edge.data.subset.ranges[0], edge.data.subset.ranges[1]  # pyright: ignore[reportOptionalMemberAccess, reportAttributeAccessIssue] -- DaCe's annotation
+            if first != rank or last != rank or whole != (0, sdfg.arrays[edge.data.data].shape[1] - 1, 1):
+                raise Refused(f"{node.label}: {copy.label} moves {edge.data}, not the rank's own row")
+
+
+def program(task: Json, sdfg: dace.SDFG, node: CommNode) -> Program:
     """The Tensix program of a gate collective: X (P, in) and Y (P, out) float32, both rows whole tiles."""
     if type(node) not in BODIES:
         raise Refused(f"{node.label}: {type(node).__name__} combines data, which needs the compute kernel; the "
                       "default Tensix collectives only move tiles")  # fmt: skip
-    shapes = {name: sdfg.arrays[name].shape for name in ("X", "Y")}
-    ranks, in_cols = (int(s) for s in shapes["X"])
-    out_cols = int(shapes["Y"][1])
-    if in_cols % TILE or out_cols % TILE:
+    (state,) = [s for n, s in sdfg.all_nodes_recursive() if n is node]
+    assert isinstance(state, dace.SDFGState)
+    check_form(sdfg, state, node)
+    (ranks, in_cols), (_, out_cols) = ((int(s) for s in sdfg.arrays[name].shape) for name in ("X", "Y"))
+    if in_cols % LANES or out_cols % LANES:
         raise Refused(f"{node.label}: rows of {in_cols} and {out_cols} floats; a Tensix collective moves whole tiles")
     descriptor: dict[str, object] = {
         **task,
@@ -152,8 +193,6 @@ def program(task: Json, sdfg: dace.SDFG, node: CommNode, version: str = "v08") -
         "placement": {},
         "options": {"cores": ranks},
     }
-    (state,) = [s for n, s in sdfg.all_nodes_recursive() if n is node]
-    assert isinstance(state, dace.SDFGState)
     moves = movement.insert(state, ["X"], ["Y"])
-    source = kernel(node, moves, ranks, in_cols // TILE, out_cols // TILE, version == "v08")
+    source = kernel(node, moves, ranks, in_cols // LANES, out_cols // LANES)
     return Program(task["name"], source, "", "", {}, descriptor)

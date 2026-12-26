@@ -1,0 +1,169 @@
+# Copyright 2026 ETH Zurich and the Alloy authors.
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Reproducers (never remove): programs for which a tile backend once generated code that left a part of them out."""
+
+from collections.abc import Callable
+from typing import Literal
+
+import dace
+import numpy
+import pytest
+from dace.libraries.blas import MatMul
+from dace.libraries.comm.nodes import Allgather, Allreduce
+from dace.memlet import Memlet
+
+from alloy import tilelower
+from alloy.gate.programs import allreduce, axpy, collective_cases, vadd
+from alloy.targets.softhier.lower import passes, program
+from alloy.targets.tensix.lower.backend import code
+
+Target = Literal["softhier", "tensix"]
+
+
+def product(dtype: dace.typeclass, **properties: object) -> dace.SDFG:
+    sdfg = dace.SDFG("product")
+    state = sdfg.add_state()
+    node = MatMul("mm", **properties)  # pyright: ignore[reportArgumentType] -- its properties
+    for name in "ABC":
+        sdfg.add_array(name, (64, 64), dtype)
+    for name, conn in (("A", "_a"), ("B", "_b")):
+        state.add_edge(state.add_read(name), None, node, conn, Memlet(f"{name}[0:64, 0:64]"))
+    state.add_edge(node, "_c", state.add_write("C"), None, Memlet("C[0:64, 0:64]"))
+    return sdfg
+
+
+@pytest.mark.parametrize(("target", "dtype"), [("softhier", dace.float16), ("tensix", dace.float32)])
+@pytest.mark.parametrize(("name", "value"), [("alpha", 2), ("transA", True)])
+def test_a_matmul_property_the_kernel_ignores_is_refused(
+    target: Target, dtype: dace.typeclass, name: str, value: object
+) -> None:
+    with pytest.raises(tilelower.Unsupported, match=f"{name} = {value} has no lowering"):
+        tilelower.lower(product(dtype, **{name: value}), target)
+
+
+@pytest.mark.parametrize("target", ["softhier", "tensix"])
+def test_a_maximum_from_a_start_value_is_refused(target: Target) -> None:
+    @dace.program
+    def largest(x: dace.float32[4096], s: dace.float32[1]) -> None:
+        s[:] = numpy.max(x, initial=5.0)
+
+    with pytest.raises(tilelower.Unsupported, match="start value 5.0"):
+        tilelower.lower(largest.to_sdfg(simplify=True), target)
+
+
+def test_a_sum_beside_a_tensix_matmul_is_refused() -> None:
+    @dace.program
+    def shifted(A: dace.float32[64, 64], B: dace.float32[64, 64], C: dace.float32[64, 64]) -> None:
+        C[:] = A @ B + 1.0
+
+    with pytest.raises(tilelower.Unsupported, match="a computation beside"):
+        tilelower.lower(shifted.to_sdfg(simplify=True), "tensix")
+
+
+def collective(name: str) -> dace.SDFG:
+    make: Callable[[], dace.SDFG] = next(case.sdfg for case in collective_cases() if case.name == name)
+    return make()
+
+
+def test_a_tensix_collective_from_another_root_than_rank_0_is_refused() -> None:
+    sdfg = collective("bcast")
+    (root,) = [n for n, _ in sdfg.all_nodes_recursive() if isinstance(n, dace.nodes.Tasklet)]
+    root.code.as_string = "o = 1"
+
+    with pytest.raises(tilelower.Unsupported, match="root"):
+        tilelower.lower(sdfg, "tensix")
+
+
+def test_a_tensix_collective_of_another_ranks_row_is_refused() -> None:
+    sdfg = collective("allgather")
+    for state in sdfg.states():
+        for edge in state.edges():
+            if edge.data.data == "X" and isinstance(edge.dst, dace.nodes.LibraryNode):
+                edge.data = Memlet("X[3 - c, 0:1024]")
+
+    with pytest.raises(tilelower.Unsupported, match="not the rank's own row"):
+        tilelower.lower(sdfg, "tensix")
+
+
+@pytest.mark.parametrize("target", ["softhier", "tensix"])
+def test_a_nonblocking_collective_is_refused(target: Target) -> None:
+    sdfg = collective("allgather")
+    (node,) = [n for n, _ in sdfg.all_nodes_recursive() if n.label == "allgather"]
+    assert isinstance(node, Allgather)
+    node.nonblocking = True
+
+    with pytest.raises(tilelower.Unsupported, match="nonblocking = True"):
+        tilelower.lower(sdfg, target)
+
+
+def test_a_temporary_that_a_later_state_reads_is_not_folded_into_its_copy() -> None:
+    """``t = sum(x)`` copied to ``s`` and read again: with ``t`` folded away the later read got garbage."""
+    sdfg = product(dace.float16)  # pyright: ignore[reportArgumentType] -- DaCe's annotation
+    sdfg.arrays["C"].transient = True
+    for name in ("S", "R"):
+        sdfg.add_array(name, (64, 64), dace.float16)
+    (first,) = sdfg.states()
+    (relay,) = [n for n in first.data_nodes() if n.data == "C"]
+    first.add_nedge(relay, first.add_write("S"), Memlet("C[0:64, 0:64]"))
+    later = sdfg.add_state_after(first)
+    later.add_nedge(later.add_read("C"), later.add_write("R"), Memlet("C[0:64, 0:64]"))
+
+    passes.expand_whole_array_nodes(sdfg)
+
+    assert any(state.in_degree(n) > 0 for state in sdfg.states() for n in state.data_nodes() if n.data == "C")
+
+
+@pytest.mark.parametrize(
+    ("changed", "reason"),
+    [
+        ({"a": numpy.ones(4096, numpy.float32)}, "no argument a"),
+        ({"B": None}, "reads B, which the inputs do not give"),
+        ({"B": numpy.ones(1, numpy.float32)}, r"B: given float32 \(1,\)"),
+        ({"B": numpy.ones(4096)}, "B: given float64"),
+    ],
+)
+def test_softhier_inputs_that_do_not_fit_the_program_are_refused(
+    changed: dict[str, numpy.ndarray | None], reason: str
+) -> None:
+    ones = numpy.ones(4096, numpy.float32)
+    inputs = {name: value for name, value in ({"A": ones, "B": ones} | changed).items() if value is not None}
+
+    with pytest.raises(ValueError, match=reason):
+        program.main_unit(vadd.to_sdfg(simplify=True), inputs)
+
+
+def test_a_softhier_lowering_refuses_a_tensix_argument() -> None:
+    with pytest.raises(ValueError, match="SoftHier takes scalars with the program's inputs"):
+        tilelower.lower(vadd.to_sdfg(simplify=True), "softhier", {"a": 1.0})  # type: ignore[call-overload]  # pyright: ignore[reportCallIssue, reportArgumentType] -- the refused call
+
+
+def test_a_tensix_fill_without_a_value_is_an_error_not_zero() -> None:
+    with pytest.raises(ValueError, match="a fill takes a value"):
+        code("broadcast", ("_c",), "v08")
+
+
+def test_a_nonblocking_whole_array_allreduce_is_refused() -> None:
+    sdfg = allreduce()
+    (node,) = [n for n, _ in sdfg.all_nodes_recursive() if isinstance(n, Allreduce)]
+    node.nonblocking = True
+
+    with pytest.raises(tilelower.Unsupported, match="nonblocking = True"):
+        tilelower.lower(sdfg, "softhier")
+
+
+def test_a_condition_between_softhier_kernels_is_refused() -> None:
+    """The generated program calls its kernels in order, whatever the edge between their states says."""
+    sdfg = vadd.to_sdfg(simplify=True)
+    (last,) = sdfg.sink_nodes()
+    sdfg.add_state_after(last)
+    (edge,) = sdfg.out_edges(last)
+    edge.data = dace.InterstateEdge(assignments={"k": "C[0]"})
+
+    with pytest.raises(tilelower.Unsupported, match="between kernels is not supported"):
+        passes.check_top_level(sdfg)
+
+
+@pytest.mark.parametrize("scalars", [{}, {"alhpa": 2.0, "a": 1.5}])
+def test_tensix_scalars_that_are_not_the_programs_are_an_error(scalars: dict[str, float]) -> None:
+    with pytest.raises(ValueError, match="scalars takes a value for each of"):
+        tilelower.lower(axpy.to_sdfg(simplify=True), "tensix", scalars)

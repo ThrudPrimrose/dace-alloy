@@ -1,8 +1,7 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The Alloy adapter's inner tier without a judge: a pick is delivered only when the judge grades it correct and no
-slower than the plain program, a GPU stub's time is read from either profile, the profile budget scales by E1b's
-factor, and a rendered library asks for the scratch its entry carves transients from."""
+slower than the plain program, a GPU stub's time is read from either profile, and a rendered library asks for the scratch its entry carves transients from."""
 
 import dataclasses
 import pathlib
@@ -13,7 +12,6 @@ from typing import cast
 import pytest
 import yaml
 from hpcagent_bench.categories import Language, Preset, SourceMode
-from hpcagent_bench.harness.baseline_race import resolve_kernel_timeout
 from hpcagent_bench.harness.envelope import Submission
 from hpcagent_bench.harness.judge_wire import ScorePreview
 from hpcagent_bench.harness.profile_wire import DeviceTraceReport, LinuxperfReport, ProfileAnswer
@@ -21,7 +19,7 @@ from hpcagent_bench.harness.task import Task
 from hpcagent_bench.precision import Precision
 from hpcagent_bench.spec import BenchSpec
 
-from alloy import gpu, gpu_build
+from alloy import gpu, gpu_build, machine
 from alloy.evaluate.verify import Verdict
 from alloy.gpu_build import GpuCandidate, GpuCompiler
 from alloy.hb_plugin import adapter
@@ -44,18 +42,6 @@ class Fake:
 
 def always() -> bool:
     return True
-
-
-def test_the_profile_budget_is_the_agents_budget_scaled_by_the_e1b_factor(monkeypatch: pytest.MonkeyPatch) -> None:
-    spec = BenchSpec.load("tsvc_2_vpv")
-    agent = float(resolve_kernel_timeout(spec))
-
-    monkeypatch.setenv(adapter.BUDGET_SCALE_ENV, "3")
-
-    assert adapter.budget(spec) == 3 * agent
-    monkeypatch.setenv(adapter.BUDGET_SCALE_ENV, "0")
-    with pytest.raises(ValueError):
-        adapter.budget(spec)
 
 
 def test_a_pick_is_compared_to_the_plain_programs_grade_when_it_is_given_without_grading_it_again() -> None:
@@ -154,7 +140,7 @@ def test_a_pick_replaces_the_references_only_when_it_is_correct_and_no_slower(
 ) -> None:
     judge = Judge(scores)
 
-    assert faster_correct(judge, lambda: PICK, lambda: judge.score(BASE, "k"), "k") is expected  # pyright: ignore[reportArgumentType] -- test double
+    assert faster_correct(judge, lambda: PICK, lambda: BASE, "k") is expected  # pyright: ignore[reportArgumentType] -- test double
 
 
 def test_the_pick_is_graded_before_the_baseline_overwrites_the_library_they_share() -> None:
@@ -166,7 +152,15 @@ def test_the_pick_is_graded_before_the_baseline_overwrites_the_library_they_shar
 
     judge = Judge({"pick": (True, 2.0), "base": (True, 1.0)})
 
-    assert faster_correct(judge, lambda: build("pick"), lambda: judge.score(build("base"), "k"), "k")  # pyright: ignore[reportArgumentType] -- test double
+    assert faster_correct(judge, lambda: build("pick"), lambda: build("base"), "k")  # pyright: ignore[reportArgumentType] -- test double
+
+
+def test_a_pick_that_does_not_build_raises_instead_of_reading_as_slower() -> None:
+    def broken() -> Submission:
+        raise RuntimeError("the linker failed")
+
+    with pytest.raises(RuntimeError, match="the linker failed"):
+        faster_correct(Judge({}), broken, lambda: BASE, "k")  # pyright: ignore[reportArgumentType] -- test double
 
 
 PROFILE_CASES = [((True, 0.53), "base"), ((True, 2.0), "pick")]
@@ -316,7 +310,7 @@ def test_a_speculative_gpu_episode_whose_shapes_fail_records_the_fallback(monkey
         raise RuntimeError("no compiler report")
 
     monkeypatch.setattr(gpu, "speculate", no_report)
-    monkeypatch.setattr(gpu, "native_arch", lambda dialect: "8.9")
+    monkeypatch.setattr(machine, "native_arch", lambda dialect: "8.9")
     monkeypatch.setattr(adapter, "device_submission", lambda *args: BASE)
 
     sut = adapter.speculative_gpu(task, "canon_gpu", lambda schema, data: kept.append((schema, data)))  # type: ignore[arg-type,return-value]
@@ -382,34 +376,25 @@ def test_a_gpu_form_without_libraries_is_submitted_as_its_sources(monkeypatch: p
     assert (sut.source, sut.device_source, sut.library) == ("host", "device", None)
 
 
-def test_a_profile_episode_whose_timing_crashes_delivers_the_plain_program_and_records_it(
+def test_a_crash_of_alloys_timing_fails_the_profile_episode(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
 ) -> None:
-    """When a timing draw crashes the reference (e.g. ``KeyError`` or ``MemoryError``), the episode falls back to the
-    plain program and still writes its record."""
-    kept: list[tuple[int, object]] = []
+    """A crash delivered as the plain program would read as an episode in which Alloy found nothing faster."""
     task = Task("tsvc_2_vpv", SourceMode.ANY, Language.C)
 
     def crashed(*_: object, **__: object) -> object:
-        raise RuntimeError("the reference crashed at {'LEN_1D': 157277866}")
+        raise RuntimeError("the reference crashed")
 
     monkeypatch.setattr(adapter, "pipeline_sdfg", lambda *args: None)
     monkeypatch.setattr(adapter, "nothing_to_generate", lambda *args: False)
     monkeypatch.setattr(adapter, "scratch_folder", lambda spec: tmp_path)
     monkeypatch.setattr(adapter, "judge_client", lambda: None)
-    monkeypatch.setattr(adapter, "public_grade", lambda *args: None)
+    monkeypatch.setattr(adapter, "grade", lambda *args: None)
     monkeypatch.setattr(adapter, "plain", lambda *args: BASE)
     monkeypatch.setattr(adapter, "generated", crashed)
 
-    def keep(schema: int, data: object) -> pathlib.Path:
-        kept.append((schema, data))
-        return tmp_path
-
-    sut = adapter.optimize(task, "canon", lambda *args: BASE, keep)
-
-    assert sut is BASE
-    ((_, data),) = kept
-    assert isinstance(data, dict) and (data["mode"], data["scopes"]) == ("profile", [])
+    with pytest.raises(RuntimeError, match="the reference crashed"):
+        adapter.optimize(task, "canon", lambda *args: BASE, lambda schema, data: tmp_path)
 
 
 def test_a_kernels_manifest_is_found_where_its_folder_and_module_names_differ() -> None:
@@ -418,17 +403,3 @@ def test_a_kernels_manifest_is_found_where_its_folder_and_module_names_differ() 
     sut = adapter.manifest_of(spec, Precision.FP64)
 
     assert sut.path.name == "ls3df_rayleigh_ritz_rotation.yaml"
-
-
-def test_a_resume_folder_keeps_one_search_folder_per_kernel_and_reference_fp(
-    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv(adapter.RESUME_ENV, str(tmp_path))
-    spec, task = BenchSpec.load("tsvc_2_vpv"), Task("tsvc_2_vpv", SourceMode.ANY, Language.C)
-
-    first = adapter.search_folder(spec, task, "canon", False)
-    again = adapter.search_folder(spec, task, "canon", False)
-    reference_fp = adapter.search_folder(spec, task, "canon", True)
-
-    assert first == again != reference_fp
-    assert first.parent == reference_fp.parent == tmp_path

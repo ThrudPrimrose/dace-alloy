@@ -5,7 +5,6 @@ variants against its baseline (the matrix-default build), and the verdict -- sco
 candidate per scope and the full compile and link argv. ``report.json`` is the record; ``report.md`` is rendered
 from it, and :func:`load` reads the JSON back."""
 
-import enum
 import math
 import pathlib
 import shutil
@@ -24,6 +23,7 @@ from alloy.frontend import tree
 from alloy.frontend.scopes import Program
 from alloy.frontend.tree import CfgNode
 from alloy.heuristics.predict import Prediction, Predictions
+from alloy.mode import Mode
 from alloy.records import RECORD, Parameters, Strings, dumped_json, validated_json
 
 #: The report layout; a reader refuses any other.
@@ -37,18 +37,6 @@ MISSED_SHOWN = 3
 
 #: ``{scope symbol: {candidate name: verdict}}``; empty when no manifest was given.
 Verdicts = dict[str, dict[str, Verdict]]
-
-
-class Mode(enum.StrEnum):
-    #: Candidates verified and timed; variants ranked by time.
-    PROFILE = "profile"
-    #: Candidates verified without timing. Picked from the builds' reports and outputs.
-    SPECULATIVE = "speculative"
-    #: Candidates verified only: a caller that times elsewhere; the rank is sweep order.
-    VERIFIED = "verified"
-    #: Each scope's reference build alone (the default rendering at the compiler's defaults), verified without a sweep.
-    #: It is the default the other modes start from, as a ``best/`` an agent can edit.
-    REFERENCE = "reference"
 
 
 @dataclass(slots=True, frozen=True, config=RECORD)

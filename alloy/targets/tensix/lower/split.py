@@ -34,9 +34,10 @@ from dace.sdfg import nodes
 from dace.sdfg.utils import dfs_topological_sort
 
 from alloy.jsontype import Json
-from alloy.targets.tensix.harness import compute_include, dataflow_include
+from alloy.targets.tensix.harness import OUT_CB, compute_include, dataflow_include
 from alloy.targets.tensix.lower import movement
 from alloy.targets.tensix.lower.backend import TILE_NODES, Refused, code, constant, node_code, op_of, rule, use_tensix
+from alloy.tilelower import require_neutral_start
 
 __all__ = [
     "ACC_CB",
@@ -51,11 +52,11 @@ __all__ = [
     "body_of",
     "placement_of",
     "program",
+    "refuse_other_computation",
     "tile_body",
 ]
 
 CONTRACT = 2
-OUT_CB = 16
 #: The running partial tile of a reduction between blocks.
 ACC_CB = 24
 #: Core counts the sweep offers; 0 is the whole compute grid (what contract v2's host runs).
@@ -140,6 +141,15 @@ def copy(cb: int, version: str) -> Step:
     """``copy_tile`` of the block's tile ``t`` of CB ``cb`` to DST tile ``_o``."""
     init = f"{'copy_init' if version == 'v08' else 'copy_tile_to_dst_init_short'}({cb});"
     return Step(init, f"copy_tile({cb}, t, _o);")
+
+
+def refuse_other_computation(sdfg: dace.SDFG, *known: nodes.Node | None) -> None:
+    """Refuses a program that computes anything beside the ``known`` nodes, which a generated kernel would leave out.
+    Copies are data movement."""
+    for node, _ in sdfg.all_nodes_recursive():
+        computes = isinstance(node, nodes.CodeNode | nodes.MapEntry) and not isinstance(node, movement.COPIES)
+        if computes and not any(node is other for other in known):
+            raise Refused(f"{node.label}: a computation beside {known[0].label if known[0] else sdfg.name}")
 
 
 def tile_body(sdfg: dace.SDFG) -> tuple[dace.SDFGState, Reduce | None]:
@@ -261,7 +271,7 @@ class BodyBuilder:
 
     def fill(self, tile: str, value: float) -> None:
         """``tile`` filled with ``value`` in a DST tile of its own."""
-        init, call = code("broadcast", ("_c",), value, self.version)
+        init, call = code("broadcast", ("_c",), self.version, value)
         self.steps.append(Step(init, call, (("_c", self.slots.take(tile)),)))
         self.ops.append("broadcast")
 
@@ -386,7 +396,8 @@ def reduce_body(node: Reduce, state: dace.SDFGState, inputs: list[str], version:
         raise Refused(f"{node.label}: reduces axes {node.axes} of {rank}, not the whole input")
     if desc.dtype != dace.float32:
         raise Refused(f"{edge.data.data}: contract v2 moves float32 tiles")
-    init, call = code(op, ("_dst", "_src", "_dst"), version=version)
+    require_neutral_start(node, desc.dtype, Refused)
+    init, call = code(op, ("_dst", "_src", "_dst"), version)
     load = dataclasses.replace(copy(0, version), tiles=(("_o", 0),))
     return Body([load], 1, 0, Step(init, call), [op], op)
 
@@ -406,10 +417,16 @@ def placed(step: Step, at: dict[str, str]) -> str:
     return text
 
 
-def compute(name: str, title: str, body: Body, block: int, inputs: int, version: str,
-            outputs: list[int] | None = None) -> str:  # fmt: skip
-    """The compute kernel. ``outputs``: the DST tile of each output k, packed into CB 16 + k (None: one output, the
-    body's result)."""
+def block_loop(block: int) -> list[str]:
+    """The opening of a kernel's loop over its tiles, ``n`` of at most ``block`` tiles at a time."""
+    return [
+        f"    for (uint32_t i = 0; i < num_tiles; i += {block}) {{",
+        f"        uint32_t n = num_tiles - i < {block} ? num_tiles - i : {block};",
+    ]
+
+
+def compute(name: str, title: str, body: Body, block: int, inputs: int, version: str, outputs: list[int]) -> str:
+    """The compute kernel. ``outputs``: the DST tile of each output k of a map, packed into CB 16 + k."""
     new = version == "v08"
     width, indent = body.width, "        "
     lines: list[str] = []
@@ -424,8 +441,7 @@ def compute(name: str, title: str, body: Body, block: int, inputs: int, version:
     loop = [
         "    uint32_t num_tiles = get_arg_val<uint32_t>(0);",
         f"    {'compute_kernel_hw_startup' if new else 'init_sfpu'}(0, {OUT_CB});",
-        f"    for (uint32_t i = 0; i < num_tiles; i += {block}) {{",
-        f"        uint32_t n = num_tiles - i < {block} ? num_tiles - i : {block};",
+        *block_loop(block),
         *(f"        cb_wait_front({k}, n);" for k in range(inputs)),
         "        tile_regs_acquire();",
         *lines,
@@ -454,16 +470,6 @@ def compute(name: str, title: str, body: Body, block: int, inputs: int, version:
             f"        pack_tile({s}, into);",
             "        tile_regs_release();",
             "        cb_push_back(into, 1);",
-        ]
-    elif outputs is None:
-        loop += [
-            "        tile_regs_commit();",
-            *pops,
-            f"        cb_reserve_back({OUT_CB}, n);",
-            "        tile_regs_wait();",
-            f"        for (uint32_t t = 0; t < n; ++t) pack_tile({slot(width, s)}, {OUT_CB});",
-            "        tile_regs_release();",
-            f"        cb_push_back({OUT_CB}, n);",
         ]
     else:
         cbs = [OUT_CB + k for k in range(len(outputs))]
@@ -625,8 +631,7 @@ def reader(moves: movement.Movement, block: int, version: str, sharded: bool = F
             f"    const auto s{k} = TensorAccessor(args{k}, get_arg_val<uint32_t>({k + 2}), bytes{k});",
         ]
     lines += [
-        f"    for (uint32_t i = 0; i < num_tiles; i += {block}) {{",
-        f"        uint32_t n = num_tiles - i < {block} ? num_tiles - i : {block};",
+        *block_loop(block),
         *(f"        cb_reserve_back({load.cb}, n);" for load in loads),
         *(f"        uint32_t w{load.cb} = get_write_ptr({load.cb});" for load in loads),
         "        for (uint32_t t = 0; t < n; ++t) {",
@@ -643,101 +648,52 @@ def reader(moves: movement.Movement, block: int, version: str, sharded: bool = F
 
 def writer(moves: movement.Movement, block: int, version: str, sharded: bool = False) -> str:
     """Writes this core's output tiles from CB 16 at ``start``: a map's ``n`` tiles, a reduction's one tile. A sharded
-    map's ``n`` tiles into the core's own L1 shard. Several outputs: output k from CB 16 + k, interleaved."""
-    if len(moves.stores) > 1:
-        return writer_outputs(moves, block, version)
-    if sharded:
-        return "\n".join([
-            f"// writer: n tiles from CB {OUT_CB} to this core's L1 shard of the output ({block} per barrier)",
-            "#include <stdint.h>",
-            f'#include "{dataflow_include(version == "v08")}"',
-            "",
-            "void kernel_main() {",
-            "    uint32_t num_tiles = get_arg_val<uint32_t>(0);",
-            f"    const uint32_t bytes = get_tile_size({OUT_CB});",
-            "    const uint64_t s = get_noc_addr(get_arg_val<uint32_t>(2));",
-            f"    for (uint32_t i = 0; i < num_tiles; i += {block}) {{",
-            f"        uint32_t n = num_tiles - i < {block} ? num_tiles - i : {block};",
+    map's ``n`` tiles into the core's own L1 shard. Several outputs: output k from CB 16 + k, interleaved, every
+    output's writes of a block in flight before one barrier."""
+    count = len(moves.stores)
+    include = f'#include "{dataflow_include(version == "v08")}"'
+    opening = ["#include <stdint.h>", include, "", "void kernel_main() {",
+               "    uint32_t num_tiles = get_arg_val<uint32_t>(0);"]  # fmt: skip
+    size = f"    const uint32_t bytes = get_tile_size({OUT_CB});"
+    start = "    uint32_t start = get_arg_val<uint32_t>(1);"
+    if count > 1:
+        title = (f"// writer: n tiles of each of {count} outputs, output k from CB {OUT_CB} + k, to tiles start .. "
+                 f"start + n - 1 ({block} per barrier)")  # fmt: skip
+        accessors = []
+        for k in range(count):
+            offset = "0" if k == 0 else f"a{k - 1}.next_compile_time_args_offset()"
+            accessors += [
+                f"    constexpr auto a{k} = TensorAccessorArgs<{offset}>();",
+                f"    const auto s{k} = TensorAccessor(a{k}, get_arg_val<uint32_t>({2 + k}), bytes);",
+            ]
+        setup = [start, size, *accessors]
+        moved = []
+        for k in range(count):
+            moved += [
+                f"        cb_wait_front({OUT_CB + k}, n);",
+                f"        for (uint32_t t = 0, r = get_read_ptr({OUT_CB + k}); t < n; ++t) {{",
+                f"            {movement.write_line(False, f's{k}')}",
+                "        }",
+            ]
+    else:
+        if sharded:
+            title = f"// writer: n tiles from CB {OUT_CB} to this core's L1 shard of the output ({block} per barrier)"
+            setup = [size, "    const uint64_t s = get_noc_addr(get_arg_val<uint32_t>(2));"]
+        else:
+            title = (f"// writer: n tiles from CB {OUT_CB} to output tiles start .. start + n - 1 ({block} per "
+                     "barrier); a reduction passes n = 1 and start = the core's index")  # fmt: skip
+            setup = [start, "    constexpr auto args = TensorAccessorArgs<0>();", size,
+                     "    const auto s = TensorAccessor(args, get_arg_val<uint32_t>(2), bytes);"]  # fmt: skip
+        moved = [
             f"        cb_wait_front({OUT_CB}, n);",
             f"        uint32_t r = get_read_ptr({OUT_CB});",
             "        for (uint32_t t = 0; t < n; ++t) {",
-            f"            {movement.write_line(True)}",
-            "        }",
-            f"        {moves.write_wait.call()}",
-            f"        cb_pop_front({OUT_CB}, n);",
-            "    }",
-            "}",
-            "",
-        ])  # fmt: skip
-    return "\n".join([
-        (f"// writer: n tiles from CB {OUT_CB} to output tiles start .. start + n - 1 ({block} per barrier); a reduction"
-        " passes n = 1 and start = the core's index"),
-        "#include <stdint.h>",
-        f'#include "{dataflow_include(version == "v08")}"',
-        "",
-        "void kernel_main() {",
-        "    uint32_t num_tiles = get_arg_val<uint32_t>(0);",
-        "    uint32_t start = get_arg_val<uint32_t>(1);",
-        "    constexpr auto args = TensorAccessorArgs<0>();",
-        f"    const uint32_t bytes = get_tile_size({OUT_CB});",
-        "    const auto s = TensorAccessor(args, get_arg_val<uint32_t>(2), bytes);",
-        f"    for (uint32_t i = 0; i < num_tiles; i += {block}) {{",
-        f"        uint32_t n = num_tiles - i < {block} ? num_tiles - i : {block};",
-        f"        cb_wait_front({OUT_CB}, n);",
-        f"        uint32_t r = get_read_ptr({OUT_CB});",
-        "        for (uint32_t t = 0; t < n; ++t) {",
-        f"            {movement.write_line(False)}",
-        "        }",
-        f"        {moves.write_wait.call()}",
-        f"        cb_pop_front({OUT_CB}, n);",
-        "    }",
-        "}",
-        "",
-    ])  # fmt: skip
-
-
-def writer_outputs(moves: movement.Movement, block: int, version: str) -> str:
-    """The writer of several outputs: output k's tiles from CB 16 + k to its tiles ``start .. start + n - 1``, every
-    output's writes of a block in flight before one barrier."""
-    count = len(moves.stores)
-    accessors = []
-    for k in range(count):
-        offset = "0" if k == 0 else f"a{k - 1}.next_compile_time_args_offset()"
-        accessors += [
-            f"    constexpr auto a{k} = TensorAccessorArgs<{offset}>();",
-            f"    const auto s{k} = TensorAccessor(a{k}, get_arg_val<uint32_t>({2 + k}), bytes);",
-        ]
-    lines = [
-        (
-            f"// writer: n tiles of each of {count} outputs, output k from CB {OUT_CB} + k, to tiles start .. start + n"
-            f" - 1 ({block} per barrier)"
-        ),
-        "#include <stdint.h>",
-        f'#include "{dataflow_include(version == "v08")}"',
-        "",
-        "void kernel_main() {",
-        "    uint32_t num_tiles = get_arg_val<uint32_t>(0);",
-        "    uint32_t start = get_arg_val<uint32_t>(1);",
-        f"    const uint32_t bytes = get_tile_size({OUT_CB});",
-        *accessors,
-        f"    for (uint32_t i = 0; i < num_tiles; i += {block}) {{",
-        f"        uint32_t n = num_tiles - i < {block} ? num_tiles - i : {block};",
-    ]
-    for k in range(count):
-        lines += [
-            f"        cb_wait_front({OUT_CB + k}, n);",
-            f"        for (uint32_t t = 0, r = get_read_ptr({OUT_CB + k}); t < n; ++t) {{",
-            f"            noc_async_write_tile(start + i + t, s{k}, r + t * bytes);",
+            f"            {movement.write_line(sharded)}",
             "        }",
         ]
-    lines += [
-        f"        {moves.write_wait.call()}",
-        *(f"        cb_pop_front({OUT_CB + k}, n);" for k in range(count)),
-        "    }",
-        "}",
-        "",
-    ]
-    return "\n".join(lines)
+    pops = [f"        cb_pop_front({OUT_CB + k}, n);" for k in range(count)]
+    return "\n".join([title, *opening, *setup, *block_loop(block), *moved,
+                      f"        {moves.write_wait.call()}", *pops, "    }", "}", ""])  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
@@ -781,8 +737,8 @@ def outputs_of(task: Json, body: Body, reduce: bool, version: str) -> list[str]:
     return outputs
 
 
-def program(task: Json, sdfg: dace.SDFG, scalars: dict[str, float], options: Options = Options(),
-            version: str = "v06") -> Program:  # fmt: skip
+def program(task: Json, sdfg: dace.SDFG, scalars: dict[str, float], version: str,
+            options: Options = Options()) -> Program:  # fmt: skip
     """The tile program of eval task ``task`` (``agents/tasks.json``'s form) from its vectorized SDFG, for tt-metal
     ``version`` (``v06``: the card's 0.63, ``v08``: ttsim's image)."""
     # shortcut: the vectorizer's 1024 lanes are 1024 consecutive elements, the host's tile is a 32x32 TILE-layout
@@ -823,7 +779,7 @@ def program(task: Json, sdfg: dace.SDFG, scalars: dict[str, float], options: Opt
             block,
             count,
             version,
-            [body.stores[o] for o in outputs] if len(outputs) > 1 else None,
+            [body.stores[o] for o in outputs] if len(outputs) > 1 else [body.result],
         ),  # fmt: skip
         writer(moves, block, version, bool(sharded) and not reduce),
         config,

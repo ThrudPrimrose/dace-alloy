@@ -58,6 +58,7 @@ from alloy.isa.table import (
     suggestion,
 )
 from alloy.isa.validate import Verdict, emulated, host_can_run, validate, validate_all
+from alloy.machine import WARP_LANES
 from alloy.targets.simt import isa as simt
 from alloy.targets.softhier import isa as softhier
 from alloy.targets.tensix import api as tensix_api
@@ -718,7 +719,7 @@ def simt_lookup(dialect: str, op: str, dtype: str, as_json: bool) -> int:
             json.dumps({**dataclasses.asdict(row), "verdict": None if verdict is None else dataclasses.asdict(verdict)})
         )
         return 0
-    lanes = simt.LANES[dialect]
+    lanes = WARP_LANES[dialect]
     print(f"{dialect}/{dtype}/{op}: one {f'warp of {lanes}' if row.kind == 'warp' else 'thread'}")
     print(f"  code:  {row.spelled(dialect)}")
     print(f"  {simt.bindings(dialect)}")

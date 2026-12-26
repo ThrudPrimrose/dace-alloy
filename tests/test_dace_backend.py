@@ -24,7 +24,7 @@ from alloy.configuration_matrix import Matrix
 from alloy.frontend import scopes
 from alloy.frontend.inputs import Manifest
 from alloy.heuristics import predict
-from alloy.report import Mode
+from alloy.mode import Mode
 from helpers import (
     MATRIX,
     REDUCTIONS,
@@ -74,6 +74,15 @@ def test_sdfg_compile_hands_the_sdfg_to_alloy_when_the_build_plugin_names_it(
     assert (tmp_path / "build" / "alloy" / "report.md").is_file()
     assert scope_symbol(sdfg) in defined_symbols(sut.filename)
     np.testing.assert_array_equal(outputs(sut), expected)
+
+
+def test_a_gpu_sdfg_refuses_the_arguments_of_the_cpu_sweep(tmp_path: pathlib.Path) -> None:
+    sdfg = dace.SDFG("device")
+    state = sdfg.add_state()
+    state.add_map("m", {"i": "0:8"}, schedule=dace.ScheduleType.GPU_Device)
+
+    with pytest.raises(ValueError, match="finite_inputs, out apply to a CPU sweep"):
+        dace_backend.speculative(sdfg, out=tmp_path, finite_inputs=True)
 
 
 def built_outputs(matrix: Matrix, out: pathlib.Path) -> np.ndarray:

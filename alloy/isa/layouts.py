@@ -19,6 +19,11 @@ import json
 from collections.abc import Sequence
 
 import numpy
+
+from alloy.flavour import require_dace
+
+require_dace("alloy.isa.layouts")
+
 from relayout import requests
 from relayout.expr import evaluate
 from relayout.ops import ArraySpec, run

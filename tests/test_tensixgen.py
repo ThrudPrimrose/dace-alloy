@@ -30,7 +30,7 @@ def tasks() -> dict[str, Json]:
 
 @pytest.fixture(scope="module")
 def card(tasks: dict[str, Json]) -> dict[str, Program]:
-    return {p.name: p for p in programs(list(tasks.values()))}
+    return {p.name: p for p in programs(list(tasks.values()), "v06")}
 
 
 def test_an_array_of_symbolic_size_is_placed_block_cyclically() -> None:
@@ -81,7 +81,7 @@ def test_a_row_without_a_card_run_is_refused_for_the_cards_spelling_only() -> No
 
 def test_a_non_finite_constant_is_refused() -> None:
     with pytest.raises(Refused, match="not finite"):
-        code("broadcast", ("_c",), float("inf"))
+        code("broadcast", ("_c",), "v06", float("inf"))
 
 
 def test_a_dst_tile_is_reused_only_after_its_last_reader() -> None:
@@ -131,7 +131,7 @@ def test_a_scalar_becomes_a_filled_tile_with_the_benchs_value(card: dict[str, Pr
 def test_the_ttsim_spelling_differs_only_where_tt_metal_renamed(
     tasks: dict[str, Json], card: dict[str, Program]
 ) -> None:
-    (sim,) = programs([tasks["tsvc_2_s1351"]], version="v08")
+    (sim,) = programs([tasks["tsvc_2_s1351"]], "v08")
     old = card["tsvc_2_s1351"].compute
 
     assert "void kernel_main()" in sim.compute and "copy_init(0);" in sim.compute
@@ -146,7 +146,7 @@ def test_a_block_beyond_one_dst_acquire_is_refused(tasks: dict[str, Json]) -> No
     sdfg, scalars = tile_sdfg("tsvc_2_s1351")
 
     with pytest.raises(Refused, match="exceed one DST acquire"):
-        program(tasks["tsvc_2_s1351"], sdfg, scalars, Options(dst_block=3))
+        program(tasks["tsvc_2_s1351"], sdfg, scalars, "v06", Options(dst_block=3))
 
 
 def test_more_cores_than_tiles_are_refused_because_a_reduction_core_without_a_tile_hangs(
@@ -155,7 +155,7 @@ def test_more_cores_than_tiles_are_refused_because_a_reduction_core_without_a_ti
     sdfg, scalars = tile_sdfg("tsvc_2_s313")
 
     with pytest.raises(Refused, match="leave a core without a tile"):
-        program(tasks["tsvc_2_s313"], sdfg, scalars, Options(cores=1025))
+        program(tasks["tsvc_2_s313"], sdfg, scalars, "v06", Options(cores=1025))
 
 
 def test_a_strided_load_is_refused_not_read_as_consecutive_tiles() -> None:
@@ -164,7 +164,7 @@ def test_a_strided_load_is_refused_not_read_as_consecutive_tiles() -> None:
             "program": ["a = a + b"]}  # fmt: skip
 
     with pytest.raises(Refused, match="not one tile of consecutive elements"):
-        program(task, sdfg, scalars)
+        program(task, sdfg, scalars, "v06")
 
 
 def test_a_row_sum_is_refused_not_taken_for_a_full_sum() -> None:
@@ -179,7 +179,7 @@ def test_a_row_sum_is_refused_not_taken_for_a_full_sum() -> None:
             "program": ["out = A.sum(1)"]}  # fmt: skip
 
     with pytest.raises(Refused, match="not the whole input"):
-        program(task, sdfg, {})
+        program(task, sdfg, {}, "v06")
 
 
 def record(p: Program) -> Json:
@@ -226,7 +226,7 @@ def test_no_placement_generates_the_same_program_as_the_interleaved_placement(
 ) -> None:
     sdfg, scalars = tile_sdfg("tsvc_2_s1351")
 
-    sut = program(tasks["tsvc_2_s1351"], sdfg, scalars)
+    sut = program(tasks["tsvc_2_s1351"], sdfg, scalars, "v06")
 
     old = card["tsvc_2_s1351"]
     assert (sut.reader, sut.compute, sut.writer, sut.config) == (old.reader, old.compute, old.writer, old.config)
@@ -236,7 +236,7 @@ def test_no_placement_generates_the_same_program_as_the_interleaved_placement(
 def test_a_sharded_map_reads_and_writes_its_cores_own_l1_shards(
     tasks: dict[str, Json], card: dict[str, Program]
 ) -> None:
-    (sut,) = programs([tasks["tsvc_2_s1351"]], Options(cores=32, placement=SHARDED))
+    (sut,) = programs([tasks["tsvc_2_s1351"]], "v06", Options(cores=32, placement=SHARDED))
 
     assert "TensorAccessor" not in sut.reader + sut.writer and "start" not in sut.reader + sut.writer
     assert "noc_async_read(s1 + (i + t) * bytes1, w1 + t * bytes1, bytes1);" in sut.reader
@@ -250,7 +250,7 @@ def test_a_sharded_map_reads_and_writes_its_cores_own_l1_shards(
 
 
 def test_a_sharded_reduction_writes_its_partial_tiles_to_interleaved_dram(tasks: dict[str, Json]) -> None:
-    (sut,) = programs([tasks["tsvc_2_s313"]], Options(cores=32, placement=SHARDED))
+    (sut,) = programs([tasks["tsvc_2_s313"]], "v06", Options(cores=32, placement=SHARDED))
 
     assert "get_noc_addr" in sut.reader and "noc_async_write_tile(start + i + t, s, " in sut.writer
     assert record(sut)["placement"]["dot"]["kind"] == "interleaved"
@@ -258,7 +258,7 @@ def test_a_sharded_reduction_writes_its_partial_tiles_to_interleaved_dram(tasks:
 
 def test_shards_beyond_the_l1_they_may_take_are_refused(tasks: dict[str, Json]) -> None:
     with pytest.raises(Refused, match="of L1 they may take"):
-        programs([tasks["tsvc_2_s251"]], Options(cores=8, placement=SHARDED))  # 4 arrays of 128 tiles a core
+        programs([tasks["tsvc_2_s251"]], "v06", Options(cores=8, placement=SHARDED))  # 4 arrays of 128 tiles a core
 
 
 def test_sharded_and_interleaved_arrays_of_one_map_are_refused(tasks: dict[str, Json]) -> None:
@@ -267,12 +267,12 @@ def test_sharded_and_interleaved_arrays_of_one_map_are_refused(tasks: dict[str, 
     sdfg.arrays["a"].placement = placement.Placement(32, placement.SymbolicLambda(lambda i: (i // (n // 32)) % 32))
 
     with pytest.raises(Refused, match="one placement only"):
-        program(tasks["tsvc_2_vtv"], sdfg, scalars)
+        program(tasks["tsvc_2_vtv"], sdfg, scalars, "v06")
 
 
 def test_a_sharded_placement_without_the_cores_is_refused(tasks: dict[str, Json]) -> None:
     with pytest.raises(Refused, match="needs the cores"):
-        programs([tasks["tsvc_2_vtv"]], Options(placement=SHARDED))
+        programs([tasks["tsvc_2_vtv"]], "v06", Options(placement=SHARDED))
 
 
 @pytest.mark.tensix
@@ -294,7 +294,7 @@ def test_the_shared_gate_cases_lower_on_tensix_where_contract_v2_admits_them() -
     """The SoftHier gate's NumPy programs through the shared front and the Tensix split: elementwise maps, a sum and
     numpy.where (a comparison, then select) become programs, a float16 input is refused by name; the collectives that
     only move data become one NoC kernel, multicast for bcast, and a reduce is refused."""
-    from alloy.targets.softhier.lower.gate.programs import cases
+    from alloy.gate.programs import cases
     from alloy.targets.tensix.lower.gate import lowered
 
     by_name = {case.name: case for case in cases()}
@@ -306,7 +306,7 @@ def test_the_shared_gate_cases_lower_on_tensix_where_contract_v2_admits_them() -
     assert "lt_binary_tile(" in where and "where_tile<DataFormat::Float32>(" in where
     with pytest.raises(Refused, match="float16"):
         lowered(by_name["float16 multiply"])
-    from alloy.targets.softhier.lower.gate.cloudsc import cloudsc_cases
+    from alloy.gate.cloudsc import cloudsc_cases
 
     # two outputs over whole rows: one tile of 4 x 256, output k through CB 16 + k
     two = lowered(by_name["two outputs over rows (8 x 256)"])
@@ -318,7 +318,7 @@ def test_the_shared_gate_cases_lower_on_tensix_where_contract_v2_admits_them() -
         (reason,) = [why for key, why in reasons.items() if key in nest.name]
         with pytest.raises(Refused, match=reason):
             lowered(nest)
-    from alloy.targets.softhier.lower.gate.programs import collective_cases
+    from alloy.gate.programs import collective_cases
 
     moving = {case.name: case for case in collective_cases()}  # the collectives that move tiles: one NoC kernel
     assert "noc_async_write_multicast(" in lowered(moving["bcast"]).reader
@@ -355,16 +355,15 @@ def test_data_movement_is_copy_wait_and_sync_nodes_in_the_tile_body() -> None:
     from dace.libraries.standard.nodes.sync import Sync
 
     from alloy import tilelower
-    from alloy.targets.softhier.lower.gate.programs import cases
+    from alloy.gate.programs import cases
     from alloy.targets.tensix.lower.gate import task_of
     from alloy.targets.tensix.lower.movement import NocWait
-    from alloy.targets.tensix.lower.split import tile_body
-    from alloy.targets.tensix.lower.tasks import LANES
+    from alloy.targets.tensix.lower.split import LANES, tile_body
 
     case = next(c for c in cases() if c.name == "vector add")
     sdfg = case.sdfg()
     tilelower.front(sdfg, LANES, fuse_multiply_add=False)
-    program(task_of(sdfg), sdfg, {}, version="v08")
+    program(task_of(sdfg), sdfg, {}, "v08")
     state, _ = tile_body(sdfg)
 
     waits = {n.direction: n for n in state.nodes() if isinstance(n, NocWait)}

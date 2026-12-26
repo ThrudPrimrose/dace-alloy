@@ -43,7 +43,7 @@ def main(argv: list[str] | None = None) -> int:
     tasks = [t for t in tasks if not names or t["name"] in names]
     options = Options(args.dst_block, args.cores, args.placement)
     if out is not None:
-        for p in programs(tasks, options, args.version):
+        for p in programs(tasks, args.version, options):
             print(p.write(out / p.name))
         return 0
     failed = 0

@@ -45,12 +45,13 @@ def test_a_listing_without_a_module_gives_no_peak() -> None:
     assert machine.theoretical_bandwidth("# dmidecode 3.6\nNo SMBIOS nor DMI entry point found.\n") is None
 
 
-def test_a_saved_dmidecode_listing_is_read_from_the_file_the_variable_names(
+def test_a_saved_dmidecode_listing_is_read_from_the_user_cache(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    saved = tmp_path / "dmidecode-17.txt"
+    saved = tmp_path / "alloy" / "dmidecode-17.txt"
+    saved.parent.mkdir()
     saved.write_text(TWO_DDR5_MODULES_ONE_EMPTY_SLOT)
-    monkeypatch.setenv(machine.MEMORY_DEVICES_VARIABLE, str(saved))
+    monkeypatch.setattr("platformdirs.user_cache_path", lambda: tmp_path)
 
     assert machine.memory_devices_text() == TWO_DDR5_MODULES_ONE_EMPTY_SLOT
 

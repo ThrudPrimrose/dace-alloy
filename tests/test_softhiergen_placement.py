@@ -288,6 +288,6 @@ def test_main_scatters_shares_into_node_sections_and_results_gather_them(tmp_pat
             .tolist()
         )
     (tmp_path / "meta.json").write_text(dumped_json(meta))
-    (tmp_path / "gvsoc.out").write_text("\n".join(f"DSH X {w:x}" for w in words))
+    (tmp_path / "gvsoc.out").write_text("\n".join([*(f"DSH X {w:x}" for w in words), "DSH-CYCLES 1"]))
     arrays, _ = program.read_results(tmp_path)
     numpy.testing.assert_array_equal(arrays["X"], values)

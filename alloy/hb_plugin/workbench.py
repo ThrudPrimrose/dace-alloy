@@ -20,7 +20,7 @@ from hpcagent_bench.precision import Precision
 from hpcagent_bench.spec import BenchSpec
 from hpcagent_bench.support.bindings.contract import binding_from_spec
 
-from alloy import api, configuration_matrix, gpu
+from alloy import api, configuration_matrix, gpu, machine
 from alloy.backend.build import Build
 from alloy.evaluate.link import Best, BestScope, Linker
 from alloy.hb_plugin.adapter import (
@@ -33,7 +33,7 @@ from alloy.hb_plugin.adapter import (
     source_pair,
 )
 from alloy.hb_plugin.episode import file_hash
-from alloy.report import Mode
+from alloy.mode import Mode
 
 __all__ = ["CodegenAnswer", "CodegenRequest", "codegen"]
 
@@ -157,8 +157,8 @@ def gpu_codegen(request: CodegenRequest) -> CodegenAnswer:
     spec = BenchSpec.load(request.kernel)
     # the form in the task's language; the register report from the compiler of the device that is here
     task = Task(request.kernel, SourceMode.ANY, Language.parse(request.language), request.precision)
-    dialect = gpu.native_dialect()
-    arch = gpu.native_arch(dialect)
+    dialect = machine.native_dialect()
+    arch = machine.native_arch(dialect)
     run = gpu_pipeline(task, spec, GPU_PIPELINE)
     program, picks = gpu.speculate(run, dialect, arch)
     if not picks:

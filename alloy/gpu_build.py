@@ -14,6 +14,10 @@ import subprocess
 import tomllib
 from dataclasses import dataclass, field
 
+from alloy.flavour import extended_only
+
+extended_only("alloy.gpu_build")
+
 from dace.codegen import cpf
 from hpcagent_bench import languages_build
 from hpcagent_bench.categories import Language

@@ -9,6 +9,10 @@ import functools
 import heapq
 from typing import Any
 
+from alloy.flavour import extended_only
+
+extended_only("alloy.frontend.tree")
+
 import dace
 import sympy
 from dace.libraries.standard.nodes import external_call

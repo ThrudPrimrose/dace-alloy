@@ -30,11 +30,10 @@ from dace.memlet import Memlet
 from dace.sdfg.graph import MultiConnectorEdge
 from dace.transformation.transformation import ExpandTransformation
 
+from alloy.targets.tensix.harness import OUT_CB
 from alloy.targets.tensix.lower.backend import Refused
 
 IMPLEMENTATION = "Tensix"
-#: The circular buffer the compute kernel packs the output tiles into.
-OUT_CB = 16
 COPIES = (CopyLibraryNode, MaskedCopyLibraryNode)
 
 
@@ -201,10 +200,11 @@ def read_line(load: Load, sharded: bool) -> str:
     return f"noc_async_read_tile(start + i + t, s{k}, w{k} + t * bytes{k});"
 
 
-def write_line(sharded: bool) -> str:
+def write_line(sharded: bool, accessor: str = "s") -> str:
+    """The NoC write of tile ``t`` of the block ``i`` from the buffer at ``r`` to its place in ``accessor``'s array."""
     if sharded:
-        return "noc_async_write(r + t * bytes, s + (i + t) * bytes, bytes);"
-    return "noc_async_write_tile(start + i + t, s, r + t * bytes);"
+        return f"noc_async_write(r + t * bytes, {accessor} + (i + t) * bytes, bytes);"
+    return f"noc_async_write_tile(start + i + t, {accessor}, r + t * bytes);"
 
 
 def push_call(load: Load) -> str:

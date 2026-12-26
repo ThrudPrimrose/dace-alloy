@@ -298,10 +298,6 @@
         "complexity": 16
       },
       {
-        "name": "expand_whole_array_nodes",
-        "complexity": 19
-      },
-      {
         "name": "kernel_states",
         "complexity": 22
       },

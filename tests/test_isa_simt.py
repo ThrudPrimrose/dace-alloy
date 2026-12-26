@@ -9,6 +9,7 @@ from collections.abc import Callable
 import pytest
 
 from alloy.isa.__main__ import main
+from alloy.machine import WARP_LANES
 from alloy.targets.simt import isa as simt
 from helpers import sample
 
@@ -58,7 +59,7 @@ def test_a_warp_min_or_max_finds_its_extreme_in_the_last_lane_so_it_crosses_the_
     row = next(r for r in simt.rows() if r.op == op)
     lo, hi = row.domain
 
-    for lanes in simt.LANES.values():
+    for lanes in WARP_LANES.values():
         values = [lo + (hi - lo) * (k + 0.5) / lanes for k in range(lanes)]
         assert values.index(pick(values)) == lanes - 1
 
@@ -85,7 +86,7 @@ def test_a_cross_lane_rows_inputs_tell_its_result_from_an_untouched_output(op: s
     row = next(r for r in simt.rows() if r.op == op)
     lo, hi = row.domain
 
-    for lanes in simt.LANES.values():
+    for lanes in WARP_LANES.values():
         values = [lo + (hi - lo) * (k + 0.5) / lanes for k in range(lanes)]
         positive = sum(v > 0 for v in values)
         assert sum(values) != 0.0

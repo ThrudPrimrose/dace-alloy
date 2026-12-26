@@ -33,6 +33,7 @@ from alloy.isa.mathkernels import ALIASES as FUNCTION_NAMES
 from alloy.isa.mathkernels import cheapest, functions, kernel, ladder, needs_ieee, render, target_of
 from alloy.isa.table import ALIASES, GATED, Entry, Table, gate
 from alloy.isa.validate import HEADERS, c_flags
+from alloy.machine import WARP_LANES
 from alloy.targets.simt import isa as simt
 from alloy.targets.softhier import isa as softhier
 from alloy.targets.tensix import harness as tensix_harness
@@ -374,8 +375,6 @@ LAST_LANE = {
 }
 #: Where a load ends and a store starts; every other space is memory.
 REGISTERS = ("register", "vector", "tile_register")
-#: How a caller finishes the elements past the last whole register on a CPU without masks.
-REMAINDER = "finish them in a scalar remainder loop, or pad the data to the multiple above"
 #: What a masked-off or padded lane must hold so a reduction's lane-wise combine ignores it.
 IDENTITY = {"reduce_add": "0", "reduce_min": "INFINITY", "reduce_max": "-INFINITY"}
 
@@ -1220,10 +1219,6 @@ def device_scalar(request: Request, dialect: str) -> Answer:
     )
     return Feasible(request, "thread", (Step("thread", form),), {"build": gpu_build(request.target)}, f"y = {form};",
                     Check("unverified", "plain C, not a table row"), notes)  # fmt: skip
-
-
-#: Lanes of a warp (CUDA) or a wavefront (CDNA, wave64).
-WARP_LANES = {"cuda": 32, "hip": 64}
 
 
 def block_reduction_fix(op: str) -> str:

@@ -1,14 +1,16 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""What the SoftHier expansions share: core roles, operand checks and the guarded tasklet."""
+"""What the SoftHier expansions share: their registration, core roles, operand checks and the guarded tasklet."""
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from typing import Any, ClassVar
 
 import dace
-from dace import data, dtypes
+from dace import data, dtypes, library
 from dace.memlet import Memlet
 from dace.sdfg import nodes
 from dace.sdfg.graph import MultiConnectorEdge
+from dace.transformation.transformation import ExpandTransformation
 
 from alloy.targets.softhier.lower.storage import TCDM
 from alloy.tilelower import Unsupported
@@ -23,6 +25,26 @@ RVV_SUFFIX = {dtypes.float32: "f32", dtypes.float16: "f16", dtypes.int32: "i32"}
 
 class LoweringError(Unsupported):
     """A node has no legal SoftHier lowering. The message says why."""
+
+
+def register(
+    node_type: type[nodes.LibraryNode],
+    implementation: str,
+    build: Callable[[Any, dace.SDFGState, dace.SDFG], nodes.Tasklet | dace.SDFG],
+) -> None:
+    """Registers ``build(node, state, sdfg)`` as the expansion ``implementation`` of ``node_type``."""
+
+    @library.expansion
+    class ExpandSoftHier(ExpandTransformation):
+        environments: ClassVar[list[type]] = []
+
+        @staticmethod
+        def expansion(
+            node: nodes.LibraryNode, parent_state: dace.SDFGState, parent_sdfg: dace.SDFG
+        ) -> nodes.Tasklet | dace.SDFG:
+            return build(node, parent_state, parent_sdfg)
+
+    node_type.register_implementation(implementation, ExpandSoftHier)
 
 
 def edge_desc(sdfg: dace.SDFG, edge: MultiConnectorEdge[Memlet]) -> data.Data:

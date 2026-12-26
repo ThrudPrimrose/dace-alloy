@@ -34,8 +34,7 @@ tar -xzf "$BUILD/uv.tar.gz" -C "$BUILD"
 UV=$BUILD/uv-x86_64-unknown-linux-gnu/uv
 export UV_PYTHON_INSTALL_DIR=$PREFIX/python
 [ -x venv/bin/python ] || "$UV" venv -q --python "$(pin python version)" venv
-(cd "$ALLOY" && "$UV" export -q --frozen --extra softhier --no-emit-project --no-hashes) | grep -v '^dace @' \
-    > "$BUILD/constraints.txt"
+(cd "$ALLOY" && "$UV" export -q --frozen --extra softhier --no-emit-project --no-hashes) > "$BUILD/constraints.txt"
 python3 -c 'import sys, tomllib
 pins = tomllib.load(open(sys.argv[1], "rb"))
 project = tomllib.load(open(sys.argv[2], "rb"))

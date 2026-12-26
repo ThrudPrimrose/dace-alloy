@@ -84,7 +84,7 @@ if [ -e $KEYS_FILE ]; then
   set -a; . $KEYS_FILE; set +a
 fi
 # Create the venv before setting https_proxy because PyPI requires direct access.
-[ -x venv/bin/python ] || { ~/.local/bin/uv venv -q --python 3.12 venv && ~/.local/bin/uv pip install -q --python venv/bin/python -e alloy; } || exit 3
+[ -x venv/bin/python ] || { ~/.local/bin/uv venv -q --python 3.12 venv && ~/.local/bin/uv pip install -q --python venv/bin/python -e 'alloy[dace-extended]'; } || exit 3
 # Route hosted endpoint traffic through ETH's proxy (direct TCP 443 from ault is blocked).
 export https_proxy=http://proxy.ethz.ch:3128
 done_files() { find submissions -maxdepth 2 \( -name run.json -o -name '*.verdict' \) 2>/dev/null | wc -l; }

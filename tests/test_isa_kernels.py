@@ -505,9 +505,7 @@ def test_a_function_is_timed_rung_by_rung_next_to_its_library_calls() -> None:
 @pytest.mark.avx2
 @pytest.mark.sleef
 def test_sleef_is_timed_at_each_accuracy_class_it_exports() -> None:
-    assert sleef_prefix() is not None, (
-        "SLEEF not found: install it (helpers/install-sleef.sh) or set ALLOY_SLEEF_PREFIX"
-    )
+    assert sleef_prefix() is not None, "SLEEF not found: install it (helpers/install-sleef.sh)"
     sin = {row.name: row for row in time_function("sin", "f32", "avx2")}
     exp = {row.name for row in time_function("exp", "f32", "avx2")}
 

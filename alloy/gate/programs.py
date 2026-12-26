@@ -125,11 +125,6 @@ def gemm(A: dace.float16[64, 64], B: dace.float16[64, 64], C: dace.float16[64, 6
     C[:] = A @ B
 
 
-@dace.program
-def matmul_wide_k(A: dace.float32[64, 96], B: dace.float32[96, 32], C: dace.float32[64, 32]) -> None:
-    C[:] = A @ B
-
-
 #: The 2D block-tiled GEMM: 2 x 2 blocks of 128 x 128 over the clusters, K = 256 in four 64-deep panels.
 GEMM_N = 256
 
@@ -215,16 +210,13 @@ def cases() -> list[Case]:
     alpha = f32(1.5)
     pos = rng.uniform(0.5, 1.0, N).astype(f32)
     ga, gb = (rng.uniform(-1, 1, (64, 64)).astype(numpy.float16) for _ in range(2))
-    ra, rb = rng.uniform(-1, 1, (64, 96)).astype(f32), rng.uniform(-1, 1, (96, 32)).astype(f32)
     rows = rng.uniform(-4, 4, (P, 1024)).astype(f32)
-    ia, ib = (rng.integers(-50, 50, N).astype(numpy.int32) for _ in range(2))
+    ia, ib = (rng.integers(-50, 50, N).astype(numpy.int32) for _ in range(2))  # equal pairs occur: ``>=`` ties
     nan_a, nan_b = a.copy(), b.copy()  # NumPy's NaN: a NaN operand (or element) gives NaN
     nan_a[[0, 5, 100]] = numpy.nan
     nan_b[[7, 100, N - 1]] = numpy.nan
     tail_exp = rng.uniform(87.0, 88.5, N).astype(f32)
-    tail_log = rng.uniform(1e37, 3e38, N).astype(
-        f32
-    )  # not subnormals: the Tensix SFPU flushes them to zero  # equal pairs occur: ``>=`` ties
+    tail_log = rng.uniform(1e37, 3e38, N).astype(f32)  # not subnormals: the Tensix SFPU flushes them to zero
     return [
         Case("vector add", lambda: vadd.to_sdfg(simplify=True), {"A": a, "B": b}, {"C": a + b}, 1e-6),
         Case(
@@ -283,13 +275,6 @@ def cases() -> list[Case]:
             lambda: gemm.to_sdfg(simplify=True),
             {"A": ga, "B": gb},
             {"C": (ga.astype(numpy.float64) @ gb.astype(numpy.float64)).astype(numpy.float16)},
-            1e-3,
-        ),
-        Case(
-            "float32 matrix product, N != K (64 x 96 by 96 x 32)",
-            lambda: matmul_wide_k.to_sdfg(simplify=True),
-            {"A": ra, "B": rb},
-            {"C": ra.astype(numpy.float64) @ rb.astype(numpy.float64)},
             1e-3,
         ),
         Case(
@@ -419,7 +404,7 @@ def collective_cases() -> list[Case]:
         Case(
             "bcast",
             in_kernel(lambda: Bcast("bcast"), n, n, True),
-            {"X": first},
+            {"X": first, "Y": kept},
             {"Y": numpy.broadcast_to(first[0], (P, n))},
             0.0,
         ),
@@ -444,7 +429,13 @@ def collective_cases() -> list[Case]:
             {"Y": gathered_wide},
             0.0,
         ),
-        Case("scatter", in_kernel(lambda: Scatter("scatter"), P * n, n, True), {"X": X}, {"Y": blocks[0]}, 0.0),
+        Case(
+            "scatter",
+            in_kernel(lambda: Scatter("scatter"), P * n, n, True),
+            {"X": X, "Y": kept},
+            {"Y": blocks[0]},
+            0.0,
+        ),
         Case(
             "reduce_scatter",
             in_kernel(lambda: ReduceScatter("reduce_scatter", op="MPI_SUM"), P * n, n, False),
@@ -546,6 +537,6 @@ def placement_cases() -> list[Case]:
 
 def all_cases() -> list[Case]:
     """Every case of the gate, both backends: the programs, the collectives, the placements and the CloudSC nests."""
-    from alloy.targets.softhier.lower.gate.cloudsc import cloudsc_cases
+    from alloy.gate.cloudsc import cloudsc_cases
 
     return cases() + collective_cases() + placement_cases() + cloudsc_cases()

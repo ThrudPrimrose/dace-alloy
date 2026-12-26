@@ -1,7 +1,7 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Objects from several compilers, archived and linked into ONE binary against ONE OpenMP runtime. The runtime
-check (``alloy.backend.runtime.unresolved``) must predict exactly which combinations link, and every one that links
+check (``openmp_needs`` against ``exported`` of :mod:`alloy.backend.runtime`) must predict exactly which combinations link, and every one that links
 must run on the requested threads with one runtime loaded. Each compiler is a mark: a box without it deselects
 (``-m 'not icx'``)."""
 
@@ -146,7 +146,7 @@ def test_archives_from_several_compilers_link_exactly_when_the_runtime_exports_t
 ) -> None:
     library = runtime.resolve(MATRIX.openmp_runtimes[runtime_name], executables())
     archives = [kernel_archive(tmp_path, n, runtime_name) for n in names]
-    predicted = all(not runtime.unresolved(a, library) for a in archives)
+    predicted = all(runtime.openmp_needs(a) <= runtime.exported(library) for a in archives)
     (tmp_path / "main.c").write_text(main_source(names))
     link = [
         "gcc",

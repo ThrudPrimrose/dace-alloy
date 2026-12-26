@@ -7,10 +7,8 @@ barriers, Spatz combining the slots of a reduction in rank order.
 shortcut: an all-to-all pattern runs as P turns of one sender each (all at once hangs the v1 model).
 """
 
-from typing import ClassVar
-
 import dace
-from dace import dtypes, library
+from dace import dtypes
 from dace.libraries.comm import utils
 from dace.libraries.comm.nodes import (
     Allgather,
@@ -24,7 +22,6 @@ from dace.libraries.comm.nodes import (
     Scatter,
 )
 from dace.sdfg import nodes
-from dace.transformation.transformation import ExpandTransformation
 
 from alloy.targets.softhier.lower.arch import V1
 from alloy.targets.softhier.lower.library.common import (
@@ -33,9 +30,11 @@ from alloy.targets.softhier.lower.library.common import (
     in_edges,
     out_edges,
     pointer_to,
+    register,
     side_effect_tasklet,
     tcdm_tile_reason,
 )
+from alloy.tilelower import require_collective
 
 IMPLEMENTATION = "SoftHier"
 
@@ -58,6 +57,7 @@ COUNTS = {
 
 def collective_tasklet(node: nodes.LibraryNode, state: dace.SDFGState, sdfg: dace.SDFG) -> nodes.Tasklet:
     """The tasklet calling the runtime collective of ``node``. Every core of every cluster runs it."""
+    require_collective(node, LoweringError)
     ins, outs = in_edges(state, node), out_edges(state, node)
     buffers = {conn: edge for conn, edge in (*ins.items(), *outs.items()) if conn in ("_inbuffer", "_outbuffer")}
     for conn, edge in buffers.items():
@@ -116,24 +116,11 @@ def collective_tasklet(node: nodes.LibraryNode, state: dace.SDFGState, sdfg: dac
     )
 
 
-def register(node_type: type[nodes.LibraryNode]) -> None:
-    @library.register_expansion(node_type, IMPLEMENTATION)  # pyright: ignore[reportArgumentType] -- DaCe's annotation
-    class ExpandSoftHier(ExpandTransformation):
-        environments: ClassVar[list[type]] = []
-
-        @staticmethod
-        def expansion(node: nodes.LibraryNode, parent_state: dace.SDFGState, parent_sdfg: dace.SDFG) -> nodes.Tasklet:
-            return collective_tasklet(node, parent_state, parent_sdfg)
+def barrier(node: Barrier, state: dace.SDFGState, sdfg: dace.SDFG) -> nodes.Tasklet:
+    require_collective(node, LoweringError)
+    return side_effect_tasklet(state, node.label, "dsh_global_barrier();")
 
 
-for collective in (Allreduce, Reduce, ReduceScatter, Bcast, Allgather, Gather, Scatter, Alltoall):
-    register(collective)
-
-
-@library.register_expansion(Barrier, IMPLEMENTATION)  # pyright: ignore[reportArgumentType] -- DaCe's annotation
-class ExpandBarrierSoftHier(ExpandTransformation):
-    environments: ClassVar[list[type]] = []
-
-    @staticmethod
-    def expansion(node: nodes.LibraryNode, parent_state: dace.SDFGState, parent_sdfg: dace.SDFG) -> nodes.Tasklet:
-        return side_effect_tasklet(parent_state, node.label, "dsh_global_barrier();")
+for collective in COUNTS:
+    register(collective, IMPLEMENTATION, collective_tasklet)
+register(Barrier, IMPLEMENTATION, barrier)

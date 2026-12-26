@@ -17,3 +17,5 @@ python:
       command: sync
       groups:
         - sphinx
+      extras:
+        - dace-extended

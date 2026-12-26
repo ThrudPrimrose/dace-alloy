@@ -37,6 +37,12 @@ from helpers import (
 )
 
 
+def reference_outputs(compiled: pathlib.Path, cases: verify.Cases) -> verify.Reference:
+    with verify.Children() as children:
+        submitted = verify.submit_reference(children, compiled, cases)
+        return verify.reference_from(cases, [[f.result() for f in runs] for runs in submitted])
+
+
 def reference_run(
     tmp: pathlib.Path, program: scopes.Program, cases: verify.Cases
 ) -> tuple[scopes.Scope, Build, link.Linker, verify.Reference]:
@@ -45,7 +51,7 @@ def reference_run(
     assert ref.archive is not None
     linker = link.Linker(program, MATRIX, tmp / "out")
     compiled = linker.compile({scope.symbol: ref.archive}, "reference")
-    return scope, ref, linker, verify.reference_outputs(compiled, cases)
+    return scope, ref, linker, reference_outputs(compiled, cases)
 
 
 def test_fuzzed_draws_stay_inside_the_manifest_range_and_shape_every_input(tmp_path: pathlib.Path) -> None:

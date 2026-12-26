@@ -5,8 +5,10 @@
 
 .. code-block:: bash
 
-   pip install 'dace-alloy[mcp]'
+   pip install 'dace-alloy[dace-extended,mcp]'
    alloy-mcp
+
+On spcl's DaCe (``dace-alloy[dace,mcp]``) ``alloy_isa`` answers, and the other tools name the extra they need.
 """
 
 import concurrent.futures
@@ -22,7 +24,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
 from alloy.isa import query
-from alloy.report import Mode
+from alloy.mode import Mode
 
 if TYPE_CHECKING:
     import dace

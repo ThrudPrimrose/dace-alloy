@@ -4,22 +4,19 @@
 Tile Accelerator Backends
 =========================
 
-Alloy lowers specialized DaCe SDFGs to two tile accelerators: **SoftHier v1** (``alloy/targets/softhier/lower/``,
-simulated on GVSoC) and **Tenstorrent Tensix** (``alloy/targets/tensix/lower/``, simulated on ``ttsim``). Both emit
-baseline code that moves data in program order. Overlapped transfers, multicast, and on-chip residency across
-kernels are left to the caller.
-
+Alloy lowers DaCe SDFGs to **SoftHier v1** (simulated on GVSoC) and **Tenstorrent Tensix** (simulated on ``ttsim``).
 One call lowers an SDFG in place, with every size symbol specialized:
 
 .. code-block:: python
 
    from alloy import tilelower
 
-   unit = tilelower.lower(sdfg, "softhier")   # the C++ unit (str)
-   prog = tilelower.lower(sdfg, "tensix")     # a Program: reader, compute and writer kernels
+   unit = tilelower.lower(sdfg, "softhier")           # the C++ unit (str)
+   prog = tilelower.lower(sdfg, "tensix", scalars)    # a Program: reader, compute and writer kernels
 
-A program or node a backend cannot lower raises :class:`alloy.tilelower.Unsupported` with the reason. Neither
-backend falls back to scalar loops it does not model.
+A program, node or node property that a backend does not compute raises :class:`alloy.tilelower.Unsupported` with the
+reason. The code moves data in program order: overlapped transfers and data kept on chip between kernels are left to
+the caller.
 
 Lowering Tile Nodes from a DaCe Transformation
 ----------------------------------------------
@@ -42,37 +39,12 @@ SoftHier lowers tile nodes that a transformation placed itself. Emit this struct
   ``Sync`` and the ``dace.libraries.comm`` collectives lower too. A collective or grid-scope ``Sync`` needs a kernel
   of one iteration per cluster.
 
-`examples/blocked_gemm.py <https://github.com/ThrudPrimrose/dace-alloy/blob/main/examples/blocked_gemm.py>`_
-builds a 2D-blocked float16 GEMM this way: a map over C's blocks, a zeroed C tile, a sequential K loop of two copies
-and one ``TileMMA``, then one copy back. Each cluster reads its panels from HBM, so no data crosses the NoC between
-clusters.
+`examples/tile_lowering.md
+<https://github.com/ThrudPrimrose/dace-alloy/blob/main/examples/tile_lowering.md>`_ lowers a blocked GEMM this way and
+runs it. Tensix takes no placed tile nodes, only a whole NumPy program.
 
-.. code-block:: bash
-
-   python examples/blocked_gemm.py                  # print the generated C++ unit
-   python examples/blocked_gemm.py out/gemm         # write a GVSoC program folder
-   out/gemm/build_run.sh                            # build and simulate (SoftHier SDK, GVSoC)
-   python examples/blocked_gemm.py out/gemm check   # compare C with A @ B
-
-Tensix takes no placed tile nodes. It lowers a whole NumPy program (see below).
-
-Tile Nodes on GPUs and Other Targets
-------------------------------------
-
-On NVIDIA ``sm90``, AMD ``gfx942`` and ``gfx90a``, Tensix, SME and the CPU vector ISAs, Alloy answers each tile node
-instead of rewriting the SDFG. A node becomes an :class:`alloy.isa.ask.Request` (its memlets give the element type
-and tile shape, the caller gives the memory space, layout and swizzle), and :func:`alloy.isa.ask.ask_all` returns
-the instructions, host setup, code to paste, and how that code was checked:
-
-* **sm90.** A copy into a 128B-swizzled shared tile is a TMA load (``cp.async.bulk.tensor.2d`` completed through an
-  mbarrier). ``TileMMA`` is ``wgmma.mma_async`` per warpgroup with an f32 accumulator.
-* **gfx942, gfx90a.** A copy is ``global_load_dwordx4`` plus an XOR-swizzled ``ds_write_b128`` into LDS.
-  ``TileMMA`` is ``v_mfma_f32_32x32x8`` per wave64.
-* **Tensix.** ``matmul_tiles`` per 32 x 32 tile, its inputs read through circular buffers.
-
-`examples/tile_isa.py <https://github.com/ThrudPrimrose/dace-alloy/blob/main/examples/tile_isa.py>`_ builds the
-requests from ``blocked_gemm.py``'s memlets. `examples/tile_lowering.md
-<https://github.com/ThrudPrimrose/dace-alloy/blob/main/examples/tile_lowering.md>`_ walks through every target.
+On GPUs, SME and the CPU vector ISAs, Alloy answers each tile node instead of rewriting the SDFG
+(:func:`alloy.isa.ask.ask_all`, the same page).
 
 Lowering a NumPy Program
 ------------------------
@@ -122,11 +94,11 @@ Backend Comparison
 Refusals
 --------
 
-Both backends refuse masked tiles and non-contiguous tile operands: the tile width must divide every elementwise
-extent.
+Both backends refuse masked tiles, tile operands that are not one contiguous run, a tile width that does not divide an
+extent, ``alpha``, ``beta`` and transposes of a matrix product, reductions with a start value, and nonblocking or
+sub-communicator collectives.
 
-* **SoftHier** also refuses control flow around kernels, ``int32`` division and reversed subtraction, ``float16`` sums, unary ops without a
-  Spatz loop, strided copies inside a row, copies between placed arrays, and collectives in kernels with more
-  iterations than clusters.
-* **Tensix** also refuses non-``float32`` inputs, reductions other than sum and max, combining collectives, live
-  sets larger than DST, and more cores than tiles.
+* **SoftHier** also refuses control flow around kernels, ``float16`` sums, ``int32`` division, and collectives in
+  kernels with more iterations than clusters.
+* **Tensix** also refuses inputs other than ``float32``, reductions other than sum and max, a computation beside a
+  matrix product or collective, a root other than 0, and more live tiles than DST holds.

@@ -76,7 +76,7 @@ def lower(sdfg: SDFG, tile: int = 256) -> None:
     for name, desc in sdfg.arrays.items():
         if isinstance(desc, data.Array):
             desc.storage = storage.HBM
-            if desc.placement is not None:  # pyright: ignore[reportUnnecessaryComparison] -- DaCe's annotation
+            if hbm.placed(desc) is not None:
                 hbm.node_count(name, desc, sdfg.constants)
     expand_whole_array_nodes(sdfg)
     for state in sdfg.states():
@@ -98,15 +98,7 @@ def expand_whole_array_nodes(sdfg: SDFG) -> None:
     for state in sdfg.states():
         for edge in list(state.edges()):
             if isinstance(edge.src, nodes.AccessNode) and isinstance(edge.dst, nodes.AccessNode):
-                if relay_into(state, edge):
-                    continue
-                # The copy kernel moves whole arrays and refuses any other subset
-                copy = CopyLibraryNode(f"copy_{edge.src.data}_{edge.dst.data}")
-                src = edge.data.get_src_subset(edge, state) or Range.from_array(edge.src.desc(sdfg))
-                dst = edge.data.get_dst_subset(edge, state) or Range.from_array(edge.dst.desc(sdfg))
-                state.add_edge(edge.src, None, copy, "_cpy_in", Memlet(data=edge.src.data, subset=src))
-                state.add_edge(copy, "_cpy_out", edge.dst, None, Memlet(data=edge.dst.data, subset=dst))
-                state.remove_edge(edge)
+                as_copy_node(state, edge)
         for node in state.nodes():
             if isinstance(node, nodes.LibraryNode) and state.entry_node(node) is None:
                 node.implementation = kernels.IMPLEMENTATION
@@ -114,13 +106,32 @@ def expand_whole_array_nodes(sdfg: SDFG) -> None:
     inline_sdfgs(sdfg)
 
 
+def as_copy_node(state: SDFGState, edge: MultiConnectorEdge[Memlet]) -> None:
+    """The copy ``edge`` between two arrays as a copy node, or folded away (:func:`relay_into`). The copy kernel moves
+    whole arrays and refuses any other subset."""
+    src, dst = edge.src, edge.dst
+    if edge.data.wcr is not None:
+        raise LoweringError(f"{src.data} -> {dst.data}: an accumulating copy has no lowering")
+    if relay_into(state, edge):
+        return
+    copy = CopyLibraryNode(f"copy_{src.data}_{dst.data}")
+    read = edge.data.get_src_subset(edge, state) or Range.from_array(src.desc(state.sdfg))
+    written = edge.data.get_dst_subset(edge, state) or Range.from_array(dst.desc(state.sdfg))
+    state.add_edge(src, None, copy, "_cpy_in", Memlet(data=src.data, subset=read))
+    state.add_edge(copy, "_cpy_out", dst, None, Memlet(data=dst.data, subset=written))
+    state.remove_edge(edge)
+
+
 def relay_into(state: SDFGState, edge: MultiConnectorEdge[Memlet]) -> bool:
-    """Writes the library node whose transient output only relays to ``edge.dst`` straight into ``edge.dst``."""
+    """Writes the library node whose transient output only relays to ``edge.dst`` straight into ``edge.dst``. A
+    transient that any other access node of the program names stays: its other readers need it."""
     relay = edge.src
     if not relay.desc(state.sdfg).transient or state.in_degree(relay) != 1 or state.out_degree(relay) != 1:
         return False
+    if any(node is not relay and node.data == relay.data for s in state.sdfg.states() for node in s.data_nodes()):
+        return False
     produced = state.in_edges(relay)[0]
-    if not isinstance(produced.src, nodes.LibraryNode):
+    if not isinstance(produced.src, nodes.LibraryNode) or produced.data.wcr is not None:
         return False
     subset = edge.data.get_dst_subset(edge, state)
     state.add_edge(produced.src, produced.src_conn, edge.dst, None, Memlet(data=edge.dst.data, subset=subset))
@@ -143,7 +154,13 @@ def place_in_tcdm(state: SDFGState, entry: nodes.MapEntry) -> None:
 
 
 def check_top_level(sdfg: SDFG) -> None:
-    """Outside kernels, a SoftHier program holds only arrays and kernels, in a straight sequence of states."""
+    """Outside kernels, a SoftHier program holds only arrays and kernels, in a straight sequence of states: the
+    generated program calls its kernels in order, so a condition or an assignment between states would be lost."""
+    for edge in sdfg.all_interstate_edges():
+        if not edge.data.is_unconditional() or edge.data.assignments:
+            raise LoweringError(
+                f"{edge.src.label} -> {edge.dst.label}: a condition or assignment between kernels is not supported"
+            )
     for block in sdfg.nodes():
         if not isinstance(block, SDFGState):
             raise LoweringError(f"{block.label}: control flow around kernels is not supported; put it in a kernel")
@@ -187,7 +204,7 @@ def check_placed_access(sdfg: SDFG) -> None:
 def select_implementations(sdfg: SDFG) -> None:
     for _, inside, entry in kernel_states(sdfg):
         for node in inside:
-            if not isinstance(node, nodes.LibraryNode) or isinstance(node, (sync.DmaWait, sync.RedmuleWait)):
+            if not isinstance(node, nodes.LibraryNode) or isinstance(node, sync.EngineWait):
                 continue
             # Collectives and grid barriers meet in global barriers: every cluster must reach each one exactly once
             meets = isinstance(node, CommNode) or (isinstance(node, Sync) and node.scope == SyncScope.GRID)
