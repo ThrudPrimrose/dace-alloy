@@ -969,11 +969,6 @@ def tool_answer(
     return reply | {calls_key: calls, cut_key: cut, "total_usage": total_usage}
 
 
-def docs_answer(endpoint: dict, pool: list[str], messages: list[dict], max_tokens: int, tree: pathlib.Path) -> dict:
-    """The first reply without a tool call, the `docs` calls answered over ``tree`` in between."""
-    return tool_answer(endpoint, pool, messages, max_tokens, "docs", tree=tree)
-
-
 def answer(
     endpoint: dict, pool: list[str], model_name: str, max_tokens: int, trees: dict[str, pathlib.Path],
     q: tuple[str, str, int], mode: str = "none",

@@ -4,6 +4,7 @@
 
 job.py run            # every row; exit 0 when the harness printed a verdict for every row, 100 + their count when for some, else died()
 job.py summary        # which groups fail and how (see summary)
+job.py pair DT        # which two SFPU rows of one dtype fail (see pair)
 job.py count UNIT DT  # failures among the rows of one unit and dtype (0 = all ok, 99 = no verdicts)
 """
 
@@ -104,39 +105,11 @@ def summary() -> int:
     return bits + 16 * kind
 
 
-def sfpu_counts() -> int:
-    """16 times the failing SFPU f32 rows plus the failing SFPU bf16 rows (14 of each at most)."""
-    return 16 * count("SFPU", "f32") + count("SFPU", "bf16") if VERDICTS.is_file() else 255
-
-
-def failing(dtype: str, half: int) -> int:
-    """A bit per failing SFPU row of ``dtype`` in table order: rows 0-6 (``half`` 0) or 7-13 (``half`` 1), plus 128
-    so that no failure in the half still shows (128)."""
-    group = [v for v in json.loads(VERDICTS.read_text()) if v["unit"] == "SFPU" and v["dtype"] == dtype]
-    return 128 + sum(1 << k for k, v in enumerate(group[7 * half : 7 * half + 7]) if not v["ok"])
-
-
 def pair(dtype: str) -> int:
     """The two failing SFPU rows of ``dtype`` as ``1 + 14 * i + j`` (table order, ``i < j``); 250 when not two."""
     group = [v for v in json.loads(VERDICTS.read_text()) if v["unit"] == "SFPU" and v["dtype"] == dtype]
     bad = [k for k, v in enumerate(group) if not v["ok"]]
     return 1 + 14 * bad[0] + bad[1] if len(bad) == 2 else 250
-
-
-def magnitudes() -> int:
-    """How far off the two failing SFPU f32 rows are, when they are log and tanh (else 250): ``1 + 15 * b(log) +
-    b(tanh)``, ``b = floor(-2 * log10(rel))`` clamped to 0..14 (b = 4 is an error in [1e-2.5, 1e-2))."""
-    import math
-
-    group = [v for v in json.loads(VERDICTS.read_text()) if v["unit"] == "SFPU" and v["dtype"] == "f32"]
-    bad = {v["op"]: v for v in group if not v["ok"]}
-    if set(bad) != {"log", "tanh"} or any(v.get("rel") is None or not v["rel"] > 0 for v in bad.values()):
-        return 250
-
-    def bucket(rel: float) -> int:
-        return max(0, min(14, math.floor(-2 * math.log10(rel)))) if math.isfinite(rel) else 0
-
-    return 1 + 15 * bucket(bad["log"]["rel"]) + bucket(bad["tanh"]["rel"])
 
 
 if __name__ == "__main__":
@@ -145,12 +118,6 @@ if __name__ == "__main__":
         sys.exit(run())
     if command == "summary":
         sys.exit(summary())
-    if command == "sfpu":
-        sys.exit(sfpu_counts())
     if command == "pair":
         sys.exit(pair(sys.argv[2]))
-    if command == "magnitudes":
-        sys.exit(magnitudes())
-    if command == "failing":
-        sys.exit(failing(sys.argv[2], int(sys.argv[3])))
     sys.exit(count(sys.argv[2], sys.argv[3]))

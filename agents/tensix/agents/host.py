@@ -17,7 +17,6 @@ from tensix_harness import runtime_args, source_code, unpack_mode
 
 ELEM_TILES, MM_TILES = 1024, 16  # 1,048,576 f32 elements; 512 x 512 matmul
 ATTN_SEQ_TILES, ATTN_HEAD_TILES = 16, 2  # 512 x 64 attention
-GRAUPEL_CELLS = 1024
 OUT_CB = 16
 E3_KINDS = frozenset({"gemm_epilogue", "dual_gemm", "attention", "graupel"})
 

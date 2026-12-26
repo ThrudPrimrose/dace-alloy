@@ -32,7 +32,7 @@ from hpcagent_bench.plugin_api import (
     route,
 )
 
-from alloy.api import NotAScope, NothingToGenerate
+from alloy.api import NotAScope, NothingToGenerate, edited_units
 from alloy.hb_plugin.adapter import running_sizes
 from alloy.hb_plugin.episode import ToolCall, append_tool_call, file_hash
 from alloy.hb_plugin.workbench import CodegenAnswer, CodegenRequest, codegen
@@ -47,8 +47,6 @@ MODES = (Mode.PROFILE.value, Mode.SPECULATIVE.value, Mode.REFERENCE.value)
 #: ``alloy_sweep``: profile mode over the agent's edited ``best/``, each ``scopes/<symbol>.<c|cpp>`` in place of the
 #: scope's rendering.
 SWEEP = "sweep"
-#: The suffixes of a scope's translation unit.
-UNIT_SUFFIXES = (".c", ".cpp")
 #: The characters of an argument a tool record keeps.
 ARGUMENT_CHARS = 200
 
@@ -130,8 +128,7 @@ def copied_units(request: RouteRequest, into: pathlib.Path) -> dict[str, str]:
     if not named:
         raise ValueError("name the edited folder (the `folder` an alloy_profile answer gave, after your edits)")
     root = agent_root(request.episode_id)
-    scopes = resolve_shared(named, root) / "scopes"
-    units = sorted(p for p in scopes.glob("*") if p.suffix in UNIT_SUFFIXES) if scopes.is_dir() else []
+    units = edited_units(resolve_shared(named, root))
     if not units:
         raise ValueError(f"{named}: no scopes/<symbol>.c or .cpp, the layout an alloy_profile answer has")
     into.mkdir(parents=True, exist_ok=True)

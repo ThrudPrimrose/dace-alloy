@@ -186,21 +186,7 @@ def selected(
     time_locally: bool,
     deadline: float | None = None,
 ) -> tuple[dict[str, Build], Timings | None, Predictions | None]:
-    """Select winning builds for every scope according to ``mode``.
-
-    :param mode: Execution mode (``REFERENCE``, ``SPECULATIVE``, or ``PROFILE``).
-    :param program: Outlined program.
-    :param reports: Per-scope build reports.
-    :param verification: Candidate verification verdicts, if run.
-    :param linker: Program linker for building timed executables.
-    :param matrix: Configuration matrix.
-    :param manifest: Optional benchmark manifest.
-    :param running: Optional concrete runtime sizes for speculative ranking.
-    :param finite_inputs: Whether inputs are declared finite.
-    :param time_locally: Whether profile mode should time candidates locally.
-    :param deadline: Optional monotonic clock deadline for local timing.
-    :return: Tuple ``(winners, timings, predictions)``.
-    """
+    """The winning build of every scope under ``mode``, with the timings or predictions that ranked them."""
     if mode == Mode.REFERENCE:  # the reference is what every other build is verified against
         return {r.scope.symbol: r.builds[0] for r in reports}, None, None
     if mode == Mode.SPECULATIVE:
@@ -214,6 +200,11 @@ def selected(
         timings = timing.time_program(linker, reports, verification, manifest, deadline)
         return timed_winners(reports, timings), timings, None
     return {}, None, None
+
+
+def edited_units(folder: pathlib.Path) -> list[pathlib.Path]:
+    """Each ``scopes/<symbol>.c`` or ``.cpp`` of an edited ``best/`` folder, in name order."""
+    return sorted(unit for unit in (folder / "scopes").glob("*") if unit.suffix in (".c", ".cpp"))
 
 
 def generate(
