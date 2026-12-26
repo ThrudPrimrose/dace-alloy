@@ -404,7 +404,13 @@ def assemble(
     )
     return Report(
         schema=SCHEMA,
-        mode=Mode.PROFILE if timing else Mode.SPECULATIVE if predicted is not None else Mode.VERIFIED,
+        mode=Mode.PROFILE
+        if timing
+        else Mode.SPECULATIVE
+        if predicted is not None
+        else Mode.VERIFIED
+        if verification
+        else Mode.REFERENCE,
         openmp_runtime=matrix.defaults.openmp_runtime,
         skipped_compilers=matrix.usable_compilers()[1],
         program=program.sdfg.name,

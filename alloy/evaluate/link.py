@@ -21,7 +21,7 @@ from dace.libraries.standard.nodes import external_call
 from pydantic.dataclasses import dataclass as record
 
 from alloy.backend import runtime
-from alloy.backend.build import Build
+from alloy.backend.build import Build, static_archive
 from alloy.backend.candidates import Candidate
 from alloy.configuration_matrix import Matrix
 from alloy.frontend.scopes import Program, Scope
@@ -75,6 +75,8 @@ class BestScope:
     compiler: str
     flags: Strings
     source: str
+    #: The static vector math library the scope keeps a private copy of, empty for none.
+    private: str = ""
 
 
 @record(slots=True, frozen=True, config=RECORD)
@@ -107,16 +109,17 @@ class Linker:
     def link_flags(self, candidates: frozenset[Candidate] | None = None) -> list[str]:
         """The OpenMP runtime: Alloy's own process's (the default) without ``candidates``. Else the first runtime of
         the matrix every threaded candidate's compiler spells, the one the bench grades that compiler's code on."""
-        name = self.matrix.defaults.openmp_runtime
+        name = self.matrix.defaults.openmp_runtime  # every usable compiler spells it
         if candidates is not None:
             threaded = [self.matrix.compilers[c.compiler].openmp for c in candidates if not c.serial]
-            name = next((r for r in self.matrix.openmp_runtimes if all(r in spelled for spelled in threaded)), name)
+            name = next(r for r in self.matrix.openmp_runtimes if all(r in spelled for spelled in threaded))
         return runtime.link_flags(runtime.default_library(self.matrix, name), self.matrix.openmp_runtimes[name])
 
     def support_flags(self, candidates: frozenset[Candidate]) -> list[str]:
         """Link flags for what the linked archives call beyond their objects: the support libraries of every
-        compiler that built one, and every vector library one was built against. Linked explicitly, else a SLEEF
-        build's ``_ZGV*`` calls bind to glibc's libmvec, which ``-lm`` pulls in under the same names."""
+        compiler that built one, and every shared vector library one was built against. A private one is already
+        in its scope's archive, and its ``_ZGV*`` names on the link line would take over the calls of a scope
+        on glibc's libmvec."""
         flags: list[str] = []
         for name in sorted({c.compiler for c in candidates}):
             comp = self.matrix.compilers[name]
@@ -124,6 +127,8 @@ class Linker:
             for soname in comp.support_libraries:
                 flags += runtime.link_flags(runtime.resolve(soname, executables), soname)
         for lib in sorted({c.veclib for c in candidates} - {"none"}):
+            if self.matrix.veclibs[lib].private:
+                continue
             probe = self.matrix.veclibs[lib].probe
             executables = [
                 exe
@@ -204,7 +209,7 @@ class Linker:
             source = f"scopes/{symbol}{b.source.suffix}"
             shutil.copyfile(b.source, best / source)
             compiler = self.matrix.compilers[b.candidate.compiler].executables[b.candidate.language]
-            scopes.append(BestScope(symbol, b.name, compiler, b.flags, source))
+            scopes.append(BestScope(symbol, b.name, compiler, b.flags, source, self.private_archive(b, compiler)))
         archives = {r.symbol: best / f"lib{r.symbol}.a" for r in scopes}
         candidates = frozenset(b.candidate for b in winners.values())
         rendering = cpf.render(self.library_sdfg(archives, candidates), language="c", check_compiles=False)
@@ -214,6 +219,16 @@ class Linker:
         (best / "link.json").write_text(dumped_json(plan))
         (best / "Makefile").write_text(self.makefile(plan))
         return plan
+
+    def private_archive(self, winner: Build, compiler: str) -> str:
+        """The static vector math library ``winner``'s scope keeps a private copy of, empty for none."""
+        library = self.matrix.veclibs.get(winner.candidate.veclib)
+        if library is None or not library.private:
+            return ""
+        archive = static_archive(library.probe, compiler)
+        if archive is None:
+            raise RuntimeError(f"{winner.name}: lib{library.probe} has no static archive here")
+        return str(archive)
 
     def commands(self, plan: Best) -> Commands:
         """The argv of every compile and of the link that ``best/Makefile`` runs."""
@@ -231,7 +246,15 @@ class Linker:
         lines = [f"all: {commands.library}", ""]
         for r in plan.scopes:
             compile_line = shlex.join(commands.compile[r.symbol])
-            lines += [f"lib{r.symbol}.a: {r.source} Makefile", f"\t{compile_line}", f"\tar rcs $@ {r.symbol}.o", ""]
+            lines += [f"lib{r.symbol}.a: {r.source} Makefile", f"\t{compile_line}"]
+            if r.private:  # as alloy.backend.build.closed: only the scope's own globals stay visible
+                lines += [
+                    f"\tnm --defined-only -g -P {r.symbol}.o | cut -d' ' -f1 > {r.symbol}.keep",
+                    f"\tld -r {r.symbol}.o {shlex.quote(r.private)} -o {r.symbol}.closed.o",
+                    f"\tobjcopy --keep-global-symbols={r.symbol}.keep {r.symbol}.closed.o",
+                    f"\tmv {r.symbol}.closed.o {r.symbol}.o",
+                ]
+            lines += [f"\tar rcs $@ {r.symbol}.o", ""]
         link_line = shlex.join(commands.link)
         return "\n".join([*lines, f"{commands.library}: program.c {archives} Makefile", f"\t{link_line}", ""])
 

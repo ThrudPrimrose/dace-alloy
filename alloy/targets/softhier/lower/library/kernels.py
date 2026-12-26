@@ -206,8 +206,8 @@ def reduce_kernel(node: Reduce, state: dace.SDFGState, sdfg: dace.SDFG) -> dace.
 
 
 #: Scan ops with a SoftHier kernel: the tile op, and the C that folds the lower clusters' totals into the offset.
-SCANS = {ScanOp.SUM: ("+", "off = off + t"), ScanOp.MAX: ("max", "off = t > off ? t : off"),
-         ScanOp.MIN: ("min", "off = t < off ? t : off")}  # fmt: skip
+SCANS = {ScanOp.SUM: ("+", "off = off + t"), ScanOp.MAX: ("max", "off = t > off || t != t ? t : off"),
+         ScanOp.MIN: ("min", "off = t < off || t != t ? t : off")}  # fmt: skip
 
 
 def scan_kernel(node: Scan, state: dace.SDFGState, sdfg: dace.SDFG) -> dace.SDFG:

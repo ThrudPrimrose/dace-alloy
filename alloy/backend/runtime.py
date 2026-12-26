@@ -95,3 +95,20 @@ def default_library(matrix: Matrix, name: str = "") -> pathlib.Path:
     """The shared object of OpenMP runtime ``name`` (the matrix's default when empty), as its compilers resolve it."""
     soname = matrix.openmp_runtimes[name or matrix.defaults.openmp_runtime]
     return resolve(soname, [exe for comp in matrix.compilers.values() for exe in comp.executables.values()])
+
+
+@functools.lru_cache(maxsize=64, typed=True)
+def compiler_banner(path: str, stamp: tuple[str, int, int, int]) -> str:
+    """``path``'s banner; ``stamp`` (its target's real path, inode, size and mtime) keys the cache, so a compiler
+    replaced in place is asked again."""
+    banner = subprocess.run([path, "--version"], capture_output=True, text=True, check=False)
+    return f"{path} {banner.stdout}"
+
+
+def compiler_version(executable: str) -> str:
+    """Where ``executable`` resolves and the banner it prints; empty when it is absent, which changes the sweep too."""
+    path = shutil.which(executable)
+    if path is None:
+        return ""
+    st = os.stat(path)
+    return compiler_banner(path, (os.path.realpath(path), st.st_ino, st.st_size, st.st_mtime_ns))

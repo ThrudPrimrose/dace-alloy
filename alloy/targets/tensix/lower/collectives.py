@@ -29,7 +29,7 @@ from dace.subsets import Range
 
 from alloy.jsontype import Json
 from alloy.targets.tensix.harness import dataflow_include
-from alloy.targets.tensix.lower import movement
+from alloy.targets.tensix.lower import admission, movement
 from alloy.targets.tensix.lower.backend import Refused
 from alloy.targets.tensix.lower.split import LANES, Program, refuse_other_computation
 from alloy.tilelower import require_collective
@@ -153,19 +153,11 @@ def root_of(state: dace.SDFGState, node: CommNode) -> nodes.Tasklet | None:
     return None
 
 
-def check_form(sdfg: dace.SDFG, state: dace.SDFGState, node: CommNode) -> None:
-    """Refuses what :func:`kernel` would ignore: a computation beside the collective, a root other than 0, and a memlet
-    that moves anything but the rank's own row of X or Y."""
-    require_collective(node, Refused)
-    refuse_other_computation(sdfg, node, root_of(state, node), state.entry_node(node))
-    if {name for name, desc in sdfg.arrays.items() if not desc.transient} != {"X", "Y"}:
-        raise Refused(
-            f"{node.label}: a Tensix collective reads X and writes Y, the program has {', '.join(sdfg.arrays)}"
-        )
-    entry = state.entry_node(node)
-    if not isinstance(entry, nodes.MapEntry) or len(entry.map.params) != 1:
-        raise Refused(f"{node.label}: a Tensix collective runs in a map over the ranks")
-    rank = symbolic.pystr_to_symbolic(entry.map.params[0])
+def refuse_other_rows(
+    state: dace.SDFGState, node: CommNode, entry: nodes.MapEntry, rank: symbolic.SymbolicType
+) -> None:
+    """Refuse a memlet that moves anything but the rank's own row of X or Y."""
+    sdfg = state.sdfg
     inside = state.scope_subgraph(entry, include_entry=False, include_exit=False).nodes()
     for edge in dict.fromkeys(e for n in inside for e in state.all_edges(n) if not e.data.is_empty()):
         path = state.memlet_path(edge)
@@ -178,6 +170,29 @@ def check_form(sdfg: dace.SDFG, state: dace.SDFGState, node: CommNode) -> None:
             row = Range([(rank, rank, 1), (0, sdfg.arrays[end.data].shape[1] - 1, 1)])
             if subset != row:
                 raise Refused(f"{node.label}: {edge.data} moves {end.data}[{subset}], not the rank's own row")
+
+
+def check_form(sdfg: dace.SDFG, state: dace.SDFGState, node: CommNode) -> None:
+    """Refuses what :func:`kernel` would ignore: a computation beside the collective, a root other than 0, and a memlet
+    that moves anything but the rank's own row of X or Y."""
+    require_collective(node, Refused)
+    admission.refuse_control_flow(sdfg)
+    refuse_other_computation(sdfg, node, root_of(state, node), state.entry_node(node))
+    if {name for name, desc in sdfg.arrays.items() if not desc.transient} != {"X", "Y"}:
+        raise Refused(
+            f"{node.label}: a Tensix collective reads X and writes Y, the program has {', '.join(sdfg.arrays)}"
+        )
+    entry = state.entry_node(node)
+    if not isinstance(entry, nodes.MapEntry) or len(entry.map.params) != 1:
+        raise Refused(f"{node.label}: a Tensix collective runs in a map over the ranks")
+    rank = symbolic.pystr_to_symbolic(entry.map.params[0])
+    ranks = sdfg.arrays["X"].shape[0]
+    if entry.map.range != Range([(0, ranks - 1, 1)]) or sdfg.arrays["Y"].shape[0] != ranks:
+        raise Refused(f"{node.label}: a map over {entry.map.range} for {ranks} rows of X; every row is a rank's")
+    for name in ("X", "Y"):
+        if sdfg.arrays[name].dtype != dace.float32:
+            raise Refused(f"{node.label}: {name} is {sdfg.arrays[name].dtype}, the host moves float32 tiles")
+    refuse_other_rows(state, node, entry, rank)
 
 
 def program(task: Json, sdfg: dace.SDFG, node: CommNode) -> Program:

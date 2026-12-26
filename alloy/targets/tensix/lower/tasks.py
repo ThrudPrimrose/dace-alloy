@@ -30,7 +30,7 @@ def tile_sdfg(name: str) -> tuple[dace.SDFG, dict[str, float]]:
     full = next(k for k in KERNELS if k.rsplit("/", 1)[-1] == name)
     spec = BenchSpec.load(full)
     sdfg = pipeline_sdfg(spec, "canon_cpu", Precision.FP32)
-    # the ISA only names the CPU fallback; every compute tile node is set to ``tensix`` afterwards (backend.use_tensix)
+    # the ISA only names the CPU fallback: the split spells every compute tile node in its Tensix code
     config = VectorizeConfig(widths=(LANES,), target_isa=ISA.SCALAR, assume_even=True)
     VectorizeCPUMultiDim(config).apply_pass(sdfg, {})
     init = spec.init.scalars if spec.init else {}

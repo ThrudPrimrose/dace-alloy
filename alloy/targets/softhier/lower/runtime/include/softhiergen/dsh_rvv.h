@@ -222,7 +222,6 @@ DSH_RVV_COPY(uint8_t, vuint8m8_t, u8, 8)
     }
 DSH_RVV_FILL(float, vfloat32m8_t, f32, 32, vfmv_v, f)
 DSH_RVV_FILL(dsh_f16, vfloat16m8_t, f16, 16, vfmv_v, f)
-DSH_RVV_FILL(int32_t, vint32m8_t, i32, 32, vmv_v, x)
 
 
 // Comparisons and selects use scalar loops on the Spatz core because the GVSoC Spatz model does not implement

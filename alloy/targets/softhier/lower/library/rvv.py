@@ -10,6 +10,7 @@ import math
 import re
 
 import dace
+from dace import dtypes, symbolic
 from dace.codegen.cppunparse import pyexpr2cpp
 from dace.libraries.tileops import TileBinop, TileFMA, TileGather, TileITE, TileReduce, TileUnop
 from dace.libraries.tileops.kinds import SYMBOL, TILE
@@ -83,9 +84,24 @@ class Call:
         self.inputs[conn] = pointer_to(self.sdfg, edge)
         return conn
 
+    def fits_int32(self, expression: str) -> bool:
+        """Whether the C cast of ``expression`` to int keeps its value."""
+        value = symbolic.pystr_to_symbolic(expression)
+        if value.is_number:
+            return value.is_integer is True and -(2**31) <= int(value) < 2**31  # pyright: ignore[reportArgumentType] -- a number
+        return value.is_integer is True and all(
+            str(symbol) in self.sdfg.symbols and self.sdfg.symbols[str(symbol)] in dtypes.INTEGER_TYPES  # pyright: ignore[reportUnnecessaryContains] -- DaCe's annotation
+            for symbol in value.free_symbols
+        )
+
     def value(self, operand: Operand) -> str:
         if operand.kind == SYMBOL:
+            if self.dtype == dace.int32 and not self.fits_int32(operand.expr or ""):
+                raise LoweringError(f"{self.node.label}: an int32 loop takes no {operand.expr}, only an int32 value")
             return f"({self.dtype.ctype})({pyexpr2cpp(operand.expr)})"
+        given = edge_desc(self.sdfg, in_edges(self.state, self.node)[operand.conn]).dtype
+        if self.dtype == dace.int32 and given != dace.int32:
+            raise LoweringError(f"{self.node.label}: an int32 loop takes no {given} for {operand.conn}")
         self.inputs[operand.conn] = None
         return f"({self.dtype.ctype})({operand.conn})"
 
@@ -275,8 +291,9 @@ def select(node: TileITE, state: dace.SDFGState, sdfg: dace.SDFG) -> nodes.Taskl
     return call.tasklet(body)
 
 
-#: TileScan combines as C: ``acc``, and ``x`` the next element.
-SCAN_COMBINE = {"+": "acc + {x}", "*": "acc * {x}", "min": "{x} < acc ? {x} : acc", "max": "{x} > acc ? {x} : acc"}
+#: TileScan combines as C: ``acc``, and ``x`` the next element. A NaN stays, as in NumPy.
+SCAN_COMBINE = {"+": "acc + {x}", "*": "acc * {x}", "min": "{x} < acc || {x} != {x} ? {x} : acc",
+                "max": "{x} > acc || {x} != {x} ? {x} : acc"}  # fmt: skip
 
 
 def scan(node: TileScan, state: dace.SDFGState, sdfg: dace.SDFG) -> nodes.Tasklet:

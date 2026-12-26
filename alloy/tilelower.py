@@ -90,6 +90,7 @@ def lower(sdfg: SDFG, target: Literal["softhier", "tensix"], scalars: dict[str, 
     :raises Unsupported: If the target backend cannot lower the SDFG.
     :raises ValueError: If ``target`` names no tile backend, or a SoftHier call passes a Tensix argument.
     """
+    refuse_accumulation(sdfg)
     # The backends import this module for the front, so they are imported here, at the call
     if target == "softhier":
         if scalars is not None or name is not None:
@@ -102,6 +103,19 @@ def lower(sdfg: SDFG, target: Literal["softhier", "tensix"], scalars: dict[str, 
 
         return gate.lower(sdfg, scalars or {}, name)
     raise ValueError(f"unknown tile target {target!r}: expected 'softhier' or 'tensix'")
+
+
+def refuse_accumulation(sdfg: SDFG) -> None:
+    """Refuse a library node that adds to its output's old value: both backends compute the node and store its result.
+
+    :raises Unsupported: For the first such node.
+    """
+    for node, state in sdfg.all_nodes_recursive():
+        if not isinstance(node, nodes.LibraryNode) or not isinstance(state, SDFGState):
+            continue
+        for edge in state.out_edges(node):
+            if any(step.data.wcr is not None for step in state.memlet_path(edge)):
+                raise Unsupported(f"{node.label}: accumulating into {edge.data.data} has no lowering")
 
 
 def front(sdfg: SDFG, width: int | tuple[int, ...], fuse_multiply_add: bool) -> None:

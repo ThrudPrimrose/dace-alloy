@@ -17,6 +17,7 @@ from dace.libraries.blas import Gemm, MatMul
 from alloy.jsontype import Json
 from alloy.targets.tensix import isa as tensix
 from alloy.targets.tensix.harness import OUT_CB, compute_headers, dataflow_include
+from alloy.targets.tensix.lower import admission
 from alloy.targets.tensix.lower.backend import Refused
 from alloy.targets.tensix.lower.split import Program, refuse_other_computation
 from alloy.tilelower import PRODUCT, require
@@ -130,8 +131,19 @@ void kernel_main() {{
 def program(task: Json, sdfg: dace.SDFG, node: MatMul | Gemm) -> Program:
     """The Tensix program of ``C = A @ B`` on whole 32 x 32 tiles."""
     require(node, PRODUCT, Refused)
+    admission.refuse_control_flow(sdfg)
     refuse_other_computation(sdfg, node)
-    a, b = (str(entry[0]) for entry in task["inputs"])  # [name, low, high]
+    (state,) = [s for n, s in sdfg.all_nodes_recursive() if n is node]
+    if not isinstance(state, dace.SDFGState) or state.sdfg is not sdfg:
+        raise Refused(f"{node.label}: a matrix product in a nested SDFG has no Tensix lowering")
+    ends = {e.dst_conn: e for e in state.in_edges(node)} | {e.src_conn: e for e in state.out_edges(node)}
+    a, b = (admission.operand(state, ends[conn], read=True) for conn in ("_a", "_b"))
+    if a == b:
+        raise Refused(f"{node.label}: {a} on both sides; the reader takes two arrays")
+    if admission.operand(state, ends["_c"], read=False) != task["output"]:
+        raise Refused(f"{node.label}: the program writes {task['output']} beside the product")
+    given = {str(entry[0]): entry for entry in task["inputs"]}  # [name, low, high]
+    task = {**task, "inputs": [given[a], given[b]]}  # the host hands the reader the arrays in this order
     (m, k), n = (int(s) for s in sdfg.arrays[a].shape), int(sdfg.arrays[b].shape[1])
     if m % TILE or k % TILE or n % TILE:
         raise Refused(f"{node.label}: {m} x {k} by {k} x {n}; a Tensix matmul takes whole 32 x 32 tiles")

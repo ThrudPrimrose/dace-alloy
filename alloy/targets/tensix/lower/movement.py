@@ -14,8 +14,8 @@ asynchronous NoC transfers: :func:`insert` places
   the copies, one :class:`NocWait` (``noc_async_write_barrier``) after them all, and a ``Sync`` that frees the
   buffers (``cb_pop_front``).
 
-The reader and writer kernels of :mod:`alloy.targets.tensix.lower.split` spell these nodes in their order (:func:`read_lines`,
-:func:`write_lines`)."""
+The reader and writer kernels of :mod:`alloy.targets.tensix.lower.split` spell these nodes in their order (:func:`read_line`,
+:func:`write_line`)."""
 
 from dataclasses import dataclass
 from typing import ClassVar
@@ -67,11 +67,9 @@ class NocWait(nodes.LibraryNode):
 
 @dataclass(frozen=True, slots=True)
 class Load:
-    """Input ``cb``'s tiles: its copies, and the sync that hands the filled buffer to the compute kernel."""
+    """Input ``cb``'s tiles, and the sync that hands the filled buffer to the compute kernel."""
 
     cb: int
-    array: str
-    copies: tuple[nodes.LibraryNode, ...]
     push: Sync
 
 
@@ -79,10 +77,8 @@ class Load:
 class Movement:
     loads: tuple[Load, ...]
     read_wait: NocWait
-    ready: Sync
     stores: tuple[nodes.LibraryNode, ...]
     write_wait: NocWait
-    pop: Sync
 
 
 def source(state: dace.SDFGState, node: nodes.Node) -> str | None:
@@ -176,7 +172,7 @@ def insert(state: dace.SDFGState, inputs: list[str], outputs: list[str], reduce:
             state.add_nedge(copy, wait, Memlet())
             for reader in dict.fromkeys(readers(state, copy)):
                 state.add_nedge(push, reader, Memlet())
-        loads.append(Load(cb, name, tuple(copies), push))
+        loads.append(Load(cb, push))
     ready, done = sync(state, f"cb_wait_{OUT_CB}"), sync(state, f"cb_pop_{OUT_CB}")
     write_wait = NocWait("noc_write_wait", "write")
     stores = []
@@ -189,7 +185,7 @@ def insert(state: dace.SDFGState, inputs: list[str], outputs: list[str], reduce:
         state.add_nedge(store, write_wait, Memlet())
         stores.append(store)
     state.add_nedge(write_wait, done, Memlet())
-    return Movement(tuple(loads), wait, ready, tuple(stores), write_wait, done)
+    return Movement(tuple(loads), wait, tuple(stores), write_wait)
 
 
 def read_line(load: Load, sharded: bool) -> str:

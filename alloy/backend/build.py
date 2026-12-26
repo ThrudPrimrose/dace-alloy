@@ -136,7 +136,9 @@ def masked_lines(listing: str) -> int:
 
 def masked_ops(obj: pathlib.Path) -> int:
     """How many of ``obj``'s instructions mask a loop, from its disassembly."""
-    listing = subprocess.run(["objdump", "-d", "--no-show-raw-insn", str(obj)], capture_output=True, text=True)
+    listing = subprocess.run(
+        ["objdump", "-d", "--no-show-raw-insn", str(obj)], capture_output=True, text=True, check=True
+    )
     return masked_lines(listing.stdout)
 
 
@@ -169,11 +171,13 @@ def compile_candidate(
     source: pathlib.Path, obj: pathlib.Path, candidate: Candidate, matrix: Matrix, flags: tuple[str, ...]
 ) -> subprocess.CompletedProcess[str]:
     """Compile ``source`` with ``flags`` and the compiler's remark flags to ``obj``; a resumed sweep reuses the
-    compile ``obj.with_suffix('.key')`` records for the same source bytes and command."""
+    compile ``obj.with_suffix('.key')`` records for the same source bytes, command and compiler version."""
     compiler = matrix.compilers[candidate.compiler]
     executable, remarks = compiler.executables[candidate.language], compiler.remarks
     command = [executable, *flags, *remarks, "-c", str(source), "-o", str(obj)]
-    key = hashlib.sha256("\0".join(command).encode() + source.read_bytes()).hexdigest()
+    key = hashlib.sha256(
+        "\0".join([runtime.compiler_version(executable), *command]).encode() + source.read_bytes()
+    ).hexdigest()
     stamp, log = obj.with_suffix(".key"), obj.with_suffix(".log")
     if stamp.is_file() and log.is_file():
         recorded, _, code = stamp.read_text().partition(" ")

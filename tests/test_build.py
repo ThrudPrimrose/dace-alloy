@@ -1,5 +1,6 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
+import os
 import pathlib
 import re
 import subprocess
@@ -11,7 +12,7 @@ from dace.sdfg import nodes
 
 from alloy import configuration_matrix
 from alloy.backend import runtime, sweep
-from alloy.backend.build import compile_source, masked_lines, parse_remarks, render
+from alloy.backend.build import compile_candidate, compile_source, masked_lines, parse_remarks, render
 from alloy.backend.candidates import Candidate
 from alloy.frontend import scopes
 from helpers import MATRIX, build, gcc_only, outlined, scope_with, variant
@@ -306,3 +307,20 @@ def test_renders_from_threads_equal_the_serial_renders() -> None:
         threaded = list(pool.map(lambda c: render(scope, c, MATRIX), candidates * 4))
 
     assert threaded == serial * 4
+
+
+def test_a_resumed_sweep_compiles_again_with_a_compiler_replaced_in_place(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Reproducer (never remove): the key held the command only, so the old compiler's object was delivered."""
+    calls, fake, source = tmp_path / "calls", tmp_path / "gcc", tmp_path / "unit.c"
+    source.write_text("int f(void) { return 0; }")
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+    for version in ("14.1", "14.1", "14.2.0"):
+        fake.write_text(
+            f'#!/bin/bash\nif [ "$1" = --version ]; then echo {version}; else echo {version} >> {calls}; : > "${{@: -1}}"; fi\n'
+        )
+        fake.chmod(0o755)
+        compile_candidate(source, tmp_path / "unit.o", Candidate("c", "gcc"), MATRIX, ())
+
+    assert calls.read_text().split() == ["14.1", "14.2.0"]

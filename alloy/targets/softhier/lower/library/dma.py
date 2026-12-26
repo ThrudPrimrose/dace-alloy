@@ -26,6 +26,8 @@ from alloy.targets.softhier.lower.library.common import (
     LoweringError,
     edge_desc,
     guarded_tasklet,
+    in_edges,
+    out_edges,
     pointer_to,
     register,
 )
@@ -145,20 +147,11 @@ def split_call(
     return "\n".join(lines)
 
 
-def copy_edges(
-    node: CopyLibraryNode, state: dace.SDFGState
-) -> tuple[MultiConnectorEdge[Memlet], MultiConnectorEdge[Memlet]]:
-    """The edges into and out of copy ``node``."""
-    src = next(e for e in state.in_edges(node) if e.dst_conn == INPUT_CONNECTOR_NAME)
-    dst = next(e for e in state.out_edges(node) if e.src_conn == OUTPUT_CONNECTOR_NAME)
-    return src, dst
-
-
 def dma_call(node: CopyLibraryNode, state: dace.SDFGState, sdfg: dace.SDFG) -> str:
     """The iDMA call of a copy node. Raises when the copy is no 1D or 2D transfer."""
     if isinstance(node, MaskedCopyLibraryNode) and node.has_mask:
         raise LoweringError(f"{node.label}: a masked copy has no iDMA lowering")
-    src, dst = copy_edges(node, state)
+    src, dst = in_edges(state, node)[INPUT_CONNECTOR_NAME], out_edges(state, node)[OUTPUT_CONNECTOR_NAME]
     src_desc, dst_desc = edge_desc(sdfg, src), edge_desc(sdfg, dst)
     if src_desc.dtype != dst_desc.dtype:
         raise LoweringError(f"{node.label}: iDMA does not convert {src_desc.dtype} to {dst_desc.dtype}")
@@ -199,7 +192,7 @@ def transfer(label: str, addresses: str, src_rows: Rows, dst_rows: Rows, size: i
 
 def expand(node: CopyLibraryNode, state: dace.SDFGState, sdfg: dace.SDFG) -> nodes.Tasklet:
     """:func:`dma_call` on the DMA core."""
-    src, dst = copy_edges(node, state)
+    src, dst = in_edges(state, node)[INPUT_CONNECTOR_NAME], out_edges(state, node)[OUTPUT_CONNECTOR_NAME]
     return guarded_tasklet(
         f"{node.label}_dma",
         {INPUT_CONNECTOR_NAME: pointer_to(sdfg, src)},

@@ -2,19 +2,25 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Reproducers (never remove): programs for which a tile backend once generated code that left a part of them out."""
 
+import struct
 from collections.abc import Callable
-from typing import Literal
+from typing import Literal, cast
 
 import dace
 import numpy
 import pytest
+from dace.frontend.python.parser import DaceProgram
 from dace.libraries.blas import MatMul
 from dace.libraries.comm.nodes import Allgather, Allreduce
-from dace.libraries.standard.nodes import Reduce
+from dace.libraries.standard.nodes import Reduce, Scan
+from dace.libraries.standard.nodes.copy import CopyLibraryNode
+from dace.libraries.standard.nodes.scan import ScanOp
 from dace.memlet import Memlet
+from dace.subsets import Range
 
 from alloy import tilelower
 from alloy.gate.programs import allreduce, axpy, collective_cases, vadd
+from alloy.targets.softhier import harness
 from alloy.targets.softhier.lower import passes, program
 from alloy.targets.tensix.lower.backend import code
 
@@ -193,3 +199,174 @@ def test_a_condition_between_softhier_kernels_is_refused() -> None:
 def test_tensix_scalars_that_are_not_the_programs_are_an_error(scalars: dict[str, float]) -> None:
     with pytest.raises(ValueError, match="scalars takes a value for each of"):
         tilelower.lower(axpy.to_sdfg(simplify=True), "tensix", scalars)
+
+
+@pytest.mark.parametrize("bound", [2.5, -0.5])
+def test_an_int32_compare_with_a_fraction_is_refused(bound: float) -> None:
+    """The loop compared with the truncated constant, so ``2 < 2.5`` was false."""
+
+    @dace.program
+    def below(x: dace.int32[2048], y: dace.bool_[2048]) -> None:
+        y[:] = x < bound
+
+    with pytest.raises(tilelower.Unsupported, match="an int32 loop takes no"):
+        tilelower.lower(below.to_sdfg(simplify=True), "softhier")
+
+
+@pytest.mark.parametrize("target", ["softhier", "tensix"])
+@pytest.mark.parametrize("kind", ["reduce", "copy"])
+def test_a_library_node_that_accumulates_is_refused(target: Target, kind: str) -> None:
+    """``s += sum(x)`` and ``y += x`` lost the old value of their output."""
+    size = 1 if kind == "reduce" else 4096
+    sdfg = dace.SDFG("accumulate")
+    sdfg.add_array("x", (4096,), dace.float32)
+    sdfg.add_array("y", (size,), dace.float32)
+    state = sdfg.add_state()
+    add = "lambda a, b: a + b"
+    node = Reduce("total", wcr=add, axes=[0], identity=0) if kind == "reduce" else CopyLibraryNode("copy")
+    into, out = (None, None) if kind == "reduce" else ("_cpy_in", "_cpy_out")
+    state.add_edge(state.add_read("x"), None, node, into, Memlet("x[0:4096]"))
+    state.add_edge(node, out, state.add_write("y"), None, Memlet(f"y[0:{size}]", wcr=add))
+
+    with pytest.raises(tilelower.Unsupported, match="accumulating into y"):
+        tilelower.lower(sdfg, target)
+
+
+def test_a_softhier_collective_between_two_element_types_is_refused() -> None:
+    """float32 sent into a float16 buffer overran it."""
+    sdfg = collective("allgather")
+    sdfg.arrays["y"].dtype = dace.float16
+
+    with pytest.raises(tilelower.Unsupported, match="does not convert float to dace::float16"):
+        tilelower.lower(sdfg, "softhier")
+
+
+def test_a_softhier_max_scan_keeps_a_nan() -> None:
+    """``x > acc ? x : acc`` dropped it, where NumPy carries it on, in a share and across the clusters."""
+    sdfg = dace.SDFG("scan")
+    for name in ("x", "y"):
+        sdfg.add_array(name, (4096,), dace.float32)
+    state = sdfg.add_state()
+    node = Scan("scan", op=ScanOp.MAX)
+    state.add_edge(state.add_read("x"), None, node, "_scan_in", Memlet("x[0:4096]"))
+    state.add_edge(node, "_scan_out", state.add_write("y"), None, Memlet("y[0:4096]"))
+
+    lowered = tilelower.lower(sdfg, "softhier")
+
+    assert "acc || " in lowered and "t > off || t != t ? t : off" in lowered
+
+
+def test_the_softhier_harness_fails_a_result_that_is_nan_on_one_side() -> None:
+    """``max`` over the errors skipped a NaN behind the first element."""
+    row = {"kind": "binary", "op": "add", "dtype": "f32", "tol": 1e-6}
+    want = harness.reference(row)
+    words = [struct.unpack("<I", struct.pack("<f", x))[0] for x in want]
+
+    assert harness.compare(row, words, [])[0]
+    words[1] = 0x7FC00000
+    assert not harness.compare(row, words, [])[0]
+
+
+N = 4096
+
+
+@dace.program
+def overwritten(x: dace.float32[N], y: dace.float32[N]) -> None:
+    y[:] = x * 2
+    y[:] = numpy.cumsum(x)
+
+
+@dace.program
+def shifted_sum(x: dace.float32[N], s: dace.float32[1]) -> None:
+    s[:] = numpy.sum(x) * 2 + 1
+
+
+@dace.program
+def sum_of_sums(x: dace.float32[N], s: dace.float32[1]) -> None:
+    s[:] = numpy.sum(numpy.cumsum(x))
+
+
+@dace.program
+def three_times(x: dace.float32[N], y: dace.float32[N]) -> None:
+    for _ in range(3):
+        y[:] = y + x
+
+
+@dace.program
+def on_condition(x: dace.float32[N], y: dace.float32[N], a: dace.float32) -> None:
+    if a > 0:
+        y[:] = x + 1
+
+
+@dace.program
+def first_quarter(x: dace.float32[N], y: dace.float32[N]) -> None:
+    for i in dace.map[0:1024]:
+        y[i] = x[i] * x[i]
+
+
+@dace.program
+def second_quarter(x: dace.float32[N], y: dace.float32[N]) -> None:
+    y[1024:2048] = x[1024:2048] * 2
+
+
+@dace.program
+def partial_sum(x: dace.float32[N], s: dace.float32[1]) -> None:
+    s[:] = numpy.sum(x[0:1024])
+
+
+@dace.program
+def running_total(x: dace.float32[N], s: dace.float32[1]) -> None:
+    for i in dace.map[0:N]:
+        s[0] += x[i]
+
+
+@dace.program
+def lower_half(A: dace.float32[64, 64], B: dace.float32[64, 64], C: dace.float32[128, 64]) -> None:
+    C[64:128, :] = A @ B
+
+
+@dace.program
+def square(A: dace.float32[64, 64], C: dace.float32[64, 64]) -> None:
+    C[:] = A @ A
+
+
+@pytest.mark.parametrize(
+    "build",
+    [overwritten, shifted_sum, sum_of_sums, three_times, on_condition, first_quarter, second_quarter, partial_sum,
+     running_total, lower_half, square],
+    ids=lambda program: program.name.rsplit("_test_tile_refusals_")[-1],
+)  # fmt: skip
+def test_a_tensix_program_its_kernels_do_not_compute_is_refused(build: DaceProgram) -> None:
+    """Each was accepted, and its kernels computed the tile body or the product alone, over whole arrays."""
+    scalars = {"a": -1.0} if build is on_condition else None
+
+    with pytest.raises(tilelower.Unsupported):
+        tilelower.lower(build.to_sdfg(simplify=True), "tensix", scalars)
+
+
+@pytest.mark.parametrize("dtype", [dace.float64, dace.int32])
+def test_a_tensix_matmul_of_values_float32_cannot_hold_is_refused(dtype: dace.typeclass) -> None:
+    with pytest.raises(tilelower.Unsupported, match="the host moves float32 tiles"):
+        tilelower.lower(product(dtype), "tensix")
+
+
+def test_a_tensix_matmul_reads_its_left_operand_first_whatever_the_declaration_order() -> None:
+    """The operands followed the arrays' order, so this computed ``B @ A``."""
+
+    @dace.program
+    def swapped(B: dace.float32[64, 64], A: dace.float32[64, 64], C: dace.float32[64, 64]) -> None:
+        C[:] = A @ B
+
+    lowered = tilelower.lower(swapped.to_sdfg(simplify=True), "tensix")
+
+    inputs = cast("list[list[object]]", lowered.descriptor["inputs"])
+    assert [name for name, *_ in inputs] == ["A", "B"]
+
+
+def test_a_tensix_collective_over_some_of_the_rows_is_refused() -> None:
+    sdfg = collective("allgather")
+    (entry,) = [n for n, _ in sdfg.all_nodes_recursive() if isinstance(n, dace.nodes.MapEntry)]
+    entry.map.range = Range([(0, 1, 1)])
+
+    with pytest.raises(tilelower.Unsupported, match="every row is a rank's"):
+        tilelower.lower(sdfg, "tensix")

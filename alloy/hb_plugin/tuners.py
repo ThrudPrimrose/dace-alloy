@@ -2,12 +2,15 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Alloy's optimizer flavors: they tune a DaCe pipeline's SDFG and deliver the library the judge grades."""
 
+import json
 import pathlib
 import subprocess
 
+from hpcagent_agent.tools.http_json import judge_rank
 from hpcagent_bench.harness.envelope import Submission
 from hpcagent_bench.harness.optimizers import FlavorOptimizer
 from hpcagent_bench.harness.task import Task
+from hpcagent_bench.harness.tools import JudgeClient
 
 __all__ = [
     "AlloyProfileOptimizer",
@@ -70,17 +73,16 @@ class AlloySpeculativeOptimizer(FlavorOptimizer):
 
 
 class AlloyToolStub(FlavorOptimizer):
-    """``alloy_stub``: CI's stand-in for an agent, calling the ``alloy-speculative`` tool once."""
+    """``alloy_stub``: CI's stand-in for an agent, sending the ``alloy-speculative`` tool's request once. It runs in the
+    harness, beside the judge and not behind its router, so it sends it as the bench's own client."""
 
     __slots__ = ()
 
     def tune(self, task: Task, pipeline: str) -> Submission:
-        from alloy.hb_plugin.tools.alloy import poster
+        from alloy.hb_plugin.tools.alloy import SWEEP_TIMEOUT_S, request
 
-        answer = poster("speculative")({"kernel": task.kernel})
-        if "error" in answer:
-            raise RuntimeError(f"alloy_speculative: {answer['error']}")
-        result = answer["result"]
+        judge = JudgeClient(rank=judge_rank(), timeout=SWEEP_TIMEOUT_S)
+        result = json.loads(judge.post("/alloy/speculative", request({"kernel": task.kernel})))["result"]
         folder = str(result["folder"])
         subprocess.run(["make", "-C", folder], check=True, capture_output=True)  # as an agent would
         library = str(pathlib.Path(folder) / str(result["builds"]))

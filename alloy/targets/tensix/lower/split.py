@@ -35,7 +35,7 @@ from dace.sdfg.utils import dfs_topological_sort
 
 from alloy.jsontype import Json
 from alloy.targets.tensix.harness import OUT_CB, compute_include, dataflow_include
-from alloy.targets.tensix.lower import movement
+from alloy.targets.tensix.lower import admission, movement
 from alloy.targets.tensix.lower.backend import TILE_NODES, Refused, code, constant, node_code, op_of, rule, use_tensix
 from alloy.tilelower import require_neutral_start
 
@@ -750,11 +750,15 @@ def program(task: Json, sdfg: dace.SDFG, scalars: dict[str, float], version: str
     use_tensix(sdfg)
     if options.cores > TILES:
         raise Refused(f"{task['name']}: {options.cores} cores for {TILES} tiles leave a core without a tile")
+    admission.refuse_control_flow(sdfg)
     state, node = tile_body(sdfg)
     if node is None:
         body = body_of(state, state.sdfg, inputs, scalars, version)
+        admission.refuse_partial_tiles(state, LANES)
     else:
+        admission.refuse_partial_reduction(node, state, inputs)
         body = reduce_body(node, state, inputs, version)
+    admission.refuse_other_work(sdfg, state, node, body.fold_op)
     reduce = task["kind"] == "reduce"
     outputs = outputs_of(task, body, reduce, version)
     room = DST_TILES // body.width

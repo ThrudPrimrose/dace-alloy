@@ -1,6 +1,6 @@
 # Written by `python -m alloy.targets.softhier.isa record` (or verify): every softhier.toml row run on GVSoC (simulated
 # SoftHier v1). [[planted]] are rows with one call changed on purpose (softhier.PLANTED): their runs must fail.
-run = "2026-12-04"
+run = "2026-12-26"
 base = "docker://gcc@sha256:8c0fe724784c6d617cb582f79ddaf5dd2233aaba2fb7a14e0b9d03348fea8088"
 gvsoc = "https://github.com/gvsoc/gvsoc.git a453fa09fe53ff306c91072066ea3ff559a0853a (config_tree d134f4100bffdc0de196f6672e005ff3b58ad083, core 4be5293a4976eea02d224e425493b755d46b1d15, engine 16dadd30d76a0aa2a33a85d3bdc52a75558a83c3, gvrun e9030b5b9aa963dd4e820ad71676cc984cc02ddb, gvtest 12cfe2c4a2ef527edabd0368b0c04d9bf06c522a, pulp 6a00247dc3c621d5979fcd6abfa0c39d889a3f6a, pulpos f216d7b8d830620b964187738089c95a29de44ae)"
 sdk = "https://github.com/pulp-platform/softhier-sdk.git c32f3eba212e5f44e9a65610836991729c0c58ce"
@@ -9,273 +9,273 @@ systemc = "https://github.com/accellera-official/systemc.git 11ad094d282fd5330b2
 dramsys = "https://github.com/tukl-msd/DRAMSys.git 8565f18b869c26eab712e3bb6494c4d6ae5dd73f"
 pins = "sha256:55acae608c1b7aa4f3ab4a59054ec1a133ee08e453e4348ed3bf159b6f557df3"
 target = "pulp.chips.soft_hier_old.flex_cluster"
-image = "sha256:5447ffe9e5ea3bd5ca94c6d31eb8707b7398af2cc8aedebdf76e7b7583f5c37e"
+image = "sha256:0fabc4a857d8efb1c42b7be3550ef714de57e2ef6ab549ea8b18573f1dbdb1fc"
 
 [[verdicts]]
 name = "load"
 dtype = "f32"
 ok = true
 rel = 0.0
-digest = "09410ada2116bf59"
+digest = "e3cff812c08aad9f"
 
 [[verdicts]]
 name = "load"
 dtype = "f16"
 ok = true
 rel = 0.0
-digest = "6c03981c5ae0b005"
+digest = "d8c6d73cd757cb24"
 
 [[verdicts]]
 name = "store"
 dtype = "f32"
 ok = true
 rel = 0.0
-digest = "f7bf0d8f287a510d"
+digest = "a21b0474427718ef"
 
 [[verdicts]]
 name = "store"
 dtype = "f16"
 ok = true
 rel = 0.0
-digest = "f7524d033baf27bd"
+digest = "f409541cc6215eed"
 
 [[verdicts]]
 name = "add"
 dtype = "f32"
 ok = true
 rel = 3.090025163928925e-08
-digest = "d2b5c772e93fe816"
+digest = "89ed4d81f82852a4"
 
 [[verdicts]]
 name = "add"
 dtype = "f16"
 ok = true
 rel = 0.00025316455696202533
-digest = "a6b071b78d3ea870"
+digest = "b5fe89204a6387d8"
 
 [[verdicts]]
 name = "mul"
 dtype = "f32"
 ok = true
 rel = 2.896295179145227e-08
-digest = "9887d287da7b6abf"
+digest = "d36fcfe877b96551"
 
 [[verdicts]]
 name = "mul"
 dtype = "f16"
 ok = true
 rel = 0.00024849959873624364
-digest = "77d0fe00d729928b"
+digest = "dbf0c2899419282c"
 
 [[verdicts]]
 name = "fma"
 dtype = "f32"
 ok = true
 rel = 5.131930643170882e-08
-digest = "8e7e31fb3ce2337a"
+digest = "bdf7f930b2a3392f"
 
 [[verdicts]]
 name = "fma"
 dtype = "f16"
 ok = true
 rel = 0.0003446366061054469
-digest = "4052fe6ed4d9e6c1"
+digest = "38c8f3698366b246"
 
 [[verdicts]]
 name = "reduce_add"
 dtype = "f32"
 ok = true
 rel = 8.001291693713697e-08
-digest = "733bb9dc18fbb62e"
+digest = "e10e73771f2a6c98"
 
 [[verdicts]]
 name = "reduce_add"
 dtype = "f16"
 ok = true
 rel = 0.0005039545001079902
-digest = "7c11a05293260626"
+digest = "71b1be4246d47923"
 
 [[verdicts]]
 name = "reduce_add_noc"
 dtype = "f16"
 ok = true
 rel = 0.0
-digest = "db3f6bf5d7f7c4dd"
+digest = "5a17d2b26dc33f80"
 
 [[verdicts]]
 name = "reduce_max"
 dtype = "f32"
 ok = true
 rel = 0.0
-digest = "a390d630f9a22e1f"
+digest = "47dea14c528bd19c"
 
 [[verdicts]]
 name = "reduce_max"
 dtype = "f16"
 ok = true
 rel = 0.0
-digest = "54ce1558e843d051"
+digest = "4962e37dd5465ebf"
 
 [[verdicts]]
 name = "sub"
 dtype = "f32"
 ok = true
 rel = 3.006082838684907e-08
-digest = "614e735b8bc400cd"
+digest = "a09dec37a3f7200c"
 
 [[verdicts]]
 name = "sub"
 dtype = "f16"
 ok = true
 rel = 0.0002463054187192118
-digest = "8280a58285dadb56"
+digest = "05b363471836c0f0"
 
 [[verdicts]]
 name = "div"
 dtype = "f32"
 ok = true
 rel = 3.2028848209129185e-08
-digest = "6a25b7af67ac5baa"
+digest = "21f069e81fd7d177"
 
 [[verdicts]]
 name = "div"
 dtype = "f16"
 ok = true
 rel = 0.00022617176399545672
-digest = "c3f760404e03d72d"
+digest = "8e414fac59f450d8"
 
 [[verdicts]]
 name = "min"
 dtype = "f32"
 ok = true
 rel = 0.0
-digest = "ac2956b5b7895969"
+digest = "bccab3aedd87febb"
 
 [[verdicts]]
 name = "min"
 dtype = "f16"
 ok = true
 rel = 0.0
-digest = "cd8f2dc0e31524ea"
+digest = "b01d29a748d837b4"
 
 [[verdicts]]
 name = "max"
 dtype = "f32"
 ok = true
 rel = 0.0
-digest = "191a5e9946ab4f84"
+digest = "bf11a33143763089"
 
 [[verdicts]]
 name = "max"
 dtype = "f16"
 ok = true
 rel = 0.0
-digest = "b99c8b4580746285"
+digest = "eb15609094049eea"
 
 [[verdicts]]
 name = "neg"
 dtype = "f32"
 ok = true
 rel = 0.0
-digest = "a82204dadb45b5ca"
+digest = "b81d0e79c14be23d"
 
 [[verdicts]]
 name = "neg"
 dtype = "f16"
 ok = true
 rel = 0.0
-digest = "a5cd1815216ad9a9"
+digest = "65749b7a6bd3d7ef"
 
 [[verdicts]]
 name = "abs"
 dtype = "f32"
 ok = true
 rel = 0.0
-digest = "fb60852b0383da60"
+digest = "5e4a8f87d6241ee9"
 
 [[verdicts]]
 name = "abs"
 dtype = "f16"
 ok = true
 rel = 0.0
-digest = "acbbcf76d99f310d"
+digest = "6fd3de98cb677259"
 
 [[verdicts]]
 name = "sqrt"
 dtype = "f32"
 ok = true
 rel = 2.9752281818893236e-08
-digest = "f49096693640b2d6"
+digest = "148cc55e4e3442c2"
 
 [[verdicts]]
 name = "sqrt"
 dtype = "f16"
 ok = true
 rel = 0.0002441704346005673
-digest = "196bee0eb5ff4246"
+digest = "cfe90fced8275055"
 
 [[verdicts]]
 name = "reduce_min"
 dtype = "f32"
 ok = true
 rel = 0.0
-digest = "35468bd6036a770a"
+digest = "ef6091c93a6eafee"
 
 [[verdicts]]
 name = "reduce_min"
 dtype = "f16"
 ok = true
 rel = 0.0
-digest = "5bd25d3af783e066"
+digest = "6176686a0dfe2651"
 
 [[verdicts]]
 name = "copy_1d"
 dtype = "bytes"
 ok = true
 rel = 0.0
-digest = "cdbdec0e25e082f1"
+digest = "d19d3d2b9953eaa2"
 
 [[verdicts]]
 name = "copy_2d"
 dtype = "bytes"
 ok = true
 rel = 0.0
-digest = "fc8396654b3868f9"
+digest = "7100707f175d2ab4"
 
 [[verdicts]]
 name = "copy_remote"
 dtype = "bytes"
 ok = true
 rel = 0.0
-digest = "e3c4fd7840da1d8a"
+digest = "a9e94d8478399a18"
 
 [[verdicts]]
 name = "broadcast_noc"
 dtype = "bytes"
 ok = true
 rel = 0.0
-digest = "cc900d70716523af"
+digest = "9c92b3d52b5596ee"
 
 [[verdicts]]
 name = "mma"
 dtype = "f16"
 ok = true
 rel = 0.00022130849714876254
-digest = "de6df047e6c6efdc"
+digest = "83fc13b3289d4bea"
 
 [[verdicts]]
 name = "barrier_cluster"
 dtype = "none"
 ok = true
 rel = 0.0
-digest = "8148718815b8b2f8"
+digest = "47f00107d167597e"
 
 [[verdicts]]
 name = "barrier_global"
 dtype = "none"
 ok = true
 rel = 0.0
-digest = "120d9efad6e24666"
+digest = "2fccb7ee8a61cb51"
 
 [[planted]]
 name = "planted_add_is_sub"
@@ -283,7 +283,7 @@ dtype = "f32"
 ok = false
 rel = 1.0324731362482324
 error = "max error 1.03 over max |reference| > 1e-06"
-digest = "b6022c26f7cbe1c0"
+digest = "46758aea5fbd57f0"
 
 [[planted]]
 name = "planted_add_is_sub"
@@ -291,7 +291,7 @@ dtype = "f16"
 ok = false
 rel = 1.0326582278481014
 error = "max error 1.03 over max |reference| > 0.001"
-digest = "80d0a2bde3810555"
+digest = "5b2d7f9f767d52be"
 
 [[planted]]
 name = "planted_copy_2d_strides_swapped"
@@ -299,7 +299,7 @@ dtype = "bytes"
 ok = false
 rel = 1.0
 error = "154 words differ, first at 10"
-digest = "8953e34949dfcd86"
+digest = "f4d28332cc396378"
 
 [[planted]]
 name = "planted_barrier_global_removed"
@@ -307,7 +307,7 @@ dtype = "none"
 ok = false
 rel = 1.0
 error = "3 words differ, first at 1"
-digest = "08afc975ab542538"
+digest = "cf3c832b0a55f2eb"
 
 [[planted]]
 name = "planted_broadcast_noc_masks_swapped"
@@ -315,7 +315,7 @@ dtype = "bytes"
 ok = false
 rel = 1.0
 error = "128 words differ, first at 320"
-digest = "a91aff15ddfec694"
+digest = "ff7b4adebc7d56be"
 
 [[planted]]
 name = "planted_reduce_add_noc_is_max"
@@ -323,7 +323,7 @@ dtype = "f16"
 ok = false
 rel = 1.0
 error = "127 words differ, first at 0"
-digest = "e05d98878b8ff923"
+digest = "d567cda8ca20e450"
 
 [[planted]]
 name = "planted_reduce_add_without_tail"
@@ -331,7 +331,7 @@ dtype = "f32"
 ok = false
 rel = 0.7269195113922108
 error = "max error 0.727 over max |reference| > 1e-06"
-digest = "fc84cb9b2f780e40"
+digest = "ce83b3ed13906c14"
 
 [[planted]]
 name = "planted_reduce_add_without_tail"
@@ -339,7 +339,7 @@ dtype = "f16"
 ok = false
 rel = 0.7268799731224267
 error = "max error 0.727 over max |reference| > 0.002"
-digest = "8029e462bf716399"
+digest = "31abe17b295e84b4"
 
 [[planted]]
 name = "planted_reduce_max_without_tail"
@@ -347,7 +347,7 @@ dtype = "f32"
 ok = false
 rel = 0.9369479338967249
 error = "max error 0.937 over max |reference| > 0.0"
-digest = "534f37ca7a552797"
+digest = "c059e2d73e97555f"
 
 [[planted]]
 name = "planted_reduce_max_without_tail"
@@ -355,7 +355,7 @@ dtype = "f16"
 ok = false
 rel = 0.9369455396747166
 error = "max error 0.937 over max |reference| > 0.0"
-digest = "69b76cd44111a906"
+digest = "f5e5d2377c4cc734"
 
 [[planted]]
 name = "planted_reduce_min_without_tail"
@@ -363,7 +363,7 @@ dtype = "f32"
 ok = false
 rel = 0.9369479338967249
 error = "max error 0.937 over max |reference| > 0.0"
-digest = "4e57f7078b63ceb2"
+digest = "21a2d4d36391ee47"
 
 [[planted]]
 name = "planted_reduce_min_without_tail"
@@ -371,7 +371,7 @@ dtype = "f16"
 ok = false
 rel = 0.9369455396747166
 error = "max error 0.937 over max |reference| > 0.0"
-digest = "0b5d51cacde55e57"
+digest = "b62c64315af054e0"
 
 [[planted]]
 name = "planted_min_is_max"
@@ -379,7 +379,7 @@ dtype = "f32"
 ok = false
 rel = 1.9873435296016715
 error = "max error 1.99 over max |reference| > 0.0"
-digest = "047ad33e1fad38bd"
+digest = "9a5abeef3d301ec3"
 
 [[planted]]
 name = "planted_min_is_max"
@@ -387,7 +387,7 @@ dtype = "f16"
 ok = false
 rel = 1.9872736172295644
 error = "max error 1.99 over max |reference| > 0.0"
-digest = "928bd0ec5984c624"
+digest = "5036daf2f6d0aa53"
 
 [[planted]]
 name = "planted_sqrt_is_abs"
@@ -395,7 +395,7 @@ dtype = "f32"
 ok = false
 rel = 2.9988405216103518
 error = "max error 3 over max |reference| > 1e-06"
-digest = "c4f108b25a9f0b54"
+digest = "f12995e582d486d9"
 
 [[planted]]
 name = "planted_sqrt_is_abs"
@@ -403,4 +403,4 @@ dtype = "f16"
 ok = false
 rel = 2.9990233182615977
 error = "max error 3 over max |reference| > 0.001"
-digest = "4e59d8ad0dc0a266"
+digest = "f870771b41d7f77c"
