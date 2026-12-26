@@ -9,6 +9,7 @@ import json
 import pathlib
 import subprocess
 import threading
+import urllib.request
 from collections.abc import Generator, Iterator
 from http import HTTPMethod, HTTPStatus
 
@@ -271,3 +272,35 @@ def test_the_alloy_tools_send_the_task_language_that_selects_the_gpu_path(monkey
     alloy_tools.poster("speculative")({"kernel": KERNEL})
 
     assert sent[0]["language"] == "hip"
+
+
+def test_the_stub_agent_proves_itself_to_a_judge_that_answers_its_harness_only(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    """Reproducer (never remove): bench 1.2.1's judge refused the stub, which sent the agent's request without a token."""
+    from hpcagent_bench.categories import Language, SourceMode
+    from hpcagent_bench.harness.task import Task
+    from hpcagent_bench.harness.tools import JudgeClient
+    from hpcagent_bench.plugin_api import upstream_headers
+
+    from alloy.hb_plugin.tuners import AlloyToolStub
+
+    sent: list[urllib.request.Request] = []
+
+    def answered(self: JudgeClient, req: urllib.request.Request) -> bytes:
+        sent.append(req)
+        (tmp_path / "Makefile").write_text("all:\n")
+        return json.dumps({"result": {"folder": str(tmp_path), "builds": "lib.so", "workspace_bytes": 0}}).encode()
+
+    monkeypatch.setattr(JudgeClient, "exchange", answered)
+
+    sut = AlloyToolStub("dace_cpu_canon_alloy_stub", workdir=tmp_path).tune(
+        Task(KERNEL, SourceMode.ANY, Language.C), "canon_cpu"
+    )
+
+    (request,) = sent
+    assert request.full_url.endswith("/alloy/speculative")
+    assert {k.lower(): v for k, v in upstream_headers().items()}.items() <= {
+        k.lower(): v for k, v in request.header_items()
+    }.items()
+    assert sut.library == str(tmp_path / "lib.so")
