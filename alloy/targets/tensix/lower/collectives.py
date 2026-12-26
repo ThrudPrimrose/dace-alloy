@@ -25,6 +25,7 @@ from dace import symbolic
 from dace.libraries.comm.nodes import Allgather, Alltoall, Bcast, Gather, Scatter
 from dace.libraries.comm.nodes.node import CommNode
 from dace.sdfg import nodes
+from dace.subsets import Range
 
 from alloy.jsontype import Json
 from alloy.targets.tensix.harness import dataflow_include
@@ -153,7 +154,7 @@ def root_of(state: dace.SDFGState, node: CommNode) -> nodes.Tasklet | None:
 
 
 def check_form(sdfg: dace.SDFG, state: dace.SDFGState, node: CommNode) -> None:
-    """Refuses what :func:`kernel` would ignore: a computation beside the collective, a root other than 0, and a copy
+    """Refuses what :func:`kernel` would ignore: a computation beside the collective, a root other than 0, and a memlet
     that moves anything but the rank's own row of X or Y."""
     require_collective(node, Refused)
     refuse_other_computation(sdfg, node, root_of(state, node), state.entry_node(node))
@@ -165,15 +166,18 @@ def check_form(sdfg: dace.SDFG, state: dace.SDFGState, node: CommNode) -> None:
     if not isinstance(entry, nodes.MapEntry) or len(entry.map.params) != 1:
         raise Refused(f"{node.label}: a Tensix collective runs in a map over the ranks")
     rank = symbolic.pystr_to_symbolic(entry.map.params[0])
-    for copy in state.nodes():
-        if not isinstance(copy, movement.COPIES):
-            continue
-        for edge in state.all_edges(copy):
-            if edge.data.data not in ("X", "Y"):
+    inside = state.scope_subgraph(entry, include_entry=False, include_exit=False).nodes()
+    for edge in dict.fromkeys(e for n in inside for e in state.all_edges(n) if not e.data.is_empty()):
+        path = state.memlet_path(edge)
+        for end, subset in (
+            (path[0].src, edge.data.get_src_subset(edge, state)),
+            (path[-1].dst, edge.data.get_dst_subset(edge, state)),
+        ):
+            if not isinstance(end, nodes.AccessNode) or end.data not in ("X", "Y"):
                 continue
-            (first, last, _), whole = edge.data.subset.ranges[0], edge.data.subset.ranges[1]  # pyright: ignore[reportOptionalMemberAccess, reportAttributeAccessIssue] -- DaCe's annotation
-            if first != rank or last != rank or whole != (0, sdfg.arrays[edge.data.data].shape[1] - 1, 1):
-                raise Refused(f"{node.label}: {copy.label} moves {edge.data}, not the rank's own row")
+            row = Range([(rank, rank, 1), (0, sdfg.arrays[end.data].shape[1] - 1, 1)])
+            if subset != row:
+                raise Refused(f"{node.label}: {edge.data} moves {end.data}[{subset}], not the rank's own row")
 
 
 def program(task: Json, sdfg: dace.SDFG, node: CommNode) -> Program:

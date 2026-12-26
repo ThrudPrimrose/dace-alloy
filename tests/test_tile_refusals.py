@@ -10,6 +10,7 @@ import numpy
 import pytest
 from dace.libraries.blas import MatMul
 from dace.libraries.comm.nodes import Allgather, Allreduce
+from dace.libraries.standard.nodes import Reduce
 from dace.memlet import Memlet
 
 from alloy import tilelower
@@ -51,6 +52,13 @@ def test_a_maximum_from_a_start_value_is_refused(target: Target) -> None:
         tilelower.lower(largest.to_sdfg(simplify=True), target)
 
 
+def test_the_exact_64_bit_identity_is_a_neutral_start() -> None:
+    """Through ``float`` the int64 maximum rounds to 2^63, which is not the identity of a minimum."""
+    node = Reduce("least", wcr="lambda a, b: min(a, b)", identity=2**63 - 1)
+
+    tilelower.require_neutral_start(node, dace.typeclass(numpy.int64), tilelower.Unsupported)
+
+
 def test_a_sum_beside_a_tensix_matmul_is_refused() -> None:
     @dace.program
     def shifted(A: dace.float32[64, 64], B: dace.float32[64, 64], C: dace.float32[64, 64]) -> None:
@@ -80,6 +88,24 @@ def test_a_tensix_collective_of_another_ranks_row_is_refused() -> None:
         for edge in state.edges():
             if edge.data.data == "X" and isinstance(edge.dst, dace.nodes.LibraryNode):
                 edge.data = Memlet("X[3 - c, 0:1024]")
+
+    with pytest.raises(tilelower.Unsupported, match="not the rank's own row"):
+        tilelower.lower(sdfg, "tensix")
+
+
+@pytest.mark.parametrize("held", ["X", "x"])
+def test_a_tensix_collective_fed_another_ranks_row_without_a_copy_node_is_refused(held: str) -> None:
+    """The row check read copy nodes only, so rank c sent row c instead of row 3 - c."""
+    sdfg = collective("allgather")
+    (state,) = sdfg.states()
+    (load,) = [n for n in state.nodes() if n.label == "load"]
+    (into,), (out,) = state.in_edges(load), state.out_edges(load)
+    if held == "x":  # an access-node copy whose memlet names the buffer
+        memlet = Memlet("x[0:1024] -> [3 - c, 0:1024]")
+    else:
+        memlet = Memlet("X[3 - c, 0:1024] -> [0:1024]")
+    state.add_edge(into.src, into.src_conn, out.dst, None, memlet)
+    state.remove_node(load)
 
     with pytest.raises(tilelower.Unsupported, match="not the rank's own row"):
         tilelower.lower(sdfg, "tensix")

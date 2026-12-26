@@ -10,8 +10,8 @@
   (`alpha`, `beta`, transposes, a reduction's start value, scan segments, communicators) and, on Tensix, a computation
   beside a matrix product or collective and a root other than 0. SoftHier programs check their inputs by name, shape and
   type. Speculative mode raises `Unverifiable` when it has no inputs to verify on: without a manifest
-  the DaCe build plugin needs the `bench` extra. A GPU SDFG refuses CPU sweep
-  arguments. A crash of Alloy's timing fails the bench episode.
+  the DaCe build plugin needs the `bench` extra, and it refuses a program whose inputs have a domain (`sqrt`, `log`).
+  A GPU SDFG refuses CPU sweep arguments. A crash of Alloy's timing fails the bench episode.
 - **Removed environment variables** *(breaking)*: `ALLOY_BUDGET_SCALE`, `ALLOY_RESUME_DIR`, `ALLOY_MEMORY_DEVICES` and
   `ALLOY_SLEEF_PREFIX`. `api.generate` still resumes in an `out` folder used before.
 - **Shared tile gate**: the programs both tile backends are tested on moved to `alloy/gate/`.

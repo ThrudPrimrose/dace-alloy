@@ -5,6 +5,7 @@ tile width. Each backend then places the arrays and expands the tile nodes to it
 entry point to both."""
 
 import math
+import numbers
 import warnings
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Literal, overload
@@ -63,7 +64,8 @@ def require_neutral_start(node: Reduce, dtype: dtypes.typeclass, refusal: type[U
     its output, and any other start value (``numpy.max(x, initial=5)``) is part of the result."""
     if node.identity is None:
         raise refusal(f"{node.label}: a reduction onto its output's old value has no lowering")
-    start = float(node.identity)
+    # an integer stays exact: through float the int64 maximum is 2^63
+    start = node.identity if isinstance(node.identity, numbers.Integral) else float(node.identity)
     reduction = detect_reduction_type(node.wcr)
     neutral = None if reduction is None else dtypes.reduction_identity(dtype, reduction)
     # an infinity of the identity's sign is as neutral as the type's extreme value
