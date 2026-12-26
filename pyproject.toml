@@ -27,7 +27,7 @@ dependencies = [
     # C to NumPy (alloy.frontend.cnumpy) parses C with tree-sitter's grammar
     "tree-sitter",
     "tree-sitter-language-pack>=2.2.0",
-    "dace-relayout>=0.6.0",
+    "dace-relayout>=0.6.1",
 ]
 
 [project.scripts]
@@ -39,11 +39,11 @@ Changelog = "https://github.com/ThrudPrimrose/dace-alloy/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 # The DaCe to run on, one of the two (both install the package `dace`); alloy/flavour.py says what each runs.
-dace = ["dace>=2.0.0b2", "dace-relayout[dace]>=0.6.0"]
-dace-extended = ["dace-extended>=1.1.13", "dace-relayout[dace-extended]>=0.6.0"]
+dace = ["dace>=2.0.0b2", "dace-relayout[dace]>=0.6.1"]
+dace-extended = ["dace-extended>=1.2.0", "dace-relayout[dace-extended]>=0.6.1"]
 # Manifest inputs (fuzzed sizes, initializers) and the tolerance band come from HPCAgent-Bench, which runs on DaCe
 # extended.
-bench = ["dace-alloy[dace-extended]", "hpcagent-bench>=1.2.0", "hpcagent-agent>=1.2.0"]
+bench = ["dace-alloy[dace-extended]", "hpcagent-bench[dace-extended]>=1.2.0", "hpcagent-agent>=1.2.0"]
 # Alloy's own MCP server (alloy-mcp, alloy/mcpserver.py): its tools for any MCP client, outside the bench.
 mcp = ["mcp>=2.3,<3"]
 # alloy.hb_plugin.pages converts the vendor PDFs of the docs-md reference (a maintainer step, not the plugin at run time).
@@ -78,6 +78,11 @@ include = ["alloy*"]
 
 [tool.setuptools.package-data]
 alloy = ["configuration_matrix.toml", "gpu_matrix.toml", "isa/*.h", "isa/*.cuh", "isa/*.md", "hb_plugin/plugin.yaml", "hb_plugin/eval_pool.yaml", "hb_plugin/docs_manifest.json", "hb_plugin/skills/*/SKILL.md", "hb_plugin/prompt/*.md", "hb_plugin/prompt/*.yaml", "hb_plugin/prompt/*/*.md", "hb_plugin/tools/*.py", "hb_plugin/routes/*.py", "isa/*.toml", "targets/*/*.toml", "targets/softhier/lower/runtime/include/softhiergen/*"]
+
+[tool.uv.sources]
+# Release candidate only: the hpcagent-bench 1.2.1 branch.
+hpcagent-bench = { git = "https://github.com/spcl/HPCAgent-Bench.git", rev = "776bd511b5fe1d02c8336dad71b2f22cee1661a6" }
+hpcagent-agent = { git = "https://github.com/spcl/HPCAgent-Bench.git", rev = "776bd511b5fe1d02c8336dad71b2f22cee1661a6", subdirectory = "agent" }
 
 [tool.uv]
 conflicts = [
