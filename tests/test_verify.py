@@ -1,10 +1,14 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
 import dataclasses
+import multiprocessing.connection
 import os
 import pathlib
 import subprocess
 import sys
+import threading
+import time
+from multiprocessing import forkserver
 
 import dace
 import numpy as np
@@ -803,3 +807,58 @@ def test_a_child_returns_an_output_larger_than_half_its_memory_cap() -> None:
 
     assert isinstance(sut, np.ndarray), sut
     assert sut.shape == (count,) and sut.flags.writeable and float(sut.sum()) == count
+
+
+def test_the_exit_status_of_a_child_survives_two_threads_that_ask_for_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Reproducer (never remove): the later of two readers found the status pipe empty and recorded exit code 255, so a
+    clean run counted as a crash."""
+    verify.child_context()
+    child = verify.Child(target=abs, args=(1,))
+    child.start()
+    read = forkserver.read_signed  # pyright: ignore[reportAttributeAccessIssue] -- not in its stub
+
+    def slow(fd: int) -> int:
+        time.sleep(0.5)  # both threads are past the check for a waiting status
+        return read(fd)
+
+    monkeypatch.setattr(forkserver, "read_signed", slow)
+    child_ended(child)
+    seen: list[int | None] = []
+    threads = [threading.Thread(target=lambda: seen.append(child.exitcode)) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert (seen, child.exitcode) == ([0, 0], 0)
+
+
+def child_ended(child: verify.Child) -> None:
+    """Wait for the child's status without reading it."""
+    assert multiprocessing.connection.wait([child.sentinel], timeout=60)
+
+
+def test_winners_that_fail_together_give_way_to_the_defaults(tmp_path: pathlib.Path) -> None:
+    """Reproducer (never remove): speculative mode never ran its picks in one program."""
+    program, cases = program_and_cases(tmp_path, "row_sum", ROW_SUM_MANIFEST)
+    init, reduce_scope = program.scopes
+    defaults = {s.symbol: build(s, Candidate("c", "gcc"), MATRIX, tmp_path / s.symbol, {}) for s in program.scopes}
+    other = {
+        s.symbol: build(s, Candidate("c", "gcc", serial=True), MATRIX, tmp_path / f"{s.symbol}_serial", {})
+        for s in program.scopes
+    }
+    body = "for (int64_t i = 0; i < M; ++i) out[i] = 1e9;"
+    wrong = dataclasses.replace(
+        other[reduce_scope.symbol], archive=handwritten_archive(tmp_path, reduce_scope, body), name="wrong"
+    )
+    reports = [ScopeReport(s, (defaults[s.symbol], other[s.symbol])) for s in program.scopes]
+    linker = link.Linker(program, MATRIX, tmp_path / "out")
+    verification = verify.verify(program, MATRIX, reports, cases, tmp_path / "out")
+
+    good = api.verified_together(reports, other, linker, verification, cases)
+    bad = api.verified_together(
+        reports, {init.symbol: other[init.symbol], reduce_scope.symbol: wrong}, linker, verification, cases
+    )
+
+    assert good == other
+    assert bad == defaults

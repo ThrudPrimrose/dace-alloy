@@ -16,6 +16,7 @@ import pathlib
 import pickle
 import queue
 import re
+import threading
 import time
 import traceback
 from collections.abc import Callable, Iterable
@@ -23,7 +24,9 @@ from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor, 
 from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass
 from multiprocessing.connection import Connection
-from multiprocessing.context import ForkServerContext
+from multiprocessing.context import ForkServerContext, ForkServerProcess
+from multiprocessing.popen_forkserver import Popen
+from multiprocessing.process import BaseProcess
 from typing import Any, Literal, Self, cast
 
 import numpy as np
@@ -33,6 +36,7 @@ from dace.codegen.exceptions import CompilationError
 from dace.config import Config
 
 from alloy import machine
+from alloy.backend.build import Build
 from alloy.backend.candidates import Candidate
 from alloy.backend.sweep import ScopeReport
 from alloy.configuration_matrix import Matrix
@@ -204,6 +208,8 @@ def bound_outputs(
     return result
 
 
+#: What multiprocessing records for a child whose fork server cannot say how it ended.
+LOST_STATUS = 255
 #: The modules the fork server imports before its first child (a failed import is silently skipped there).
 FORK_SERVER_PRELOAD = ("alloy.evaluate.fork_server",)
 
@@ -214,6 +220,27 @@ def child_context() -> ForkServerContext:
     ctx = multiprocessing.get_context("forkserver")
     ctx.set_forkserver_preload(list(FORK_SERVER_PRELOAD))
     return ctx
+
+
+class ChildStatus(Popen):
+    """A child whose exit status one thread reads at a time. Every ``Process.start`` polls the children of all threads,
+    and of two threads that read one status the later finds the pipe empty and records exit code 255."""
+
+    def __init__(self, process_obj: BaseProcess) -> None:
+        self.reading = threading.Lock()
+        super().__init__(process_obj)
+
+    def poll(self, flag: int = os.WNOHANG) -> int | None:
+        with self.reading:
+            return super().poll(flag)
+
+
+class Child(ForkServerProcess):
+    """A fork-server process with a :class:`ChildStatus`."""
+
+    @staticmethod
+    def _Popen(process_obj: BaseProcess) -> Popen:
+        return ChildStatus(process_obj)
 
 
 def apply_config(settings: dict[str, Any], path: tuple[str, ...] = ()) -> None:
@@ -252,7 +279,7 @@ def in_child[T](
     ctx = child_context()
     receive, send = ctx.Pipe(duplex=False)
     team = len(cpus) if threads is None else threads
-    child = ctx.Process(target=child_main, args=(target, args, cpus, team, share, send))
+    child = Child(target=child_main, args=(target, args, cpus, team, share, send))
     try:
         child.start()
     finally:
@@ -272,7 +299,8 @@ def in_child[T](
         child.join()
         return "timed out"
     if child.exitcode != 0 or result is None:
-        return f"exit code {child.exitcode}"
+        lost = " (or the fork server died and its status is lost)" if child.exitcode == LOST_STATUS else ""
+        return f"exit code {child.exitcode}{lost}"
     return result
 
 
@@ -389,13 +417,14 @@ class Reference:
 @dataclass(slots=True, frozen=True)
 class Verification:
     """``verdicts[scope symbol][candidate name]``, the outputs the reference does not reproduce or whose value follows
-    its team size, and the program built for every candidate (``programs[scope symbol, candidate name]``) and for the
-    reference."""
+    its team size, the program built for every candidate (``programs[scope symbol, candidate name]``) and for the
+    reference, and what the reference computed (``expected``, for :func:`combined`)."""
 
     verdicts: dict[str, dict[str, Verdict]]
     nondeterministic: frozenset[str]
     programs: dict[tuple[str, str], pathlib.Path]
     reference: pathlib.Path
+    expected: Reference | None = None
 
 
 def submit_reference(children: Children, compiled: pathlib.Path, cases: Cases) -> list[list[Future[Outcome]]]:
@@ -536,7 +565,24 @@ def verify(
     for rep in reports:
         ran[rep.scope.symbol, rep.builds[0].name] = reference_runs
     verdicts = {rep.scope.symbol: judge_scope(rep, matrix, refs, ran, lengths) for rep in reports}
-    return Verification(verdicts, refs.nondeterministic, programs, ref_program)
+    return Verification(verdicts, refs.nondeterministic, programs, ref_program, refs)
+
+
+def combined(linker: Linker, winners: dict[str, Build], verification: Verification, cases: Cases) -> Verdict:
+    """The verdict on the program that runs every scope's winner at once. Each candidate was verified alone in the
+    reference's program, and what several of them round differently adds up, so every output is compared by band."""
+    if verification.expected is None:
+        raise ValueError("the winners are compared with the reference's outputs, and the verification holds none")
+    cases = at_team_sizes(linker.program, cases)
+    archives = {symbol: built(build) for symbol, build in winners.items()}
+    try:
+        folder = linker.compile(archives, "winners", frozenset(build.candidate for build in winners.values()))
+    except (CompilationError, RuntimeError, OSError, LookupError) as error:
+        return Verdict("link_error", detail=str(error)[-2000:])
+    lengths = [accumulation_length(linker.program, draw.sizes) for draw in cases.draws]
+    with Children() as children:
+        runs = [children.submit(folder, draw, cases.outputs) for draw in cases.draws]
+        return judge("band", verification.expected, [run.result() for run in runs], lengths)
 
 
 def judge_scope(

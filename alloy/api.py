@@ -155,6 +155,23 @@ def timed_winners(reports: list[ScopeReport], timings: Timings) -> dict[str, Bui
     return {rep.scope.symbol: winning_build(rep, timings.winner(rep.scope.symbol)) for rep in reports}
 
 
+def verified_together(
+    reports: list[ScopeReport],
+    winners: dict[str, Build],
+    linker: Linker,
+    verification: Verification,
+    cases: verify.Cases,
+) -> dict[str, Build]:
+    """``winners``, or every scope's default if the program that runs them all fails verification.
+
+    One winner beside defaults is the program its own verification ran, so only a mix of two or more is run here.
+    """
+    defaults = {rep.scope.symbol: rep.builds[0] for rep in reports}
+    if sum(winners[symbol] is not default for symbol, default in defaults.items()) < 2:
+        return winners
+    return winners if verify.combined(linker, winners, verification, cases).ok else defaults
+
+
 def selected(
     mode: Mode,
     program: Program,
@@ -259,6 +276,8 @@ def generate(
         mode, program, reports, verification, linker, matrix, manifest, running,
         finite_inputs=finite_inputs, time_locally=time_locally, deadline=deadline,
     )  # fmt: skip
+    if mode == Mode.SPECULATIVE and verification is not None and cases is not None:
+        winners = verified_together(reports, winners, linker, verification, cases)
     if winners:
         picked = {symbol: b.name for symbol, b in winners.items()}
         best = linker.write_best(winners)

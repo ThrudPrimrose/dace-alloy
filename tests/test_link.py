@@ -96,6 +96,32 @@ def test_a_sleef_build_binds_its_vector_calls_to_sleef_not_to_glibcs_libmvec(tmp
     assert private_vector_calls(builds[libm.symbol])
 
 
+def test_a_private_vector_library_stays_off_the_programs_link_line(tmp_path: pathlib.Path) -> None:
+    """Reproducer (never remove): its ``_ZGV*`` names there took over the calls of a scope on glibc's libmvec."""
+    sleef = Candidate("c", "clang", fp_level=MATRIX.veclibs["sleef"].fp_level, veclib="sleef")
+
+    assert not any("sleef" in flag for flag in Linker(outlined(), MATRIX, tmp_path).support_flags(frozenset({sleef})))
+
+
+@pytest.mark.clang
+@pytest.mark.sleef
+def test_best_keeps_a_scopes_vector_library_private_as_the_verified_build_does(tmp_path: pathlib.Path) -> None:
+    program = outlined()
+    libm = scope_with(program, libm=True, reduction=False)
+    sleef = Candidate("c", "clang", fp_level=MATRIX.veclibs["sleef"].fp_level, veclib="sleef")
+    winners = {
+        s.symbol: build(s, sleef if s is libm else Candidate("c", "gcc"), MATRIX, tmp_path / s.symbol, {})
+        for s in program.scopes
+    }
+    Linker(program, MATRIX, tmp_path).write_best(winners)
+
+    subprocess.run(["make", "-C", str(tmp_path / "best")], check=True, capture_output=True)
+
+    delivered = dataclasses.replace(winners[libm.symbol], archive=tmp_path / "best" / f"lib{libm.symbol}.a")
+    assert private_vector_calls(delivered)
+    assert not vector_symbols(tmp_path / "best" / f"lib{program.sdfg.name}.so", "-D", "--defined-only")
+
+
 def vector_symbols(path: pathlib.Path, *options: str) -> list[str]:
     listing = subprocess.run(["nm", *options, str(path)], capture_output=True, text=True, check=True).stdout
     return [line.split()[-1] for line in listing.splitlines() if line.split()[-1:] and "_ZGV" in line.split()[-1]]

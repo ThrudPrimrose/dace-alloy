@@ -34,6 +34,7 @@ from dace.codegen.compiled_sdfg import CompiledSDFG
 from dace.config import Config, set_temporary
 
 from alloy import api, configuration_matrix, gpu, machine
+from alloy.backend import runtime
 from alloy.configuration_matrix import Matrix
 from alloy.evaluate.link import Linker, built
 from alloy.frontend.inputs import Manifest
@@ -64,23 +65,6 @@ def build(job: pathlib.Path) -> None:
         program = Linker(result.program, matrix, out).library_sdfg(archives, candidates)
         program.build_folder = str(out / PROGRAM_FOLDER)
         program.compile(return_program_handle=False)
-
-
-@functools.lru_cache(maxsize=64, typed=True)
-def compiler_banner(path: str, stamp: tuple[str, int, int, int]) -> str:
-    """``path``'s banner; ``stamp`` (its target's real path, inode, size and mtime) keys the cache, so a compiler
-    replaced in place is asked again."""
-    banner = subprocess.run([path, "--version"], capture_output=True, text=True, check=False)
-    return f"{path} {banner.stdout}"
-
-
-def compiler_version(executable: str) -> str:
-    """Where ``executable`` resolves and the banner it prints; empty when it is absent, which changes the sweep too."""
-    path = shutil.which(executable)
-    if path is None:
-        return ""
-    st = os.stat(path)
-    return compiler_banner(path, (os.path.realpath(path), st.st_ino, st.st_size, st.st_mtime_ns))
 
 
 @functools.lru_cache(maxsize=16, typed=True)
@@ -141,7 +125,7 @@ def build_key(
         "sdfg": (sdfg.name, sdfg.hash_sdfg(), instrumentation(sdfg)),
         "declared": (mode, finite_inputs, running),
         "matrix": dataclasses.asdict(matrix),
-        "compilers": [compiler_version(e) for e in executables],
+        "compilers": [runtime.compiler_version(e) for e in executables],
         "manifest": None if manifest is None else (manifest.path, manifest.raw, manifest.datatype),
         "packages": (installed("dace-extended"), installed("hpcagent-bench"), alloy_sources()),
         "host": sorted(machine.cpu_flags()),
