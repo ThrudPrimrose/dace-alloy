@@ -56,6 +56,8 @@ SKILLS = pathlib.Path(__file__).parent / "skills"
 MANIFEST = pathlib.Path(__file__).parent / "docs_manifest.json"
 PLUGIN = pathlib.Path(__file__).parent / "plugin.yaml"
 CACHE = platformdirs.user_cache_path() / "alloy-docs"
+#: The pandoc filter for tt-metal's docs: no navigation, no figures the agent cannot see.
+FILTER = pathlib.Path(__file__).parent / "docs.lua"
 
 #: What docs-md holds: one rule, fixed before any eval run (fairness F17), not what a pilot needed.
 RULE = """\
@@ -197,8 +199,8 @@ def doxygen_only(text: str) -> bool:
 
 
 def converted(path: pathlib.Path) -> str:
-    done = subprocess.run(["pandoc", "--from", "rst", "--to", "gfm", "--wrap", "none", str(path)],
-                          capture_output=True, text=True, check=True, timeout=120)  # fmt: skip
+    command = ["pandoc", "--from", "rst", "--to", "gfm", "--wrap", "none", "--lua-filter", str(FILTER), str(path)]
+    done = subprocess.run(command, capture_output=True, text=True, check=True, timeout=120)
     return done.stdout
 
 

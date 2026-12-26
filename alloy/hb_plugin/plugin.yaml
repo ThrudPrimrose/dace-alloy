@@ -10,7 +10,8 @@ openmp: libomp
 # The package alloy, built from the repository into the judge's interpreter; its dependencies are the benchmark's own.
 install:
   root: "../.."
-  command: [uv, pip, install, "--python", "{python}", "--no-deps", "{root}"]
+  # Found through its entry point, the plugin lies in site-packages: alloy is installed there and has no project file.
+  command: [sh, -c, '[ ! -f "$1/pyproject.toml" ] || uv pip install --python "$0" --no-deps "$1"', "{python}", "{root}"]
 
 # What HPCAgent-Bench's user-plugins CI runs: the stub agent through the alloy_speculative tool, and the speculative
 # flavor, on the CPU.

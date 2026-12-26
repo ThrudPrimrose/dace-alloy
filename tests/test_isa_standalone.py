@@ -8,9 +8,11 @@ import pathlib
 import re
 import shlex
 import subprocess
+import tomllib
 
 import pytest
 
+from alloy.isa import __main__ as isa_main
 from alloy.isa import tile
 from alloy.isa.ask import Answer, Feasible, Operand, Request, Swizzle, ask
 from alloy.targets.simt import isa as simt
@@ -133,3 +135,12 @@ def test_a_cpu_answer_is_one_statement_that_compiles_with_its_header_and_flags(o
     wrapped = f"{sut.setup['header']}\nvoid f(void) {{\n  {DECLARED}\n  {sut.code}\n  {unused}\n}}\n"
 
     assert_builds(dataclasses.replace(sut, code=wrapped), tmp_path)
+
+
+def test_the_wheel_holds_the_abstract_model_the_model_command_prints() -> None:
+    """Reproducer (never remove): model.md was in no package-data pattern, so an installed Alloy failed to read it."""
+    root = pathlib.Path(__file__).parents[1]
+    project = tomllib.loads((root / "pyproject.toml").read_text())
+    patterns = project["tool"]["setuptools"]["package-data"]["alloy"]
+
+    assert isa_main.MODEL in {path for pattern in patterns for path in (root / "alloy").glob(pattern)}

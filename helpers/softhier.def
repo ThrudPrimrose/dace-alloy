@@ -12,6 +12,9 @@ From: gcc@sha256:8c0fe724784c6d617cb582f79ddaf5dd2233aaba2fb7a14e0b9d03348fea808
     pyproject.toml /opt/alloy/pyproject.toml
     uv.lock /opt/alloy/uv.lock
     helpers/build_softhier.sh /opt/alloy/helpers/build_softhier.sh
+    helpers/softhier_gvsoc_vmvnr.patch /opt/alloy/helpers/softhier_gvsoc_vmvnr.patch
+    helpers/softhier_gvsoc_chaining.patch /opt/alloy/helpers/softhier_gvsoc_chaining.patch
+    helpers/softhier_gvsoc_vx_scalar.patch /opt/alloy/helpers/softhier_gvsoc_vx_scalar.patch
 
 %post
     /opt/alloy/helpers/build_softhier.sh /opt/alloy /opt/softhier 16

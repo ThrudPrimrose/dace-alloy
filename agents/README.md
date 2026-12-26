@@ -9,8 +9,9 @@ documentation tree), and one folder per study with its SPEC.md, tasks.json, brie
 |---|---|---|---|
 | Tenstorrent Blackhole | `tensix/` (`agents/` and `rows/` as in alloy-tenstorrent) | `tensix/agents/host.py` on the card, median of 5 runs against ttnn's stock ops | ault (files only, no compiler); graded on the card by `tensix/export.sh` into alloy-tenstorrent and a push there (Daisytuner) |
 | SoftHier v1 | `softhier/` | `softhier/host.py` on GVSoC: simulated ns of the kernel call against a scalar reference kernel | ault, inside the SoftHier v1 image; the `run` tool is the judge itself |
+| GH200 (CUDA), MI300A (HIP), AVX-512 CPU (C) | `gh200/`, `mi300a/`, `avx512/` | `accel/host.py` on the target: median time of one call, against the float64 program | ault or Beverin (`e3_beverin.sh`), in the image of the target's compiler |
 
-    python agents/run_agent.py TASK CONFIG OUT --endpoint ENDPOINT.json --study tensix|softhier --tokens 2500000
+    python agents/run_agent.py TASK CONFIG OUT --endpoint ENDPOINT.json --study tensix|softhier|gh200|mi300a|avx512 --tokens 2500000
 
 | Configuration | The agent has |
 |---|---|
@@ -21,9 +22,9 @@ documentation tree), and one folder per study with its SPEC.md, tasks.json, brie
 | `tool-nocheck`, `tool-raw` | `tool` without the sequence check, or without notes and code (SoftHier) |
 | `docs-score`, `tool-score` | `docs` or `tool`, and the judge's score of a submission |
 
-Every configuration has 2.5M tokens per run. `python agents/test_run_agent.py` checks the runner itself.
+Every configuration has 2.5M tokens per run. `python agents/test_run_agent.py` checks the runner itself, and CI runs it.
 
-`agents/e3.sh softhier|tensix ENDPOINT [TASKS...]` runs the whole E3 grid of one model (`MODEL`) for one study as one
+`agents/e3.sh softhier|tensix|gh200|mi300a|avx512 ENDPOINT [TASKS...]` runs the whole E3 grid of one model (`MODEL`) for one study as one
 ault job, against a vLLM serve job's run folder or a hosted endpoint .json that names its keys by variable
 (`"key_env": "SWISSAI_RESEARCH_API_KEY*"`); its header says where the outputs go. `ENDPOINT=swissai` takes
 `endpoints/swissai-$MODEL.json` (`oss120b`, `qwen38`, `kimik31`, `glm53`), e.g.

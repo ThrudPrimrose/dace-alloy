@@ -127,6 +127,11 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run pyright
       - run: uv run mypy alloy tests helpers
+      # The agent studies' own tests: scripts beside the code they check, outside tests/
+      - name: Agent study scripts
+        run: |
+          uv run python agents/test_run_agent.py
+          uv run pytest -q agents/tensix/test_job_shard.py agents/tensix/ttsim/test_trust.py agents/tensix/ttsim/test_grade_sh.py
       # On spcl's DaCe the ISA layer answers, and a feature of DaCe extended names its extra.
       - name: Alloy on spcl's DaCe
         run: uv run --locked --isolated --extra dace --extra mcp python helpers/check_spcl_dace.py

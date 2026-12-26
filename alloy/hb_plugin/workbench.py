@@ -172,7 +172,7 @@ def gpu_codegen(request: CodegenRequest) -> CodegenAnswer:
     (best / f"device.{suffix}").write_text(submission.device_source or "")
     if form.libraries:  # the bench's sandbox links a pair's libraries only on a request the setup refuses
         library = pathlib.Path(built_library(request.language, form, spec, best).library or "")
-        builds, checked = library.name, file_hash(library)
+        builds, checked = str(library.relative_to(best)), file_hash(library)
     else:
         with Sandbox(binding_from_spec(spec), source_mode=SourceMode.ANY) as sandbox:
             built = sandbox.build(submission)
@@ -183,7 +183,7 @@ def gpu_codegen(request: CodegenRequest) -> CodegenAnswer:
     report.write_text(gpu_report(picks, dialect, arch, request.mode))
     # the sandbox's own commands name its temporary folder, gone by now: the judge rebuilds from the pair
     rebuild = (
-        f"submit the library: the form calls {', '.join(form.libraries)}, which the judge links into a source pair "
+        f"submit the library {best / builds}: the form calls {', '.join(form.libraries)}, which the judge links into a source pair "
         f"only on a library request; after editing program.{suffix} or device.{suffix}, rebuild with the "
         f"{', '.join(form.libraries)} link flags (-l{' -l'.join(form.libraries)})"
         if form.libraries

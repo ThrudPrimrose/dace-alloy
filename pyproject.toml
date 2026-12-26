@@ -77,7 +77,7 @@ alloy-speculative = "alloy.dace_backend:speculative"
 include = ["alloy*"]
 
 [tool.setuptools.package-data]
-alloy = ["configuration_matrix.toml", "gpu_matrix.toml", "isa/*.h", "isa/*.cuh", "hb_plugin/plugin.yaml", "hb_plugin/eval_pool.yaml", "hb_plugin/docs_manifest.json", "hb_plugin/skills/*/SKILL.md", "hb_plugin/prompt/*.md", "hb_plugin/prompt/*.yaml", "hb_plugin/prompt/*/*.md", "hb_plugin/tools/*.py", "hb_plugin/routes/*.py", "isa/*.toml", "targets/*/*.toml", "targets/softhier/lower/runtime/include/softhiergen/*"]
+alloy = ["configuration_matrix.toml", "gpu_matrix.toml", "isa/*.h", "isa/*.cuh", "isa/*.md", "hb_plugin/plugin.yaml", "hb_plugin/eval_pool.yaml", "hb_plugin/docs_manifest.json", "hb_plugin/skills/*/SKILL.md", "hb_plugin/prompt/*.md", "hb_plugin/prompt/*.yaml", "hb_plugin/prompt/*/*.md", "hb_plugin/tools/*.py", "hb_plugin/routes/*.py", "isa/*.toml", "targets/*/*.toml", "targets/softhier/lower/runtime/include/softhiergen/*"]
 
 [tool.uv]
 conflicts = [

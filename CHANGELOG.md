@@ -21,6 +21,9 @@
 - **dace-extended 1.2.0**: SoftHier keeps a block's copy as one 2D DMA, which the 1.2.0 vectorizer would split into rows,
   and an array shorter than one tile is refused by name.
 - **hpcagent-bench 1.2.1** *(breaking)*: the plugin declares plugin API 2, which older bench releases refuse.
+- **Fixes**: an installed Alloy answers `python -m alloy.isa model`, whose page was missing from the wheel. The plugin's
+  install step leaves an Alloy installed from PyPI alone. A CUDA or HIP answer that needs a library names its path. A
+  Tensix collective fed another rank's row without a copy node is refused.
 - **Released dependencies**: dace-extended, dace-relayout and hpcagent-bench come from PyPI, with no git pins.
 
 ## 0.2.0 (2026-12-11)

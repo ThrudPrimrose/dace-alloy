@@ -37,3 +37,7 @@ htmlcov/
 
 # Tensix backend output, regenerated
 /generated/
+
+# What the README's commands write
+/out/
+/docs/_build/

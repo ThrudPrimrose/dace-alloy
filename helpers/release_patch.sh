@@ -56,7 +56,7 @@ import tomllib
 import urllib.error
 import urllib.request
 
-# hpcagent-bench is left out: its pin moves by hand, together with the hpcagent-agent git source it needs.
+# hpcagent-bench is left out: its bound moves by hand, together with hpcagent-agent's.
 OURS = ["dace-extended", "dace-fortran", "fp-arena", "dace-relayout", "dace-alloy", "dace-tactics"]
 dry = sys.argv[1] == "1"
 path = pathlib.Path("pyproject.toml")
