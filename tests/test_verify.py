@@ -819,7 +819,7 @@ def test_the_exit_status_of_a_child_survives_two_threads_that_ask_for_it(monkeyp
 
     def slow(fd: int) -> int:
         time.sleep(0.5)  # both threads are past the check for a waiting status
-        return read(fd)
+        return int(read(fd))
 
     monkeypatch.setattr(forkserver, "read_signed", slow)
     child_ended(child)

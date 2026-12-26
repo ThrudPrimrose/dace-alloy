@@ -385,7 +385,9 @@ def compare(row: dict, words: list[int], exact: list[int]) -> tuple[bool, float 
         return False, None, f"printed {len(words)} words, expected {len(want)}"
     got = [value(w, dtype) for w in words]
     scale = max(abs(x) for x in want) or 1.0
-    rel = max(abs(g - w) for g, w in zip(got, want, strict=True)) / scale
+    if wrong := [i for i, (g, w) in enumerate(zip(got, want, strict=True)) if (g != g) != (w != w)]:
+        return False, None, f"{len(wrong)} results are NaN on one side only, first at {wrong[0]}"
+    rel = max(abs(g - w) for g, w in zip(got, want, strict=True) if w == w) / scale
     if row["kind"] == "fma":  # one rounding: the probes hold the exact a * b + c, a product rounded first gives 0
         fused = [rounded(w, dtype) for w in want[-FMA_PROBES:]]
         if got[-FMA_PROBES:] != fused:

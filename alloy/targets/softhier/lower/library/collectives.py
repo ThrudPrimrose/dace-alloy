@@ -55,6 +55,13 @@ COUNTS = {
 }
 
 
+def one_type(node: nodes.LibraryNode, sent: dtypes.typeclass, received: dtypes.typeclass) -> dtypes.typeclass:
+    """The element type of both buffers: the runtime moves bytes."""
+    if sent != received:
+        raise LoweringError(f"{node.label}: a collective does not convert {sent} to {received}")
+    return sent
+
+
 def collective_tasklet(node: nodes.LibraryNode, state: dace.SDFGState, sdfg: dace.SDFG) -> nodes.Tasklet:
     """The tasklet calling the runtime collective of ``node``. Every core of every cluster runs it."""
     require_collective(node, LoweringError)
@@ -68,7 +75,7 @@ def collective_tasklet(node: nodes.LibraryNode, state: dace.SDFGState, sdfg: dac
     # The others write a peer's output while that peer still sends from its input (dsh_rt.c)
     if inp.data.data == out.data.data and not isinstance(node, IN_PLACE):
         raise LoweringError(f"{node.label}: a {type(node).__name__} in place on {inp.data.data} is not supported")
-    dtype = edge_desc(sdfg, inp).dtype
+    dtype = one_type(node, edge_desc(sdfg, inp).dtype, edge_desc(sdfg, out).dtype)
     in_count, out_count = int(inp.data.subset.num_elements_exact()), int(out.data.subset.num_elements_exact())  # pyright: ignore[reportAttributeAccessIssue, reportOptionalMemberAccess] -- DaCe's annotation
     clusters = V1.num_clusters
     a, b = COUNTS[type(node)]  # pyright: ignore[reportArgumentType] -- DaCe's annotation
