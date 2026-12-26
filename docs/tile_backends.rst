@@ -94,13 +94,13 @@ Backend Comparison
 Refusals
 --------
 
-Both backends refuse masked tiles, a library node that accumulates into its output, tile operands that are not one contiguous run, a tile width that does not divide an
-extent, ``alpha``, ``beta`` and transposes of a matrix product, reductions with a start value, and nonblocking or
-sub-communicator collectives.
+Both backends refuse masked tiles, a library node that accumulates into its output, tile operands that are not one
+contiguous run, a tile width that does not divide an extent, ``alpha``, ``beta`` and transposes of a matrix product,
+reductions with a start value, and nonblocking or sub-communicator collectives.
 
 * **SoftHier** also refuses control flow around kernels, ``float16`` sums, ``int32`` division, and collectives in
   kernels with more iterations than clusters.
 * **Tensix** also refuses control flow, a computation beside the tile body, a tile body over part of an array, a sum
-  onto the output's old value, reductions other than sum and max, collectives that combine data or run over some of the
-  rows, and element types other than ``float32`` (a matrix product also takes ``float16``).
+  onto the output's old value, reductions other than sum and max, collectives that combine data, run over some of
+  the rows or have a root other than 0, more live tiles than DST holds, and element types other than ``float32`` (a matrix product also takes ``float16``).
   :mod:`alloy.targets.tensix.lower.admission` holds these checks.
