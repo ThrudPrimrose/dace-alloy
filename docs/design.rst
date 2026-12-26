@@ -73,7 +73,8 @@ Timing & Speculative Mode
 * **Speculative mode** (:mod:`alloy.heuristics.predict`): estimates cycles per element from disassembly loops,
   ``llvm-mca`` throughput/latency, measured sustained memory bandwidth, and OpenMP region overhead (when running
   sizes are known), plus register-pressure-driven map fission (:mod:`alloy.heuristics.fission`). Replaces the
-  default only when the predicted gain exceeds ``timing.speculative_margin``.
+  default only when the predicted gain exceeds ``timing.speculative_margin``. The picks then run together in one
+  program, and every scope keeps its default if that program fails verification.
 
 Report Format
 -------------
