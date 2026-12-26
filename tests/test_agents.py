@@ -1019,7 +1019,7 @@ def test_awareness_with_docs_keeps_reasoning_and_answers_a_missing_page(
     tree.mkdir()
     messages = [{"role": "user", "content": "q"}]
 
-    result = awareness.docs_answer({"url": "http://x/v1", "model": "m"}, [], messages, 10, tree)
+    result = awareness.tool_answer({"url": "http://x/v1", "model": "m"}, [], messages, 10, "docs", tree=tree)
 
     assert result["docs_calls"] == 1
     assert sent[1][1]["reasoning"] == "look it up"
@@ -1029,7 +1029,7 @@ def test_awareness_with_docs_keeps_reasoning_and_answers_a_missing_page(
 def test_awareness_with_docs_answers_without_tools_once_vllm_cannot_parse_the_tool_header(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
 ) -> None:
-    """When vLLM fails to parse the tool-call header (HTTP 500), docs_answer falls back to a tool-free turn and marks
+    """When vLLM fails to parse the tool-call header (HTTP 500), tool_answer falls back to a tool-free turn and marks
     the answer cut."""
     sys.path.insert(0, str(AGENTS))
     import awareness
@@ -1047,7 +1047,7 @@ def test_awareness_with_docs_answers_without_tools_once_vllm_cannot_parse_the_to
     monkeypatch.setattr(run_agent, "attempt", attempt)
     monkeypatch.delenv("KEY_PACER", raising=False)
 
-    result = awareness.docs_answer({"url": "http://x/v1", "model": "m"}, ["k"], [], 10, tmp_path)
+    result = awareness.tool_answer({"url": "http://x/v1", "model": "m"}, ["k"], [], 10, "docs", tree=tmp_path)
 
     assert sends == [True, True, False]
     assert result["docs_cut"] is True
@@ -1075,7 +1075,7 @@ def test_awareness_with_docs_asks_for_the_answer_on_its_last_turn_and_survives_b
 
     monkeypatch.setattr(awareness, "chat", reply)
 
-    result = awareness.docs_answer({"url": "http://x/v1", "model": "m"}, [], [], 10, tmp_path)
+    result = awareness.tool_answer({"url": "http://x/v1", "model": "m"}, [], [], 10, "docs", tree=tmp_path)
 
     assert result["docs_calls"] == 1
     assert last[1]["content"].startswith("error: ")
@@ -1102,7 +1102,7 @@ def test_awareness_with_docs_resamples_a_tool_call_leaked_into_the_answer(
 
     monkeypatch.setattr(awareness, "chat", reply)
 
-    result = awareness.docs_answer({"url": "http://x/v1", "model": "m"}, [], [], 10, tmp_path)
+    result = awareness.tool_answer({"url": "http://x/v1", "model": "m"}, [], [], 10, "docs", tree=tmp_path)
 
     assert sends == [True, True, False]
     assert result["docs_cut"] is True

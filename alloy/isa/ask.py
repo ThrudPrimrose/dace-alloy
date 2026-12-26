@@ -29,6 +29,7 @@ from pydantic import ConfigDict
 from pydantic.dataclasses import dataclass
 
 from alloy.isa import OPS, composed, layouts, load, tile
+from alloy.isa.composed import IDENTITY, LAST_LANE, REDUCTIONS, SCANS
 from alloy.isa.mathkernels import ALIASES as FUNCTION_NAMES
 from alloy.isa.mathkernels import cheapest, functions, kernel, ladder, needs_ieee, render, target_of
 from alloy.isa.table import ALIASES, GATED, Entry, Table, gate
@@ -358,25 +359,8 @@ def no(
     return Infeasible(request, why, reason, tuple(nearest), fix, block)
 
 
-#: The primitives a request names on logical data (design 2.8): the reductions with the lane-wise row that combines two
-#: blocks, and the scans with the row that carries a block's last element into the next.
-REDUCTIONS = {"reduce_add": "add", "reduce_min": "min", "reduce_max": "max"}
-SCANS = {"scan_add": "add"}
-#: The last lane of a scanned register ``t``, broadcast to every lane: the carry of a scan into the next register.
-LAST_LANE = {
-    ("avx512", "f64"): "_mm512_permutexvar_pd(_mm512_set1_epi64(7), t)",
-    ("avx512", "f32"): "_mm512_permutexvar_ps(_mm512_set1_epi32(15), t)",
-    ("avx2", "f64"): "_mm256_permute4x64_pd(t, 0xFF)",
-    ("avx2", "f32"): "_mm256_permutevar8x32_ps(t, _mm256_set1_epi32(7))",
-    ("neon", "f64"): "vdupq_laneq_f64(t, 1)",
-    ("neon", "f32"): "vdupq_laneq_f32(t, 3)",
-    ("sve", "f64"): "svdup_n_f64(svlastb_f64(pg, t))",
-    ("sve", "f32"): "svdup_n_f32(svlastb_f32(pg, t))",
-}
 #: Where a load ends and a store starts; every other space is memory.
 REGISTERS = ("register", "vector", "tile_register")
-#: What a masked-off or padded lane must hold so a reduction's lane-wise combine ignores it.
-IDENTITY = {"reduce_add": "0", "reduce_min": "INFINITY", "reduce_max": "-INFINITY"}
 
 
 def pad_hint(op: str, target_phrase: str) -> str:

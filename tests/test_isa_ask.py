@@ -12,7 +12,7 @@ import subprocess
 import pytest
 
 from alloy.isa import ask as ask_module
-from alloy.isa import tile
+from alloy.isa import composed, tile
 from alloy.isa.__main__ import main
 from alloy.isa.ask import (
     INVALID,
@@ -1396,7 +1396,7 @@ int main(void) {{
   {scalar} in[{lanes}], out[{lanes}];
   for (int j = 0; j < {lanes}; ++j) in[j] = j + 1;
   {vector} t = _mm{width}_loadu_{suffix}(in);
-  _mm{width}_storeu_{suffix}(out, {ask_module.LAST_LANE[target, dtype]});
+  _mm{width}_storeu_{suffix}(out, {composed.LAST_LANE[target, dtype]});
   for (int j = 0; j < {lanes}; ++j) printf("%g ", (double)out[j]);
   return 0;
 }}

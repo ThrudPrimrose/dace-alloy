@@ -18,9 +18,12 @@ from alloy.isa.validate import HEADERS, arm_frame, c_compiler, c_flags, emulated
 
 __all__ = ["checked", "program"]
 
-#: The ops this module composes, with the row that combines two registers lane-wise.
-COMBINE = {"reduce_add": "add", "reduce_min": "min", "reduce_max": "max", "scan_add": "add"}
-#: What a reduction's accumulator starts from on SVE, where the last block is partial.
+#: The reductions with the row that combines two registers lane-wise, and the scans with the row that carries a
+#: register's last element into the next.
+REDUCTIONS = {"reduce_add": "add", "reduce_min": "min", "reduce_max": "max"}
+SCANS = {"scan_add": "add"}
+COMBINE = REDUCTIONS | SCANS
+#: What a masked-off or padded lane holds, and an accumulator starts from, so the lane-wise combine ignores it.
 IDENTITY = {"reduce_add": "0", "reduce_min": "INFINITY", "reduce_max": "-INFINITY"}
 #: The last lane of a scanned register ``t``, broadcast to every lane: the carry into the next register.
 LAST_LANE = {

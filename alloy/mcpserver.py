@@ -60,7 +60,6 @@ SWEEP = (
 #: A call writes a fresh folder and nothing else; a repeat gives the same.
 WRITES = ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
 READS = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
-UNIT_SUFFIXES = (".c", ".cpp")
 
 server = MCPServer("alloy", instructions="Alloy: verified per-scope code generation for DaCe programs, and a checked "
                    "intrinsics reference for CPU, GPU and Tensix targets.")  # fmt: skip
@@ -98,8 +97,7 @@ def generated(mode: str, program: str, out: str, manifest: str | None, finite_in
 
     sources = {}
     if edited is not None:
-        scopes = pathlib.Path(edited) / "scopes"
-        sources = {unit.stem: unit for unit in sorted(scopes.glob("*")) if unit.suffix in UNIT_SUFFIXES}
+        sources = {unit.stem: unit for unit in api.edited_units(pathlib.Path(edited))}
         if not sources:
             raise ValueError(f"{edited}: no scopes/<symbol>.c or .cpp, the layout of a best/ folder")
     plan = inputs.load(pathlib.Path(manifest), program if ":" in program else None) if manifest else None

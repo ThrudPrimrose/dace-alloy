@@ -29,6 +29,7 @@ from dace.transformation.passes.analysis import loop_analysis
 
 from alloy.configuration_matrix import Matrix
 from alloy.isa.ask import SVE_TYPES, cpu_setup
+from alloy.isa.composed import REDUCTIONS
 from alloy.isa.hints import CALL_NAMES
 from alloy.isa.ops import called_name
 from alloy.isa.table import Entry, Table, load
@@ -55,8 +56,6 @@ CALLS = {name: op for name, op in CALL_NAMES.items() if op in ("abs", "sqrt", "m
 CASTS = frozenset({"dace.float64", "dace.float32", "float"})
 #: An update ``s = s op e`` -> the reduction row it folds a block with.
 RECURRENCES = {"add": "reduce_add", "min": "reduce_min", "max": "reduce_max"}
-#: The lane-wise row that combines a block into a reduction's accumulator.
-COMBINE = {"reduce_add": "add", "reduce_min": "min", "reduce_max": "max"}
 #: Product operands in an fma row's semantics: ``a[j]*b[j]``.
 PRODUCT = re.compile(r"(\w+)\[j\]\s*\*\s*(\w+)\[j\]")
 
@@ -124,7 +123,7 @@ class Plan:
             found |= expression_ops(value)
             if w.reduce:
                 found |= {w.reduce, "zero" if w.reduce == "reduce_add" else "broadcast"}
-                found.add("fma" if fused and isinstance(w.value, Op) and w.value.op == "mul" else COMBINE[w.reduce])
+                found.add("fma" if fused and isinstance(w.value, Op) and w.value.op == "mul" else REDUCTIONS[w.reduce])
         return frozenset(found)
 
 
@@ -551,7 +550,7 @@ def tasklets(plan: Plan, spelling: Spelling) -> Tasklets:
             args = [emitter.emit(a) for a in value.args]
             combined = s.call(f"{s.vector} __r = ", "fma", [*args, acc])
         else:
-            combined = s.call(f"{s.vector} __r = ", COMBINE[w.reduce], [acc, emitter.emit(value)])
+            combined = s.call(f"{s.vector} __r = ", REDUCTIONS[w.reduce], [acc, emitter.emit(value)])
         emitter.lines += [combined, s.call("", "store", ["__r"], pointer=emitter.at(ACC_OUT))]
         init, final = reduction_tasklets(w, s)
     return Tasklets(
