@@ -8,7 +8,9 @@ import dace
 import numpy
 from dace import placement
 from dace.libraries.comm.nodes import Allgather, Allreduce, Alltoall, Bcast, Gather, Reduce, ReduceScatter, Scatter
+from dace.libraries.standard.nodes import Scan
 from dace.libraries.standard.nodes.copy import CopyLibraryNode
+from dace.libraries.standard.nodes.scan import ScanOp
 from dace.libraries.standard.nodes.sync import Sync, SyncScope
 from dace.memlet import Memlet
 
@@ -109,6 +111,18 @@ def at_least(x: dace.int32[N], z: dace.int32[N], y: dace.bool_[N]) -> None:
 @dace.program
 def cumsum(x: dace.float32[N], y: dace.float32[N]) -> None:
     y[:] = numpy.cumsum(x)
+
+
+def running(op: ScanOp) -> dace.SDFG:
+    """``numpy.maximum.accumulate`` or ``numpy.minimum.accumulate``, which DaCe's frontend does not parse."""
+    sdfg = dace.SDFG(f"running_{op.name.lower()}")
+    for name in ("x", "y"):
+        sdfg.add_array(name, (N,), dace.float32)
+    state = sdfg.add_state()
+    node = Scan("scan", op=op)
+    state.add_edge(state.add_read("x"), None, node, "_scan_in", Memlet(f"x[0:{N}]"))
+    state.add_edge(node, "_scan_out", state.add_write("y"), None, Memlet(f"y[0:{N}]"))
+    return sdfg
 
 
 #: A length no 256-wide tile divides: the lowering tiles it 32 wide
@@ -215,6 +229,8 @@ def cases() -> list[Case]:
     nan_a, nan_b = a.copy(), b.copy()  # NumPy's NaN: a NaN operand (or element) gives NaN
     nan_a[[0, 5, 100]] = numpy.nan
     nan_b[[7, 100, N - 1]] = numpy.nan
+    late_nan = a.copy()  # in the third cluster's share: the shares before it stay numbers
+    late_nan[2500] = numpy.nan
     tail_exp = rng.uniform(87.0, 88.5, N).astype(f32)
     tail_log = rng.uniform(1e37, 3e38, N).astype(f32)  # not subnormals: the Tensix SFPU flushes them to zero
     return [
@@ -248,6 +264,14 @@ def cases() -> list[Case]:
             {"y": numpy.cumsum(pos.astype(numpy.float64))},
             1e-5,
         ),  # fmt: skip
+        Case(
+            "running maximum with a NaN",
+            lambda: running(ScanOp.MAX),
+            {"x": late_nan},
+            {"y": numpy.maximum.accumulate(late_nan)},
+            0.0,
+        ),
+        Case("running minimum", lambda: running(ScanOp.MIN), {"x": a}, {"y": numpy.minimum.accumulate(a)}, 0.0),
         Case("max reduction", lambda: vmax.to_sdfg(simplify=True), {"x": a}, {"s": a.max(keepdims=True)}, 0.0),
         Case(
             "max reduction over a NaN",

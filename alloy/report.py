@@ -148,6 +148,8 @@ class Final:
     matrix: tuple[MatrixRow, ...]
     commands: Commands | None
     program: ProgramRecord | None
+    #: Why the picks were replaced by the defaults, empty when they were kept.
+    fallback: str = ""
 
 
 @dataclass(slots=True, frozen=True, config=RECORD)
@@ -343,6 +345,7 @@ def final(
     matrix: Matrix,
     predicted: Predictions | None = None,
     picked: dict[str, str] | None = None,
+    fallback: str = "",
 ) -> Final:
     """The verdict; ``picked`` names the speculative winners, else the timed ones (the first build untimed)."""
     rows = tuple(
@@ -374,10 +377,11 @@ def final(
             speedup=default.median / full.median,
             correctness=verdict,
         )
-    return Final(chosen=chosen, configs=configs, matrix=rows, commands=commands, program=program)
+    return Final(chosen=chosen, configs=configs, matrix=rows, commands=commands, program=program, fallback=fallback)
 
 
 def assemble(
+    mode: Mode,
     program: Program,
     reports: list[ScopeReport],
     matrix: Matrix,
@@ -387,8 +391,9 @@ def assemble(
     predicted: Predictions | None = None,
     picked: dict[str, str] | None = None,
     advice: dict[str, str] | None = None,
+    fallback: str = "",
 ) -> Report:
-    """The report of one run: speculative when it carries predictions and no timing, else profile."""
+    """The report of one run in ``mode``; a profile run without timings is reported as verified."""
     verdicts = verification.verdicts if verification else {}
     scopes = tuple(
         scope_record(
@@ -404,13 +409,7 @@ def assemble(
     )
     return Report(
         schema=SCHEMA,
-        mode=Mode.PROFILE
-        if timing
-        else Mode.SPECULATIVE
-        if predicted is not None
-        else Mode.VERIFIED
-        if verification
-        else Mode.REFERENCE,
+        mode=Mode.VERIFIED if mode == Mode.PROFILE and timing is None else mode,
         openmp_runtime=matrix.defaults.openmp_runtime,
         skipped_compilers=matrix.usable_compilers()[1],
         program=program.sdfg.name,
@@ -421,7 +420,7 @@ def assemble(
         ),
         nondeterministic_outputs=tuple(sorted(verification.nondeterministic)) if verification else (),
         scopes=scopes,
-        verdict=final(reports, verdicts, timing, commands, matrix, predicted, picked),
+        verdict=final(reports, verdicts, timing, commands, matrix, predicted, picked, fallback),
         timing=timing,
     )
 
@@ -503,6 +502,8 @@ def verdict_lines(v: Final) -> list[str]:
         for row in v.matrix
     ]
     lines.append("")
+    if v.fallback:
+        lines += [f"The predicted picks failed together, every scope runs its default: {v.fallback}", ""]
     if v.program is not None:
         p = v.program
         lines += [
@@ -535,6 +536,7 @@ def markdown(r: Report) -> str:
 
 
 def write(
+    mode: Mode,
     program: Program,
     reports: list[ScopeReport],
     matrix: Matrix,
@@ -545,12 +547,13 @@ def write(
     predicted: Predictions | None = None,
     picked: dict[str, str] | None = None,
     advice: dict[str, str] | None = None,
+    fallback: str = "",
 ) -> Report:
     """Write ``report.json`` and ``report.md`` (rendered from it), with a copy of the matrix that produced them."""
     copy = out / "configuration_matrix.toml"
     if not (copy.exists() and copy.samefile(matrix.path)):  # a rerun on the copy an earlier run left in ``out``
         shutil.copyfile(matrix.path, copy)
-    r = assemble(program, reports, matrix, verification, timing, commands, predicted, picked, advice)
+    r = assemble(mode, program, reports, matrix, verification, timing, commands, predicted, picked, advice, fallback)
     (out / "report.json").write_text(dumped_json(r))
     (out / "report.md").write_text(markdown(r))
     return r

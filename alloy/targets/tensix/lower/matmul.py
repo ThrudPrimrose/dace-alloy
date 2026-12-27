@@ -19,6 +19,7 @@ from alloy.targets.tensix import isa as tensix
 from alloy.targets.tensix.harness import OUT_CB, compute_headers, dataflow_include
 from alloy.targets.tensix.lower import admission
 from alloy.targets.tensix.lower.backend import Refused
+from alloy.targets.tensix.lower.movement import COPIES
 from alloy.targets.tensix.lower.split import Program, refuse_other_computation
 from alloy.tilelower import PRODUCT, require
 
@@ -133,6 +134,10 @@ def program(task: Json, sdfg: dace.SDFG, node: MatMul | Gemm) -> Program:
     require(node, PRODUCT, Refused)
     admission.refuse_control_flow(sdfg)
     refuse_other_computation(sdfg, node)
+    admission.refuse_plain_copies(sdfg, node)
+    for other, _ in sdfg.all_nodes_recursive():
+        if isinstance(other, COPIES):
+            raise Refused(f"{other.label}: a copy beside {node.label}")
     (state,) = [s for n, s in sdfg.all_nodes_recursive() if n is node]
     if not isinstance(state, dace.SDFGState) or state.sdfg is not sdfg:
         raise Refused(f"{node.label}: a matrix product in a nested SDFG has no Tensix lowering")

@@ -172,12 +172,29 @@ def refuse_other_rows(
                 raise Refused(f"{node.label}: {edge.data} moves {end.data}[{subset}], not the rank's own row")
 
 
+def refuse_other_copies(sdfg: dace.SDFG, state: dace.SDFGState, node: CommNode) -> None:
+    """Refuse a copy that is not the load of X, the store of Y, or the load of Y that fills a rooted output."""
+    ends = [e for e in state.all_edges(node) if not e.data.is_empty()]
+    (taken,) = {e.src.data for e in ends if e.dst_conn == "_inbuffer"}
+    (made,) = {e.dst.data for e in ends if e.src_conn == "_outbuffer"}
+    for copy, holder in sdfg.all_nodes_recursive():
+        if not isinstance(copy, movement.COPIES):
+            continue
+        moved = holder is state and (
+            str(movement.source(state, copy)),
+            str(movement.target(state, copy)),
+        )
+        if moved not in (("X", taken), (made, "Y"), ("Y", made)):
+            raise Refused(f"{copy.label}: a copy beside {node.label}")
+
+
 def check_form(sdfg: dace.SDFG, state: dace.SDFGState, node: CommNode) -> None:
     """Refuses what :func:`kernel` would ignore: a computation beside the collective, a root other than 0, and a memlet
     that moves anything but the rank's own row of X or Y."""
     require_collective(node, Refused)
     admission.refuse_control_flow(sdfg)
     refuse_other_computation(sdfg, node, root_of(state, node), state.entry_node(node))
+    admission.refuse_plain_copies(sdfg, node)
     if {name for name, desc in sdfg.arrays.items() if not desc.transient} != {"X", "Y"}:
         raise Refused(
             f"{node.label}: a Tensix collective reads X and writes Y, the program has {', '.join(sdfg.arrays)}"
@@ -193,6 +210,7 @@ def check_form(sdfg: dace.SDFG, state: dace.SDFGState, node: CommNode) -> None:
         if sdfg.arrays[name].dtype != dace.float32:
             raise Refused(f"{node.label}: {name} is {sdfg.arrays[name].dtype}, the host moves float32 tiles")
     refuse_other_rows(state, node, entry, rank)
+    refuse_other_copies(sdfg, state, node)
 
 
 def program(task: Json, sdfg: dace.SDFG, node: CommNode) -> Program:

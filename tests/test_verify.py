@@ -855,10 +855,10 @@ def test_winners_that_fail_together_give_way_to_the_defaults(tmp_path: pathlib.P
     linker = link.Linker(program, MATRIX, tmp_path / "out")
     verification = verify.verify(program, MATRIX, reports, cases, tmp_path / "out")
 
-    good = api.verified_together(reports, other, linker, verification, cases)
-    bad = api.verified_together(
+    good, kept = api.verified_together(reports, other, linker, verification, cases)
+    bad, why = api.verified_together(
         reports, {init.symbol: other[init.symbol], reduce_scope.symbol: wrong}, linker, verification, cases
     )
 
-    assert good == other
-    assert bad == defaults
+    assert good == other and not kept
+    assert bad == defaults and why

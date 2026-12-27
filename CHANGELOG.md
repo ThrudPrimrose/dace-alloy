@@ -18,21 +18,25 @@
 - **Evals**: `evals/run.sh SKILL` grades a skill page on its cases.
 - **Tile backends**: SoftHier reads its architecture from `softhier.toml` and registers its expansions through one
   function. Tensix generates one and several outputs on one path, and takes the tt-metal version explicitly.
-- **dace-extended 1.2.0**: SoftHier keeps a block's copy as one 2D DMA, which the 1.2.0 vectorizer would split into rows,
-  and an array shorter than one tile is refused by name.
+- **dace-extended 1.2.0**: SoftHier keeps a block's copy as one 2D DMA, which the 1.2.0 vectorizer would split into
+  rows, and an array shorter than one tile is refused by name.
 - **hpcagent-bench 1.2.1** *(breaking)*: the plugin declares plugin API 2, which older bench releases refuse.
 - **Verification**: a child that ended well no longer counts as crashed when two threads ask for its exit status (exit
-  code 255). Speculative mode runs all its picks together in one program and falls back to the defaults if that fails. A
-  resumed sweep compiles again when a compiler was replaced in place.
+  code 255). Speculative mode runs all its picks together in one program and falls back to the defaults if that fails,
+  and the report says why. A resumed sweep compiles again when a compiler was replaced in place.
 - **Linking**: a scope's private vector library (SLEEF, ArmPL) no longer takes over the calls of a scope on glibc's
   libmvec, and `best/Makefile` keeps it private as the verified build does.
 - **Tensix refuses** what its kernels do not compute: a computation beside the tile body, loops and branches, a part of
-  an array, a sum onto the old output, element types float32 cannot hold, and a collective over some of the rows or
-  another rank's row. `C = A @ B` multiplies in that order whatever order the arrays are declared in.
-- **SoftHier refuses** an int32 compare with a fraction and a collective between two element types, and its max and min
-  scans keep a NaN. Both tile backends refuse a library node that accumulates into its output. The simulator check
-  fails a result that is NaN on one side only, and every row was measured again.
-- **Fixes**: an installed Alloy answers `python -m alloy.isa model`, whose page was missing from the wheel. The plugin's
+  an array, a sum onto the old output, element types float32 cannot hold, a collective over some of the rows or
+  another rank's row, and a copy beside a matrix product or a collective. `C = A @ B` multiplies in that order whatever
+  order the arrays are declared in.
+- **SoftHier max and min scans** (wrong results before): the first cluster's share came out as that share's final
+  maximum or minimum in every element. They also keep a NaN now.
+- **SoftHier refuses** an int32 compare with a fraction and a collective between two element types. Both tile backends
+  refuse a library node that accumulates into its output. The simulator check fails a result that is NaN on one side
+  only, and every row was measured again.
+- **Fixes**: an installed Alloy answers `python -m alloy.isa model` and builds the tt-metal pages, whose files were
+  missing from the wheel. A reference run with a manifest is reported as `reference`. The plugin's
   install step leaves an Alloy installed from PyPI alone. A CUDA or HIP answer that needs a library names its path.
 - **Released dependencies**: dace-extended, dace-relayout and hpcagent-bench come from PyPI, with no git pins.
 
