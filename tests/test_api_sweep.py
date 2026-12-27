@@ -63,3 +63,4 @@ def test_reference_mode_links_each_scopes_default_build_unswept(tmp_path: pathli
     assert len(report.builds) == 1 and not report.pruned
     assert sut.best is not None and sut.timings is None
     assert {s.symbol: s.candidate for s in sut.best.scopes} == {report.scope.symbol: report.builds[0].name}
+    assert "(reference)" in sut.report.read_text().splitlines()[0]

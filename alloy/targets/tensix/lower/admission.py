@@ -37,6 +37,25 @@ def refuse_control_flow(sdfg: dace.SDFG) -> None:
                 raise Refused(f"{edge.src.label} -> {edge.dst.label}: a condition has no Tensix lowering")
 
 
+def plain_copies(sdfg: dace.SDFG) -> list[tuple[dace.SDFGState, MultiConnectorEdge[dace.Memlet]]]:
+    """Every copy written as a memlet from one array to another, with its state."""
+    return [
+        (state, edge)
+        for nested in sdfg.all_sdfgs_recursive()
+        for state in nested.states()
+        for edge in state.edges()
+        if isinstance(edge.src, nodes.AccessNode)
+        and isinstance(edge.dst, nodes.AccessNode)
+        and not edge.data.is_empty()
+    ]
+
+
+def refuse_plain_copies(sdfg: dace.SDFG, beside: nodes.Node) -> None:
+    """Refuse a copy between two arrays, which a kernel written for ``beside`` alone leaves out."""
+    for _, edge in plain_copies(sdfg):
+        raise Refused(f"{edge.src} -> {edge.dst}: a copy beside {beside.label}")
+
+
 def whole_array(sdfg: dace.SDFG, name: str, subset: object) -> bool:
     return bool(subset == Range.from_array(sdfg.arrays[name]))
 
@@ -95,6 +114,17 @@ def starts_fold(node: nodes.Node, fold: str) -> bool:
     return bool(fold) and isinstance(node, nodes.Tasklet) and constant_of(node) == NEUTRAL[fold]
 
 
+def refuse_copies_beside(sdfg: dace.SDFG, state: dace.SDFGState, node: Reduce | None) -> None:
+    """Refuse a copy between two arrays that is not part of the tile body in ``state`` or of its fold."""
+    for holder, edge in plain_copies(sdfg):
+        if node is None and holder is state:
+            continue  # the body reads its scalars so
+        ends = (holder.sdfg.arrays[edge.src.data], holder.sdfg.arrays[edge.dst.data])
+        # a fold's running value moves through a private copy of one element
+        if edge.data.num_elements() != 1 or not any(desc.transient for desc in ends):
+            raise Refused(f"{edge.src} -> {edge.dst}: a copy beside the tile body")
+
+
 def refuse_other_work(sdfg: dace.SDFG, state: dace.SDFGState, node: Reduce | None, fold: str) -> None:
     """Refuse every computation beside the tile body in ``state``, or beside the whole-array reduction ``node``.
     ``fold`` is the operation a reduction folds with, empty for a map."""
@@ -111,6 +141,7 @@ def refuse_other_work(sdfg: dace.SDFG, state: dace.SDFGState, node: Reduce | Non
         relayed = node is not None and isinstance(other, nodes.Tasklet) and relays(other)
         if not (checks_range or relayed or starts_fold(other, fold)):
             raise Refused(f"{other.label}: a computation beside the tile body")
+    refuse_copies_beside(sdfg, state, node)
     started = any(starts_fold(other, fold) and holder.sdfg is sdfg for other, holder in beside)
     if fold and node is None and not started:
         raise Refused(f"{sdfg.name}: a reduction onto its output's old value has no lowering")

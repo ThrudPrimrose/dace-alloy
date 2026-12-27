@@ -8,8 +8,10 @@ Tile operands are contiguous TCDM runs, read in place. A ``Scalar`` or ``Symbol`
 
 import math
 import re
+from typing import cast
 
 import dace
+import sympy
 from dace import dtypes, symbolic
 from dace.codegen.cppunparse import pyexpr2cpp
 from dace.libraries.tileops import TileBinop, TileFMA, TileGather, TileITE, TileReduce, TileUnop
@@ -85,14 +87,17 @@ class Call:
         return conn
 
     def fits_int32(self, expression: str) -> bool:
-        """Whether the C cast of ``expression`` to int keeps its value."""
+        """Whether the C cast of ``expression`` to int keeps its value. A symbol, a map index included, counts by its
+        declared type, which DaCe's symbols do not carry as an assumption."""
         value = symbolic.pystr_to_symbolic(expression)
         if value.is_number:
-            return value.is_integer is True and -(2**31) <= int(value) < 2**31  # pyright: ignore[reportArgumentType] -- a number
-        return value.is_integer is True and all(
-            str(symbol) in self.sdfg.symbols and self.sdfg.symbols[str(symbol)] in dtypes.INTEGER_TYPES  # pyright: ignore[reportUnnecessaryContains] -- DaCe's annotation
-            for symbol in value.free_symbols
-        )
+            number = float(cast("sympy.Expr", value))  # sympy: 2.0 is not equal to 2
+            return number.is_integer() and -(2**31) <= number < 2**31
+        declared = self.state.symbols_defined_at(self.node)
+        if not all(declared.get(str(symbol)) in dtypes.INTEGER_TYPES for symbol in value.free_symbols):  # pyright: ignore[reportUnnecessaryContains] -- DaCe's annotation
+            return False
+        integers = [(symbol, sympy.Symbol(str(symbol), integer=True)) for symbol in value.free_symbols]
+        return value.subs(integers).is_integer is True
 
     def value(self, operand: Operand) -> str:
         if operand.kind == SYMBOL:

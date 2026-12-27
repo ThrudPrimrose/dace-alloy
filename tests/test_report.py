@@ -23,6 +23,7 @@ from alloy.frontend import scopes
 from alloy.frontend.tree import Kind
 from alloy.heuristics import prune
 from alloy.jsontype import Json
+from alloy.mode import Mode
 from alloy.records import dumped_json
 from helpers import MATRIX, build, outlined
 
@@ -135,7 +136,7 @@ def a_report(tmp_path: pathlib.Path) -> report.Report:
         link=("gcc", "-std=c23", "program.c", "-o", "libp.so", "libs.a"),
         library="libp.so",
     )
-    return report.assemble(program, [rep], MATRIX, verification, timing, commands)
+    return report.assemble(Mode.PROFILE, program, [rep], MATRIX, verification, timing, commands)
 
 
 def test_a_written_report_carries_the_trees_and_renders_every_scope_and_the_verdict(tmp_path: pathlib.Path) -> None:
@@ -145,7 +146,7 @@ def test_a_written_report_carries_the_trees_and_renders_every_scope_and_the_verd
         for s in program.scopes
     ]
 
-    sut = report.write(program, reports, MATRIX, tmp_path)
+    sut = report.write(Mode.PROFILE, program, reports, MATRIX, tmp_path)
 
     assert [s.symbol for s in sut.scopes] == [s.symbol for s in program.scopes]
     scope_rows = [child for state in sut.tree.children for child in state.children if child.kind == Kind.SCOPE]
@@ -154,6 +155,14 @@ def test_a_written_report_carries_the_trees_and_renders_every_scope_and_the_verd
     assert text.count("\n## ") == len(program.scopes) + 2, "vectorization options, every scope, the verdict"
     assert "## Verdict" in text
     assert (tmp_path / "configuration_matrix.toml").read_bytes() == MATRIX.path.read_bytes()
+
+
+def test_the_report_says_why_the_defaults_replaced_the_picks(tmp_path: pathlib.Path) -> None:
+    program, rep = scope_and_builds(tmp_path)
+
+    sut = report.assemble(Mode.SPECULATIVE, program, [rep], MATRIX, predicted={}, fallback="crash signal 11")
+
+    assert "every scope runs its default: crash signal 11" in report.markdown(sut)
 
 
 def test_the_verdict_renders_the_full_compile_and_link_argv(tmp_path: pathlib.Path) -> None:

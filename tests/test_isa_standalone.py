@@ -137,10 +137,14 @@ def test_a_cpu_answer_is_one_statement_that_compiles_with_its_header_and_flags(o
     assert_builds(dataclasses.replace(sut, code=wrapped), tmp_path)
 
 
-def test_the_wheel_holds_the_abstract_model_the_model_command_prints() -> None:
-    """Reproducer (never remove): model.md was in no package-data pattern, so an installed Alloy failed to read it."""
+@pytest.mark.parametrize(
+    "file", [isa_main.MODEL, pathlib.Path(isa_main.__file__).parents[1] / "hb_plugin" / "docs.lua"]
+)
+def test_the_wheel_holds_every_file_a_command_reads(file: pathlib.Path) -> None:
+    """Reproducer (never remove): model.md and docs.lua were in no package-data pattern, so an installed Alloy failed
+    to read them."""
     root = pathlib.Path(__file__).parents[1]
     project = tomllib.loads((root / "pyproject.toml").read_text())
     patterns = project["tool"]["setuptools"]["package-data"]["alloy"]
 
-    assert isa_main.MODEL in {path for pattern in patterns for path in (root / "alloy").glob(pattern)}
+    assert file in {path for pattern in patterns for path in (root / "alloy").glob(pattern)}

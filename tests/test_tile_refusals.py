@@ -213,6 +213,58 @@ def test_an_int32_compare_with_a_fraction_is_refused(bound: float) -> None:
         tilelower.lower(below.to_sdfg(simplify=True), "softhier")
 
 
+def test_an_int32_loop_takes_a_whole_float_and_a_map_index() -> None:
+    """DaCe's symbols carry no integer assumption, so ``x + i`` was refused, and ``x < 2.0`` with it."""
+
+    @dace.program
+    def shifted(x: dace.int32[4, 2048], y: dace.int32[4, 2048]) -> None:
+        for i in dace.map[0:4]:
+            for j in dace.map[0:2048]:
+                y[i, j] = x[i, j] + i
+
+    @dace.program
+    def below(x: dace.int32[2048], y: dace.bool_[2048]) -> None:
+        y[:] = x < 2.0
+
+    assert "dsh_rvv_add_s_i32(" in tilelower.lower(shifted.to_sdfg(simplify=True), "softhier")
+    assert "dsh_rvv_lt_s_i32(" in tilelower.lower(below.to_sdfg(simplify=True), "softhier")
+
+
+@pytest.mark.parametrize("node", [True, False])
+def test_a_copy_beside_a_tensix_matmul_is_refused(node: bool) -> None:
+    """``C[0, 0:32] = C[1, 0:32]`` after the product was accepted and left out."""
+    sdfg = product(dace.typeclass(numpy.float32))
+    state = sdfg.add_state_after(sdfg.sink_nodes()[0])
+    source, target = state.add_read("C"), state.add_write("C")
+    if node:
+        copy = CopyLibraryNode("rows")
+        state.add_edge(source, None, copy, "_cpy_in", Memlet("C[1, 0:32]"))
+        state.add_edge(copy, "_cpy_out", target, None, Memlet("C[0, 0:32]"))
+    else:
+        state.add_nedge(source, target, Memlet("C[1, 0:32] -> [0, 0:32]"))
+
+    with pytest.raises(tilelower.Unsupported, match="a copy beside mm"):
+        tilelower.lower(sdfg, "tensix")
+
+
+def test_a_copy_beside_a_tensix_tile_body_is_refused() -> None:
+    sdfg = vadd.to_sdfg(simplify=True)
+    state = sdfg.add_state_after(sdfg.sink_nodes()[0])
+    state.add_nedge(state.add_read("C"), state.add_write("C"), Memlet("C[32:64] -> [0:32]"))
+
+    with pytest.raises(tilelower.Unsupported):
+        tilelower.lower(sdfg, "tensix")
+
+
+def test_a_copy_beside_a_tensix_collective_is_refused() -> None:
+    sdfg = collective("allgather")
+    state = sdfg.add_state_after(sdfg.sink_nodes()[0])
+    state.add_nedge(state.add_read("Y"), state.add_write("Y"), Memlet("Y[1, 0:32] -> [0, 0:32]"))
+
+    with pytest.raises(tilelower.Unsupported, match="a copy beside"):
+        tilelower.lower(sdfg, "tensix")
+
+
 @pytest.mark.parametrize("target", ["softhier", "tensix"])
 @pytest.mark.parametrize("kind", ["reduce", "copy"])
 def test_a_library_node_that_accumulates_is_refused(target: Target, kind: str) -> None:
@@ -253,6 +305,8 @@ def test_a_softhier_max_scan_keeps_a_nan() -> None:
 
     lowered = tilelower.lower(sdfg, "softhier")
 
+    # the first cluster's offset was its own total, so its whole share became the share's maximum
+    assert "off = -__builtin_inff();" in lowered and "totals[0]" not in lowered
     assert "acc || " in lowered and "t > off || t != t ? t : off" in lowered
 
 

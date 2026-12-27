@@ -210,6 +210,15 @@ SCANS = {ScanOp.SUM: ("+", "off = off + t"), ScanOp.MAX: ("max", "off = t > off 
          ScanOp.MIN: ("min", "off = t < off || t != t ? t : off")}  # fmt: skip
 
 
+def neutral(op: ScanOp, dtype: dace.typeclass) -> str:
+    """The C value that ``op`` leaves every ``dtype`` unchanged with: the offset of the first cluster."""
+    if op == ScanOp.SUM:
+        return "0"
+    if dtype == dace.int32:
+        return "(-2147483647 - 1)" if op == ScanOp.MAX else "2147483647"
+    return "-__builtin_inff()" if op == ScanOp.MAX else "__builtin_inff()"
+
+
 def scan_kernel(node: Scan, state: dace.SDFGState, sdfg: dace.SDFG) -> dace.SDFG:
     """An inclusive scan of a vector: each cluster scans its share, an allgather shares the share totals, and each
     cluster combines its scan with the totals of the clusters before it."""
@@ -238,13 +247,12 @@ def scan_kernel(node: Scan, state: dace.SDFGState, sdfg: dace.SDFG) -> dace.SDFG
     )
     # Every core folds the same values into the same offset: no role guard, and no barrier before the vector loop
     # that reads it on the core that wrote it
-    seed = "0" if node.op == ScanOp.SUM else "_totals[0]"
     # Pointer connectors, as the guarded tasklets take: the SoftHier target defines no scalar output memlet
     offset = kernel.state.add_tasklet(
         "offset",
         {"_totals": dtypes.pointer(source.dtype)},
         {"_off": dtypes.pointer(source.dtype)},
-        f"{source.dtype.ctype} off = {seed};\nfor (int r = {0 if node.op == ScanOp.SUM else 1}; r < {CLUSTER}; ++r) {{\n"
+        f"{source.dtype.ctype} off = {neutral(node.op, source.dtype)};\nfor (int r = 0; r < {CLUSTER}; ++r) {{\n"
         f"    {source.dtype.ctype} t = _totals[r];\n    {fold};\n}}\n_off[0] = off;",
         language=dtypes.Language.CPP,
     )

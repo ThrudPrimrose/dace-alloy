@@ -161,15 +161,16 @@ def verified_together(
     linker: Linker,
     verification: Verification,
     cases: verify.Cases,
-) -> dict[str, Build]:
-    """``winners``, or every scope's default if the program that runs them all fails verification.
+) -> tuple[dict[str, Build], str]:
+    """``winners``, or every scope's default and the reason if the program that runs them all fails verification.
 
     One winner beside defaults is the program its own verification ran, so only a mix of two or more is run here.
     """
     defaults = {rep.scope.symbol: rep.builds[0] for rep in reports}
     if sum(winners[symbol] is not default for symbol, default in defaults.items()) < 2:
-        return winners
-    return winners if verify.combined(linker, winners, verification, cases).ok else defaults
+        return winners, ""
+    verdict = verify.combined(linker, winners, verification, cases)
+    return (winners, "") if verdict.ok else (defaults, f"{verdict.status} {verdict.detail}".strip())
 
 
 def selected(
@@ -267,8 +268,9 @@ def generate(
         mode, program, reports, verification, linker, matrix, manifest, running,
         finite_inputs=finite_inputs, time_locally=time_locally, deadline=deadline,
     )  # fmt: skip
+    fallback = ""
     if mode == Mode.SPECULATIVE and verification is not None and cases is not None:
-        winners = verified_together(reports, winners, linker, verification, cases)
+        winners, fallback = verified_together(reports, winners, linker, verification, cases)
     if winners:
         picked = {symbol: b.name for symbol, b in winners.items()}
         best = linker.write_best(winners)
@@ -276,5 +278,7 @@ def generate(
     verdicts = verification.verdicts if verification else {}
     host_isas = matrix.host_isas(machine.cpu_flags())
     advice = guidance.guidance(reports, verdicts, winners, host_isas, finite_inputs=finite_inputs)
-    report.write(program, reports, matrix, out, verification, timings, commands, predicted, picked, advice)
+    report.write(
+        mode, program, reports, matrix, out, verification, timings, commands, predicted, picked, advice, fallback
+    )
     return Result(program, reports, verification, timings, best, out / "report.md", predicted, winners, advice)
