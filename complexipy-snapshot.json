@@ -76,20 +76,20 @@
         "complexity": 21
       },
       {
+        "name": "assignment",
+        "complexity": 22
+      },
+      {
         "name": "canonical_range",
         "complexity": 24
       },
       {
-        "name": "assignment",
-        "complexity": 25
+        "name": "expression",
+        "complexity": 27
       },
       {
         "name": "statement",
         "complexity": 29
-      },
-      {
-        "name": "expression",
-        "complexity": 30
       },
       {
         "name": "symbolic",
