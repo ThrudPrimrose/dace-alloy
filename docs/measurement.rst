@@ -1,26 +1,26 @@
 .. Copyright 2026 ETH Zurich and the Alloy authors.
 .. SPDX-License-Identifier: GPL-3.0-or-later
 
-Measurement Methodology
-=======================
+Measurement
+===========
 
-Alloy's timer, and every A/B comparison of builds, avoids memory-layout and ordering bias (Mytkowicz et al., ASPLOS '09; Hoefler & Belli, SC '15).
+Memory placement and run order can change a timing more than the code does (Mytkowicz et al., ASPLOS '09; Hoefler &
+Belli, SC '15). Alloy's timer removes both effects. Follow the same rules when you compare builds by hand.
 
-Buffer Sharing & Ordering
--------------------------
+Run
+---
 
-Allocating separate output buffers per variant introduces cache-set and 4K-aliasing artifacts that can create large
-spurious speedups. To eliminate placement bias:
+* Use one process, one set of inputs and one output buffer for all builds. Separate buffers fall into different cache
+  sets, and that alone can fake a speedup.
+* Warm up first.
+* Alternate the builds. Reverse their order in every second round.
+* Repeat the whole test with the builds swapped before you claim a win.
+* Check every output. A ``strict`` build must match the reference exactly. Other builds must stay inside the
+  tolerance.
 
-* Share one input set and one output buffer across all compared variants inside a single process.
-* Alternate the variants back to back, reversing their order on alternate rounds after warmup.
-* Re-run with the initial order reversed before claiming a performance win.
-* Verify every variant's output against the reference (bit-exact for ``strict``, within the benchmark tolerance band
-  for relaxed FP levels).
+Report
+------
 
-Reporting
----------
-
-* Report medians with distribution-free 95% confidence intervals from order statistics; require non-overlapping
-  intervals to declare a win over the reference.
-* Record full environment metadata (CPU/GPU model, compiler versions, flags, problem sizes, thread count).
+* Report the median and its 95% confidence interval. Compute the interval from order statistics.
+* Claim a win only when the two intervals do not overlap.
+* Record the CPU or GPU, the compilers, the flags, the sizes and the thread count.

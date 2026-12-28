@@ -1,7 +1,9 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""When Alloy leaves a scope short, say why and how to finish it by hand: :func:`alloy.isa.hints.advice` on the
-scope's own tasklets, for the widest ISA the host runs and the scope's float type."""
+"""Advice for scopes that Alloy left slow. It says why a scope is slow and how to finish it by hand.
+
+:func:`alloy.isa.hints.advice` writes the advice for the widest ISA of this machine and the scope's float type.
+"""
 
 from collections.abc import Mapping
 

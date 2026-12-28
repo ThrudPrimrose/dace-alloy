@@ -4,47 +4,46 @@
 Related Work
 ============
 
-Background and related systems relevant to Alloy's per-scope code generation and verification model.
+This page lists the systems Alloy builds on and the systems that solve similar problems.
 
-Foundational Infrastructure
----------------------------
+Foundations
+-----------
 
-* **DaCe / SDFG** (Ben-Nun et al., SC '19, DOI ``10.1145/3295500.3356173``): provides the stateful dataflow IR,
-  ``ExternalCall`` outlining, and per-translation-unit compilation.
-* **Canonical Parallel Form (CPF)**: provides the canonical parallel loop representation rendered per scope.
-* **HPCAgent-Bench**: supplies benchmark manifests, fuzzed input generators, and precision tolerance bands.
-* **KernelBench** (Ouyang et al., 2025, ``arXiv:2502.10517``): LLM kernel-generation benchmark.
+* **DaCe** (Ben-Nun et al., SC '19, DOI ``10.1145/3295500.3356173``) provides the SDFG and the code generator.
+* **Canonical Parallel Form (CPF)** provides the parallel loops Alloy renders.
+* **HPCAgent-Bench** provides manifests, input generators and tolerances.
 
-Autotuning & Code-Variant Search
---------------------------------
+Autotuning
+----------
 
 .. list-table::
    :header-rows: 1
-   :widths: 30 70
+   :widths: 40 60
 
    * - System
-     - Relation to Alloy
+     - Difference from Alloy
    * - Halide (Ragan-Kelley et al., PLDI '13)
-     - Separates algorithm and schedule; Alloy tunes per-scope code generation and compiler flags on a fixed SDFG
-   * - Loop transformation recipes (Rudy et al., 2010)
-     - Recipe-driven code generation paired with empirical measurement
+     - Halide searches schedules. Alloy keeps the schedule and tunes the code of each scope.
    * - Tiramisu (Baghdadi et al., CGO '19)
-     - Polyhedral scheduling language targeting schedule spaces rather than per-scope compiler rendering
+     - Tiramisu offers a language for polyhedral schedules. Alloy needs no schedule.
+   * - Loop transformation recipes (Rudy et al., 2010)
+     - Recipes describe loop changes and measure them. Alloy tunes the compiler and its flags.
    * - OpenTuner (Ansel et al., PACT '14)
-     - Program-wide search over flags/parameters; Alloy searches and verifies independently per scope
-   * - ATLAS (Whaley & Dongarra, SC '98) / FFTW (Frigo & Johnson, 2005)
-     - Domain-specific library autotuners (BLAS / FFT codelets)
-   * - TVM (Chen et al., OSDI '18) / Ansor (Zheng et al., OSDI '20)
-     - Learned cost models for DL tensor operators; Alloy handles general symbolic NumPy/SDFG programs
-   * - Milepost GCC (Fursin et al., 2011) / CompilerGym (Cummins et al., CGO '22) / MLGO (Trofin et al., 2021)
-     - ML/RL compiler-policy optimization inside the compiler; Alloy operates externally per scope
+     - OpenTuner picks flags for a whole program. Alloy picks and checks them per scope.
+   * - ATLAS (Whaley & Dongarra, SC '98), FFTW (Frigo & Johnson, 2005)
+     - These tune one library. Alloy tunes any SDFG.
+   * - TVM (Chen et al., OSDI '18), Ansor (Zheng et al., OSDI '20)
+     - These learn cost models for tensor operators. Alloy handles general NumPy programs.
+   * - Milepost GCC (Fursin et al., 2011), CompilerGym (Cummins et al., CGO '22), MLGO (Trofin et al., 2021)
+     - These change decisions inside the compiler. Alloy treats the compiler as a black box.
+   * - KernelBench (Ouyang et al., 2025, ``arXiv:2502.10517``)
+     - KernelBench measures how well language models write GPU kernels.
 
-Vectorization, Math Libraries & Benchmarking
---------------------------------------------
+Vectorization, Math and Measurement
+-----------------------------------
 
-* **Vectorization studies**: Maleki et al. (PACT '11), Callahan et al. (SC '88), Allen & Kennedy (TOPLAS),
-  Polly (Grosser et al., PPL '12).
-* **Vector math**: SLEEF (Shibata & Petrogalli, TPDS '20, ``arXiv:2001.09258``).
-* **Measurement methodology**: Hoefler & Belli (SC '15, DOI ``10.1145/2807591.2807644``), Mytkowicz et al.
-  (ASPLOS '09, DOI ``10.1145/1508244.1508275``), Curtsinger & Berger (ASPLOS '13, DOI
-  ``10.1145/2451116.2451141``).
+* **Vectorization:** Callahan et al. (SC '88), Allen & Kennedy (TOPLAS), Maleki et al. (PACT '11), Polly (Grosser et
+  al., PPL '12).
+* **Vector math:** SLEEF (Shibata & Petrogalli, TPDS '20, ``arXiv:2001.09258``).
+* **Measurement:** Mytkowicz et al. (ASPLOS '09, DOI ``10.1145/1508244.1508275``), Curtsinger & Berger (ASPLOS '13,
+  DOI ``10.1145/2451116.2451141``), Hoefler & Belli (SC '15, DOI ``10.1145/2807591.2807644``).

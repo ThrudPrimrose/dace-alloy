@@ -4,41 +4,51 @@
 
 ## Unreleased
 
-- **DaCe is an extra** *(breaking)*: install `dace-alloy[dace-extended]` (every feature) or `dace-alloy[dace]` (spcl's
-  DaCe: the ISA lookup and the C frontend). The other features name the extra they need.
-- **Errors in place of silent defaults** *(breaking)*: the tile backends refuse node properties they do not compute
-  (`alpha`, `beta`, transposes, a reduction's start value, scan segments, communicators) and, on Tensix, a computation
-  beside a matrix product or collective and a root other than 0. SoftHier programs check their inputs by name, shape and
-  type. Speculative mode raises `Unverifiable` when it has no inputs to verify on: without a manifest
-  the DaCe build plugin needs the `bench` extra, and it refuses a program whose inputs have a domain (`sqrt`, `log`).
-  A GPU SDFG refuses CPU sweep arguments. A crash of Alloy's timing fails the bench episode.
-- **Removed environment variables** *(breaking)*: `ALLOY_BUDGET_SCALE`, `ALLOY_RESUME_DIR`, `ALLOY_MEMORY_DEVICES` and
-  `ALLOY_SLEEF_PREFIX`. `api.generate` still resumes in an `out` folder used before.
-- **Shared tile gate**: the programs both tile backends are tested on moved to `alloy/gate/`.
-- **Evals**: `evals/run.sh SKILL` grades a skill page on its cases.
-- **Tile backends**: SoftHier reads its architecture from `softhier.toml` and registers its expansions through one
-  function. Tensix generates one and several outputs on one path, and takes the tt-metal version explicitly.
-- **dace-extended 1.2.0**: SoftHier keeps a block's copy as one 2D DMA, which the 1.2.0 vectorizer would split into
-  rows, and an array shorter than one tile is refused by name.
-- **hpcagent-bench 1.2.1** *(breaking)*: the plugin declares plugin API 2, which older bench releases refuse.
-- **Verification**: a child that ended well no longer counts as crashed when two threads ask for its exit status (exit
-  code 255). Speculative mode runs all its picks together in one program and falls back to the defaults if that fails,
-  and the report says why. A resumed sweep compiles again when a compiler was replaced in place.
-- **Linking**: a scope's private vector library (SLEEF, ArmPL) no longer takes over the calls of a scope on glibc's
-  libmvec, and `best/Makefile` keeps it private as the verified build does.
-- **Tensix refuses** what its kernels do not compute: a computation beside the tile body, loops and branches, a part of
-  an array, a sum onto the old output, element types float32 cannot hold, a collective over some of the rows or
-  another rank's row, and a copy beside a matrix product or a collective. `C = A @ B` multiplies in that order whatever
-  order the arrays are declared in.
-- **SoftHier max and min scans** (wrong results before): the first cluster's share came out as that share's final
-  maximum or minimum in every element. They also keep a NaN now.
-- **SoftHier refuses** an int32 compare with a fraction and a collective between two element types. Both tile backends
-  refuse a library node that accumulates into its output. The simulator check fails a result that is NaN on one side
-  only, and every row was measured again.
-- **Fixes**: an installed Alloy answers `python -m alloy.isa model` and builds the tt-metal pages, whose files were
-  missing from the wheel. A reference run with a manifest is reported as `reference`. The plugin's
-  install step leaves an Alloy installed from PyPI alone. A CUDA or HIP answer that needs a library names its path.
-- **Released dependencies**: dace-extended, dace-relayout and hpcagent-bench come from PyPI, with no git pins.
+**Breaking changes**
+
+- **Choose a DaCe.** Install `dace-alloy[dace-extended]` for every feature. Install `dace-alloy[dace]` for the ISA lookup
+  and the C frontend on spcl's DaCe. Other features name the extra they need.
+- **hpcagent-bench 1.2.1.** The plugin uses plugin API 2. Older bench releases refuse it.
+- **Errors replace silent defaults.**
+  - The tile backends refuse node properties they do not compute.
+  - SoftHier programs check the name, shape and type of each input.
+  - Speculative mode raises `Unverifiable` when it has no inputs. Without a manifest, the DaCe build plugin needs the
+    `bench` extra. It refuses inputs with a restricted domain, as under `sqrt` or `log`.
+  - A GPU SDFG refuses CPU sweep arguments.
+  - A crash of Alloy's timer fails the bench episode.
+- **Four environment variables are gone:** `ALLOY_BUDGET_SCALE`, `ALLOY_RESUME_DIR`, `ALLOY_MEMORY_DEVICES` and
+  `ALLOY_SLEEF_PREFIX`. `api.generate` still resumes in an `out` folder it used before.
+- **Episode records use schema 3.** They drop `time_stubs`, which was always 0. `generate` includes the timings.
+
+**Wrong results fixed**
+
+- **SoftHier max and min scans** gave one value for the whole share of the first cluster. They also lost a NaN.
+- **Tensix** refuses programs it computed wrongly before:
+  - a computation or copy beside the tile body, a product or a collective,
+  - loops, branches and parts of an array,
+  - a sum onto the old output,
+  - types that float32 cannot hold,
+  - a collective over some of the rows, or with a root other than 0.
+- **Tensix products** keep the order of `A @ B`, whatever order declares the arrays.
+- **SoftHier** refuses an int32 compare with a fraction and a collective between two types.
+- **Both tile backends** refuse a node that adds to its old output.
+- **Math libraries.** A scope's private SLEEF or ArmPL no longer takes over another scope's `libmvec` calls.
+
+**Improvements**
+
+- **Verification.** Speculative mode runs all picks together. It returns to the defaults if that program fails, and the
+  report says why. A finished child process no longer counts as crashed.
+- **Resume.** Alloy builds again after a compiler changed in place.
+- **SoftHier on dace-extended 1.2.0.** A block copy stays one 2D transfer. Alloy refuses an array shorter than one tile.
+- **ISA pages.** The skill pages match the tables again. They had old error bounds and lacked the RVV f16 rows. A test now
+  compares them.
+- **Bench tools.** `alloy_reference` no longer offers to take HIP tasks, which it refuses.
+- **SoftHier gate.** `slurm.sh` replaces `ault.sh`. It takes the host, folder and image as arguments.
+- **Packaging.** The wheel contains the files behind `python -m alloy.isa model` and the tt-metal pages. Alloy, DaCe and
+  the bench all come from PyPI.
+- **Reports.** A reference run with a manifest says `reference`.
+- **GPU answers** name the path of a library they need.
+- **Documentation.** Every page is shorter and easier to read. `evals/run.sh SKILL` grades a skill page.
 
 ## 0.2.0 (2026-12-11)
 

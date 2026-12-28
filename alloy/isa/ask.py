@@ -1946,7 +1946,7 @@ def cb_dst_move(request: Request, op: str, tiles: int) -> Answer:
 
 def tensix_copy(request: Request, src: Operand, dst: Operand) -> Answer:
     """Whole tiles between DRAM (``global``, an interleaved buffer read through a ``TensorAccessor``) and a circular
-    buffer in the core's L1 (``shared``), in the spelling of tensixgen's reader and writer kernels: the reader reserves
+    buffer in the core's L1 (``shared``), in the spelling of the Tensix backend's reader and writer kernels: the reader reserves
     CB slots, reads tile pages over the NoC, waits on the read barrier, then pushes; the writer waits for the tiles,
     writes them, waits on the write barrier, then pops. No multicast and no core-to-core copy: an agent adds those."""
     nearest = (spell(src=Operand("global", "f32", (32, 32)), dst=Operand("shared", "f32", (32, 32))),

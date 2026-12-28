@@ -1,8 +1,10 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The front both tile backends share (softhiergen, tensixgen): a NumPy program's SDFG to tile nodes at the target's
-tile width. Each backend then places the arrays and expands the tile nodes to its own rows; :func:`lower` is the one
-entry point to both."""
+"""The entry point of both tile backends. :func:`lower` turns an SDFG into code for SoftHier or Tensix.
+
+:func:`front` runs first. It turns a NumPy program into tile nodes of the target's width. The backend
+(:mod:`alloy.targets.softhier.lower` or :mod:`alloy.targets.tensix.lower`) then places the arrays and expands the nodes.
+"""
 
 import math
 import numbers
@@ -30,7 +32,7 @@ if TYPE_CHECKING:
 
 
 class Unsupported(ValueError):
-    """A program or node a tile backend does not lower; the message says why. Each backend's refusal is one."""
+    """A backend cannot lower this program or node. The message says why."""
 
 
 #: The property values of DaCe's whole-array nodes that both backends compute. Any other value is refused by name, as

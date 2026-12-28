@@ -1,34 +1,68 @@
 <!-- Copyright 2026 ETH Zurich and the Alloy authors. SPDX-License-Identifier: GPL-3.0-or-later -->
 
-# agents: the agent studies on targets outside the training data
+# Agent Studies
 
-One runner (`run_agent.py`), one pair of help tools (`tools/`: `ask` is the Alloy ISA lookup, `docs` a vendor
-documentation tree), and one folder per study with its SPEC.md, tasks.json, briefs and judge.
+These studies ask one question: does Alloy help a language model write fast kernels? Each study picks a target that
+models have seen little of.
 
-| Study | Folder | Judge and timing | Where the episode runs |
+## Studies
+
+| Study | Target | How the judge times a kernel | Where the agent works |
 |---|---|---|---|
-| Tenstorrent Blackhole | `tensix/` (`agents/` and `rows/` as in alloy-tenstorrent) | `tensix/agents/host.py` on the card, median of 5 runs against ttnn's stock ops | ault (files only, no compiler); graded on the card by `tensix/export.sh` into alloy-tenstorrent and a push there (Daisytuner) |
-| SoftHier v1 | `softhier/` | `softhier/host.py` on GVSoC: simulated ns of the kernel call against a scalar reference kernel | ault, inside the SoftHier v1 image; the `run` tool is the judge itself |
-| GH200 (CUDA), MI300A (HIP), AVX-512 CPU (C) | `gh200/`, `mi300a/`, `avx512/` | `accel/host.py` on the target: median time of one call, against the float64 program | ault or Beverin (`e3_beverin.sh`), in the image of the target's compiler |
+| `tensix/` | Tenstorrent Blackhole | `tensix/agents/host.py` runs it 5 times on the card, against ttnn's stock operations | ault, without a compiler |
+| `softhier/` | SoftHier v1 | `softhier/host.py` simulates it on GVSoC, against a scalar kernel | ault, in the SoftHier image |
+| `gh200/`, `mi300a/`, `avx512/` | CUDA, HIP, C | `accel/host.py` takes the median time of one call | ault or Beverin, in the compiler's image |
 
-    python agents/run_agent.py TASK CONFIG OUT --endpoint ENDPOINT.json --study tensix|softhier|gh200|mi300a|avx512 --tokens 2500000
+`accel/host.py` compares results with a float64 program. `tensix/export.sh` copies Tensix kernels to the
+alloy-tenstorrent repository, where the card grades them.
+
+Each study folder holds the same files:
+
+- `SPEC.md` tells the agent the rules.
+- `tasks.json` lists the tasks.
+- `briefs/` holds the prompts.
+
+Do not edit these files after a study has run. Its results depend on the exact words.
+
+## Run One Agent
+
+```bash
+python agents/run_agent.py TASK CONFIG OUT --endpoint ENDPOINT.json --study softhier --tokens 2500000
+```
+
+`CONFIG` decides what help the agent gets:
 
 | Configuration | The agent has |
 |---|---|
 | `none` | the task only |
-| `docs` | the vendor documentation |
-| `docs-facts` | the vendor pages and Alloy's rows as text (SoftHier) |
-| `tool` | Alloy's `ask` |
-| `tool-nocheck`, `tool-raw` | `tool` without the sequence check, or without notes and code (SoftHier) |
-| `docs-score`, `tool-score` | `docs` or `tool`, and the judge's score of a submission |
+| `docs` | the vendor's documentation |
+| `docs-facts` | the documentation and Alloy's table rows as text (SoftHier only) |
+| `tool` | Alloy's `ask` tool |
+| `tool-nocheck` | `ask` without the sequence check (SoftHier only) |
+| `tool-raw` | `ask` without notes and code (SoftHier only) |
+| `docs-score`, `tool-score` | `docs` or `tool`, and the judge's score |
 
-Every configuration has 2.5M tokens per run. `python agents/test_run_agent.py` checks the runner itself, and CI runs it.
+The studies give every run 2.5 million tokens.
 
-`agents/e3.sh softhier|tensix|gh200|mi300a|avx512 ENDPOINT [TASKS...]` runs the whole E3 grid of one model (`MODEL`) for one study as one
-ault job, against a vLLM serve job's run folder or a hosted endpoint .json that names its keys by variable
-(`"key_env": "SWISSAI_RESEARCH_API_KEY*"`); its header says where the outputs go. `ENDPOINT=swissai` takes
-`endpoints/swissai-$MODEL.json` (`oss120b`, `qwen38`, `kimik31`, `glm53`), e.g.
-`MODEL=kimik31 agents/e3.sh softhier swissai`; the keys come from an owner-only file on ault (`KEYS_FILE`).
+## Run a Whole Study
 
-`softhier/baseline_ns.json`: the scalar reference's simulated time per task (ns), every reference passing the judge
-on GVSoC (ault jobs 921970, 922070, 922085, 11-23).
+```bash
+MODEL=kimik31 agents/e3.sh softhier swissai [TASKS...]
+```
+
+`e3.sh` submits one job on ault. The job runs every task and configuration 20 times for one model. The second argument names the
+model's endpoint. It can be:
+
+- the run folder of a vLLM serve job,
+- a `.json` file for a hosted endpoint,
+- `swissai`, which selects `endpoints/swissai-$MODEL.json`.
+
+An endpoint file never holds a key. It names the variable that does (`key_env`). The job reads the keys from a private
+file on ault (`KEYS_FILE`). The header of `e3.sh` lists the outputs. Use `e3_beverin.sh` on Beverin.
+
+## Other Files
+
+- `kestrel/` holds a small check with an invented tile interface for the MI300A.
+- `tools/` holds the two help tools: `ask` and `docs`.
+- `softhier/baseline_ns.json` holds the scalar kernels' simulated times in nanoseconds.
+- `test_run_agent.py` tests the runner. CI runs it.

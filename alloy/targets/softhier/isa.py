@@ -16,7 +16,6 @@ is installed, and ``record`` turns the harness's output from another machine int
 
 import argparse
 import dataclasses
-import datetime
 import functools
 import hashlib
 import json
@@ -27,12 +26,12 @@ import string
 import subprocess
 import sys
 import tempfile
-import tomllib
 
 from pydantic import ConfigDict
 from pydantic.dataclasses import dataclass
 
 from alloy.jsontype import Json
+from alloy.targets import verdicts as verdict_files
 from alloy.targets.softhier import harness as softhier_harness
 
 __all__ = ["ROWS_PATH", "Row", "Verdict", "build_line", "code", "digest", "rows", "verdicts"]
@@ -111,9 +110,8 @@ class Verdict:
     digest: str = ""
 
 
-@functools.lru_cache(maxsize=None, typed=True)
-def table(path: pathlib.Path = ROWS_PATH) -> Json:
-    return tomllib.loads(path.read_text())
+def table() -> Json:
+    return verdict_files.load(ROWS_PATH)
 
 
 def rows() -> tuple[Row, ...]:
@@ -188,7 +186,7 @@ def run_line() -> str:
 @functools.lru_cache(maxsize=1, typed=True)
 def pins() -> dict[str, str]:
     """softhier_pins.toml as the verdict file records it: one line per source."""
-    found = tomllib.loads(PINS_PATH.read_text())
+    found = verdict_files.load(PINS_PATH)
     gvsoc = found["gvsoc"]
     submodules = ", ".join(f"{name} {commit}" for name, commit in gvsoc["submodules"].items())
     return {
@@ -225,9 +223,8 @@ def digest(row: Row, dtype: str) -> str:
     return hashlib.sha256(json.dumps(checked).encode()).hexdigest()[:16]
 
 
-@functools.lru_cache(maxsize=None, typed=True)
 def recorded(path: pathlib.Path = VERDICTS_PATH) -> Json:
-    return tomllib.loads(path.read_text()) if path.is_file() else {}
+    return verdict_files.load(path) if path.is_file() else {}
 
 
 def verdicts(path: pathlib.Path = VERDICTS_PATH) -> dict[tuple[str, str], Verdict]:
@@ -312,10 +309,9 @@ def verdicts_text(found: list[Verdict], wrong: list[Verdict], run: str, image: s
     ]
     body = []
     for section, verdicts_ in (("verdicts", found), ("planted", wrong)):
-        for v in verdicts_:
-            fields = {"name": v.name, "dtype": v.dtype, "ok": v.ok, "rel": v.rel, "error": v.error or None,
-                      "digest": v.digest or None}  # fmt: skip
-            body += [f"[[{section}]]", *(f"{k} = {json.dumps(x)}" for k, x in fields.items() if x is not None), ""]
+        records = ({"name": v.name, "dtype": v.dtype, "ok": v.ok, "rel": v.rel, "error": v.error or None,
+                    "digest": v.digest or None} for v in verdicts_)  # fmt: skip
+        body += verdict_files.sections(section, records)
     return "\n".join(head + body)
 
 
@@ -325,9 +321,8 @@ def record(output: str, image: str = "") -> tuple[list[Verdict], list[Verdict]]:
     expected = len(harness_rows())  # waits run inside their issuers' programs
     if len(found) + len(wrong) != expected:
         raise RuntimeError(f"the harness gave {len(found) + len(wrong)} of {expected} verdicts")
-    today = datetime.datetime.now(datetime.UTC).date().isoformat()
-    VERDICTS_PATH.write_text(verdicts_text(found, wrong, today, image))
-    recorded.cache_clear()
+    VERDICTS_PATH.write_text(verdicts_text(found, wrong, verdict_files.today(), image))
+    verdict_files.load.cache_clear()
     verdicts_under.cache_clear()
     return found, wrong
 

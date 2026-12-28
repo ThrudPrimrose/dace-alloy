@@ -7,7 +7,6 @@ eval contract v2 by ``ttsim_host.py`` inside :data:`alloy.targets.tensix.isa.IMA
 import json
 import pathlib
 import shutil
-import subprocess
 import tempfile
 from dataclasses import dataclass
 
@@ -49,36 +48,20 @@ def parse(stdout: str) -> list[Verdict]:
 
 
 def run(folders: list[pathlib.Path], cache: pathlib.Path, image: str = tensix.IMAGE) -> list[Verdict]:
-    """The programs in ``folders`` (spelled for tt-metal 0.8x) on ttsim, in this order. The torch wheel the host needs
-    is cached under ``cache`` between runs."""
-    if shutil.which("docker") is None:
-        raise RuntimeError("docker is not on PATH: the programs run inside a tt-metal image")
+    """The programs in ``folders`` (spelled for tt-metal 0.8x) on ttsim, in this order."""
     library = tensix.ttsim(cache)
-    wheels = cache / "uv"
-    wheels.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="alloy_tensixgen_", dir=cache) as tmp:
         work = pathlib.Path(tmp)
         shutil.copy(HOST, work / "ttsim_host.py")
+        harness = work / tensix.HARNESS.relative_to(tensix.HERE.parents[2])  # the host imports it by its full name
+        harness.parent.mkdir(parents=True)
+        shutil.copy(tensix.HARNESS, harness)
         names = []
         for folder in folders:
             shutil.copytree(folder, work / "programs" / folder.name)
             names.append(f"/work/programs/{folder.name}")
-        script = (
-            "set -e; source /opt/venv/bin/activate; "
-            "cp $(python3 -c 'import ttnn,os;print(os.path.dirname(ttnn.__file__))')"
-            "/tt_metal/soc_descriptors/blackhole_140_arch.yaml /sim/soc_descriptor.yaml; "
-            "(python3 -c 'import torch' 2>/dev/null || uv pip install -q --python /opt/venv/bin/python3 torch "
-            "--index-url https://download.pytorch.org/whl/cpu); "
-            f"python3 /work/ttsim_host.py {' '.join(names)}"
-        )
-        done = subprocess.run(
-            ["docker", "run", "--rm", "--memory", MEMORY, "-v", f"{library.parent}:/sim", "-v", f"{work}:/work",
-             "-v", f"{wheels}:/uvcache", "-e", "UV_CACHE_DIR=/uvcache",
-             "-e", "TT_METAL_SIMULATOR=/sim/libttsim.so", "-e", "TT_METAL_SLOW_DISPATCH_MODE=1",
-             # ttsim does not model SFPLOADMACRO; tt-metal then takes its plain SFPU path
-             "-e", "TT_METAL_DISABLE_SFPLOADMACRO=1", image, "bash", "-c", script],
-            capture_output=True, text=True, check=False, timeout=TIMEOUT,
-        )  # fmt: skip
+        command = f"PYTHONPATH=/work python3 /work/ttsim_host.py {' '.join(names)}"
+        done = tensix.in_image(library, work, command, image, MEMORY, TIMEOUT)
         for folder in folders:  # a gate case's outputs (ttsim_host.py: inputs.npz): got.npy, or got_<name>.npy each
             for got in (work / "programs" / folder.name).glob("got*.npy"):
                 shutil.copy(got, folder / got.name)

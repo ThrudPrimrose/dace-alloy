@@ -481,6 +481,15 @@ def test_the_skill_pages_render_from_the_table(tmp_path: pathlib.Path) -> None:
     assert "_ZGVdN4v_sin" in trans
 
 
+# Reproducer: kernels.md and rvv.md stayed behind the tables, with old error bounds and no f16 rows (49e3ca8)
+def test_the_shipped_skill_pages_are_the_rendered_ones(tmp_path: pathlib.Path) -> None:
+    from alloy.isa.render import DEFAULT_OUT, render
+
+    stale = [p.name for p in render(TABLE, tmp_path) if p.read_text() != (DEFAULT_OUT / p.name).read_text()]
+
+    assert stale == [], "run python -m alloy.isa.render"
+
+
 @pytest.mark.parametrize("name", ["_mm512_getexp_pd", "_mm512_getmant_pd", "svlogb_f64_x"])
 def test_the_exponent_and_mantissa_assists_help_log(name: str) -> None:
     """frexp's split is the range reduction of log; exp scales by 2^k instead (scalef, fexpa)."""

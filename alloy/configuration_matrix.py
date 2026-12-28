@@ -1,7 +1,10 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Typed view of ``configuration_matrix.toml``: :func:`load` validates the file against pydantic models, which refuse
-unknown or missing keys and wrong types, then checks that every cross reference names a declared entry."""
+"""The compilers, flags and options Alloy tries, as typed objects.
+
+:func:`load` reads ``configuration_matrix.toml``. It refuses unknown keys, missing keys and wrong types. It also refuses
+a name that the file never declares.
+"""
 
 import dataclasses
 import functools

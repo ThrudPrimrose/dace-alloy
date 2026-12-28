@@ -1,7 +1,7 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Tensix data movement as copy, wait and sync nodes in the tile body, on the design of DaCe's ``InsertAsyncWaits``
-(the asynchronous TMA loads of the GPU backend) and the model softhiergen uses for iDMA.
+(the asynchronous TMA loads of the GPU backend) and the model the SoftHier backend uses for iDMA.
 
 Every tile the body loads from or stores to an array in DRAM (or its L1 shard) moves through a ``CopyLibraryNode``
 (the vectorizer's tile copies; a body that reads an array directly, a ``Reduce``, gets one). The copies are

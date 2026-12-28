@@ -23,7 +23,7 @@ from hpcagent_bench.spec import BenchSpec
 from alloy import gpu, gpu_build, machine
 from alloy.evaluate.verify import Verdict
 from alloy.gpu_build import GpuCandidate, GpuCompiler
-from alloy.hb_plugin import adapter
+from alloy.hb_plugin import adapter, episode
 from alloy.hb_plugin.adapter import (
     fast_size,
     faster_correct,
@@ -318,7 +318,7 @@ def test_a_speculative_gpu_episode_whose_shapes_fail_records_the_fallback(monkey
 
     assert sut is BASE
     ((schema, data),) = kept
-    assert isinstance(data, dict) and (schema, data["mode"]) == (2, "gpu-speculative")
+    assert isinstance(data, dict) and (schema, data["mode"]) == (episode.SCHEMA, "gpu-speculative")
     assert data["scopes"] == [
         {"symbol": "program", "reference": "pipeline", "chosen": "none", "note": "dropped: no compiler report",
          "axes": {}, "search": None}
@@ -404,3 +404,15 @@ def test_a_kernels_manifest_is_found_where_its_folder_and_module_names_differ() 
     sut = adapter.manifest_of(spec, Precision.FP64)
 
     assert sut.path.name == "ls3df_rayleigh_ritz_rotation.yaml"
+
+
+# Reproducer: alloy_reference told the agent that it answers HIP tasks, which the judge refuses (49e3ca8)
+def test_only_the_modes_that_take_gpu_code_offer_it() -> None:
+    from hpcagent_agent.tools import registry
+
+    from alloy.hb_plugin.tools.alloy import GPU_NOTE, MODES
+
+    told = {mode: registry.REGISTRY[f"alloy_{mode}"].spec for mode in MODES}
+
+    offering = {mode for mode, spec in told.items() if isinstance(spec, registry.Spec) and GPU_NOTE in spec.description}
+    assert offering == {"profile", "speculative"}

@@ -2,9 +2,12 @@
 
 # Lowering Tile Library Nodes with Alloy
 
-A DaCe transformation that tiles a kernel emits tile library nodes: a `CopyLibraryNode` that moves a tile between
-memories and a `TileMMA` that computes `C = A @ B + C` on tiles. This page lowers both nodes of one SDFG, the
-2D-blocked float16 GEMM of [blocked_gemm.py](blocked_gemm.py), on each target Alloy knows.
+DaCe describes tiled kernels with tile library nodes. This page shows how Alloy turns two of them into code:
+
+- A `CopyLibraryNode` moves a tile between two memories.
+- A `TileMMA` computes `C = A @ B + C` on tiles.
+
+[blocked_gemm.py](blocked_gemm.py) uses both nodes in a blocked float16 matrix product:
 
 ```
 map blocks (i, j):                      # one C block per iteration
@@ -16,21 +19,24 @@ map blocks (i, j):                      # one C block per iteration
     C[i, j] = CopyLibraryNode(c)        # store_c
 ```
 
-Alloy lowers in two ways: `tilelower.lower` rewrites an SDFG into target code, and `isa.ask` answers one tile node at a time.
+Alloy offers two ways:
 
-| Target | How | Copy | MMA |
+- **`tilelower.lower` rewrites the SDFG.** It returns the finished code of the whole program.
+- **`isa.ask` and `isa.ask_all` answer one node or a few.** They return the instructions, the host setup and code to
+  paste. They leave the SDFG alone.
+
+| Target | Call | Copy | MMA |
 | --- | --- | --- | --- |
-| SoftHier v1 | `tilelower.lower` rewrites the SDFG and emits C++ | iDMA | RedMulE |
-| NVIDIA sm90 (GH200) | `isa.ask_all` answers the nodes as one kernel | TMA | `wgmma` |
+| SoftHier v1 | `tilelower.lower` | iDMA | RedMulE |
+| NVIDIA sm90 (GH200) | `isa.ask_all` | TMA | `wgmma` |
 | AMD gfx942 (MI300A), gfx90a (MI250X) | `isa.ask_all` | `global_load` + LDS store | MFMA |
 | Tenstorrent Tensix | `tilelower.lower` on a NumPy program, or `isa.ask` | reader kernel into a circular buffer | `matmul_tiles` |
 | Arm SME, AVX-512, AVX2, NEON, SVE | `isa.ask` | vector loads | `svmopa` / FMA |
 
-`tilelower.lower` changes the SDFG. `ask` and `ask_all` change nothing: they return the instructions, the host
-setup, the code to paste, and how that code was checked (`run` against a reference, `compiled`, or `unverified`).
-A request a target cannot take comes back `infeasible` with the reason and the nearest request it can take.
+Every answer says how Alloy checked it: `run` against a reference, `compiled`, or `unverified`. An `infeasible` answer
+gives the reason and the nearest request that works.
 
-## 1. SoftHier: lower the SDFG
+## 1. SoftHier: Lower the SDFG
 
 ```python
 from alloy import tilelower
@@ -39,7 +45,8 @@ from blocked_gemm import SHAPE, blocked_gemm
 unit = tilelower.lower(blocked_gemm(**SHAPE), "softhier")   # C++ source
 ```
 
-Each node of the K loop becomes one engine call, followed by its wait and a cluster barrier:
+Each node in the K loop becomes one engine call. Alloy adds a wait and a cluster barrier after each call. The listing
+leaves them out:
 
 ```cpp
 for (int __it = __cid; __it < 16; __it += 4) {               // the 16 C blocks over 4 clusters
@@ -53,7 +60,7 @@ for (int __it = __cid; __it < 16; __it += 4) {               // the 16 C blocks 
 }
 ```
 
-Run it on GVSoC:
+Run the program on GVSoC:
 
 ```bash
 python examples/blocked_gemm.py out/gemm         # write the program folder
@@ -61,14 +68,17 @@ out/gemm/build_run.sh                            # build and simulate
 python examples/blocked_gemm.py out/gemm check   # compare C with A @ B
 ```
 
-On SoftHier v1 the check prints `C matches A @ B; 27355 cycles`.
+The check prints `C matches A @ B; 27355 cycles`.
 
-## 2. GPUs: ask for each node
+## 2. GPUs: Ask for Each Node
 
-On a GPU Alloy answers each tile node with a checked instruction sequence. A node becomes a `Request`: its memlet
-gives the operand's element type and tile shape, and the caller says where the tile lives (`global`, `shared`,
-`register`) and the layout and swizzle the target reads.
-[tile_isa.py](tile_isa.py) builds the requests from the SDFG's memlets:
+Describe each node as a `Request`:
+
+- The node's memlet gives the element type and the tile shape.
+- You choose where the tile lives: `global`, `shared` or `register`.
+- You choose the layout and the swizzle.
+
+[tile_isa.py](tile_isa.py) builds these requests from the SDFG:
 
 ```python
 from alloy.isa.ask import Operand, Request, ask_all
@@ -82,8 +92,8 @@ for found in answer.answers:
     print(found.unit, [step.spelling for step in found.steps])
 ```
 
-`ask_all` checks the requests as one kernel: the copy fills the MMA's `a`, and the answer lists the waits and fences
-between them.
+`ask_all` treats the requests as one kernel. Here the copy fills the `a` of the MMA. The answer lists the waits and
+fences between the two.
 
 ### NVIDIA sm90: TMA and wgmma
 
@@ -102,15 +112,20 @@ mma on warpgroup:
   store: each thread writes its 32 accumulators as float2 pairs
 ```
 
-The answer's setup names the host side: the tensor map (`cuTensorMapEncodeTiled`, box `{64, 64}`, `SWIZZLE_128B`),
-a 1024-byte-aligned shared tile, the mbarrier, and the build line (`nvcc -gencode arch=compute_90a,code=sm_90a`).
-Its code is Alloy's `alloy_tma_load_2d`, `alloy_tma_store_2d` and `alloy_wgmma` functions
-([alloy_tile_sm90.cuh](../alloy/isa/alloy_tile_sm90.cuh)).
+The answer also tells you what to set up:
+
+- Create a tensor map with `cuTensorMapEncodeTiled`, box `{64, 64}` and `SWIZZLE_128B`.
+- Align the shared tile to 1024 bytes.
+- Initialize the mbarrier.
+- Build with `nvcc -gencode arch=compute_90a,code=sm_90a`.
+
+The code calls `alloy_tma_load_2d`, `alloy_tma_store_2d` and `alloy_wgmma`.
+[alloy_tile_sm90.cuh](../alloy/isa/alloy_tile_sm90.cuh) defines them.
 
 ### AMD CDNA: LDS and MFMA
 
-The same requests with target `gfx942` (MI300A) or `gfx90a` (MI250X) and an XOR swizzle on the shared tile
-(`row_major:xor:8`):
+Change two things in the requests. Set the target to `gfx942` (MI300A) or `gfx90a` (MI250X). Give the shared tile an XOR
+swizzle (`row_major:xor:8`):
 
 ```
 $ python examples/tile_isa.py gfx942
@@ -125,12 +140,12 @@ mma on mfma:
   store: accumulator g of a lane is D[8 * (g / 4) + 4 * (lane / 32) + g % 4][lane % 32], 16 per lane
 ```
 
-The code is in [alloy_tile_cdna.hip.h](../alloy/isa/alloy_tile_cdna.hip.h), built with
-`hipcc --offload-arch=gfx942`. Element types: f16, bf16, FP8 (gfx942 only) and f64.
+[alloy_tile_cdna.hip.h](../alloy/isa/alloy_tile_cdna.hip.h) holds the code. Build it with
+`hipcc --offload-arch=gfx942`. It supports f16, bf16 and f64. The gfx942 also supports FP8.
 
-### Other targets
+### Other Targets
 
-The same `mma` request on the other targets, from the command line:
+You can ask from the command line too:
 
 ```bash
 python -m alloy.isa ask tensix mma --a tile_register:bf16:64x64 --b tile_register:bf16:64x64 --c tile_register:bf16:64x64
@@ -138,14 +153,16 @@ python -m alloy.isa ask sme mma --a global:f32:64x64:col_major --b global:f32:64
 python -m alloy.isa ask avx512 mma --a global:f32:64x64 --b global:f32:64x64 --c global:f32:64x64
 ```
 
-Tensix answers `matmul_tiles` per 32 x 32 tile (checked on `ttsim`), SME `svmopa` outer products into ZA, AVX-512
-broadcast FMAs. A request in the wrong space or type is refused with the fix, for example
-`tensix mma reads a from tile_register, not shared`.
+- Tensix answers with `matmul_tiles` on 32 x 32 tiles.
+- SME answers with `svmopa` outer products into ZA.
+- AVX-512 answers with broadcast FMAs.
 
-## 3. Tensix: lower a NumPy program
+Alloy refuses a wrong space or type and names the fix, for example `tensix mma reads a from tile_register, not shared`.
 
-Tensix takes no tile nodes placed by hand. `tilelower.lower` takes the whole program and returns its reader,
-compute and writer kernels:
+## 3. Tensix: Lower a NumPy Program
+
+Tensix accepts no tile nodes that you placed. Pass the whole program to `tilelower.lower` instead. It returns three
+kernels: a reader, a compute kernel and a writer.
 
 ```python
 import pathlib
@@ -161,8 +178,8 @@ program = tilelower.lower(matmul.to_sdfg(simplify=True), "tensix")
 program.write(pathlib.Path("out/matmul"))   # reader.cpp, compute.cpp, writer.cpp, config and descriptor
 ```
 
-The reader streams A's row of tiles and B's column of tiles into two circular buffers. The compute kernel accumulates
-each 32 x 32 tile of C in DST:
+The reader streams a row of A's tiles and a column of B's tiles into two circular buffers. The compute kernel adds up
+each tile of C in the DST registers:
 
 ```cpp
 for (uint32_t t = 0; t < num_tiles; ++t) {          // this core's tiles of C
@@ -173,12 +190,14 @@ for (uint32_t t = 0; t < num_tiles; ++t) {          // this core's tiles of C
 }
 ```
 
-The CI job runs this program on `ttsim` as a case of the shared gate.
+CI runs this program on the `ttsim` simulator.
 
-## Shapes and checks
+## Shapes and Checks
 
-- GPU tiles are 64 x 64 per thread block (sm90 also 128 x 128). A larger C is a grid of blocks, and the answer says
-  so. K runs in blocks of 128 bytes of a row (64 f16 or 128 FP8 values).
-- A shape that is not a whole number of blocks is refused with the nearest shapes and the padding fix.
-- Without `verify=False`, `ask` and `ask_all` compile the tile program and run it against a reference when the host
-  has the device. Otherwise the check reads `compiled` or `unverified`.
+- **Tile size.** One GPU thread block computes a 64 x 64 tile. The sm90 also supports 128 x 128. Use a grid of blocks for
+  a larger C.
+- **K size.** K runs in blocks of 128 bytes. One block holds 64 f16 values or 128 FP8 values.
+- **Other shapes.** Alloy refuses a shape that needs a partial block. It names the nearest shapes and the padding that
+  fixes it.
+- **Checks.** `ask` and `ask_all` compile and run the code when your machine has the device. Pass `verify=False` to skip
+  this.

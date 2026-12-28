@@ -50,7 +50,7 @@ No covered ISA has a vector `exp`, `sin` or `cos` instruction. Two commands cove
   `acos`, `sinh`, `cosh`, `tanh`. Each function has a ladder of rungs from weighted Remez fits: `strict` (libm's special
   values through one cold branch; a compile error under `-ffast-math`), `relaxed` (no branch, finite inputs in a
   stated range), up to three `mid` rungs, and `fast`. `strict` buys special values and domain, not digits: sin f64
-  `strict` is 2.58 ulp, `relaxed` 1.61. Which `mid` rungs exist differs per function and dtype, so ask by bound:
+  `strict` is 2.6 ulp, `relaxed` 1.55. Which `mid` rungs exist differs per function and dtype, so ask by bound:
   `--max-ulp N` or `--max-abs E` returns the cheapest rung that holds it. Every answer also names the library
   calls it replaces (glibc libmvec `_ZGVeN8v_sin`, SLEEF `Sleef_sind8_u10avx512f`, SVML `__svml_sin8`).
 - **`tiers`** lists bare polynomials on the reduced domain (Taylor and Chebyshev, absolute error), without the

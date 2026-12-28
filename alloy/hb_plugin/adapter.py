@@ -1,7 +1,7 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Alloy on HPCAgent-Bench: Alloy builds and verifies every scope's candidates, the judge times each as a
-``/profile`` stub, and the chosen library is scored once with ``/score``."""
+"""Alloy on HPCAgent-Bench: Alloy builds, verifies and times every scope's candidates. The judge scores the
+chosen library once with ``/score``."""
 
 import atexit
 import hashlib
@@ -94,14 +94,13 @@ def record_episode(
     task: Task,
     started: float,
     generate: float = 0.0,
-    time_stubs: float = 0.0,
     score: float = 0.0,
     stubs: int = 0,
     scopes: tuple[EpisodeScope, ...] = (),
 ) -> None:
     """Keep the episode's record (:mod:`alloy.hb_plugin.episode`) through ``keep``. ``started`` is the episode's
     ``time.monotonic()`` start, ``stubs`` the stub timings it took, ``scopes`` every scope's record."""
-    seconds = EpisodeSeconds(generate, time_stubs, score, time.monotonic() - started)
+    seconds = EpisodeSeconds(generate, score, time.monotonic() - started)
     keep_episode(keep, episode(mode, task.kernel, seconds, stubs, scopes))
 
 
@@ -358,7 +357,6 @@ def optimize(
         task,
         started,
         generate,
-        0.0,
         score,
         sum(map(len, timed.values())),  # every variant the timer measured, the reference among them
         scope_records(result, matrix, delivered, timed),
@@ -421,7 +419,7 @@ def speculative(
     # every deliver builds the same .so path, so the returned library is built last
     submission = delivery(task, spec, pipeline, linker, delivered, deliver)
     records = scope_records(result, matrix, delivered)
-    record_episode(keep, Mode.SPECULATIVE.value, task, started, generate, 0.0, score, 0, records)
+    record_episode(keep, Mode.SPECULATIVE.value, task, started, generate, score, 0, records)
     return submission
 
 

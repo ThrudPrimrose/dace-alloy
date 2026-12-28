@@ -1,6 +1,6 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The gate both tile backends share (softhiergen on GVSoC, tensixgen on ttsim): a NumPy program with its inputs and
+"""The gate both tile backends share (SoftHier on GVSoC, Tensix on ttsim): a NumPy program with its inputs and
 its NumPy reference, and the check of an output against that reference."""
 
 import math
@@ -10,7 +10,7 @@ from dataclasses import dataclass
 import dace
 import numpy
 
-#: Arrays a program takes, by name (a NumPy scalar for a scalar argument), as softhiergen.program takes them.
+#: Arrays a program takes, by name (a NumPy scalar for a scalar argument), as alloy.targets.softhier.lower.program takes them.
 Inputs = Mapping[str, numpy.ndarray | numpy.generic]
 
 

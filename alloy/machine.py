@@ -1,6 +1,9 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The CPUs Alloy runs on: one hardware thread per physical core, never an SMT sibling."""
+"""What Alloy knows about this machine: cores, caches, memory, clocks and GPUs.
+
+Alloy uses one hardware thread per physical core. It never uses two threads of one core.
+"""
 
 import functools
 import json

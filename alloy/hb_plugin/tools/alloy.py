@@ -32,7 +32,8 @@ MODES = {
     "defaults, nothing swept: the starting point to edit. Answers with the folder of sources and a Makefile (run "
     "`make` to build the library, then submit it) and each scope's compiler and flags.",
 }
-#: Appended on a HIP task, where either mode answers with the GPU form.
+#: Told of the modes that take a HIP task. They answer with the GPU form.
+GPU_MODES = frozenset({"profile", "speculative"})
 GPU_NOTE = (
     " On a HIP task: the kernel's HIP host and device sources with each device map at the threadblock its compiler "
     "report ranks first, to submit as a source pair, and the path of the ranked shapes per map."
@@ -83,7 +84,7 @@ def poster(mode: str) -> Callable[[dict[str, Any]], dict[str, Any]]:
 
 for mode, description in MODES.items():
     name = f"alloy_{mode}"
-    told = description + GPU_NOTE
+    told = description + (GPU_NOTE if mode in GPU_MODES else "")
     spec = Spec(told, NoArgs, f"- `{name}` -- {told}", HINTS)
     tool(spec=spec, core=False, name=name)(poster(mode))
 

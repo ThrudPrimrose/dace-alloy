@@ -1,77 +1,30 @@
 .. Copyright 2026 ETH Zurich and the Alloy authors.
 .. SPDX-License-Identifier: GPL-3.0-or-later
 
-Cross-ISA Lookup (``alloy.isa``)
-================================
+ISA Lookup (``alloy.isa``)
+==========================
 
-:mod:`alloy.isa` is an execution-checked reference for writing low-level vector, GPU, and tile code. It maps
-abstract mathematical operations to target-specific intrinsics, math kernels, costs, loop skeletons, and
-logical-data lowering plans via ``python -m alloy.isa`` (or the ``alloy_isa`` MCP/bench tool).
+:mod:`alloy.isa` tells you which instruction performs an operation. It gives you code, its cost and its error. It also
+tells you who checked the answer.
 
-Supported Targets
------------------
+Use it from the shell with ``python -m alloy.isa``. Agents use it as the ``alloy_isa`` tool.
 
-* **CPU SIMD** (``alloy/isa/intrinsics.toml``): abstract ops (:mod:`alloy.isa.ops` — loads/stores, gather/scatter,
-  arithmetic, FMA, sqrt, comparisons, select, bitwise/shifts, reductions, prefix scans, mask generation, and math
-  functions) across **AVX2**, **AVX-512**, **NEON**, **SVE**, and **RVV**, plus hardware assists and
-  compile-verified loop schedule skeletons.
-* **Math kernels** (``alloy/isa/mathkernels.toml``): minimax (Remez) polynomial ladders (``strict``, ``relaxed``,
-  ``mid*``, ``fast``) for transcendental math functions, selectable by ``--max-ulp`` or ``--max-abs``, plus
-  scalar C renderings for compiler auto-vectorization and reference Taylor/Chebyshev tiers.
-* **Instruction costs** (``alloy/isa/costs.toml``): ``llvm-mca`` uops, latency, and reciprocal throughput
-  (modelled on Zen 4 for x86 and Neoverse V2 for Arm, exposing microarchitectural effects such as double-pumped
-  512-bit execution).
-* **CUDA & HIP** (``alloy/targets/simt/``): per-thread math/memory intrinsics and warp/wavefront collectives
-  highlighting dialect differences (32-lane masked ``__shfl_down_sync`` vs. 64-lane unmasked ``__shfl_down``),
-  plus GPU matrix tile kernels (Hopper ``wgmma`` and CDNA2/CDNA3 ``mfma`` across f16, bf16, and FP8 OCP/FNUZ).
-* **Arm SME** (``alloy_tile_sme.h``): streaming outer-product ``ZA`` tile kernels with ``svwhilelt`` predication.
-* **Tenstorrent Tensix** (``alloy/targets/tensix/``): 32x32 DST-tile FPU/SFPU operations, math-fidelity rules
-  (``HiFi2``/``HiFi3``), tt-metal 0.6x/0.8x API differences, and card-checked SFPI ``exp``/``log`` rungs.
-* **SoftHier v1** (``alloy/targets/softhier/``): Spatz RVV arithmetic/reductions, iDMA 1D/2D/remote transfers,
-  RedMulE f16 MMA, and cluster/global barriers verified on GVSoC.
+First Queries
+-------------
 
-Execution Verification
-----------------------
+Ask for one operation:
 
-``lookup`` compiles and runs each candidate intrinsic or recipe on test lanes against a scalar reference (natively
-or under QEMU when available) and checks disassembly for the expected mnemonic. Rows that cannot execute on the
-host are clearly labelled ``unverified``; failed checks emit no spelling to stdout. GPU, Tensix, and SoftHier
-verdicts are recorded in ``*_verified.toml`` tables.
+.. code-block:: text
 
-CLI Commands
-------------
+   $ python -m alloy.isa lookup avx512 add f64
+   avx512/f64/add: v[j] = a[j] + b[j]  (8 lanes)
+     intrinsic: _mm512_add_pd(a, b) -> v
+     masked:    _mm512_mask_add_pd(src, k, a, b)
+     mnemonic:  vaddpd
+     cost:      znver4 (llvm-mca): vaddpd %zmm15, %zmm0, %zmm0: latency 3, 1 cycles each in a stream, 1 uop(s)
+   verified: compiled kernel; ...
 
-.. list-table::
-   :header-rows: 1
-   :widths: 35 65
-
-   * - Command
-     - Description
-   * - ``lookup <isa> <op> <dtype>``
-     - Return verified intrinsic/recipe, ``llvm-mca`` cost, and check status (``--json`` for structured output)
-   * - ``reverse <name>``
-     - Explain what an intrinsic, mnemonic, or SDK/API symbol computes
-   * - ``assist <name>``
-     - Explain a target hardware assist instruction
-   * - ``kernel <isa> <fn> <dtype>``
-     - Emit a precision-bounded math kernel (``--max-ulp`` / ``--max-abs``)
-   * - ``tiers <fn>`` / ``time <isa> <fn> <dtype>``
-     - Inspect polynomial accuracy tiers or benchmark rungs against ``libm`` / ``libmvec``
-   * - ``schedule <isa>`` / ``skeleton <isa> <sched> <dtype>``
-     - List valid loop schedules or emit a compiled C loop skeleton
-   * - ``validate [<isa> <op> <dtype>]``
-     - Execute validation checks across runnable rows
-   * - ``ask <target> <op> ...`` / ``ask-all``
-     - Lower a logical-data operation (``space:dtype:shape[:layout]``) into target steps or report exact shape/layout fixes
-   * - ``tile`` / ``limits`` / ``model`` / ``host`` / ``ops`` / ``isas``
-     - Query matrix tile kernels, on-chip memory budgets, abstract memory model, and host capabilities
-
-Logical-Data Queries (``ask``)
-------------------------------
-
-``ask`` accepts logical operands (``space:dtype:shape[:layout[:swizzle]]``, optionally with ``dace-relayout``
-JSON layouts) and lowers ``load``, ``store``, ``copy``, elementwise ops, math functions, reductions, scans, and
-``mma`` into target block multiples:
+Ask for an operation on whole arrays:
 
 .. code-block:: text
 
@@ -80,14 +33,99 @@ JSON layouts) and lowers ``load``, ``store``, ``copy``, elementwise ops, math fu
      6 x vector: _mm512_add_ps
      ...
 
-When a shape is not a multiple of the target block (register width, 32x32 tile, or 128-byte GPU K-block), ``ask``
-reports the nearest feasible shapes and the target's remainder strategy (masking, scalar tail, or padding).
+Commands
+--------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 60
+
+   * - Command
+     - It answers
+   * - ``lookup <isa> <op> <dtype>``
+     - Which intrinsic performs this operation?
+   * - ``reverse <name>``
+     - What does this intrinsic or mnemonic compute?
+   * - ``assist <name>``
+     - What does this helper instruction do, and which function does it help?
+   * - ``kernel <isa> <function> <dtype>``
+     - How do I compute ``sin`` or ``exp``? Set the error with ``--max-ulp`` or ``--max-abs``.
+   * - ``tiers <function>``
+     - Which polynomials exist, and how accurate are they?
+   * - ``time <isa> <function> <dtype>``
+     - Which kernel or library call is fastest on this machine?
+   * - ``schedule <isa>``
+     - Which loop forms does this ISA allow?
+   * - ``skeleton <isa> <schedule> <dtype>``
+     - How does such a loop look in C?
+   * - ``tile <target> gemm <m> <n> <k>``
+     - How do I multiply matrix tiles?
+   * - ``ask <target> <op> ...``
+     - How do I run this operation on arrays of this shape?
+   * - ``ask-all <target> ...``
+     - How do several operations work together in one kernel?
+   * - ``limits <target>``
+     - How much on-chip memory can I use?
+   * - ``validate [<isa> <op> <dtype>]``
+     - Do the table entries still hold on this machine?
+   * - ``model``, ``host``, ``ops``, ``isas``
+     - What does Alloy know, and what can this machine run?
+
+Targets
+-------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 75
+
+   * - Target
+     - Coverage
+   * - CPU vectors
+     - AVX2, AVX-512, NEON, SVE and RVV. The table holds memory, arithmetic, mask, reduction and scan operations.
+   * - Arm SME
+     - Matrix tiles in ``ZA``.
+   * - CUDA and HIP
+     - Math and memory calls of one thread, calls across a warp, and matrix tiles. The answer shows where the two
+       dialects differ.
+   * - Tensix
+     - Tile operations on the FPU and SFPU. The answer names the math fidelity and the tt-metal version.
+   * - SoftHier v1
+     - Vector operations, iDMA transfers, the float16 matrix unit and barriers.
+
+Math kernels come in levels. ``strict`` handles every input. ``relaxed`` needs finite inputs in a stated range. The
+``mid`` levels and ``fast`` trade accuracy for speed. Each level states its measured error.
+
+How Alloy Checks Answers
+------------------------
+
+* **CPU.** ``lookup`` compiles the code, runs it and compares the result with plain C. It uses QEMU for foreign
+  instruction sets. It also searches the machine code for the expected instruction.
+* **GPU, Tensix and SoftHier.** Alloy ships the results of earlier runs in ``*_verified.toml``. An edited row loses its
+  old result.
+* **No check possible.** The answer says ``unverified``.
+* **Failed check.** Alloy prints no code.
+
+Costs come from ``llvm-mca``. It models Zen 4 for x86, Neoverse V2 for Arm and SiFive X280 for RISC-V.
+
+Array Queries (``ask``)
+-----------------------
+
+Describe each array as ``space:dtype:shape[:layout[:swizzle]]``. The space says where the array lives, for example
+``vector``, ``global`` or ``shared``. You can also pass a ``dace-relayout`` layout as JSON.
+
+``ask`` supports loads, stores, copies, elementwise operations, math functions, reductions, scans and ``mma``. It
+returns the number of blocks, the instructions and the setup.
+
+``ask`` refuses a shape that does not fit the target's block. It then names the nearest shapes that fit. It also names
+the usual fix: a mask, a scalar loop or padding.
 
 Maintaining Tables
 ------------------
 
-1. Update ``intrinsics.toml`` (checked against compiler headers) and run ``python -m alloy.isa validate`` plus
-   ``tests/test_isa*.py``.
-2. Refresh derived tables with ``python helpers/isacost.py`` and ``python helpers/mathfit.py`` as needed.
-3. Regenerate skill pages via ``python -m alloy.isa.render``.
-4. Verify accelerator tables with ``python -m alloy.targets.<target>.isa verify``.
+Follow these steps after you change a table:
+
+1. Run ``python -m alloy.isa validate`` and ``pytest tests/test_isa*.py``.
+2. Run ``python helpers/isacost.py`` to update the costs.
+3. Run ``python helpers/mathfit.py`` if you changed a math kernel.
+4. Run ``python -m alloy.isa.render`` to update the skill pages. A test compares them with the tables.
+5. Run ``python -m alloy.targets.<target>.isa verify`` for a GPU, Tensix or SoftHier row.
