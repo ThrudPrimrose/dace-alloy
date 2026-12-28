@@ -2,12 +2,12 @@
 
 # Examples
 
-| File | What it shows | Run |
-| --- | --- | --- |
-| [tile_lowering.md](tile_lowering.md) | Lowering a tile copy and a `TileMMA` on SoftHier, NVIDIA sm90, AMD CDNA, Tensix and CPUs | read |
-| [blocked_gemm.py](blocked_gemm.py) | A 2D-blocked float16 GEMM built from DaCe tile nodes, lowered to SoftHier | `python examples/blocked_gemm.py [out/gemm [check]]` |
-| [tile_isa.py](tile_isa.py) | The same GEMM's copy and `TileMMA` answered on sm90, gfx942 and gfx90a | `python examples/tile_isa.py [target]` |
-| [two_scopes.py](two_scopes.py), [two_scopes.yaml](two_scopes.yaml) | The quick start: per-scope code generation with `api.generate` | see the [README](../README.md#quick-start) |
-| [reductions.py](reductions.py) | Reduction programs the tests generate code for | used by `tests/` |
+Install the checkout first with `uv sync --extra dev`. Run every example from the repository root.
 
-Run each from the repository root with the checkout's environment (`uv sync --extra dev`).
+| File | It shows | Run |
+| --- | --- | --- |
+| [two_scopes.py](two_scopes.py), [two_scopes.yaml](two_scopes.yaml) | how `api.generate` tunes two loop nests | the [quick start](../README.md#quick-start) |
+| [tile_lowering.md](tile_lowering.md) | how each target runs a tile copy and a `TileMMA` | read it first |
+| [blocked_gemm.py](blocked_gemm.py) | how to build a blocked float16 matrix product and lower it to SoftHier | `python examples/blocked_gemm.py [out/gemm [check]]` |
+| [tile_isa.py](tile_isa.py) | how GPUs run the same copy and `TileMMA` | `python examples/tile_isa.py [target]` |
+| [reductions.py](reductions.py) | reduction programs | the tests use them |

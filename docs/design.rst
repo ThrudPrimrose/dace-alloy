@@ -4,85 +4,108 @@
 Architecture & Design
 =====================
 
-Each outlined scope is compiled across a matrix of configurations, verified against a reference build, ranked by
-measurement (profile mode) or by a roofline model (speculative mode), and linked into one program.
+This page explains how Alloy turns one SDFG into one fast, checked program.
+
+Terms
+-----
+
+* A **scope** is one top-level loop nest. Alloy compiles each scope on its own.
+* A **candidate** is one way to build a scope: a compiler, its flags, a math library and a code form.
+* The **reference** is the scope's default build. Alloy checks every candidate against it.
+* A **manifest** describes a program's inputs, sizes and outputs.
 
 Entry Points
 ------------
 
-1. **Python** (:func:`alloy.api.generate`): modes ``profile``, ``speculative`` and ``reference``.
-2. **DaCe build plugin** (:mod:`alloy.dace_backend`): ``SDFG.compile()`` with ``compiler.build_plugin`` set to
-   ``alloy-speculative`` returns a normal ``CompiledSDFG``. An unchanged program reuses its build. Without a
-   manifest, the inputs to verify on are drawn from the SDFG, which needs the ``bench`` extra. A program whose inputs
-   have a domain raises :class:`~alloy.api.Unverifiable`.
-3. **HPCAgent-Bench plugin and MCP server** (``alloy/hb_plugin``, :mod:`alloy.mcpserver`): the modes and the ISA
-   lookup as tools.
-4. **Tile backends** (:doc:`tile_backends`): a separate path that lowers tile SDFGs to accelerators.
+Python
+   :func:`alloy.api.generate` takes an SDFG and an output folder. Its mode decides how Alloy picks:
 
-CPU Sweep Axes
+   * ``profile`` times the candidates. It needs a manifest.
+   * ``speculative`` predicts the fastest candidate.
+   * ``reference`` keeps the default builds.
+
+DaCe build plugin
+   :mod:`alloy.dace_backend` runs inside ``SDFG.compile()``. Set ``compiler.build_plugin`` to ``alloy-speculative``.
+   The call returns a normal ``CompiledSDFG``. Alloy reuses the build of an unchanged program. It draws the test
+   inputs from the SDFG, which needs the ``bench`` extra. It raises :class:`~alloy.api.Unverifiable` when an input has
+   a restricted domain, as under ``sqrt`` or ``log``.
+
+HPCAgent-Bench plugin and MCP server
+   ``alloy/hb_plugin`` and :mod:`alloy.mcpserver` offer the modes and the ISA lookup as tools.
+
+Tile backends
+   :doc:`tile_backends` lower a program to an accelerator. They do not use the sweep on this page.
+
+CPU Candidates
 --------------
 
-All CPU compilers, flags, and options live in ``alloy/configuration_matrix.toml`` (validated by
-:mod:`alloy.configuration_matrix`). Candidates are swept one factor at a time in staged passes:
+``alloy/configuration_matrix.toml`` lists every compiler, flag and option. Alloy changes one option at a time, in
+stages. It varies these axes:
 
-* **Languages & compilers**: C23 and C++20 across available compilers on ``PATH`` (``gcc``, ``clang``, ``icx``,
-  ``nvc``), linked against LLVM ``libomp`` so objects from different compilers share one OpenMP thread pool.
-* **Floating-point levels**: ``strict``, ``contract`` (FMA), ``reciprocal``, ``noerrno``, ``reassoc``
-  (reductions/scans only), and ``fast`` (finite inputs only). ``-ffast-math`` is kept per-TU and never passed on
-  the link line (avoiding ``crtfastmath.o`` global FTZ/DAZ).
-* **Threading**: OpenMP default plus a ``serial`` variant (``-fopenmp-simd``) for small workloads.
-* **Loop tails**: ``scalar_remainder``, ``masked_remainder``, ``full_mask`` (on masked ISAs such as AVX-512 and
-  SVE), and explicit ``sve_intrinsics`` via DaCe's SVE vectorizer.
-* **Vector math libraries & approximations**: ``libmvec``, SVML, and SLEEF/ArmPL (privatized via ``ld -r`` so
-  scopes can mix vector libraries without ``_ZGV*`` symbol collisions), plus scalar Remez approximation rungs
-  gated by interval-arithmetic range proofs (:mod:`alloy.heuristics.ranges`).
-* **Intrinsic tasklets**: rewrites admitted innermost elementwise or reduction loops into explicit checked SIMD
-  tasklets from ``alloy/isa/intrinsics.toml`` (:mod:`alloy.backend.intrinsics`).
-* **Staged pruning**: drops candidates that cannot alter generated code (e.g., tails/ISAs when no baseline loop
-  vectorized, FP levels without matching operations, duplicate object files) and records every prune reason in
-  the report (:mod:`alloy.heuristics.prune`).
+* **Compiler and language.** Alloy uses each of ``gcc``, ``clang``, ``icx`` and ``nvc`` it finds on ``PATH``, with C23
+  and C++20. All objects link LLVM's ``libomp``, so they share one thread pool.
+* **Floating-point level.** The levels are ``strict``, ``contract``, ``reciprocal``, ``noerrno``, ``reassoc`` and
+  ``fast``. Only reductions and scans use ``reassoc``. Only finite inputs allow ``fast``. Alloy never passes
+  ``-ffast-math`` to the linker, because that flag would flush denormals in the whole process.
+* **Threads.** A ``serial`` variant serves small loops.
+* **Loop tail.** The compiler handles the last elements with a scalar loop, a masked step or a full mask. On SVE,
+  DaCe can also write the loop with intrinsics.
+* **Math library.** Alloy tries ``libmvec``, SVML, SLEEF and ArmPL. It hides each library's symbols, so two scopes can
+  use two libraries.
+* **Math approximation.** Alloy offers a cheaper polynomial only when :mod:`alloy.heuristics.ranges` proves the
+  input range.
+* **Intrinsics.** :mod:`alloy.backend.intrinsics` rewrites simple inner loops with instructions from the checked
+  table.
 
-GPU Sweep Axes
+:mod:`alloy.heuristics.prune` drops a candidate that cannot change the code. The report gives the reason.
+
+GPU Candidates
 --------------
 
-:mod:`alloy.gpu` and :mod:`alloy.gpu_build` speculate and tune CUDA (``nvcc``) and HIP (``hipcc``) device maps:
+:mod:`alloy.gpu` tunes each device map for CUDA and HIP. It varies the thread-block shape and can use intrinsics.
 
-* Sweeps 1-D and 2-D thread-block shapes and optional intrinsic device-map renderings.
-* Ranks candidates compile-only by zero spills, occupancy / waves-per-SIMD, warp-aligned innermost extent, and
-  register pressure.
-* Profile mode runs per-map coordinate descent (:func:`~alloy.gpu.descend`) on top of speculative picks.
+* Alloy compiles every shape and reads the compiler's report.
+* It ranks a shape by spills, occupancy, warp alignment and register use.
+* Profile mode starts from these picks and times their neighbors (:func:`~alloy.gpu.descend`).
 
 Verification
 ------------
 
-Every CPU candidate is linked into the full program (keeping other scopes at reference builds) and executed in
-an isolated fork-server child on fuzzed draws (:mod:`alloy.evaluate.verify`):
+:mod:`alloy.evaluate.verify` puts one candidate into the full program. All other scopes keep their reference. A
+separate process runs the program on random inputs, so a crash cannot stop Alloy.
 
-* **Exact vs. band**: ``strict`` requires bit-exact output (unless the reference itself varies across OpenMP
-  team sizes/runs due to parallel reductions). Relaxed levels grade under HPCAgent-Bench's ``compare_arrays``
-  band plus the SDFG-derived accumulation floor :math:`\varepsilon_{\mathrm{acc}} \sqrt{l} \|y\|_\infty`.
-* **Race detection**: repeated calls and multiple OpenMP team sizes probe for lost updates in reductions.
+* A ``strict`` build must match the reference bit for bit. Alloy relaxes this rule when the reference itself varies
+  between runs, as a parallel sum does.
+* Other builds must stay inside HPCAgent-Bench's tolerance. Alloy widens it by the rounding error the SDFG implies,
+  :math:`\varepsilon_{\mathrm{acc}} \sqrt{l} \|y\|_\infty`.
+* Alloy repeats the calls with several thread counts. This exposes lost updates.
 
-Timing & Speculative Mode
--------------------------
+Picking the Winner
+------------------
 
-* **Profile mode** (:mod:`alloy.evaluate.timing`): wraps each scope entry with ``-Wl,--wrap`` timing hooks,
-  sizes working sets beyond the largest host cache, pins one thread per physical core, screens candidates in
-  resumable chunks, re-times top candidates on all physical cores, and requires non-overlapping confidence
-  intervals to beat the reference (:doc:`measurement`).
-* **Speculative mode** (:mod:`alloy.heuristics.predict`): estimates cycles per element from disassembly loops,
-  ``llvm-mca`` throughput/latency, measured sustained memory bandwidth, and OpenMP region overhead (when running
-  sizes are known), plus register-pressure-driven map fission (:mod:`alloy.heuristics.fission`). Replaces the
-  default only when the predicted gain exceeds ``timing.speculative_margin``. The picks then run together in one
-  program, and every scope keeps its default if that program fails verification.
+**Profile mode** times each scope inside the running program (:mod:`alloy.evaluate.timing`):
 
-Report Format
--------------
+1. It picks sizes larger than the last cache and pins one thread to each core.
+2. It times all candidates briefly. You can stop here and resume later.
+3. It times the best ones again on all cores.
+4. It keeps the reference unless a candidate wins clearly. :doc:`measurement` defines a clear win.
 
-:mod:`alloy.report` emits a schema-validated ``report.json`` and renders ``report.md`` containing:
+**Speculative mode** predicts each candidate's time (:mod:`alloy.heuristics.predict`):
 
-1. Host vectorization matrix (ISA x loop tail support).
-2. Outlined program control-flow tree (:mod:`alloy.frontend.tree`).
-3. Per-scope traits, candidate drop/prune reasons, and top-k ranked variants.
-4. Whole-program verdict matrix, selected compile/link commands (``best/Makefile``), and hand-optimization
-   guidance (:mod:`alloy.guidance`) for scopes left unvectorized or calling ``libm``.
+1. It finds the hot loops in the compiled code.
+2. ``llvm-mca`` estimates their cycles. Alloy adds the measured memory bandwidth and the cost of starting threads.
+3. It keeps the reference unless the predicted gain exceeds ``timing.speculative_margin``.
+4. It can split a loop that needs too many registers (:mod:`alloy.heuristics.fission`).
+
+Alloy then verifies all picks together. Every scope returns to its default if that program fails.
+
+Report
+------
+
+:mod:`alloy.report` writes ``report.json`` and ``report.md``. The report shows:
+
+1. which instruction sets and loop tails this machine supports,
+2. the program's control flow and its scopes,
+3. each scope's best candidates, and why Alloy dropped the others,
+4. the verdict on the whole program, and the build commands (``best/Makefile``),
+5. advice for scopes that do not vectorize or that call ``libm`` (:mod:`alloy.guidance`).

@@ -1,6 +1,6 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Alloy's one entry point: an SDFG in, every scope's candidates built, verified, timed and reported."""
+"""Alloy's main entry point. :func:`generate` takes an SDFG and picks the best build of each scope."""
 
 import importlib.util
 import numbers
@@ -48,8 +48,11 @@ class NotAScope(ValueError):
 
 @dataclass(slots=True, frozen=True)
 class Result:
-    """The outlined program, every scope's builds, their verdicts and timings, the ``best/`` link plan (these three
-    ``None`` without a manifest), the speculative predictions (``None`` in profile mode), and the report."""
+    """What :func:`generate` returns.
+
+    ``verification``, ``timings`` and ``best`` are ``None`` when nothing was checked, timed or linked.
+    ``predictions`` is ``None`` outside speculative mode.
+    """
 
     program: Program
     scopes: list[ScopeReport]
@@ -221,7 +224,10 @@ def generate(
     running: dict[str, int] | None = None,
     sources: Mapping[str, pathlib.Path] | None = None,
 ) -> Result:
-    """Outline ``sdfg`` into scopes, sweep and verify candidates, select winners, and write ``report.md`` under ``out``.
+    """Pick the best build of each scope in ``sdfg`` and write them with a report to ``out``.
+
+    Alloy splits the SDFG into scopes, builds the candidates and verifies them. ``mode`` decides how it picks a winner.
+    Read ``out/report.md`` first.
 
     :param sdfg: Input DaCe SDFG to optimize per scope.
     :param out: Output directory for builds, reports, and linked ``best/`` artifacts.
@@ -230,7 +236,7 @@ def generate(
     :param finite_inputs: If ``True``, assume inputs contain no NaN/Inf, enabling relaxed FP levels.
     :param time_locally: If ``True``, run local timing in ``PROFILE`` mode; set ``False`` when timing externally.
     :param deadline: Optional monotonic timestamp after which remaining scopes are left untimed.
-    :param mode: Selection mode (:class:`~alloy.report.Mode`): ``PROFILE``, ``SPECULATIVE``, or ``REFERENCE``.
+    :param mode: Selection mode (:class:`~alloy.mode.Mode`): ``PROFILE``, ``SPECULATIVE``, or ``REFERENCE``.
     :param running: Optional concrete symbol sizes at which speculative mode ranks builds (including serial builds).
     :param sources: Optional mapping from scope symbol to edited C/C++ translation-unit path.
     :return: Structured :class:`Result` containing scope reports, verdicts, timings/predictions, winners, and advice.

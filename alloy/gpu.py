@@ -1,12 +1,16 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Speculative threadblock shapes for a GPU program's device maps. Every shape of a map's rank is rendered by CPF in
-the device dialect and compiled for the device; each map then takes the shape its compiler report ranks first, and
-nothing is run: no spills, then occupancy (counted only up to :data:`OCCUPANCY_SATURATION`, past which latency is
-hidden), then an innermost dimension of at least a warp (coalesced accesses), then fewer registers.
+"""Thread-block shapes for the device maps of a GPU program.
 
-A map's roofline time (its work and traffic) is the same for every shape, so it orders maps, never the shapes of one
-map; the compiler's register, spill and shared-memory counts are what a shape changes."""
+:func:`speculate` compiles every shape of a map and runs nothing. It ranks the shapes by the compiler's report:
+
+1. A shape without spills wins.
+2. Higher occupancy wins, up to :data:`OCCUPANCY_SATURATION`. More does not help beyond that point.
+3. An innermost size of at least one warp wins, because its memory accesses coalesce.
+4. Fewer registers win.
+
+:func:`descend` starts from these picks and times the next shapes.
+"""
 
 import re
 import subprocess

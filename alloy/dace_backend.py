@@ -1,12 +1,16 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Alloy as DaCe's backend: an SDFG in, a ``CompiledSDFG`` out with the SDFG's own signature, every CPU scope linked
-from the build Alloy picked. ``SDFG.compile`` calls :func:`speculative` when DaCe's ``compiler.build_plugin`` names
-``alloy-speculative`` (an entry point of ``dace.build_plugins``); profile mode needs a manifest, so it goes through
-:func:`compile`. An SDFG with GPU device maps takes :func:`gpu_speculative` instead: each device map at the
-threadblock its compiler report ranks first, then DaCe's own GPU build. The work runs in a process of its own, so a plain script needs no ``__main__`` guard: Alloy's worker
-processes re-import ``__main__``, and the worker's is this module. A build is kept under ``out`` and loaded again while
-:func:`build_key` stands, so calling a program twice sweeps once."""
+"""Alloy as a DaCe build plugin.
+
+DaCe calls :func:`speculative` from ``SDFG.compile`` when ``compiler.build_plugin`` names ``alloy-speculative``. Call
+:func:`compile` for profile mode, which needs a manifest. Both return a normal ``CompiledSDFG`` with the SDFG's own
+signature.
+
+* **CPU programs** link each scope from the build Alloy picked.
+* **GPU programs** go through :func:`gpu_speculative`. It picks each device map's thread block, and DaCe builds the rest.
+* **Cache.** Alloy keeps a build under ``out``. It loads the build again while :func:`build_key` stays the same.
+* **Own process.** The work runs in a separate process, so your script needs no ``__main__`` guard.
+"""
 
 import copy
 import dataclasses

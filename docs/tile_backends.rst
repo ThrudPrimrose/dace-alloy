@@ -1,107 +1,127 @@
 .. Copyright 2026 ETH Zurich and the Alloy authors.
 .. SPDX-License-Identifier: GPL-3.0-or-later
 
-Tile Accelerator Backends
-=========================
+Tile Backends
+=============
 
-Alloy lowers DaCe SDFGs to **SoftHier v1** (simulated on GVSoC) and **Tenstorrent Tensix** (simulated on ``ttsim``).
-One call lowers an SDFG in place, with every size symbol specialized:
+Alloy lowers DaCe programs to two tile accelerators:
+
+* **SoftHier v1** runs on the GVSoC simulator (:doc:`softhiergen`).
+* **Tenstorrent Tensix** runs on the ``ttsim`` simulator.
+
+One call does the work:
 
 .. code-block:: python
 
    from alloy import tilelower
 
-   unit = tilelower.lower(sdfg, "softhier")           # the C++ unit (str)
+   unit = tilelower.lower(sdfg, "softhier")           # C++ source, as a string
    prog = tilelower.lower(sdfg, "tensix", scalars)    # a Program: reader, compute and writer kernels
 
-A program, node or node property that a backend does not compute raises :class:`alloy.tilelower.Unsupported` with the
-reason. The code moves data in program order: overlapped transfers and data kept on chip between kernels are left to
-the caller.
+The call changes the SDFG. It also fixes every size symbol. Alloy raises :class:`alloy.tilelower.Unsupported` with the
+reason when it cannot lower something.
 
-Lowering Tile Nodes from a DaCe Transformation
-----------------------------------------------
+Alloy moves data in program order. It does not overlap transfers. It does not keep data on the chip between kernels.
 
-SoftHier lowers tile nodes that a transformation placed itself. Emit this structure and call
-``tilelower.lower(sdfg, "softhier")``:
+Lower a NumPy Program
+---------------------
 
-* **Kernels.** Each top-level map is one kernel. Its iterations stride over the clusters (iteration ``it`` runs on
-  cluster ``it % clusters``). Outside kernels, the top level holds only access nodes, in a straight sequence of
-  states.
-* **Memory.** Alloy sets the storages: global arrays to HBM, transients inside a kernel to the cluster's TCDM
-  (scalars to registers).
-* **Data movement.** A ``CopyLibraryNode`` between an HBM subset and a TCDM tile becomes an iDMA transfer (1D or
-  row-strided 2D). Tile nodes read only TCDM tiles, each one contiguous run.
-* **Compute.** ``TileMMA`` (float16) runs on RedMulE, ``_cin`` and ``_c`` the same tile. ``TileBinop``,
-  ``TileUnop``, ``TileFMA``, ``TileITE``, ``TileReduce``, ``TileScan`` and a constant ``TileGather`` (a fill) run on
-  Spatz.
-* **Loops.** A nested map with ``ScheduleType.Sequential`` inside a kernel becomes a plain loop (a K loop).
-* **Synchronization.** Alloy adds the engine wait and a cluster barrier after every iDMA, RedMulE and Spatz node.
-  ``Sync`` and the ``dace.libraries.comm`` collectives lower too. A collective or grid-scope ``Sync`` needs a kernel
-  of one iteration per cluster.
+Both backends accept the SDFG of a plain ``@dace.program``. :func:`alloy.tilelower.front` prepares it:
 
-`examples/tile_lowering.md
-<https://github.com/ThrudPrimrose/dace-alloy/blob/main/examples/tile_lowering.md>`_ lowers a blocked GEMM this way and
-runs it. Tensix takes no placed tile nodes, only a whole NumPy program.
+1. It fills in the sizes.
+2. It fuses elementwise maps.
+3. It cuts the maps into tiles. SoftHier uses vectors of up to 256 values. Tensix uses 32 x 32 tiles.
 
-On GPUs, SME and the CPU vector ISAs, Alloy answers each tile node instead of rewriting the SDFG
-(:func:`alloy.isa.ask.ask_all`, the same page).
+Some nodes work on whole arrays. SoftHier turns a matrix product, reduction, scan, copy or ``Allreduce`` into a kernel.
+Tensix accepts one matrix product or one collective per program.
 
-Lowering a NumPy Program
-------------------------
+Lower Your Own Tile Nodes
+-------------------------
 
-Both backends lower an SDFG straight from a ``@dace.program``. :func:`alloy.tilelower.front` first substitutes the
-specialized sizes, expands ``numpy.where``, fuses elementwise maps, and runs DaCe's ``VectorizeCPUMultiDim`` at the
-target tile width (power-of-two lanes up to 256 on SoftHier, 32 x 32 tiles on Tensix). Whole-array nodes the
-vectorizer leaves become backend kernels: on SoftHier a matrix product, reduction, scan, copy, or ``Allreduce``; on
-Tensix one matrix product or one collective.
+SoftHier also lowers tile nodes that your own transformation placed. Tensix does not. Follow these rules:
 
-Backend Comparison
-------------------
+* **Kernels.** Make each top-level map one kernel. Its iterations go round-robin over the clusters. Place only access
+  nodes outside the kernels. Put the states in one straight sequence.
+* **Memory.** Leave the storages alone. Alloy puts global arrays in HBM and a kernel's arrays in TCDM.
+* **Copies.** Connect HBM and TCDM with a ``CopyLibraryNode``. Alloy turns it into an iDMA transfer. Tile nodes read
+  only TCDM, and each tile must be contiguous.
+* **Matrix products.** Use ``TileMMA`` with float16. Pass the same tile as ``_cin`` and ``_c``. RedMulE runs it.
+* **Other operations.** Use ``TileBinop``, ``TileUnop``, ``TileFMA``, ``TileITE``, ``TileReduce``, ``TileScan``, or a
+  constant ``TileGather`` as a fill. Spatz runs them.
+* **Loops.** Use a nested map with ``ScheduleType.Sequential`` for a loop inside a kernel.
+* **Synchronization.** Add nothing. Alloy waits for each engine and adds the barriers.
+* **Collectives.** Alloy also lowers ``Sync`` and ``dace.libraries.comm``. A collective needs a kernel with one
+  iteration per cluster. So does a grid-wide ``Sync``.
+
+`The tile walk-through <https://github.com/ThrudPrimrose/dace-alloy/blob/main/examples/tile_lowering.md>`_ builds and
+runs a blocked matrix product this way. It also covers GPUs and CPUs. There Alloy answers each node with
+:func:`alloy.isa.ask.ask_all` and leaves the SDFG alone.
+
+Compare the Backends
+--------------------
 
 .. list-table::
    :header-rows: 1
    :widths: 22 39 39
 
-   * - Aspect
+   * -
      - SoftHier v1
-     - Tenstorrent Tensix
+     - Tensix
    * - Input
-     - NumPy program, or placed tile nodes
-     - NumPy program: elementwise maps, one matrix product, or one collective
-   * - Compute engines
-     - Spatz RVV on core 0; RedMulE for float16 matrix products
-     - SFPU and FPU on 32 x 32 DST tiles
+     - a NumPy program or placed tile nodes
+     - a NumPy program
+   * - Compute
+     - Spatz, and RedMulE for float16 products
+     - SFPU and FPU on 32 x 32 tiles
    * - Data movement
-     - iDMA on the DMA core, then a wait and a cluster barrier
-     - NoC reads and writes, circular-buffer handoff
-   * - Work distribution
-     - Kernel iterations striped over clusters; a matrix product in 2D blocks over the cluster grid
-     - Tiles split evenly over cores (the host sums reduction partials)
+     - iDMA, then a wait and a barrier
+     - NoC reads and writes through circular buffers
+   * - Work split
+     - iterations go round-robin over clusters, a product splits into 2D blocks
+     - tiles split evenly over cores, the host combines partial reductions
    * - Memory layout
-     - One HBM region, or block/page-cyclic placement over HBM nodes
-     - Interleaved DRAM pages, or L1 height sharding
-   * - Element types
+     - one HBM region, or blocks and pages spread over HBM nodes
+     - interleaved DRAM pages, or L1 height shards
+   * - Types
      - ``float32``, ``float16``, ``int32``
-     - ``float32``
+     - ``float32``, and ``float16`` for a product
    * - Collectives
-     - ``Allreduce``, ``Reduce``, ``ReduceScatter``, ``Bcast``, ``Allgather``, ``Gather``, ``Scatter``,
-       ``Alltoall``, ``Barrier``
-     - ``Bcast`` (multicast), ``Allgather``, ``Gather``, ``Scatter``, ``Alltoall`` on whole tiles
-   * - ``exp`` / ``log``
-     - Scalar Spatz loop over a strict Remez ladder
-     - SFPU rows on ``ttsim``; card-checked SFPI rungs on tt-metal 0.6x
+     - ``Allreduce``, ``Reduce``, ``ReduceScatter``, ``Bcast``, ``Allgather``, ``Gather``, ``Scatter``, ``Alltoall``,
+       ``Barrier``
+     - ``Bcast``, ``Allgather``, ``Gather``, ``Scatter``, ``Alltoall`` on whole tiles
+   * - ``exp`` and ``log``
+     - a scalar loop with a ``strict`` polynomial
+     - SFPU calls, or SFPI kernels on tt-metal 0.6x
 
-Refusals
---------
+What Alloy Refuses
+------------------
 
-Both backends refuse masked tiles, a library node that accumulates into its output, tile operands that are not one
-contiguous run, a tile width that does not divide an extent, ``alpha``, ``beta`` and transposes of a matrix product,
-reductions with a start value, and nonblocking or sub-communicator collectives.
+**Both backends** refuse:
 
-* **SoftHier** also refuses control flow around kernels, ``float16`` sums, ``int32`` division, and collectives in
-  kernels with more iterations than clusters.
-* **Tensix** also refuses control flow, a computation beside the tile body, a tile body over part of an array, a sum
-  onto the output's old value, reductions other than sum and max, collectives that combine data, run over some of
-  the rows or have a root other than 0, more live tiles than DST holds, and element types other than
-  ``float32`` (a matrix product also takes ``float16``).
-  :mod:`alloy.targets.tensix.lower.admission` holds these checks.
+* masked tiles, and tiles that are not contiguous,
+* a tile width that does not divide an extent,
+* a library node that adds to its old output,
+* ``alpha``, ``beta`` or a transpose on a matrix product,
+* a reduction with a start value,
+* nonblocking collectives and sub-communicators.
+
+**SoftHier** also refuses:
+
+* loops and branches around kernels,
+* ``float16`` sums and ``int32`` division,
+* an ``int32`` compare with a fraction,
+* a collective between two element types,
+* a collective in a kernel with more iterations than clusters.
+
+**Tensix** also refuses:
+
+* loops and branches,
+* any other computation or copy beside the tile body, the product or the collective,
+* a tile body that covers part of an array,
+* a sum onto the old output,
+* reductions other than sum and max,
+* collectives that combine data, skip rows or use a root other than 0,
+* more live tiles than the DST registers hold,
+* other element types.
+
+:mod:`alloy.targets.tensix.lower.admission` holds the Tensix checks.

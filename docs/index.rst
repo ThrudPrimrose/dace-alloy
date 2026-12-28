@@ -1,26 +1,34 @@
 .. Copyright 2026 ETH Zurich and the Alloy authors.
 .. SPDX-License-Identifier: GPL-3.0-or-later
 
-DaCe Alloy: Per-Scope Code Generation & ISA Backend
-===================================================
+DaCe Alloy
+==========
 
-Alloy splits a DaCe SDFG into scopes, builds each scope under many compilers, flags, math libraries and intrinsic
-renderings, verifies every candidate, picks the best by timing or by prediction, and links the picks into one program
-with a report. It also provides:
+Alloy generates fast code for each loop nest of a DaCe program. It builds many versions of each loop nest, checks
+them, and keeps the fastest.
 
-* a **DaCe build plugin** (``compiler.build_plugin = alloy-speculative``) for CPU and GPU SDFGs,
-* an execution-checked **cross-ISA lookup** (``python -m alloy.isa``, :doc:`isa`),
+Alloy gives you four tools:
+
+* a **DaCe build plugin** for CPU and GPU programs (:doc:`design`),
+* an **ISA lookup** that checks its answers (:doc:`isa`),
 * **tile backends** for Tenstorrent Tensix and SoftHier v1 (:doc:`tile_backends`),
 * an **HPCAgent-Bench plugin** and an **MCP server** (``alloy-mcp``).
 
-Quick start
------------
+Install
+-------
+
+Pick one line:
 
 .. code-block:: bash
 
-   pip install 'dace-alloy[bench]'           # everything: DaCe extended, and HPCAgent-Bench to verify with
+   pip install 'dace-alloy[bench]'           # everything
    pip install 'dace-alloy[dace-extended]'   # tile lowering, reference builds, the ISA lookup
-   pip install 'dace-alloy[dace]'            # spcl's DaCe: the ISA lookup and the C frontend
+   pip install 'dace-alloy[dace]'            # the ISA lookup and the C frontend, on spcl's DaCe
+
+Quick Start
+-----------
+
+Run this from the repository root:
 
 .. code-block:: python
 
@@ -30,8 +38,10 @@ Quick start
    from examples.two_scopes import two_scopes
 
    manifest = inputs.load(pathlib.Path("examples/two_scopes.yaml"), "examples/two_scopes.py:two_scopes")
-   if __name__ == "__main__":
+   if __name__ == "__main__":  # worker processes import this file again
        result = api.generate(two_scopes.to_sdfg(), pathlib.Path("out"), manifest=manifest)
+
+Read ``out/report.md`` first. ``out/best/`` holds the sources and a ``Makefile``.
 
 .. toctree::
    :caption: User Guide

@@ -1,18 +1,18 @@
-# Alloy's tests
+# Alloy's Tests
 
-- **Reproducers stay.** A test written for a bug carries one comment line directly above it (above its decorators):
+Run one file with `uv run pytest tests/test_isa.py`. Follow these rules when you change a test.
+
+- **Keep reproducers.** Mark a test for a bug with one comment line above it and its decorators:
 
   ```python
   # Reproducer: <what broke, where> (<kernel, job or commit>)
   def test_...():
   ```
 
-  A pruning pass never deletes a tagged test.
-- **Per-row gates check a sample.** A test over every row of a shipped table (`intrinsics.toml`, the math kernels,
-  `simt.toml`) takes `helpers.sample(rows)`: a fixed spread of the rows. The verify CLIs
-  (`python -m alloy.isa.<table> verify`) check every row and record the verdicts the answers carry.
-- **One fact, one test.** A test that only greps generated text for what a planted-bug test already proves fails
-  (a wrong lane, a swapped operand) adds nothing; keep the planted-bug test.
-- **No skips.** A test that needs a toolchain, ISA or emulator carries its mark (`conftest.NEEDS`); on a host
-  without it the test fails and the run deselects the mark. A case of a parametrized test takes its ISA's mark
-  through `helpers.by_isa`.
+  Never delete a marked test.
+- **Test a sample of rows.** Pass table rows through `helpers.sample(rows)`. It picks a fixed subset. Two commands
+  check every row: `python -m alloy.isa validate` and `python -m alloy.targets.<target>.isa verify`.
+- **Test each fact once.** Prefer a test that plants a bug and expects a failure. Do not add a test that only searches
+  the generated text for the same fact.
+- **Never skip.** Mark a test that needs a compiler, an ISA or an emulator (`conftest.NEEDS`). The test fails on a
+  machine that lacks it. Deselect the mark there. `helpers.by_isa` marks the cases of a parametrized test.

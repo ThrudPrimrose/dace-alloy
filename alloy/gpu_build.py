@@ -1,10 +1,10 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""GPU candidates (A10): a GPU program's host and device units built into one library along the device axes of
-``gpu_matrix.toml``, the compiler and the floating-point level, with the judge's own build recipe
-(``hpcagent_bench.languages_build.build_shared_lib_commands``) where the bench has one, so the default candidate is the
-build the judge makes of the same source. A candidate whose compiler or flags this machine does not take fails its
-build and drops out (discovery by building), and one whose device object equals an earlier one is a duplicate."""
+"""GPU candidates: one GPU program, built with each compiler and floating-point level of ``gpu_matrix.toml``.
+
+The default candidate uses the same build recipe as HPCAgent-Bench's judge, so both get the same library. A candidate
+drops out when this machine cannot build it. A candidate with the same device code as an earlier one is a duplicate.
+"""
 
 import functools
 import hashlib
