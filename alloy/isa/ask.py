@@ -527,7 +527,7 @@ def flag_list(flags: frozenset[str]) -> str:
 def flag_checked(request: Request, answer: Answer) -> Answer:
     """``answer`` under the caller's flags: its test record holds when the floating-point flags match the tested ones
     (or the caller names none), else a feasible answer is ``unverified`` and says which flags differ."""
-    asked = frozenset(f for f in request.flags.split(",") if FP_FLAG.fullmatch(f.strip()))
+    asked = frozenset(f for f in map(str.strip, request.flags.split(",")) if FP_FLAG.fullmatch(f))
     tested = TESTED_FP_FLAGS.get(request.target, frozenset())
     if not isinstance(answer, Feasible) or not request.flags or asked == tested:
         return answer
@@ -914,18 +914,34 @@ SVE_TYPES = {
 }
 
 
+def parameters(source: str, name: str) -> tuple[str, ...]:
+    """The parameter names of the function ``name`` in ``source``."""
+    found = re.search(rf"\b{name}\(([^)]*)\)", source)
+    assert found is not None, name
+    return tuple(p.split()[-1] for p in found.group(1).split(","))
+
+
+def per_block(answer: Feasible) -> tuple[str, str]:
+    """What a loop over registers puts before itself, and what it runs per block: a row's statements stay in the loop,
+    a math kernel's function goes before it and the loop calls it."""
+    if not (answer.notes and answer.notes[0].startswith("rung ")):
+        return "", answer.code
+    name = answer.steps[0].spelling
+    return f"{answer.code}\n", f"v = {name}({', '.join(parameters(answer.code, name))});"
+
+
 def strip_mined(answer: Answer, n: int, dtype: str) -> Answer:
     """``answer`` for one RVV register, as the loop over ``n`` elements: each pass takes vl = vsetvl(n - i) and every
     intrinsic that vl, so the last pass is the tail; no mask and no remainder loop. A reduction or a scan gets its
     whole program from :func:`joined`."""
     if not isinstance(answer, Feasible):
         return answer
-    sew = {"f64": 64, "i64": 64, "f32": 32, "i32": 32}[dtype]
-    vsetvl = f"__riscv_vsetvl_e{sew}m1((size_t)({n} - i))"
+    vsetvl = f"__riscv_vsetvl_e{dtype[1:]}m1((size_t)({n} - i))"
     each = "each pass of vl elements: "
     steps = (Step("vector", f"{each}vl = {vsetvl}"), *(Step("vector", each + s.spelling) for s in answer.steps))
-    body = "".join(f"    {line}\n" for line in answer.code.splitlines())
-    code = (f"for (int64_t i = 0; i < {n};) {{\n    size_t vl = {vsetvl};\n    // the operands of pass i, loaded with "
+    before, statements = per_block(answer)
+    body = "".join(f"    {line}\n" for line in statements.splitlines())
+    code = (f"{before}for (int64_t i = 0; i < {n};) {{\n    size_t vl = {vsetvl};\n    // the operands of pass i, loaded with "
             f"vl; then\n{body}    i += (int64_t)vl;\n}}")  # fmt: skip
     loop = f"{n} elements: passes of vl = vsetvl(N - i) elements (at most VLMAX); the last pass is the tail"
     return dataclasses.replace(answer, steps=steps, code=code, notes=(*answer.notes, loop))
@@ -958,10 +974,9 @@ def scalable(answer: Answer, request: Request, n: int, table: Table, dtype: str)
         Step("vector", f"{each}{mask}(i, N)"),
         *(Step("vector", each + s.spelling) for s in answer.steps),
     )
-    body = "".join(f"  {line}\n" for line in answer.code.splitlines())
-    before, after = "", ""
-    if answer.notes and answer.notes[0].startswith("rung "):  # a math kernel: its function, then a call per block
-        before, body = f"{answer.code}\n", f"  v = {answer.steps[0].spelling}(v);\n"
+    before, statements = per_block(answer)
+    body = "".join(f"  {line}\n" for line in statements.splitlines())
+    after = ""
     if request.op in SCANS:
         carry = LAST_LANE["sve", dtype].replace(", t)", ", v)")
         add = table.entry("sve", SCANS[request.op], dtype).intrinsic
@@ -2447,9 +2462,17 @@ def ordering(
     return () if explicit else tuple(needed)
 
 
+def b_source(target: str, b: Operand, bn: int) -> tuple[str, tuple[int, int], tuple[int, int]]:
+    """What the tile program of an mma with the input ``b`` (K x N) loads for it: B or its transpose, the shape of that
+    matrix, and the box of one load. ``bn`` are the columns of C per thread block."""
+    (k, n), kb = b.shape, tile.k_block(b.dtype)
+    return ("B", (k, n), (kb, kb)) if b_rows(target, b) else ("Bt", (n, k), (bn, kb))
+
+
 def feeds(requests: Sequence[Request], j: int) -> dict[int, str] | Infeasible:
     """Which mma input each copy into shared memory fills, by the copy's index: the tile program of mma ``j`` loads
-    A as BM rows of 64 from the M x K matrix and Bt as BN rows of 64 from the N x K one. A copy that writes anything
+    A as BM rows of 64 from the M x K matrix and Bt as BN rows of 64 from the N x K one, or B as boxes of one K block
+    by 64 columns from the K x N one where the mma reads B as K rows of N (:func:`b_rows`). A copy that writes anything
     else is not in that program, so it is infeasible with the copies the program runs."""
     target, mma_ = requests[j].target, requests[j]
     a, b = mma_.operands["a"], mma_.operands["b"]
@@ -2457,9 +2480,10 @@ def feeds(requests: Sequence[Request], j: int) -> dict[int, str] | Infeasible:
     bm, bn = tile.gpu_block(target, m, n, k, a.dtype)
     kb = tile.k_block(a.dtype)
     swizzle = MMA_OPERANDS[target][1]
+    b_name, b_whole, b_box = b_source(target, b, bn)
     blocks = {
         "a": (Operand("global", a.dtype, (m, k)), Operand("shared", a.dtype, (bm, kb), "row_major", swizzle)),
-        "b": (Operand("global", b.dtype, (n, k)), Operand("shared", b.dtype, (bn, kb), "row_major", swizzle)),
+        "b": (Operand("global", b.dtype, b_whole), Operand("shared", b.dtype, b_box, "row_major", swizzle)),
     }
     nearest = tuple(dict.fromkeys(f"copy {spell(src=src, dst=dst)}" for src, dst in blocks.values()))
     fed: dict[int, str] = {}
@@ -2471,10 +2495,10 @@ def feeds(requests: Sequence[Request], j: int) -> dict[int, str] | Infeasible:
         names = [name for name, (whole, block) in blocks.items() if same_tile(dst, block) and src.shape == whole.shape]
         if not names:
             reason = (f"request {i} copies {src.spelled()} into {dst.spelled()}, which the tile program of request {j} "
-                      f"(mma) does not load: it loads A as {blocks['a'][1].spelled()} from {m}x{k} and Bt as "
-                      f"{blocks['b'][1].spelled()} from {n}x{k}")  # fmt: skip
-            fix = (f"copy one K block of {kb} per step: A from the {m} x {k} matrix, and B from Bt ({n} rows of {k}) "
-                   "in global memory, since the mma reads B transposed")  # fmt: skip
+                      f"(mma) does not load: it loads A as {blocks['a'][1].spelled()} from {m}x{k} and "
+                      f"{b_name} as {blocks['b'][1].spelled()} from {b_whole[0]}x{b_whole[1]}")  # fmt: skip
+            fix = (f"copy one K block of {kb} per step: A from the {m} x {k} matrix, and {b_name} from the "
+                   f"{b_whole[0]} x {b_whole[1]} one in global memory, the form this mma reads")  # fmt: skip
             return no(request, Why.COMBINE, reason, *nearest, fix=fix)
         if request.stage > 1:
             return no(request, Why.COMBINE, f"request {i} fills stage {request.stage}; the two-stage tile program "
@@ -2482,14 +2506,14 @@ def feeds(requests: Sequence[Request], j: int) -> dict[int, str] | Infeasible:
         free = [name for name in names if (name, request.stage) not in filled]
         if not free:  # every input of this stage already has its copy: this one fills nothing the mma reads
             return no(request, Why.COMBINE, f"request {i} is a second copy of {' and '.join(names)} into stage "
-                      f"{request.stage}; the tile program of request {j} (mma) loads A and Bt once per stage",
+                      f"{request.stage}; the tile program of request {j} (mma) loads A and {b_name} once per stage",
                       *nearest, fix=f"drop request {i}, or give it the other stage")  # fmt: skip
         filled.add((free[0], request.stage))
         fed[i] = free[0] + (f" (stage {request.stage})" if request.stage else "")
     if any(stage for _, stage in filled):
         missing = [f"{name} (stage {s})" for name in blocks for s in (0, 1) if (name, s) not in filled]
         if missing:
-            return no(requests[j], Why.COMBINE, f"a two-stage list copies A and Bt into both stages; "
+            return no(requests[j], Why.COMBINE, f"a two-stage list copies A and {b_name} into both stages; "
                       f"{', '.join(missing)} has no copy", *nearest, fix="add a copy per input and stage")  # fmt: skip
     return fed
 
@@ -2577,6 +2601,9 @@ def softhier_math(request: Request) -> Answer:
     dtype = dtype_of(request) if request.operands else "f32"
     if why := mixed(request):
         return bad(request, Why.MIXED_TYPES, why, spell(x=Operand("shared", dtype)))
+    n = max((math.prod(o.shape) for o in request.operands.values()), default=1)
+    if refused := outside_tcdm(request, dtype, n):
+        return refused
     lanes = "f32" if dtype == "f16" else dtype  # f16 data: the f32 kernel on widened elements (softhier_f16_math)
     rungs = [
         k for k in ladder(request.op, lanes) if not needs_ieee(k) and not LIBM_CALL.search(render(k, "rvv").source)
@@ -2621,15 +2648,24 @@ def softhier_math(request: Request) -> Answer:
                     "result back (round to nearest even): the f32 rung's error, then one f16 rounding")  # fmt: skip
         return Feasible(request, "spatz", (Step("spatz", name),), softhier_setup(), f"{code}\n{wrapper}", check,
                         (f16_note, *notes[:-1]))  # fmt: skip
-    return Feasible(request, "spatz", (Step("spatz", k.name),), softhier_setup(), code, check, notes)
+    strips = -(-n // (softhier.vlmax(dtype) // 8))  # vlmax counts the lanes of an LMUL 8 group
+    return Feasible(request, "spatz", (Step("spatz", k.name, strips),), softhier_setup(), code, check, notes)
+
+
+def outside_tcdm(request: Request, dtype: str, n: int) -> Infeasible | None:
+    """The refusal of a math kernel's operand that is not in the cluster's TCDM or does not fit there; None."""
+    for operand in request.operands.values():
+        if operand.space not in ("shared", *REGISTERS):
+            return no(request, Why.SPACE, f"a Spatz kernel reads the cluster's TCDM (shared), not {operand.space}",
+                      spell(x=dataclasses.replace(operand, space="shared")), fix=SOFTHIER_INTO_TCDM)  # fmt: skip
+    return past_tcdm(request, dtype, n) if dtype in SOFTHIER_BYTES else None
 
 
 def softhier_f16_math(op: str, kernel: str, source: str) -> tuple[str, str]:
     """``alloy_<op>_f16(d, x[, y], n)`` over f16 arrays around the f32 ``kernel``. The elements move between the
     scalar core and the vector registers with vfslide1down and vfmv.f.s, so no TCDM buffer is read by the scalar core
     right after an (asynchronous) Spatz store."""
-    arity = re.search(rf"{kernel}\(([^)]*)\)", source).group(1).count(",") + 1  # type: ignore[union-attr]
-    names = "xy"[:arity]
+    names = parameters(source, kernel)
     params = ", ".join(f"const _Float16* {v}" for v in names)
     widen = "".join(f"            {v}v = __riscv_vfslide1down_vf_f32m1({v}v, (float){v}[i + j], vl);\n" for v in names)
     name = f"alloy_{op}_f16"
@@ -2734,12 +2770,17 @@ def spatz_extent(request: Request, row: softhier.Row) -> int | Answer:
     n = max(math.prod(s) for s in shapes)
     if n < 1:
         return bad(request, Why.MALFORMED, f"{request.op} needs at least one element", spell(x=one))
-    size = int(dtype[1:]) // 8
-    if n * size * (1 + len(request.operands)) > softhier.config()["cluster_tcdm_size"]:
-        return no(request, Why.SHAPE, f"{n} {dtype} per operand do not fit the cluster's TCDM "
-                  f"({softhier.config()['cluster_tcdm_size'] // 1024} KiB)", spell(x=Operand("shared", dtype, (16384,))),
-                  fix="split the data into blocks that fit, and stream them in with iDMA")  # fmt: skip
-    return n
+    return past_tcdm(request, dtype, n) or n
+
+
+def past_tcdm(request: Request, dtype: str, n: int) -> Infeasible | None:
+    """The refusal of ``n`` elements per operand and in the result that do not fit the cluster's TCDM together; None."""
+    tcdm = softhier.config()["cluster_tcdm_size"]
+    if n * SOFTHIER_BYTES[dtype] * (1 + len(request.operands)) <= tcdm:
+        return None
+    return no(request, Why.SHAPE, f"{n} {dtype} per operand do not fit the cluster's TCDM ({tcdm // 1024} KiB)",
+              spell(x=Operand("shared", dtype, (16384,))),
+              fix="split the data into blocks that fit, and stream them in with iDMA")  # fmt: skip
 
 
 def softhier_copy_refusal(request: Request, near: str) -> Answer | None:

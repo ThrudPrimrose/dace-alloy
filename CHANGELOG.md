@@ -32,6 +32,19 @@
 - **Tensix products** keep the order of `A @ B`, whatever order declares the arrays.
 - **SoftHier** refuses an int32 compare with a fraction and a collective between two types.
 - **Both tile backends** refuse a node that adds to its old output.
+- **C frontend.** Alloy translated some C to NumPy with another meaning:
+  - It dropped the body of `if (!a[0])` and of `if (p != NULL)`.
+  - It cleared one element for `memset(t, 0, sizeof(t))`.
+  - It reused an index from an earlier loop that declared the same name.
+  - It read `CblasConjTrans` as no transpose, and a changing loop bound only once.
+  - It summed floats into a double with float precision.
+  - It now refuses a helper that overwrites its own scalar argument, and a kernel that changes an array extent.
+- **Math approximations.** The range proof accepted a sum over a loop, a libm call inside a condition and the result of a
+  library node. Alloy could then pick the `relaxed` kernel outside its range.
+- **`ask` on SVE and RVV.** Loops over math functions now compile, with one or two arguments. RVV float16 loops work.
+- **`ask-all` on GPUs.** A product that reads B as K rows of N takes a copy of B. It took a copy of the transpose before.
+- **`ask` on SoftHier.** Math functions refuse data in HBM and data larger than the TCDM.
+- **Large CPU tiles** pass their check. The check overflowed the stack before.
 - **Math libraries.** A scope's private SLEEF or ArmPL no longer takes over another scope's `libmvec` calls.
 
 **Improvements**

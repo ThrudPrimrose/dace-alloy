@@ -58,13 +58,11 @@ def test_ranges_contract_parses_negative_exponents_and_negative_upper_bounds() -
 
 
 def test_ranges_add_sub_inf_and_int_pow_closed_form() -> None:
-    """Interval addition of opposite infinities avoids NaN, and integer powers use closed-form bounds."""
+    """A sum of opposite infinities may be NaN, so it is unproven, and integer powers use closed-form bounds."""
     ev_inf = ranges.Evaluation(
         {"a": ranges.Interval(math.inf, math.inf), "b": ranges.Interval(-math.inf, -math.inf)}, []
     )
-    added = ranges.expression(ast.parse("a + b", mode="eval").body, ev_inf)
-    assert added is not None and added == ranges.EVERYTHING
-    assert not (math.isnan(added.lo) or math.isnan(added.hi))
+    assert ranges.expression(ast.parse("a + b", mode="eval").body, ev_inf) is None
 
     ev_pow = ranges.Evaluation({"x": ranges.Interval(0.0, math.inf)}, [])
     sq = ranges.expression(ast.parse("x ** 2", mode="eval").body, ev_pow)

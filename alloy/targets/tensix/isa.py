@@ -356,7 +356,9 @@ def in_image(
          "-v", f"{wheels}:/uvcache", "-e", "UV_CACHE_DIR=/uvcache",
          "-e", "TT_METAL_SIMULATOR=/sim/libttsim.so", "-e", "TT_METAL_SLOW_DISPATCH_MODE=1",
          # ttsim does not model SFPLOADMACRO; tt-metal then takes its plain SFPU path
-         "-e", "TT_METAL_DISABLE_SFPLOADMACRO=1", image, "bash", "-c", script],
+         "-e", "TT_METAL_DISABLE_SFPLOADMACRO=1",
+         # the container runs as root: a __pycache__ in /work could not be removed here
+         "-e", "PYTHONDONTWRITEBYTECODE=1", image, "bash", "-c", script],
         capture_output=True, text=True, check=False, timeout=timeout,
     )  # fmt: skip
 

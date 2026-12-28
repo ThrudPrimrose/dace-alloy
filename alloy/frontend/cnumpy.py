@@ -31,6 +31,7 @@ import sys
 import tempfile
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
+from functools import partial
 from typing import TYPE_CHECKING, Any
 
 import sympy
@@ -438,6 +439,39 @@ def is_integer(scope: Scope, node: Node) -> bool:  # noqa: C901
     return False
 
 
+def is_single(scope: Scope, node: Node) -> bool:
+    """Whether NumPy computes an expression in float32: it reads a float32 value and no float64 one. NumPy keeps
+    float32 beside a plain literal, so a double that takes the value needs a cast."""
+    if node.type == "cast_expression":
+        return DTYPES.get(type_name(scope, child(scope, node, "type")), "") == "float32"
+    if node.type in ("identifier", "subscript_expression", "pointer_expression"):
+        return read_dtype(scope, node) == "float32"
+    if node.type == "call_expression":
+        inner = arguments_of(scope, node)
+        definition = scope.functions.get(field_text(scope, node, "function"))
+        if definition is not None and type_name(scope, child(scope, definition, "type")) in DTYPES:
+            return DTYPES[type_name(scope, child(scope, definition, "type"))] == "float32"
+    else:
+        inner = node.named_children
+    dtypes = {is_single(scope, n) for n in inner if not is_integer(scope, n) and n.type != "number_literal"}
+    return dtypes == {True}
+
+
+def read_dtype(scope: Scope, node: Node) -> str:
+    """The dtype of the variable, array element or helper parameter ``node`` reads."""
+    base = node
+    while base.type in ("subscript_expression", "pointer_expression"):
+        base = child(scope, base, "argument")
+    name = text(scope, base)
+    if node.type == "identifier" and name in scope.bindings:
+        argument, outer, _ = scope.bindings[name]
+        return under(scope, outer, lambda: "float32" if is_single(scope, argument) else "float64")
+    name = array_name(scope, name)
+    if name in scope.arrays:
+        return scope.arrays[name].dtype
+    return scope.constants[name][1] if name in scope.constants else scope.scalars.get(name, "float64")
+
+
 def is_nonnegative(scope: Scope, node: Node) -> bool:
     """Whether an integer expression is provably non-negative (then C's ``/`` and ``%`` are Python's)."""
     kind = node.type
@@ -492,9 +526,7 @@ def expression(scope: Scope, node: Node) -> str:  # noqa: C901
     if kind == "identifier":
         name = text(scope, node)
         if name in scope.bindings:
-            argument, outer, dtype = scope.bindings[name]
-            value = under(scope, outer, lambda: expression(scope, argument))
-            return value if dtype == "ptr" else f"({value})"
+            return bound_value(scope, name)
         if name in scope.constants:
             scope.used.add(name)
             return python_identifier(name)
@@ -537,6 +569,15 @@ def expression(scope: Scope, node: Node) -> str:  # noqa: C901
     raise refuse(scope, node, f"an expression outside canonical C form ({kind})")
 
 
+def bound_value(scope: Scope, name: str) -> str:
+    """The caller's argument for a helper's parameter ``name``, converted to an integer parameter's type."""
+    argument, outer, dtype = scope.bindings[name]
+    value = under(scope, outer, lambda: expression(scope, argument))
+    if is_integer_dtype(dtype) and not under(scope, outer, lambda: is_integer(scope, argument)):
+        return f"np.{dtype}({value})"
+    return value if dtype == "ptr" else f"({value})"
+
+
 def dereference(scope: Scope, node: Node) -> str:
     """``*p`` of an array ``p`` as ``p[0]``; any other pointer expression is pointer arithmetic."""
     argument = child(scope, node, "argument")
@@ -562,12 +603,12 @@ def ast_operator(op: str) -> str:
 
 
 def cast(scope: Scope, node: Node, value_node: Node, dtype: str) -> str:
-    """``(T)value``: dropped where the value already has ``T``'s kind at full width, else a NumPy scalar cast."""
+    """``(T)value``: dropped where the value already has ``T``'s kind at full width, else a NumPy cast."""
     if not dtype:
         raise refuse(scope, node, "a cast outside canonical C form (a pointer or struct type)")
     value = expression(scope, value_node)
     integer = is_integer(scope, value_node)
-    if dtype == "int64" and integer or dtype == "float64" and not integer:
+    if dtype == "int64" and integer or dtype == "float64" and not integer and not is_single(scope, value_node):
         return value
     return f"np.{dtype}({value})"
 
@@ -610,6 +651,8 @@ def flat_subscript(scope: Scope, target: str, array: Array, flat: Node) -> str:
         split = delinearize(array, index)
         if all(e == 0 for e in split[:-1]):
             return f"{target}.reshape(-1)[{expression(scope, flat)}]"  # no stride split off
+    if any(e.is_negative for e in split):
+        return f"{target}.reshape(-1)[{expression(scope, flat)}]"  # (i + 1) * N - 1 is the end of row i
     return f"{target}[{', '.join(printed(scope, e) for e in split)}]"
 
 
@@ -717,6 +760,9 @@ def inline_statement(scope: Scope, node: Node, function: str) -> list[str]:
         return []
     if any(n.type == "return_statement" for n in walk(body)):
         raise refuse(scope, node, "a return inside a helper function")
+    written = under(scope, bindings, lambda: stored_arrays(scope, body))
+    if any(read_arrays(scope, argument) & written for argument, _, dtype in bindings.values() if dtype != "ptr"):
+        raise refuse(scope, node, "a helper that stores to an array its scalar argument reads")
     declared: set[str] = set()
     for declaration_node in (n for n in walk(body) if n.type == "declaration"):
         for item in declaration_node.children_by_field_name("declarator"):
@@ -749,8 +795,23 @@ def factors(scope: Scope, node: Node) -> list[str]:
     if node.type == "binary_expression" and field_text(scope, node, "operator") == "*":
         return factors(scope, child(scope, node, "left")) + factors(scope, child(scope, node, "right"))
     if node.type == "sizeof_expression":
-        return []
+        return sizeof_factors(scope, node)
     return [expression(scope, node)]
+
+
+def sizeof_factors(scope: Scope, node: Node) -> list[str]:
+    """The axes ``sizeof`` counts: none for a type or an element (``sizeof *p``), a local array's own axes."""
+    value = node.child_by_field_name("value")
+    while value is not None and value.type == "parenthesized_expression":
+        value = value.named_children[0]
+    if value is None or value.type in ("subscript_expression", "pointer_expression"):
+        return []
+    name = text(scope, value)
+    if name in scope.arrays and scope.arrays[name].nested:
+        return list(scope.arrays[name].shape)
+    if name in DTYPES:
+        return []
+    raise refuse(scope, node, "sizeof of something other than a type, an element or a local array")
 
 
 def unwrap_cast(node: Node | None) -> Node | None:
@@ -833,6 +894,7 @@ def declaration(scope: Scope, node: Node) -> list[str]:
             name = text(scope, target)
             scope.scalars[name] = dtype
             scope.nonnegative.discard(name)
+            scope.values.pop(name, None)  # an earlier block's variable of this name
             if value is not None:
                 out.append(f"{python_name(scope, name)} = {stored(scope, name, value, expression(scope, value))}")
                 if constant_index(scope, name, value) and is_integer_dtype(dtype):
@@ -850,10 +912,12 @@ def constant_index(scope: Scope, name: str, value: Node) -> bool:
 
 def stored(scope: Scope, name: str, value: Node, spelled: str) -> str:
     """The value a C scalar of ``name``'s type holds after the store: float32 and narrow integers keep their width,
-    an integer truncates a float."""
+    an integer truncates a float, and a double widens a float."""
     dtype = scope.scalars.get(name, "float64")
     if dtype in ("float32", "bool") or is_integer_dtype(dtype) and (dtype != "int64" or not is_integer(scope, value)):
         return f"np.{dtype}({spelled})"
+    if dtype == "float64" and is_single(scope, value):
+        return f"np.float64({spelled})"
     return spelled
 
 
@@ -876,10 +940,17 @@ def assignment(scope: Scope, node: Node) -> list[str]:
         if is_nonnegative(scope, left) and is_nonnegative(scope, right):
             python = f"({target} {'//' if op == '/=' else '%'} {value})"
         return [f"{target} = {stored(scope, name, right, python) if name else python}"]
-    if name and stored(scope, name, right, "v") != "v":
-        combined = value if op == "=" else f"{target} {op[:-1]} ({value})"
-        return [f"{target} = {stored(scope, name, right, combined)}"]
-    return [f"{target} {op} {value}"]
+    return [named_store(scope, name, target, op, right, value) if name else f"{target} {op} {value}"]
+
+
+def named_store(scope: Scope, name: str, target: str, op: str, right: Node, value: str) -> str:
+    """The store ``target op value`` into the scalar ``name``, which keeps its C type."""
+    if scope.scalars.get(name) == "float64":
+        return f"{target} {op} {stored(scope, name, right, value)}"
+    if stored(scope, name, right, "v") == "v":
+        return f"{target} {op} {value}"
+    combined = value if op == "=" else f"{target} {op[:-1]} ({value})"
+    return f"{target} = {stored(scope, name, right, combined)}"
 
 
 def statement(scope: Scope, node: Node) -> list[str]:  # noqa: C901
@@ -931,18 +1002,45 @@ def statement(scope: Scope, node: Node) -> list[str]:  # noqa: C901
 
 
 def if_statement(scope: Scope, node: Node) -> list[str]:
-    condition = child(scope, node, "condition")
-    inner = unwrap_cast(condition)
-    names = [text(scope, n) for n in walk(condition) if n.type == "identifier"]
-    nulls = any(n.type == "null" for n in walk(condition)) or inner is not None and inner.type == "unary_expression"
-    if nulls and names and all(n in scope.arrays or n in scope.pointers for n in names):
-        return []  # if (!p) or if (p == NULL): the allocation check, which NumPy raises instead
-    lines = [f"if {expression(scope, condition)}:", *indented(statement(scope, child(scope, node, "consequence")))]
+    condition, consequence = child(scope, node, "condition"), child(scope, node, "consequence")
     alternative = node.child_by_field_name("alternative")
+    if alternative is not None and alternative.type == "else_clause":
+        alternative = alternative.named_children[0]
+    allocated = pointer_test(scope, condition)
+    if allocated is not None:  # every array exists: NumPy raises when an allocation fails
+        taken = consequence if allocated else alternative
+        return [] if taken is None else statement(scope, taken)
+    lines = [f"if {expression(scope, condition)}:", *indented(statement(scope, consequence))]
     if alternative is not None:
-        body = alternative.named_children[0] if alternative.type == "else_clause" else alternative
-        lines += ["else:", *indented(statement(scope, body))]
+        lines += ["else:", *indented(statement(scope, alternative))]
     return lines
+
+
+def pointer_test(scope: Scope, node: Node) -> bool | None:
+    """The value of a condition that only asks whether arrays are allocated (``p``, ``!p``, ``p == NULL``, joined by
+    ``&&`` and ``||``) when they all are; None for any other condition."""
+    if node.type == "parenthesized_expression":
+        return pointer_test(scope, node.named_children[0])
+    if node.type == "identifier":
+        return True if array_name(scope, text(scope, node)) in scope.arrays else None
+    if node.type == "unary_expression" and field_text(scope, node, "operator") == "!":
+        found = pointer_test(scope, child(scope, node, "argument"))
+        return None if found is None else not found
+    return joined_test(scope, node) if node.type == "binary_expression" else None
+
+
+def joined_test(scope: Scope, node: Node) -> bool | None:
+    """:func:`pointer_test` of a comparison with ``NULL`` or of two tests joined by ``&&`` or ``||``."""
+    operator, left, right = field_text(scope, node, "operator"), child(scope, node, "left"), child(scope, node, "right")
+    if operator in ("==", "!=") and "null" in (left.type, right.type):
+        found = pointer_test(scope, left if right.type == "null" else right)
+        return found if found is None or operator == "!=" else not found
+    if operator not in ("&&", "||"):
+        return None
+    sides = [pointer_test(scope, left), pointer_test(scope, right)]
+    if None in sides:
+        return None
+    return all(sides) if operator == "&&" else any(sides)
 
 
 def update(scope: Scope, node: Node) -> list[str]:
@@ -992,6 +1090,35 @@ def stored_names(scope: Scope, node: Node) -> set[str]:
     return names
 
 
+def read_arrays(scope: Scope, node: Node) -> set[str]:
+    """The arrays whose elements an expression reads (the caller's names inside a helper)."""
+    names: set[str] = set()
+    for n in walk(node):
+        if n.type in ("subscript_expression", "pointer_expression"):
+            base = child(scope, n, "argument")
+            if base.type == "identifier":
+                names.add(array_name(scope, text(scope, base)))
+        elif n.type == "identifier" and text(scope, n) in scope.bindings:
+            argument, outer, dtype = scope.bindings[text(scope, n)]
+            if dtype != "ptr":
+                names |= under(scope, outer, partial(read_arrays, scope, argument))
+    return names
+
+
+def stored_arrays(scope: Scope, node: Node) -> set[str]:
+    """The arrays a statement may store to: the bases of its targets, and every array a call statement names."""
+    names: set[str] = set()
+    for n in walk(node):
+        if n.type == "assignment_expression":
+            names |= read_arrays(scope, child(scope, n, "left"))
+        elif n.type == "update_expression":
+            names |= read_arrays(scope, child(scope, n, "argument"))
+        elif n.type == "expression_statement" and n.named_children and n.named_children[0].type == "call_expression":
+            named = (array_name(scope, text(scope, i)) for i in walk(n) if i.type == "identifier")
+            names |= {name for name in named if name in scope.arrays}
+    return names
+
+
 def header_statement(scope: Scope, part: Node | None, kinds: tuple[str, ...]) -> list[str]:
     """A for-loop header's initializer or update as statements, when it is one of ``kinds``."""
     if part is None:
@@ -1038,6 +1165,12 @@ def loop_step(scope: Scope, step: Node, name: str) -> tuple[bool, str] | None:
     return operator == "+=", number(scope, right)
 
 
+def reads_stored(scope: Scope, bound: Node, body: Node) -> bool:
+    """Whether ``bound`` reads a name or an array that ``body`` stores to."""
+    names = {text(scope, n) for n in walk(bound) if n.type == "identifier"}
+    return bool(names & stored_names(scope, body) or read_arrays(scope, bound) & stored_arrays(scope, body))
+
+
 def canonical_range(
     scope: Scope, init: Node | None, test: Node | None, step: Node | None, body: Node
 ) -> tuple[str, str, bool] | None:
@@ -1056,7 +1189,7 @@ def canonical_range(
         return None
     bound = child(scope, test, "right")
     written = stored_names(scope, body)
-    if name in written or {text(scope, n) for n in walk(bound) if n.type == "identifier"} & written:
+    if name in written or reads_stored(scope, bound, body):
         return None
     if any(n.type in ("call_expression", "assignment_expression", "update_expression") for n in walk(bound)):
         return None
@@ -1158,6 +1291,14 @@ def vector(scope: Scope, node: Node, length: str, stride: Node) -> str:
     return f"{target}[0:{length}]"
 
 
+def transposes(scope: Scope, node: Node, flag: Node) -> bool:
+    """Whether a BLAS transpose flag transposes (a real matrix is its own conjugate)."""
+    name = text(scope, flag)
+    if name not in ("CblasNoTrans", "CblasTrans", "CblasConjTrans"):
+        raise refuse(scope, node, "a BLAS transpose flag that is no CBLAS constant")
+    return name != "CblasNoTrans"
+
+
 def scaled(value: str, product: str) -> str:
     return product if value in ("1.0", "1") else f"{value} * ({product})"
 
@@ -1175,8 +1316,8 @@ def gemm(scope: Scope, node: Node, arguments: list[Node]) -> str:
     if len(arguments) != 14 or text(scope, arguments[0]) != "CblasRowMajor":
         raise refuse(scope, node, "a BLAS call outside row-major canonical form")
     m, n, k = (expression(scope, a) for a in arguments[3:6])
-    a = operand(scope, arguments[7], m, k, arguments[8], text(scope, arguments[1]) == "CblasTrans")
-    b = operand(scope, arguments[9], k, n, arguments[10], text(scope, arguments[2]) == "CblasTrans")
+    a = operand(scope, arguments[7], m, k, arguments[8], transposes(scope, node, arguments[1]))
+    b = operand(scope, arguments[9], k, n, arguments[10], transposes(scope, node, arguments[2]))
     c = operand(scope, arguments[12], m, n, arguments[13], False)
     alpha, beta = expression(scope, arguments[6]), expression(scope, arguments[11])
     return blas_store(c, 2, alpha, f"{a} @ {b}", beta)
@@ -1187,7 +1328,7 @@ def gemv(scope: Scope, node: Node, arguments: list[Node]) -> str:
     if len(arguments) != 12 or text(scope, arguments[0]) != "CblasRowMajor":
         raise refuse(scope, node, "a BLAS call outside row-major canonical form")
     m, n = (expression(scope, a) for a in arguments[2:4])
-    transposed = text(scope, arguments[1]) == "CblasTrans"
+    transposed = transposes(scope, node, arguments[1])
     a = operand(scope, arguments[5], m, n, arguments[6], False)
     x = vector(scope, arguments[7], m if transposed else n, arguments[8])
     y = vector(scope, arguments[10], n if transposed else m, arguments[11])
@@ -1267,6 +1408,9 @@ def define(scope: Scope, node: Node) -> None:
         return
     digits, suffix = found.group(1).replace(" ", ""), found.group(2).lower()
     floating = any(c in digits.lower() for c in ".e") or "f" in suffix
+    if not floating:
+        sign, bare = digits.removesuffix(digits.lstrip("-")), digits.lstrip("-")
+        digits = sign + str(int(bare, 8 if len(bare) > 1 and bare.startswith("0") else 10))
     scope.constants[text(scope, name)] = (digits, "float64" if floating else "int64")
 
 
@@ -1295,14 +1439,20 @@ def lift(source: str, binding: dict[str, Any]) -> Lifted:
         if name_node is None or not (text(scope, name_node) in scope.arrays or text(scope, name_node) in scope.scalars):
             raise refuse(scope, parameter, "a parameter the binding does not name")
         parameters.append(python_name(scope, text(scope, name_node)))
+    scope.stored = stored_names(scope, child(scope, node, "body"))
     # extents: the binding's integer scalars named in a shape, non-negative and respelled as Python names
     for array in scope.arrays.values():
         words = {w for s in array.shape for w in re.findall(r"[A-Za-z_]\w*", s)}
         scope.nonnegative |= {w for w in words if is_integer_dtype(scope.scalars.get(w, "float64"))}
+        refuse_stored(words & scope.stored)
         array.shape = tuple(respell(scope, s) for s in array.shape)
-    scope.stored = stored_names(scope, child(scope, node, "body"))
     body = statement(scope, child(scope, node, "body"))
     return Lifted(parameters, body, scope)
+
+
+def refuse_stored(extents: set[str]) -> None:
+    if extents:
+        raise Refused("a kernel that stores to an extent of its arrays", ", ".join(sorted(extents)))
 
 
 def respell(scope: Scope, value: str) -> str:

@@ -354,3 +354,10 @@ def test_tile_isa_example_answers_the_blocked_gemm_copy_and_mma_as_one_kernel(
     assert isinstance(sut, Combined) and sut.feeds == ("copy 0 fills a of mma 1",)
     assert tuple(a.unit for a in sut.answers) == units
     assert any(spelled in step.spelling for step in sut.answers[1].steps)
+
+
+# Reproducer: the check of a tile of 10^6 elements overflowed the stack, so Alloy refused it (whole-repository review)
+def test_a_large_cpu_tile_passes_its_check() -> None:
+    sut = tile.verify(tile.plan("cpu", 1200, 1200, 1, "f32", "f32"))
+
+    assert sut.verified == "run", sut.detail
