@@ -21,6 +21,7 @@ from alloy.isa.table import load
 from helpers import MATRIX
 
 N = dace.symbol("N", dtype=dace.int64)
+K = dace.symbol("K", dtype=dace.int64)
 ROWS = MATRIX.intrinsic_tasklets.rows
 
 
@@ -46,6 +47,26 @@ def recurrence(a: dace.float64[N], b: dace.float64[N]) -> None:
 def saxpy(x: dace.float32[N], y: dace.float32[N], z: dace.float32[N]) -> None:
     for i in dace.map[0:N]:
         z[i] = 2.0 * x[i] + y[i]
+
+
+@dace.program
+def read_back(x: dace.float64[N], y: dace.float64[N], z: dace.float64[N]) -> None:
+    for i in range(N):  # pyright: ignore[reportArgumentType] -- test double
+        y[i] = y[i] + x[i]
+        z[i] = y[i] * 2.0
+
+
+@dace.program
+def overwritten(x: dace.float64[N], y: dace.float64[N], z: dace.float64[N]) -> None:
+    for i in range(N):  # pyright: ignore[reportArgumentType] -- test double
+        z[i] = y[i] * 2.0
+        y[i] = x[i] + 1.0
+
+
+@dace.program
+def tail_map(x: dace.float64[N], y: dace.float64[N], z: dace.float64[N]) -> None:
+    for i in dace.map[K:N]:
+        z[i] = x[i] + y[i]
 
 
 def scope_sdfg(program: DaceProgram) -> dace.SDFG:
@@ -158,6 +179,48 @@ def test_a_rendered_loop_with_a_remainder_computes_what_the_loop_does(
         assert np.array_equal(arrays["z"], expected)
     else:
         assert arrays["s"][0] == pytest.approx(expected, rel=1e-14)
+
+
+def run_rendered(program: DaceProgram, tmp_path: pathlib.Path, sizes: dict[str, int]) -> dict[str, np.ndarray]:
+    """``program``'s scope with AVX2 tasklets, run on ``x = 0, 1, ...``, ``y = 10, 11, ...`` and ``z = 0``."""
+    (scope,) = scopes.outline(program.to_sdfg(simplify=False), MATRIX.libm_calls).scopes
+    rendered, header = intrinsics.rendered(scope.sdfg, "avx2", fused=False, rows=ROWS)
+    code = cpf.render(
+        rendered, language="c", check_compiles=False, signature=cpf.EntrySignature(order=list(scope.abi_order))
+    ).code
+    function = compiled(f"{header}\n{code}", tmp_path, scope.symbol)[scope.symbol]
+    arrays = {"x": np.arange(15.0), "y": 10.0 + np.arange(15.0), "z": np.zeros(15)}
+    function(*(ctypes.c_int64(sizes[name]) if name in sizes else arrays[name].ctypes.data_as(ctypes.c_void_p)
+               for name in scope.abi_order))  # fmt: skip
+    return arrays
+
+
+@pytest.mark.gcc
+def test_a_body_that_reads_back_its_own_write_sees_the_new_value(tmp_path: pathlib.Path) -> None:
+    # Reproducer: z took the value y held before the write.
+    sut = run_rendered(read_back, tmp_path, {"N": 15})
+
+    assert np.array_equal(sut["y"], 10.0 + 2.0 * np.arange(15.0))
+    assert np.array_equal(sut["z"], 20.0 + 4.0 * np.arange(15.0))
+
+
+@pytest.mark.gcc
+def test_a_body_that_overwrites_what_it_read_keeps_the_old_value(tmp_path: pathlib.Path) -> None:
+    sut = run_rendered(overwritten, tmp_path, {"N": 15})
+
+    assert np.array_equal(sut["z"], 20.0 + 2.0 * np.arange(15.0))
+    assert np.array_equal(sut["y"], 1.0 + np.arange(15.0))
+
+
+@pytest.mark.gcc
+@pytest.mark.parametrize(("first", "last"), [(10, 3), (2, 13), (5, 5)])
+def test_a_map_runs_exactly_its_range(first: int, last: int, tmp_path: pathlib.Path) -> None:
+    # Reproducer: the remainder of the empty map [10:3] started at 2 and wrote z[2].
+    sut = run_rendered(tail_map, tmp_path, {"K": first, "N": last})
+
+    expected = np.zeros(15)
+    expected[first:last] = 10.0 + 2.0 * np.arange(15.0)[first:last]
+    assert np.array_equal(sut["z"], expected)
 
 
 def test_a_device_tasklet_loads_a_float4_and_fuses_with_the_fma_row() -> None:

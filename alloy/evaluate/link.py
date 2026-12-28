@@ -282,8 +282,8 @@ class Linker:
             try:
                 tmp_src.write_text(text)
                 subprocess.run([*command, "-c", str(tmp_src), "-o", str(tmp_obj)], check=True)
-                os.replace(tmp_src, source)
                 os.replace(tmp_obj, obj)
+                os.replace(tmp_src, source)  # last: the source vouches for the object
             finally:
                 tmp_src.unlink(missing_ok=True)
                 tmp_obj.unlink(missing_ok=True)

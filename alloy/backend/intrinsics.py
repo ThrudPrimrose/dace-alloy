@@ -206,11 +206,17 @@ class Body:
         if isinstance(src, nodes.Tasklet):
             return self.tasklet_value(src, edge.src_conn)
         if isinstance(src, nodes.AccessNode):
-            if not self.sdfg.arrays[src.data].transient:
-                return leaf(self.sdfg, src.data, edge.data.get_src_subset(edge, self.state), self.variable)
+            read = edge.data.get_src_subset(edge, self.state)
             writers = [e for e in self.state.in_edges(src) if not e.data.is_empty()]
+            transient = self.sdfg.arrays[src.data].transient
+            if not transient and not writers:
+                return leaf(self.sdfg, src.data, read, self.variable)
             if len(writers) != 1:
-                raise Refused(f"the transient {src.data} has {len(writers)} writers in the body")
+                raise Refused(f"{src.data} has {len(writers)} writers in the body")
+            written = writers[0].data.get_dst_subset(writers[0], self.state)
+            unnamed = transient and (read is None or written is None)  # a copy whose memlet names the other side
+            if not unnamed and indices(read, src.data) != indices(written, src.data):
+                raise Refused(f"{src.data} is written at [{written}] and read back at [{read}]")
             return self.value(writers[0])
         raise Refused(f"{type(src).__name__} {src} feeds the body")
 
@@ -539,11 +545,12 @@ def tasklets(plan: Plan, spelling: Spelling) -> Tasklets:
     emitter = Emitter(spelling, {**loads, (ACC, ()): ACC}, scalars, offset)
     s = spelling
     init = final = ""
+    stored: list[str] = []  # after every load: a body may read an element before it overwrites it
     for w in plan.writes:
         value = fused_value(w.value) if s.fused else w.value
         if not w.reduce:
             result = emitter.emit(value)
-            emitter.lines.append(s.call("", "store", [result], pointer=emitter.at(stores[w.data, w.index])))
+            stored.append(s.call("", "store", [result], pointer=emitter.at(stores[w.data, w.index])))
             continue
         acc = emitter.emit(Leaf("load", ACC))
         if s.fused and isinstance(value, Op) and value.op == "mul" and w.reduce == "reduce_add":
@@ -554,7 +561,7 @@ def tasklets(plan: Plan, spelling: Spelling) -> Tasklets:
         emitter.lines += [combined, s.call("", "store", ["__r"], pointer=emitter.at(ACC_OUT))]
         init, final = reduction_tasklets(w, s)
     return Tasklets(
-        register_loop(s, emitter.lines),
+        register_loop(s, [*emitter.lines, *stored]),
         {c: k for k, c in loads.items()},
         {c: k for k, c in stores.items()},
         {c: k for k, c in scalars.items()},
@@ -602,10 +609,12 @@ def python(e: Symbolic) -> str:
 
 def whole_blocks(begin: Symbolic, end: Symbolic, block: int) -> tuple[str, Symbolic]:
     """Where the remainder starts: ``begin`` plus the elements of the whole blocks of ``[begin, end]``, as Python text
-    and as an expression."""
+    and as an expression. The text is a C loop's start, where ``%`` keeps the sign of an empty range's count. The
+    expression is a map's, whose modulo does not, so it counts an empty range as zero."""
     count = end - begin + 1
     text = f"({python(begin)}) + (({python(count)}) - (({python(count)}) % {block}))"
-    return text, begin + count - sympy.Mod(count, block)
+    elements = sympy.Max(count, 0)
+    return text, begin + elements - sympy.Mod(elements, block)
 
 
 def add_tasklet(
