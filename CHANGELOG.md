@@ -44,6 +44,8 @@
 - **`ask` on SVE and RVV.** Loops over math functions now compile, with one or two arguments. RVV float16 loops work.
 - **`ask-all` on GPUs.** A product that reads B as K rows of N takes a copy of B. It took a copy of the transpose before.
 - **`ask` on SoftHier.** Math functions refuse data in HBM and data larger than the TCDM.
+- **Intrinsic tasklets.** A body that reads back its own write sees the new value. An empty map runs no iteration. The
+  verifier rejected these candidates before, so no wrong code left Alloy.
 - **Large CPU tiles** pass their check. The check overflowed the stack before.
 - **Math libraries.** A scope's private SLEEF or ArmPL no longer takes over another scope's `libmvec` calls.
 
