@@ -7,11 +7,12 @@ A declared range is the caller's statement of an input's values (the bench manif
 proof runs over Python tasklets: constants, the declared inputs, sums, differences, products, quotients by a range
 that excludes zero, integer powers, and functions monotone on their range. A value has no proven range when it comes
 from an undeclared input, a symbol, a container the scope both reads and writes outside its transients, an
-accumulation (a write-conflict resolution), a tasklet in another language, or a value that does not settle in a few
-rounds (an earlier iteration's). A rung's contract is read from its kernel's ``contract`` text (:func:`contract`), so
+accumulation (a write-conflict resolution), a library node, a tasklet in another language, or a value that does not
+settle in a few rounds (a sum over a loop's iterations), and neither has a value computed from it. A rung's contract is read from its kernel's ``contract`` text (:func:`contract`), so
 the documentation and the check cannot differ."""
 
 import ast
+import itertools
 import math
 import re
 import sys
@@ -29,7 +30,7 @@ __all__ = ["Interval", "contract", "declared", "proof_gap", "scope_ranges", "unr
 
 #: The largest finite double: a declared sign domain is finite but unbounded.
 BIG = sys.float_info.max
-#: Rounds a container's range may widen before it is given up as unproven.
+#: Rounds a container's range may widen before every range that still changes is given up as unproven.
 ROUNDS = 8
 #: The smallest positive normal per dtype.
 NORMAL = {"f64": sys.float_info.min, "f32": 1.1754943508222875e-38}
@@ -47,6 +48,9 @@ class Interval:
 
     def join(self, other: "Interval") -> "Interval":
         return Interval(min(self.lo, other.lo), max(self.hi, other.hi))
+
+    def unbounded(self) -> bool:
+        return math.isinf(self.lo) or math.isinf(self.hi)
 
     def text(self) -> str:
         return f"[{self.lo:.6g}, {self.hi:.6g}]"
@@ -127,9 +131,12 @@ def monotone(
     return None if math.isnan(lo) or math.isnan(hi) else Interval(lo, hi)
 
 
-def product(a: Interval, b: Interval) -> Interval:
-    ends = [p for x in (a.lo, a.hi) for y in (b.lo, b.hi) if not math.isnan(p := x * y)]
-    return Interval(min(ends), max(ends)) if len(ends) == 4 else EVERYTHING
+def product(a: Interval, b: Interval) -> Interval | None:
+    """``a * b``, or None when it may be NaN: zero times a value that may be infinite."""
+    if (a.unbounded() and b.lo <= 0 <= b.hi) or (b.unbounded() and a.lo <= 0 <= a.hi):
+        return None
+    ends = [x * y for x in (a.lo, a.hi) for y in (b.lo, b.hi)]
+    return Interval(min(ends), max(ends))
 
 
 #: Calls the proof evaluates: monotone increasing ones from where they are defined, and bounded ones.
@@ -151,9 +158,15 @@ BOUNDED = {"sin": Interval(-1.0, 1.0), "cos": Interval(-1.0, 1.0)}
 IDENTITY = frozenset({"float", "double", "float64", "float32"})
 
 
+#: NumPy's names of libm functions.
+NUMPY_NAMES = {f"arc{fn}": f"a{fn}" for fn in ("sin", "cos", "tan", "sinh", "cosh", "tanh")} | {"power": "pow"}
+
+
 def call_name(func: ast.expr) -> str:
+    """The libm name a call spells, in f64."""
     name = func.attr if isinstance(func, ast.Attribute) else func.id if isinstance(func, ast.Name) else ""
-    return name[:-1] if name.endswith("f") and name[:-1] in INCREASING.keys() | BOUNDED.keys() else name
+    name = NUMPY_NAMES.get(name, name)
+    return name[:-1] if name.endswith("f") and name[:-1] in mathkernels.functions() else name
 
 
 @dataclass(slots=True)
@@ -179,7 +192,15 @@ def expression(e: ast.expr, ev: Evaluation) -> Interval | None:
         return binary(e, ev)
     if isinstance(e, ast.Call):
         return called(e, ev)
+    visit_parts(e, ev)
     return None
+
+
+def visit_parts(e: ast.expr, ev: Evaluation) -> None:
+    """Records the calls inside a branch or a comparison, which has no range itself."""
+    for part in ast.iter_child_nodes(e):
+        if isinstance(part, ast.expr):
+            expression(part, ev)
 
 
 def int_power(a: Interval, k: int) -> Interval:
@@ -199,9 +220,13 @@ def int_exponent(e: ast.BinOp) -> int | None:
     return k if isinstance(k, int) and not isinstance(k, bool) else None
 
 
-def spanned(lo: float, hi: float) -> Interval:
-    """``[lo, hi]``, or every value when an infinite sum left an end NaN."""
-    return EVERYTHING if math.isnan(lo) or math.isnan(hi) else Interval(lo, hi)
+def total(a: Interval, b: Interval) -> Interval | None:
+    """``a + b``, or None when it may be NaN: the sum of two opposite infinities."""
+    if (math.inf in (a.hi, a.lo) and -math.inf in (b.lo, b.hi)) or (
+        -math.inf in (a.lo, a.hi) and math.inf in (b.hi, b.lo)
+    ):
+        return None
+    return Interval(a.lo + b.lo, a.hi + b.hi)
 
 
 def binary(e: ast.BinOp, ev: Evaluation) -> Interval | None:
@@ -215,9 +240,9 @@ def binary(e: ast.BinOp, ev: Evaluation) -> Interval | None:
     if a is None or b is None:
         return None
     if isinstance(e.op, ast.Add):
-        return spanned(a.lo + b.lo, a.hi + b.hi)
+        return total(a, b)
     if isinstance(e.op, ast.Sub):
-        return spanned(a.lo - b.hi, a.hi - b.lo)
+        return total(a, Interval(-b.hi, -b.lo))
     if isinstance(e.op, ast.Mult):
         return product(a, b)
     if isinstance(e.op, ast.Div) and (b.lo > 0 or b.hi < 0):
@@ -319,6 +344,8 @@ def starting(
     written = {e.dst.data for _, e in writes}
     unproven = {e.dst.data for _, e in writes if e.data.wcr is not None}
     unproven |= {name for name in written if not sdfg.arrays[name].transient}
+    sources = ((e.dst.data, s.memlet_path(e)[0].src) for s, e in writes)
+    unproven |= {name for name, source in sources if not isinstance(source, nodes.Tasklet | nodes.AccessNode)}
     known: dict[str, Interval | None] = {
         name: ranges.get(name) for name, desc in sdfg.arrays.items() if not desc.transient and name not in written
     }
@@ -359,14 +386,14 @@ def scope_ranges(sdfg: dace.SDFG, ranges: Mapping[str, Interval]) -> tuple[dict[
     known = starting(sdfg, states, ranges)
     calls: Calls = []
     skipped: list[nodes.Tasklet] = []
-    before: dict[str, Interval | None] = {}
-    for _ in range(ROUNDS):
+    for done in itertools.count(1):
         before = dict(known)
         calls, skipped = sweep(states, known)
         if known == before:
-            return known, calls + [c for t in skipped for c in unread_calls(t)]
-    unsettled = {name: None for name, value in known.items() if before.get(name, value) != value}
-    return known | unsettled, calls + [c for t in skipped for c in unread_calls(t)]
+            break
+        if done >= ROUNDS:  # an unproven range stays so: every later round gives up one more, or is the last
+            known |= {name: None for name, value in known.items() if name not in before or before[name] != value}
+    return known, calls + [c for t in skipped for c in unread_calls(t)]
 
 
 def scope_calls(scope: Scope, ranges: Mapping[str, Interval]) -> Calls | None:

@@ -285,7 +285,7 @@ int main(void) {{
   for (int i = 0; i < M * K; ++i) A[i] = ({a_type})((i % 13) - 6) / 8;
   for (int i = 0; i < K * N; ++i) B[i] = ({a_type})((i % 7) - 3) / 4;
   for (int i = 0; i < M * N; ++i) C[i] = ({c_type})((i % 5) - 2);
-  double want[M * N];
+  static double want[M * N];  // static: a large tile overflows the stack
   for (int i = 0; i < M; ++i)
     for (int j = 0; j < N; ++j) {{
       double s = C[i * N + j];

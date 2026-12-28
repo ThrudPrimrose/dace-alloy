@@ -47,10 +47,11 @@ r.helptool.TREE = out
 bad = [{"id": "1", "function": {"name": "write_file", "arguments": "{not json"}},
        {"id": "2", "function": {"name": "docs", "arguments": json.dumps({"args": "read missing.md"})}},
        {"id": "3", "function": {"name": "docs", "arguments": json.dumps({"args": 'grep "unclosed'})}},
-       {"id": "4", "function": {"name": "read_file", "arguments": "[1]"}}]  # fmt: skip
+       {"id": "4", "function": {"name": "read_file", "arguments": "[1]"}},
+       {"id": "5", "function": {"name": "read_file", "arguments": '{"path": 5}'}}]  # fmt: skip
 answers: list[dict] = []
 assert r.answer_calls(bad, answers, out, "e3_gemm") is False
-assert [a["content"].startswith("error:") for a in answers] == [True] * 4, answers
+assert [a["content"].startswith("error:") for a in answers] == [True] * 5, answers
 # `docs fetch` is disabled inside episodes and returns the usage line.
 assert r.call("docs", {"args": "fetch"}, out)[0].startswith("docs grep PATTERN"), "only the launcher fetches the tree"
 # `docs` normalizes bare keywords, grep flags, and structured argument shapes; invalid regexes return an error.

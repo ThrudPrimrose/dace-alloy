@@ -1434,7 +1434,7 @@ def test_an_sve_math_function_over_n_elements_defines_its_kernel_once_and_calls_
     assert isinstance(sut, Feasible)
     kernel, loop = sut.code.split("for (int64_t i = 0; i < 64; i += svcntd()) {")
     assert "static inline svfloat64_t alloy_exp_f64_strict(svfloat64_t x)" in kernel
-    assert "static inline" not in loop and "v = alloy_exp_f64_strict(v);" in loop
+    assert "static inline" not in loop and "v = alloy_exp_f64_strict(x);" in loop
 
 
 @pytest.mark.parametrize(("target", "request_", "spelled", "count"), [
@@ -1898,3 +1898,55 @@ def test_an_answer_asked_with_other_floating_point_flags_than_its_test_is_unveri
     assert all(isinstance(a, Feasible) for a in answers), answers
     assert [a.check.status == "unverified" for a in answers] == [True, True, False, True]  # type: ignore[union-attr]
     assert "tested with floating-point flags -ffast-math, asked with none" in answers[0].check.basis  # type: ignore[union-attr]
+
+
+# Reproducer: ask rvv crashed on f16 data longer than a register, with a KeyError (whole-repository review)
+def test_an_rvv_f16_operation_over_n_elements_is_a_vsetvl_loop() -> None:
+    sut = ask(Request("rvv", "add", {"x": Operand("vector", "f16", (100,))}), verify=False)
+
+    assert isinstance(sut, Feasible) and "__riscv_vsetvl_e16m1((size_t)(100 - i))" in sut.code
+
+
+# Reproducer: an RVV loop held the kernel's function definition, which is no C, and an SVE or RVV loop called a
+# two-argument kernel with one argument (whole-repository review)
+@pytest.mark.parametrize("isa", ["rvv", "sve"])
+@pytest.mark.parametrize(("op", "call"), [("sin", "alloy_sin_f64_strict(x)"), ("pow", "alloy_pow_f64_strict(x, y)")])
+def test_a_math_loop_calls_the_kernel_it_defines_before_the_loop(isa: str, op: str, call: str) -> None:
+    operands = {name: Operand("vector", "f64", (100,)) for name in call.partition("(")[2] if name in "xy"}
+
+    sut = ask(Request(isa, op, operands), verify=False)
+
+    assert isinstance(sut, Feasible)
+    kernel, loop = sut.code.split("\nfor (int64_t i = 0;")
+    assert "static inline" in kernel and "static inline" not in loop and f"v = {call};" in loop
+
+
+# Reproducer: ask_all took a copy of Bt for an mma that reads B as K rows of N, and refused the copy of B
+# (whole-repository review)
+def test_an_mma_of_b_as_k_rows_of_n_is_fed_by_a_copy_of_b() -> None:
+    wide = Operand("shared", "f16", (64, 128), "row_major", "b128")
+    mma = dataclasses.replace(WIDE_MMA, operands={"a": Operand("shared", "f16", (64, 64), "row_major", "b128"),
+                                                  "b": wide, "c": Operand("register", "f32", (64, 128))})  # fmt: skip
+    box = Operand("shared", "f16", (64, 64), "row_major", "b128")
+    copies = {shape: Request("sm90", "copy", {"src": Operand("global", "f16", shape), "dst": box})
+              for shape in ((64, 128), (128, 64))}  # fmt: skip
+
+    assert isinstance(ask_all([copies[64, 128], mma], verify=False), Combined)
+    assert isinstance(ask_all([copies[128, 64], mma], verify=False), Infeasible)
+
+
+# Reproducer: a space after a comma made the tested flag look like another one (whole-repository review)
+def test_the_flag_list_may_have_spaces() -> None:
+    operands = {"x": Operand("shared", "f32", (64,))}
+
+    sut, spaced = (ask(Request("softhier", "add", operands, flags=f)) for f in ("-O3,-ffast-math", "-O3, -ffast-math"))
+
+    assert isinstance(sut, Feasible) and isinstance(spaced, Feasible) and sut.check == spaced.check
+
+
+# Reproducer: a SoftHier math answer took data in HBM and data larger than the TCDM (whole-repository review)
+@pytest.mark.parametrize(("space", "n", "why"), [("global", 64, Why.SPACE), ("shared", 10**6, Why.SHAPE)])
+def test_a_softhier_math_kernel_reads_only_what_fits_the_tcdm(space: Space, n: int, why: Why) -> None:
+    sut = ask(Request("softhier", "exp", {"x": Operand(space, "f32", (n,))}))
+
+    assert isinstance(sut, Infeasible) and sut.why is why

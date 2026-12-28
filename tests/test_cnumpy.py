@@ -374,3 +374,117 @@ def test_helpers_outside_the_inlinable_form_are_refused(helpers: str, call: str,
         cnumpy.translate(source, binding("k", ("x", "ptr_double", ["N"]), ("N", "int64", [])))
 
     assert refused.value.reason == reason
+
+
+A = ("a", "ptr_double", ["N"])
+N: tuple[str, str, list[str]] = ("N", "int64", [])
+
+
+# Reproducer: the translation dropped the body of `if (!a[0])` and of `if (a != NULL)`, taking both for an allocation
+# check (whole-repository review)
+@pytest.mark.parametrize(("condition", "first", "stores"), [
+    ("!a[0]", 0.0, True), ("!a[0]", 1.0, False), ("a != NULL", 1.0, True), ("a", 1.0, True), ("!a", 1.0, False),
+    ("a == NULL || !a", 1.0, False),
+])  # fmt: skip
+def test_only_a_failed_allocation_check_is_dropped(condition: str, first: float, stores: bool) -> None:
+    _, kernel = lifted(f"void k(double *a, int64_t N) {{ if ({condition}) {{ a[1] = 5.0; }} }}", binding("k", A, N))
+    a = np.array([first, 0.0])
+
+    kernel(a, 2)
+
+    assert a[1] == (5.0 if stores else 0.0)
+
+
+# Reproducer: memset(t, 0, sizeof(t)) cleared one element (whole-repository review)
+def test_sizeof_a_local_array_counts_its_elements() -> None:
+    source = "void k(double *a, int64_t N) { double t[4]; memset(t, 0, sizeof(t)); a[0] = t[3]; }"
+    module, _ = lifted(source, binding("k", A, N))
+
+    assert "t[:] = 0" in module
+    with pytest.raises(cnumpy.Refused, match="sizeof"):
+        lifted("void k(double *a, int64_t N) { memset(a, 0, sizeof(a)); }", binding("k", A, N))
+
+
+# Reproducer: an index variable kept its value from an earlier loop that declared the same name (whole-repository review)
+def test_an_index_declared_again_takes_its_new_value() -> None:
+    source = """
+    void k(double *A, int64_t *m, int64_t N, int64_t M) {
+      for (int64_t i = 0; i < N; ++i) for (int64_t j = 0; j < M; ++j) { int64_t idx = i * M + j; A[idx] = 1.0; }
+      for (int64_t i = 0; i < N; ++i) { int64_t idx = m[i]; A[idx] = 2.0; }
+    }"""
+    bound = binding("k", ("A", "ptr_double", ["N", "M"]), ("m", "ptr_int64", ["N"]), N, ("M", "int64", []))
+    _, kernel = lifted(source, bound)
+    grid = np.zeros((2, 3))
+
+    kernel(grid, np.array([1, 3]), 2, 3)
+
+    np.testing.assert_array_equal(grid, [[1, 2, 1], [2, 1, 1]])
+
+
+# Reproducer: CblasConjTrans was read as no transpose (whole-repository review)
+def test_a_conjugate_transpose_of_a_real_matrix_transposes() -> None:
+    source = """void k(double *G, double *x, double *y, int64_t N) {
+      cblas_dgemv(CblasRowMajor, CblasConjTrans, N, N, 1.0, G, N, x, 1, 0.0, y, 1); }"""
+    module, _ = lifted(source, binding("k", ("G", "ptr_double", ["N", "N"]), ("x", "ptr_double", ["N"]),
+                                       ("y", "ptr_double", ["N"]), N))  # fmt: skip
+
+    assert "G.T @ x" in module
+
+
+# Reproducer: a loop bound in an array was read once, though the body stores to it (whole-repository review)
+def test_a_bound_the_body_stores_to_is_read_on_every_pass() -> None:
+    source = (
+        "void k(double *a, int64_t *n, int64_t N) { for (int64_t i = 0; i < n[0]; ++i) { n[0] -= 1; a[i] = 1.0; } }"
+    )
+    _, kernel = lifted(source, binding("k", A, ("n", "ptr_int64", ["1"]), N))
+    a = np.zeros(4)
+
+    kernel(a, np.array([4]), 4)
+
+    np.testing.assert_array_equal(a, [1, 1, 0, 0])
+
+
+# Reproducer: a helper's scalar argument a[0] was read again after the helper had stored to a[0] (whole-repository review)
+def test_a_helper_that_stores_to_what_its_scalar_argument_reads_is_refused() -> None:
+    helper = "static void h(double *x, double s, int64_t n) { for (int64_t i = 0; i < n; ++i) x[i] = x[i] / s; }"
+
+    with pytest.raises(cnumpy.Refused, match="scalar argument reads"):
+        lifted(f"{helper} void k(double *a, int64_t N) {{ h(a, a[0], N); }}", binding("k", A, N))
+
+
+# Reproducer: a double accumulated a float array in float32 (whole-repository review)
+def test_a_double_accumulates_floats_in_double() -> None:
+    source = """void k(float *x, double *o, int64_t N) {
+      double s = 0.0; for (int64_t i = 0; i < N; ++i) s += x[i]; o[0] = s; o[1] = (double)x[0] * x[1]; }"""
+    _, kernel = lifted(source, binding("k", ("x", "ptr_float", ["N"]), ("o", "ptr_double", ["2"]), N))
+    x, o = np.array([1e8, 1.1, 1.3], dtype=np.float32), np.zeros(2)
+
+    kernel(x, o, 3)
+
+    np.testing.assert_array_equal(o, [np.sum(x.astype(np.float64)), float(x[0]) * float(x[1])])
+
+
+# Reproducer: A[(i + 1) * N - 1] became A[i + 1, -1], the end of the next row (whole-repository review)
+def test_an_index_that_steps_back_over_a_row_stays_flat() -> None:
+    source = "void k(double *G, int64_t N) { for (int64_t i = 0; i < N - 1; ++i) G[(i + 1) * N - 1] = 1.0; }"
+    _, kernel = lifted(source, binding("k", ("G", "ptr_double", ["N", "N"]), N))
+    grid = np.zeros((3, 3))
+
+    kernel(grid, 3)
+
+    np.testing.assert_array_equal(np.flatnonzero(grid), [2, 5])
+
+
+# Reproducer: an octal macro gave a module Python cannot read, a double argument kept its fraction in an int64_t
+# parameter, and an extent was taken as non-negative though the kernel stores to it (whole-repository review)
+def test_macros_parameters_and_extents_follow_c() -> None:
+    helper = "static double h(int64_t n) { return n * 1.0; }"
+    source = f"#define Q 010\n{helper} void k(double *a, int64_t N) {{ a[Q] = h(a[1]); }}"
+    _, kernel = lifted(source, binding("k", A, N))
+    a = np.full(9, 2.5)
+
+    kernel(a, 9)
+
+    assert a[8] == 2.0
+    with pytest.raises(cnumpy.Refused, match="extent"):
+        lifted("void k(double *a, int64_t N) { N -= 5; a[0] = N / 2; }", binding("k", A, N))

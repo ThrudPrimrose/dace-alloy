@@ -862,14 +862,19 @@ def answer_calls(calls: list[dict], messages: list[dict], out: pathlib.Path, tas
     """Runs every tool call of one reply, appending each answer to ``messages``; whether one of them finished."""
     done = False
     for c in calls:
-        # A malformed call or a failing lookup (bad JSON, a missing docs file, a timeout) is the agent's answer,
-        # never the end of the episode.
+        # A malformed call or a failing lookup (bad JSON, a path that is no string, a missing docs file, a timeout) is
+        # the agent's answer, never the end of the episode.
         try:
             args = json.loads(c["function"]["arguments"] or "{}")
             if not isinstance(args, dict):
                 raise ValueError("the arguments must be a JSON object")
             answer, stop = call(c["function"]["name"], args, out, task)
-        except (ValueError, OSError, subprocess.TimeoutExpired) as error:  # JSONDecodeError is a ValueError
+        except (
+            ValueError,
+            TypeError,
+            OSError,
+            subprocess.TimeoutExpired,
+        ) as error:  # a JSONDecodeError is a ValueError
             answer, stop = f"error: {error}", False
         messages.append({"role": "tool", "tool_call_id": c["id"], "content": answer})
         done = done or stop
