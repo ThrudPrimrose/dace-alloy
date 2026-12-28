@@ -23,7 +23,7 @@ SERIAL = Candidate("c", "gcc", serial=True)
 CONTRACT = Candidate("c", "gcc", fp_level="contract")
 BOTH = Candidate("c", "gcc", fp_level="contract", serial=True)
 WRONG = Candidate("c", "gcc", fp_level="reciprocal")
-SECONDS = EpisodeSeconds(1.0, 2.0, 3.0, 6.0)
+SECONDS = EpisodeSeconds(3.0, 3.0, 6.0)
 
 
 @dataclasses.dataclass(frozen=True, slots=True)

@@ -41,8 +41,8 @@ __all__ = [
     "scope_record",
 ]
 
-#: The record's schema version (2: axes, counts, default and per-axis best times per scope).
-SCHEMA = 2
+#: The record's schema version (3: the timings count into ``generate``, no stage of their own).
+SCHEMA = 3
 #: Bytes of the record's data under the bench's cap, the rest left for the envelope.
 BUDGET = CAP_BYTES - 1024
 #: How many of a scope's fastest stubs its record names.
@@ -56,10 +56,9 @@ Keep = Callable[[int, pydantic.JsonValue], pathlib.Path]
 
 @dataclass(slots=True, frozen=True, config=RECORD)
 class EpisodeSeconds:
-    """Wall seconds of an episode's stages: Alloy's generate, the stub timings, the final scoring, and the whole."""
+    """Wall seconds of an episode's stages: Alloy's generate with its timings, the final scoring, and the whole."""
 
     generate: float
-    time_stubs: float
     score: float
     total: float
 

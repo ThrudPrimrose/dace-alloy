@@ -11,7 +11,6 @@ machine has is run. Otherwise its program is compiled for the target archs and r
 
 import argparse
 import dataclasses
-import datetime
 import functools
 import hashlib
 import json
@@ -20,13 +19,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import tomllib
 
 from pydantic import ConfigDict
 from pydantic.dataclasses import dataclass
 
 from alloy import machine
 from alloy.jsontype import Json
+from alloy.targets import verdicts as verdict_files
 
 __all__ = ["DIALECTS", "Row", "Verdict", "digest", "merged", "program", "rows", "verdicts", "verify"]
 
@@ -95,9 +94,8 @@ class Verdict:
     digest: str = ""
 
 
-@functools.lru_cache(maxsize=None, typed=True)
-def table(path: pathlib.Path = ROWS_PATH) -> Json:
-    return tomllib.loads(path.read_text())
+def table() -> Json:
+    return verdict_files.load(ROWS_PATH)
 
 
 @functools.lru_cache(maxsize=1, typed=True)
@@ -105,9 +103,8 @@ def rows() -> tuple[Row, ...]:
     return tuple(Row(op=op, **row) for op, row in table()["ops"].items())
 
 
-@functools.lru_cache(maxsize=None, typed=True)
 def recorded(path: pathlib.Path = VERDICTS_PATH) -> Json:
-    return tomllib.loads(path.read_text()) if path.is_file() else {}
+    return verdict_files.load(path) if path.is_file() else {}
 
 
 def digest(row: Row, dialect: str) -> str:
@@ -276,12 +273,11 @@ def runnable() -> frozenset[str]:
 def verdicts_text(found: list[Verdict]) -> str:
     head = [
         "# Written by `python -m alloy.targets.simt.isa verify`: every simt.toml row compiled and, where the GPU is here, run.",
-        f'run = "{datetime.datetime.now(datetime.UTC).date().isoformat()}"',
+        f'run = "{verdict_files.today()}"',
         "",
     ]
-    body = []
-    for v in found:
-        fields = {
+    records = (
+        {
             "op": v.op,
             "dialect": v.dialect,
             "ok": v.ok,
@@ -290,8 +286,9 @@ def verdicts_text(found: list[Verdict]) -> str:
             "error": v.error or None,
             "digest": v.digest or None,
         }
-        body += ["[[verdicts]]", *(f"{k} = {json.dumps(x)}" for k, x in fields.items() if x is not None), ""]
-    return "\n".join(head + body)
+        for v in found
+    )
+    return "\n".join(head + verdict_files.sections("verdicts", records))
 
 
 def merged(new: Verdict, old: Verdict | None) -> Verdict:
@@ -325,7 +322,7 @@ def verify() -> list[Verdict]:
     # a row run here keeps its runs on the dialect's other GPUs
     found = [merged(v, kept.get((v.op, v.dialect))) for v in found]
     VERDICTS_PATH.write_text(verdicts_text(found))
-    recorded.cache_clear()
+    verdict_files.load.cache_clear()
     verdicts.cache_clear()
     return found
 

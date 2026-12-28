@@ -103,7 +103,7 @@ def test_the_flavor_submits_a_library_the_judge_grades_correct(
     assert isinstance(record, dict)
     assert kept.schema_version == record["schema"] == episode.SCHEMA
     assert set(record) == {"schema", "mode", "kernel", "seconds", "stubs", "scopes", "truncated"}
-    assert set(record["seconds"]) == {"generate", "time_stubs", "score", "total"}  # pyright: ignore[reportArgumentType] -- test double
+    assert set(record["seconds"]) == {"generate", "score", "total"}  # pyright: ignore[reportArgumentType] -- test double
     assert (record["mode"], record["kernel"], record["truncated"]) == (
         flavor.split("_alloy_")[1].split("_")[0],
         kernel,

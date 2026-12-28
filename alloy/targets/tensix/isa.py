@@ -11,7 +11,6 @@ ttsim, or on a Blackhole. ``python -m alloy.targets.tensix.isa verify`` does the
 
 import argparse
 import dataclasses
-import datetime
 import functools
 import hashlib
 import json
@@ -20,7 +19,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import tomllib
 from typing import Literal
 
 import platformdirs
@@ -28,6 +26,7 @@ from pydantic import ConfigDict
 from pydantic.dataclasses import dataclass
 
 from alloy.jsontype import Json
+from alloy.targets import verdicts as verdict_files
 
 __all__ = [
     "CARD_PATH",
@@ -57,6 +56,8 @@ __all__ = [
 HERE = pathlib.Path(__file__).parent
 ROWS_PATH = HERE / "tensix.toml"
 VERDICTS_PATH = HERE / "tensix_verified.toml"
+#: What the harness prints before each verdict.
+PREFIX = "TENSIX-VERDICT "
 #: Each FPU row's error at every math fidelity on ttsim with tt-metal 0.63 (:func:`fidelity_errors`).
 FIDELITY_PATH = HERE / "tensix_fidelity.toml"
 #: The rows measured on a Blackhole card with tt-metal 0.63 (variant card-0.63), beside ttsim's (variant ttsim-0.8x).
@@ -120,9 +121,8 @@ class Verdict:
     source: str = ""
 
 
-@functools.lru_cache(maxsize=None, typed=True)
-def table(path: pathlib.Path = ROWS_PATH) -> Json:
-    return tomllib.loads(path.read_text())
+def table() -> Json:
+    return verdict_files.load(ROWS_PATH)
 
 
 @functools.lru_cache(maxsize=1, typed=True)
@@ -166,9 +166,8 @@ def row_dtypes(row: Row) -> tuple[str, ...]:
     return row.dtypes or dtypes()
 
 
-@functools.lru_cache(maxsize=None, typed=True)
 def recorded(path: pathlib.Path = VERDICTS_PATH) -> Json:
-    return tomllib.loads(path.read_text()) if path.is_file() else {}
+    return verdict_files.load(path) if path.is_file() else {}
 
 
 def digest(row: Row, dtype: str) -> str:
@@ -218,27 +217,35 @@ def ttsim063_line(row: Row, dtype: str) -> str:
     return f"    FAILED {where}: {why}"
 
 
-def record063(lines: list[str], release: str) -> list[Verdict]:
-    """The harness's TENSIX-VERDICT ``lines`` from a ttsim-0.63 run of every row: they rewrite :data:`TTSIM063_PATH`."""
+def verdict_lines(found: list[Verdict]) -> list[str]:
+    """``found`` as the ``[[verdicts]]`` tables of a verdict file."""
+    records = ({"op": v.op, "dtype": v.dtype, "unit": v.unit, "ok": v.ok, "rel": v.rel, "error": v.error or None,
+                "digest": v.digest or None} for v in found)  # fmt: skip
+    return verdict_files.sections("verdicts", records)
+
+
+def parsed(output: str) -> list[Verdict]:
+    """The harness's TENSIX-VERDICT lines in ``output``, each with the digest of its row."""
     by_key = {(r.op, r.unit): r for r in rows()}
-    found = [Verdict(**json.loads(line.split(" ", 1)[1])) for line in lines if line.startswith("TENSIX-VERDICT ")]
-    found = [dataclasses.replace(v, digest=digest(by_key[v.op, v.unit], v.dtype)) for v in found]
+    lines = (line.removeprefix(PREFIX) for line in output.splitlines() if line.startswith(PREFIX))
+    found = (Verdict(**json.loads(line)) for line in lines)
+    return [dataclasses.replace(v, digest=digest(by_key[v.op, v.unit], v.dtype)) for v in found]
+
+
+def record063(output: str, release: str) -> list[Verdict]:
+    """The harness's ``output`` of a ttsim-0.63 run of every row, written to :data:`TTSIM063_PATH`."""
+    found = parsed(output)
     head = [
         "# Written by `python -m alloy.targets.tensix.isa record063`: every tensix.toml row, its [v06] spelling, on ttsim with",
         "# the card's tt-metal 0.63 (ttnn 0.63.0 wheel, tt-metalium v0.63.0 image), agents/tensix/ttsim.",
         'variant = "ttsim-0.63"',
-        f'run = "{datetime.datetime.now(datetime.UTC).date().isoformat()}"',
+        f'run = "{verdict_files.today()}"',
         f'ttsim = "{release}"',
         'note = "SFPLOADMACRO and the exp FAST_APPROX path disabled (ttsim does not model SFPLOADMACRO); f32 rows ran with fp32_dest_acc_en and UnpackToDestFp32, each row at alloy.targets.tensix.isa.fidelity (HiFi2; HiFi3 for f32 mul and mma)"',
         "",
     ]
-    body = []
-    for v in found:
-        fields = {"op": v.op, "dtype": v.dtype, "unit": v.unit, "ok": v.ok, "rel": v.rel, "error": v.error or None,
-                  "digest": v.digest}  # fmt: skip
-        body += ["[[verdicts]]", *(f"{k} = {json.dumps(x)}" for k, x in fields.items() if x is not None), ""]
-    TTSIM063_PATH.write_text("\n".join(head + body))
-    recorded.cache_clear()
+    TTSIM063_PATH.write_text("\n".join([*head, *verdict_lines(found)]))
+    verdict_files.load.cache_clear()
     current.cache_clear()
     return found
 
@@ -282,7 +289,7 @@ def fidelity(row: "Row", dtype: str) -> str:
 
 @functools.lru_cache(maxsize=1, typed=True)
 def fidelity_table() -> dict[tuple[str, str], dict[str, float]]:
-    found = tomllib.loads(FIDELITY_PATH.read_text())["fpu"]
+    found = verdict_files.load(FIDELITY_PATH)["fpu"]
     return {(e["op"], e["dtype"]): dict(e["rel"]) for e in found}
 
 
@@ -325,39 +332,45 @@ def ttsim(cache: pathlib.Path) -> pathlib.Path:
     return library
 
 
+def in_image(
+    library: pathlib.Path, work: pathlib.Path, command: str, image: str, memory: str, timeout: float
+) -> subprocess.CompletedProcess[str]:
+    """``command`` inside ``image`` on the simulator ``library``, with ``work`` mounted as /work and a ``memory`` cap.
+
+    The image's SoC descriptor is copied beside the library, as tt-metal before 0.83 needs. A torch wheel the image
+    lacks is installed, and cached beside the library's folder.
+    """
+    if shutil.which("docker") is None:
+        raise RuntimeError("docker is not on PATH: ttsim runs inside a tt-metal image")
+    wheels = library.parent.parent / "uv"
+    wheels.mkdir(parents=True, exist_ok=True)
+    script = (
+        "set -e; source /opt/venv/bin/activate; "
+        "cp $(python3 -c 'import ttnn,os;print(os.path.dirname(ttnn.__file__))')"
+        "/tt_metal/soc_descriptors/blackhole_140_arch.yaml /sim/soc_descriptor.yaml; "
+        "(python3 -c 'import torch' 2>/dev/null || uv pip install -q --python /opt/venv/bin/python3 torch "
+        f"--index-url https://download.pytorch.org/whl/cpu); {command}"
+    )
+    return subprocess.run(
+        ["docker", "run", "--rm", "--memory", memory, "-v", f"{library.parent}:/sim", "-v", f"{work}:/work",
+         "-v", f"{wheels}:/uvcache", "-e", "UV_CACHE_DIR=/uvcache",
+         "-e", "TT_METAL_SIMULATOR=/sim/libttsim.so", "-e", "TT_METAL_SLOW_DISPATCH_MODE=1",
+         # ttsim does not model SFPLOADMACRO; tt-metal then takes its plain SFPU path
+         "-e", "TT_METAL_DISABLE_SFPLOADMACRO=1", image, "bash", "-c", script],
+        capture_output=True, text=True, check=False, timeout=timeout,
+    )  # fmt: skip
+
+
 def run_harness(library: pathlib.Path, image: str, ops: tuple[str, ...] = ()) -> list[Verdict]:
     """The harness over every row (or the rows of ``ops``) inside ``image`` on the simulator ``library`` (its folder
-    mounted as /sim). The Blackhole SoC descriptor is copied beside the library from the image, as tt-metal before
-    0.83 needs."""
+    mounted as /sim)."""
     chosen = [r for r in harness_rows() if not ops or r["op"] in ops]
-    if shutil.which("docker") is None:
-        raise RuntimeError("docker is not on PATH: the harness runs inside a tt-metal image")
     with tempfile.TemporaryDirectory(prefix="alloy_tensix_") as tmp:
         work = pathlib.Path(tmp)
         (work / "rows.json").write_text(json.dumps(chosen))
         shutil.copy(HARNESS, work / "tensix_harness.py")
-        script = (
-            "set -e; source /opt/venv/bin/activate; "
-            "cp $(python3 -c 'import ttnn,os;print(os.path.dirname(ttnn.__file__))')"
-            "/tt_metal/soc_descriptors/blackhole_140_arch.yaml /sim/soc_descriptor.yaml; "
-            "(python3 -c 'import torch' 2>/dev/null || uv pip install -q --python /opt/venv/bin/python3 torch "
-            "--index-url https://download.pytorch.org/whl/cpu); "
-            "python3 /work/tensix_harness.py /work/rows.json"
-        )
-        done = subprocess.run(
-            ["docker", "run", "--rm", "--memory", "6g", "-v", f"{library.parent}:/sim", "-v", f"{work}:/work",
-             "-e", "TT_METAL_SIMULATOR=/sim/libttsim.so", "-e", "TT_METAL_SLOW_DISPATCH_MODE=1",
-             # ttsim does not model SFPLOADMACRO; tt-metal then takes its plain SFPU path
-             "-e", "TT_METAL_DISABLE_SFPLOADMACRO=1", image, "bash", "-c", script],
-            capture_output=True, text=True, check=False, timeout=RUN_TIMEOUT,
-        )  # fmt: skip
-    by_key = {(r.op, r.unit): r for r in rows()}
-    found = [
-        Verdict(**json.loads(line.split(" ", 1)[1]))
-        for line in done.stdout.splitlines()
-        if line.startswith("TENSIX-VERDICT ")
-    ]
-    found = [dataclasses.replace(v, digest=digest(by_key[v.op, v.unit], v.dtype)) for v in found]
+        done = in_image(library, work, "python3 /work/tensix_harness.py /work/rows.json", image, "6g", RUN_TIMEOUT)
+    found = parsed(done.stdout)
     if done.returncode != 0 or len(found) != len(chosen):
         raise RuntimeError(
             f"the harness gave {len(found)} of {len(chosen)} verdicts (exit {done.returncode}): {done.stderr[-1500:]}"
@@ -369,18 +382,13 @@ def verdicts_text(found: list[Verdict], library: pathlib.Path, image: str) -> st
     digest = hashlib.sha256(library.read_bytes()).hexdigest()
     head = [
         "# Written by `python -m alloy.targets.tensix.isa verify`: every tensix.toml row run on ttsim (simulated Blackhole).",
-        f'run = "{datetime.datetime.now(datetime.UTC).date().isoformat()}"',
+        f'run = "{verdict_files.today()}"',
         f'image = "{image}"',
         f'ttsim = "{TTSIM_RELEASE} sha256:{digest}"',
         'note = "SFPLOADMACRO disabled (ttsim does not model it); f32 SFPU rows ran with fp32_dest_acc_en and UnpackToDestFp32, each row at alloy.targets.tensix.isa.fidelity (HiFi2; HiFi3 for f32 mul and mma)"',
         "",
     ]
-    body = []
-    for v in found:
-        fields = {"op": v.op, "dtype": v.dtype, "unit": v.unit, "ok": v.ok, "rel": v.rel, "error": v.error or None,
-                  "digest": v.digest or None}  # fmt: skip
-        body += ["[[verdicts]]", *(f"{k} = {json.dumps(x)}" for k, x in fields.items() if x is not None), ""]
-    return "\n".join(head + body)
+    return "\n".join([*head, *verdict_lines(found)])
 
 
 def verify(cache: pathlib.Path, image: str = IMAGE, ops: tuple[str, ...] = ()) -> list[Verdict]:
@@ -395,7 +403,7 @@ def verify(cache: pathlib.Path, image: str = IMAGE, ops: tuple[str, ...] = ()) -
             raise RuntimeError(f"the record ran {record.get('image')}, not {image}: verify every row")
         kept = [Verdict(**v) for v in record.get("verdicts", []) if v["op"] not in ops]
     VERDICTS_PATH.write_text(verdicts_text([*kept, *found], library, image))
-    recorded.cache_clear()
+    verdict_files.load.cache_clear()
     current.cache_clear()
     return found
 
@@ -414,7 +422,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--release", default="", help="record063: the ttsim release the run used")
     args = parser.parse_args(argv)
     if args.command == "record063":
-        found = record063(args.verdicts.read_text().splitlines(), args.release)
+        found = record063(args.verdicts.read_text(), args.release)
     else:
         found = verify(args.cache, args.image, tuple(args.ops))
     failed = [v for v in found if not v.ok]

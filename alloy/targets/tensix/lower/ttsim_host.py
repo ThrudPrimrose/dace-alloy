@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Runs generated Tensix programs (alloy.targets.tensix.lower) on a device ttnn opens (ttsim through TT_METAL_SIMULATOR, or a
 card) under the eval contract v2 of alloy-tenstorrent ``agents/SPEC.md``, and prints one JSON verdict per program.
-Standalone: it runs inside a tt-metal image and never imports alloy. Inputs, reference
-and verdict are agents/host.py's ``task_run``: seeded float32 inputs over each input's range, the float64 program as
+It runs inside a tt-metal image, where the only part of alloy is harness.py (ttsim.py copies both). Inputs, reference and
+verdict are agents/host.py's ``task_run``: seeded float32 inputs over each input's range, the float64 program as
 the reference, |got - ref| <= 1e-5 + 1e-3 |ref|, and a sum's partial tiles added in float64 with the allowance
 2^-23 sqrt(N) |ref|. Its cores are the descriptor's (``options.cores``, 0 the whole grid), and each array lies where
 the descriptor's ``placement`` says: interleaved DRAM, or L1 height sharded over those cores.
@@ -23,6 +23,8 @@ import traceback
 from collections.abc import Callable
 from types import ModuleType
 from typing import TYPE_CHECKING, Any, cast
+
+from alloy.targets.tensix.harness import per_core, source_code, unpack_mode
 
 if TYPE_CHECKING:
     import torch
@@ -74,34 +76,6 @@ def verdict_of(task: Json, got: "torch.Tensor", want: "torch.Tensor") -> Json:
     excess = (diff - (1e-5 + rtol * want.abs())).max().item()
     err = (diff / want.abs().clamp_min(1e-30)).max().item()
     return {"ok": bool(math.isfinite(excess) and excess <= 0), "err": err, "abs": diff.max().item()}
-
-
-def unpack_mode(module: ModuleType) -> "type[ttnn.UnpackToDestMode]":
-    """``UnpackToDestMode``: tt-metal 0.6x binds it only in the program-descriptor module (tensix_harness.py)."""
-    try:
-        return cast("type[ttnn.UnpackToDestMode]", module.UnpackToDestMode)
-    except AttributeError:
-        return cast("type[ttnn.UnpackToDestMode]", module._ttnn.program_descriptor.UnpackToDestMode)
-
-
-def source_code(module: ModuleType) -> "ttnn.SourceType":
-    """The inline-source kernel type: nested in ``KernelDescriptor`` in 0.8x, a module enum in 0.6x."""
-    try:
-        return cast("ttnn.SourceType", module.KernelDescriptor.SourceType.SOURCE_CODE)
-    except AttributeError:
-        return cast("ttnn.SourceType", module._ttnn.program_descriptor.SourceType.SOURCE_CODE)
-
-
-def per_core(module: ModuleType, values: dict[tuple[int, int], list[int]]) -> object:
-    """Runtime arguments per core (x, y): ``RuntimeArgs`` in tt-metal 0.8x, nested lists ``[x][y]`` in 0.6x."""
-    gx, gy = max(x for x, _ in values) + 1, max(y for _, y in values) + 1
-    try:
-        args = module.RuntimeArgs()
-    except AttributeError:
-        return [[values.get((x, y), []) for y in range(gy)] for x in range(gx)]
-    for (x, y), v in values.items():
-        args[x][y] = v
-    return args
 
 
 def compute_descriptor(module: ModuleType, cfg: Json) -> "ttnn.ComputeConfigDescriptor":

@@ -22,7 +22,7 @@ __all__ = [
 
 
 class AlloyProfileOptimizer(FlavorOptimizer):
-    """Profile mode: candidates verified locally, timed by the judge, the chosen one scored."""
+    """Profile mode: Alloy verifies and times the candidates, the judge scores the chosen one."""
 
     __slots__ = ()
 

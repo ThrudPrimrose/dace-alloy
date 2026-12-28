@@ -350,7 +350,7 @@ def test_the_shared_gate_cases_run_correct_on_ttsim_and_the_planted_one_is_caugh
 
 
 def test_data_movement_is_copy_wait_and_sync_nodes_in_the_tile_body() -> None:
-    """As softhiergen and DaCe's InsertAsyncWaits do: the loads are copies in flight together before one NoC read wait,
+    """As the SoftHier backend and DaCe's InsertAsyncWaits do: the loads are copies in flight together before one NoC read wait,
     each circular buffer's handoff is a Sync after it, and the store sits between a Sync and its NoC write wait."""
     from dace.libraries.standard.nodes.sync import Sync
 
