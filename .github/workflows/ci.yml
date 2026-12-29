@@ -213,7 +213,7 @@ jobs:
           gh api -H "Accept: application/vnd.github.raw" \
             "repos/${{ github.repository }}/contents/uv.lock?ref=${{ github.sha }}" > /tmp/uv.lock
           version=$(grep -A1 '^name = "hpcagent-bench"$' /tmp/uv.lock | grep -oP '^version = "\K[^"]+')
-          echo "rev=87a8ebdd619fc98247a95bcb36f6561c7497c4b8" >> "$GITHUB_OUTPUT"  # release candidate only: 1.2.1 is not tagged
+          echo "rev=03b47b6f618b2682ee54664c731c059cdedecefa" >> "$GITHUB_OUTPUT"  # release candidate only: 1.2.1 is not tagged
       - name: GCC 16.2.0 restore
         id: gcc
         uses: actions/cache/restore@v5
