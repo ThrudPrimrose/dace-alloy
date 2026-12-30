@@ -39,6 +39,8 @@
   - It read `CblasConjTrans` as no transpose, and a changing loop bound only once.
   - It summed floats into a double with float precision.
   - It now refuses a helper that overwrites its own scalar argument, and a kernel that changes an array extent.
+- **Intrinsic tasklets.** A loop lost its write to a local scalar that later code reads. Alloy now refuses that loop.
+  A sum into a local scalar, as in a sum per row, now gets intrinsic tasklets.
 - **Math approximations.** The range proof accepted a sum over a loop, a libm call inside a condition and the result of a
   library node. Alloy could then pick the `relaxed` kernel outside its range.
 - **`ask` on SVE and RVV.** Loops over math functions now compile, with one or two arguments. RVV float16 loops work.
