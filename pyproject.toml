@@ -81,8 +81,9 @@ alloy = ["configuration_matrix.toml", "gpu_matrix.toml", "isa/*.h", "isa/*.cuh",
 
 [tool.uv.sources]
 # Release candidate only: the hpcagent-bench 1.2.1 branch.
-hpcagent-bench = { git = "https://github.com/spcl/HPCAgent-Bench.git", rev = "03b47b6f618b2682ee54664c731c059cdedecefa" }
-hpcagent-agent = { git = "https://github.com/spcl/HPCAgent-Bench.git", rev = "03b47b6f618b2682ee54664c731c059cdedecefa", subdirectory = "agent" }
+hpcagent-bench = { git = "https://github.com/spcl/HPCAgent-Bench.git", rev = "c9f8eb3bce89a631f56635a44a00b45978bff4f4" }
+hpcagent-agent = { git = "https://github.com/spcl/HPCAgent-Bench.git", rev = "c9f8eb3bce89a631f56635a44a00b45978bff4f4", subdirectory = "agent" }
+dace-extended = { git = "https://github.com/spcl/dace", rev = "1dd1ba41009e728813c0ed92c317612decd4dec0" }
 
 [tool.uv]
 conflicts = [
