@@ -78,18 +78,10 @@ def test_docs_md_and_tool_have_identical_build_check_parity_while_none_does_not(
     assert set(docs_resolved.tools) - set(tool_resolved.tools) == set()
 
     # Check the live MCP tool surface under blind submission mode: identical build_check spec/prompt, absent in none.
-    none_served = registry.served(
-        registry.Setup.read({"AGENT_SUBMISSION_MODE": "blind", "HPCAGENT_BENCH_PACKET_TOOLS": ""})
-    )
-    docs_served = registry.served(
-        registry.Setup.read(
-            {"AGENT_SUBMISSION_MODE": "blind", "HPCAGENT_BENCH_PACKET_TOOLS": ",".join(docs_resolved.tools)}
-        )
-    )
-    tool_served = registry.served(
-        registry.Setup.read(
-            {"AGENT_SUBMISSION_MODE": "blind", "HPCAGENT_BENCH_PACKET_TOOLS": ",".join(tool_resolved.tools)}
-        )
+    episode = {"AGENT_SUBMISSION_MODE": "blind", "LANGUAGE": language}
+    none_served, docs_served, tool_served = (
+        registry.served(registry.Setup.read({**episode, "HPCAGENT_BENCH_PACKET_TOOLS": ",".join(tools)}))
+        for tools in (none_resolved.tools, docs_resolved.tools, tool_resolved.tools)
     )
 
     assert "build_check" not in none_served and "alloy_isa" not in none_served

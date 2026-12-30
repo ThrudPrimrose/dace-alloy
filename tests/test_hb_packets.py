@@ -299,6 +299,8 @@ def test_the_stub_agent_proves_itself_to_a_judge_that_answers_its_harness_only(
     )
 
     (request,) = sent
+    assert isinstance(request.data, bytes)
+    assert json.loads(request.data)["language"] == "c"  # bench 1.2.1 refuses to guess it without $LANGUAGE
     assert request.full_url.endswith("/alloy/speculative")
     assert {k.lower(): v for k, v in upstream_headers().items()}.items() <= {
         k.lower(): v for k, v in request.header_items()
