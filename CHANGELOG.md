@@ -8,7 +8,8 @@
 
 - **Choose a DaCe.** Install `dace-alloy[dace-extended]` for every feature. Install `dace-alloy[dace]` for the ISA lookup
   and the C frontend on spcl's DaCe. Other features name the extra they need.
-- **hpcagent-bench 1.2.1.** The plugin uses plugin API 2. Older bench releases refuse it.
+- **hpcagent-bench 1.2.1 and dace-extended 1.2.1** are the oldest supported releases. The plugin uses plugin API 2.
+  Older bench releases refuse it.
 - **Errors replace silent defaults.**
   - The tile backends refuse node properties they do not compute.
   - SoftHier programs check the name, shape and type of each input.
@@ -40,14 +41,13 @@
   - It summed floats into a double with float precision.
   - It now refuses a helper that overwrites its own scalar argument, and a kernel that changes an array extent.
 - **Intrinsic tasklets.** A loop lost its write to a local scalar that later code reads. Alloy now refuses that loop.
-  A sum into a local scalar, as in a sum per row, now gets intrinsic tasklets.
+  A sum into a local scalar, as in a sum per row, now gets intrinsic tasklets. A body that reads back its own write sees
+  the new value. An empty map runs no iteration.
 - **Math approximations.** The range proof accepted a sum over a loop, a libm call inside a condition and the result of a
   library node. Alloy could then pick the `relaxed` kernel outside its range.
 - **`ask` on SVE and RVV.** Loops over math functions now compile, with one or two arguments. RVV float16 loops work.
 - **`ask-all` on GPUs.** A product that reads B as K rows of N takes a copy of B. It took a copy of the transpose before.
 - **`ask` on SoftHier.** Math functions refuse data in HBM and data larger than the TCDM.
-- **Intrinsic tasklets.** A body that reads back its own write sees the new value. An empty map runs no iteration. The
-  verifier rejected these candidates before, so no wrong code left Alloy.
 - **Large CPU tiles** pass their check. The check overflowed the stack before.
 - **Math libraries.** A scope's private SLEEF or ArmPL no longer takes over another scope's `libmvec` calls.
 
@@ -56,7 +56,7 @@
 - **Verification.** Speculative mode runs all picks together. It returns to the defaults if that program fails, and the
   report says why. A finished child process no longer counts as crashed.
 - **Resume.** Alloy builds again after a compiler changed in place.
-- **SoftHier on dace-extended 1.2.0.** A block copy stays one 2D transfer. Alloy refuses an array shorter than one tile.
+- **SoftHier on dace-extended 1.2.** A block copy stays one 2D transfer. Alloy refuses an array shorter than one tile.
 - **ISA pages.** The skill pages match the tables again. They had old error bounds and lacked the RVV f16 rows. A test now
   compares them.
 - **Bench tools.** `alloy_reference` no longer offers to take HIP tasks, which it refuses.

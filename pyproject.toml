@@ -27,7 +27,7 @@ dependencies = [
     # C to NumPy (alloy.frontend.cnumpy) parses C with tree-sitter's grammar
     "tree-sitter",
     "tree-sitter-language-pack>=2.2.0",
-    "dace-relayout>=0.6.0",
+    "dace-relayout>=0.7.0",
 ]
 
 [project.scripts]
@@ -39,8 +39,8 @@ Changelog = "https://github.com/ThrudPrimrose/dace-alloy/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 # The DaCe to run on, one of the two (both install the package `dace`); alloy/flavour.py says what each runs.
-dace = ["dace>=2.0.0b2", "dace-relayout[dace]>=0.6.0"]
-dace-extended = ["dace-extended>=1.1.13", "dace-relayout[dace-extended]>=0.6.0"]
+dace = ["dace>=2.0.0b2", "dace-relayout[dace]>=0.7.0"]
+dace-extended = ["dace-extended>=1.2.1", "dace-relayout[dace-extended]>=0.7.0"]
 # Manifest inputs (fuzzed sizes, initializers) and the tolerance band come from HPCAgent-Bench, which runs on DaCe
 # extended.
 bench = ["dace-alloy[dace-extended]", "hpcagent-bench>=1.2.0", "hpcagent-agent>=1.2.0"]
