@@ -13,6 +13,7 @@ import pytest
 from dace.codegen import cpf
 from dace.config import set_temporary
 from dace.frontend.python.parser import DaceProgram
+from dace.sdfg.state import LoopRegion
 
 from alloy.backend import intrinsics
 from alloy.backend.intrinsics import Leaf, Op, Plan, Spelling, Write
@@ -69,6 +70,34 @@ def tail_map(x: dace.float64[N], y: dace.float64[N], z: dace.float64[N]) -> None
         z[i] = x[i] + y[i]
 
 
+@dace.program
+def row_totals(x: dace.float64[K, N], z: dace.float64[K]) -> None:
+    for r in range(K):  # pyright: ignore[reportArgumentType] -- test double
+        t = 0.0
+        for i in range(N):  # pyright: ignore[reportArgumentType] -- test double
+            t = t + x[r, i]
+        z[r] = t
+
+
+def last_value_sdfg() -> dace.SDFG:
+    """``for i: z[i] = x[i]; t = x[i]`` and then ``y[0] = t``, with ``t`` a transient scalar."""
+    sdfg = dace.SDFG("last_value")
+    sdfg.add_symbol("N", dace.int64)
+    for name in "xyz":
+        sdfg.add_array(name, [N], dace.float64)
+    sdfg.add_scalar("t", dace.float64, transient=True)
+    loop = LoopRegion("each", "i < N", "i", "i = 0", "i = i + 1")
+    sdfg.add_node(loop, is_start_block=True)
+    body = loop.add_state("body", is_start_block=True)
+    for target in ("z[i]", "t[0]"):
+        copied = body.add_tasklet("copy", {"a"}, {"b"}, "b = a")
+        body.add_edge(body.add_read("x"), None, copied, "a", dace.Memlet("x[i]"))
+        body.add_edge(copied, "b", body.add_write(target[0]), None, dace.Memlet(target))
+    after = sdfg.add_state_after(loop, "after")
+    after.add_nedge(after.add_read("t"), after.add_write("y"), dace.Memlet("t[0]"))
+    return sdfg
+
+
 def scope_sdfg(program: DaceProgram) -> dace.SDFG:
     """The program's one scope, as the sweep outlines it."""
     (scope,) = scopes.outline(program.to_sdfg(simplify=False), MATRIX.libm_calls).scopes
@@ -95,6 +124,21 @@ def test_a_scalar_updated_as_its_own_sum_is_a_reduction() -> None:
     (sut,) = intrinsics.admit(scope_sdfg(total), ROWS).plans
 
     assert [(w.data, w.reduce, w.value) for w in sut.writes] == [("s", "reduce_add", Leaf("load", "x", ("i",)))]
+
+
+def test_a_local_scalar_summed_and_read_after_the_loop_is_a_reduction() -> None:
+    # Reproducer: a row sum was refused, because its accumulator is a transient.
+    (sut,) = intrinsics.admit(scope_sdfg(row_totals), ROWS).plans
+
+    assert [(w.reduce, w.value) for w in sut.writes] == [("reduce_add", Leaf("load", "x", ("r", "i")))]
+
+
+def test_a_transient_that_is_read_after_the_loop_is_not_dropped() -> None:
+    # Reproducer: the loop was admitted without its write to t, so y[0] took a stale value.
+    sut = intrinsics.admit(last_value_sdfg(), ROWS)
+
+    assert not sut.plans
+    assert "t[0] is written every iteration" in sut.refused[0]
 
 
 def test_a_loop_that_reads_what_an_earlier_iteration_wrote_is_refused_with_why() -> None:
@@ -202,6 +246,14 @@ def test_a_body_that_reads_back_its_own_write_sees_the_new_value(tmp_path: pathl
 
     assert np.array_equal(sut["y"], 10.0 + 2.0 * np.arange(15.0))
     assert np.array_equal(sut["z"], 20.0 + 4.0 * np.arange(15.0))
+
+
+@pytest.mark.gcc
+def test_each_row_sum_starts_from_zero_and_includes_the_remainder(tmp_path: pathlib.Path) -> None:
+    # Reproducer: a row sum was refused, because its accumulator is a transient.
+    sut = run_rendered(row_totals, tmp_path, {"K": 3, "N": 5})
+
+    assert np.array_equal(sut["z"][:3], np.arange(15.0).reshape(3, 5).sum(axis=1))
 
 
 @pytest.mark.gcc

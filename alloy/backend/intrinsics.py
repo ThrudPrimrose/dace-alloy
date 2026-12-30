@@ -24,7 +24,7 @@ from dace import dtypes, symbolic
 from dace.properties import CodeBlock
 from dace.sdfg import nodes
 from dace.sdfg.graph import MultiConnectorEdge
-from dace.sdfg.state import ControlFlowBlock, LoopRegion
+from dace.sdfg.state import ConditionalBlock, ControlFlowBlock, LoopRegion
 from dace.transformation.passes.analysis import loop_analysis
 
 from alloy.configuration_matrix import Matrix
@@ -209,7 +209,7 @@ class Body:
             read = edge.data.get_src_subset(edge, self.state)
             writers = [e for e in self.state.in_edges(src) if not e.data.is_empty()]
             transient = self.sdfg.arrays[src.data].transient
-            if not transient and not writers:
+            if not writers:  # a transient's too: loop_plan counts one read before its write among the loop's writes
                 return leaf(self.sdfg, src.data, read, self.variable)
             if len(writers) != 1:
                 raise Refused(f"{src.data} has {len(writers)} writers in the body")
@@ -309,6 +309,28 @@ def plain_dataflow(state: dace.SDFGState, members: Iterable[nodes.Node], where: 
             raise Refused(f"{where} holds {type(node).__name__} {node}")
 
 
+def reads_old_value(sdfg: dace.SDFG, state: dace.SDFGState, node: nodes.AccessNode) -> bool:
+    """Whether ``node`` may read a value written before ``state`` ran: it has no write of its own, or its write may
+    cover other elements than its reads."""
+    if not any(not e.data.is_empty() for e in state.out_edges(node)):
+        return False
+    writes = [e for e in state.in_edges(node) if not e.data.is_empty()]
+    return not writes or sdfg.arrays[node.data].total_size != 1
+
+
+def outputs(sdfg: dace.SDFG, loop: LoopRegion, state: dace.SDFGState) -> set[str]:
+    """The containers whose value outlives an iteration of ``loop``, whose body is ``state``: every program container,
+    and each transient that a later iteration, another state or a control-flow condition reads."""
+    read = {n.data for s in sdfg.states() for n in s.data_nodes() if s is not state and reads_old_value(sdfg, s, n)}
+    read |= {n.data for n in state.data_nodes() if not state.in_edges(n) and state.out_edges(n)}
+    for edge in sdfg.all_interstate_edges():
+        read |= {str(symbol) for symbol in edge.data.free_symbols}
+    for region in sdfg.all_control_flow_blocks():
+        if region is not loop and isinstance(region, LoopRegion | ConditionalBlock):
+            read |= {str(symbol) for block in region.get_meta_codeblocks() for symbol in block.get_free_symbols()}
+    return {name for name, desc in sdfg.arrays.items() if not desc.transient or name in read}
+
+
 def loop_plan(sdfg: dace.SDFG, loop: LoopRegion) -> Plan:
     blocks = list(loop.nodes())
     if len(blocks) != 1 or not isinstance(blocks[0], dace.SDFGState):
@@ -321,8 +343,9 @@ def loop_plan(sdfg: dace.SDFG, loop: LoopRegion) -> Plan:
         raise Refused(f"not a loop from a known start to a known end by one ({loop.loop_condition.as_string})")
     body = Body(sdfg, state, loop.loop_variable)
     raw: list[Write] = []
+    written = outputs(sdfg, loop, state)
     for n in state.data_nodes():
-        if sdfg.arrays[n.data].transient:
+        if n.data not in written:
             continue
         for e in state.in_edges(n):
             if e.data.is_empty():
@@ -332,7 +355,7 @@ def loop_plan(sdfg: dace.SDFG, loop: LoopRegion) -> Plan:
             index = tuple(str(i) for i in indices(e.data.get_dst_subset(e, state), n.data))
             raw.append(Write(n.data, index, body.value(e)))
     if not raw:
-        raise Refused("the body writes no container of the program")
+        raise Refused("the body writes no value that is read after the loop")
     writes, dtype = checked_writes(sdfg, raw, loop.loop_variable)
     return Plan(loop.label, loop, None, loop.loop_variable, sympy.sympify(begin), sympy.sympify(end), writes, dtype)
 
