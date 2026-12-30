@@ -26,6 +26,7 @@ from hpcagent_bench.frameworks.benchmark import Benchmark
 from hpcagent_bench.frameworks.dace_framework import (
     PIPELINES_BY_NAME,
     DaceFramework,
+    PipelineContext,
     apply_pipeline_config,
     enforce_gpu_residency,
     pipeline_canonicalize,
@@ -152,6 +153,15 @@ def pipeline_sdfg(
     if target is Target.GPU:  # the bench's residency contract, after every GPU pipeline
         enforce_gpu_residency(sdfg)
         pool_gpu_transients(sdfg)
+    return sdfg
+
+
+def canonical_sdfg(program: DaceProgram) -> dace.SDFG:
+    """The CPU SDFG of ``program``, which is no bench kernel, after the bench's ``canon_cpu`` pipeline."""
+    pipe = PIPELINES_BY_NAME["canon_cpu"]
+    apply_pipeline_config(pipe)
+    sdfg = program.to_sdfg(simplify=PARSE_SIMPLIFY)
+    pipe.transform(sdfg, PipelineContext(device=dace.dtypes.DeviceType.CPU))
     return sdfg
 
 
