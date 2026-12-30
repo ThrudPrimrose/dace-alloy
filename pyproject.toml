@@ -79,6 +79,11 @@ include = ["alloy*"]
 [tool.setuptools.package-data]
 alloy = ["configuration_matrix.toml", "gpu_matrix.toml", "isa/*.h", "isa/*.cuh", "isa/*.md", "hb_plugin/plugin.yaml", "hb_plugin/eval_pool.yaml", "hb_plugin/docs_manifest.json", "hb_plugin/docs.lua", "hb_plugin/skills/*/SKILL.md", "hb_plugin/prompt/*.md", "hb_plugin/prompt/*.yaml", "hb_plugin/prompt/*/*.md", "hb_plugin/tools/*.py", "hb_plugin/routes/*.py", "isa/*.toml", "targets/*/*.toml", "targets/softhier/lower/runtime/include/softhiergen/*"]
 
+[tool.uv.sources]
+# Candidate only: hpcagent-bench 1.2.2.
+hpcagent-bench = { git = "https://github.com/spcl/HPCAgent-Bench.git", rev = "e22b2a99c37bf9fb7149f7316c167f19b884759e" }
+hpcagent-agent = { git = "https://github.com/spcl/HPCAgent-Bench.git", rev = "e22b2a99c37bf9fb7149f7316c167f19b884759e", subdirectory = "agent" }
+
 [tool.uv]
 conflicts = [
     # spcl's DaCe beside every extra that brings DaCe extended

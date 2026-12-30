@@ -1527,8 +1527,8 @@ requires-dist = [
     { name = "dace-relayout", extras = ["dace"], marker = "extra == 'dace'", specifier = ">=0.8.0" },
     { name = "dace-relayout", extras = ["dace-extended"], marker = "extra == 'dace-extended'", specifier = ">=0.8.0" },
     { name = "hjson", marker = "extra == 'softhier'", specifier = "==3.1.0" },
-    { name = "hpcagent-agent", marker = "extra == 'bench'", specifier = ">=1.2.1" },
-    { name = "hpcagent-bench", extras = ["dace-extended"], marker = "extra == 'bench'", specifier = ">=1.2.1" },
+    { name = "hpcagent-agent", marker = "extra == 'bench'", git = "https://github.com/spcl/HPCAgent-Bench.git?subdirectory=agent&rev=e22b2a99c37bf9fb7149f7316c167f19b884759e" },
+    { name = "hpcagent-bench", extras = ["dace-extended"], marker = "extra == 'bench'", git = "https://github.com/spcl/HPCAgent-Bench.git?rev=e22b2a99c37bf9fb7149f7316c167f19b884759e" },
     { name = "html2text", marker = "extra == 'softhier'", specifier = "==2025.4.15" },
     { name = "lz4", marker = "extra == 'softhier'", specifier = "==4.4.5" },
     { name = "mako", marker = "extra == 'softhier'", specifier = "==1.4.3" },
@@ -1583,7 +1583,7 @@ sphinx = [
 
 [[package]]
 name = "dace-extended"
-version = "1.2.1"
+version = "1.2.1.post1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "astunparse", marker = "extra == 'extra-10-dace-alloy-amdgpu' or extra == 'extra-10-dace-alloy-bench' or extra != 'extra-10-dace-alloy-dace' or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dace-extended') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev-amd') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev-nvidia') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-nvgpu')" },
@@ -1605,9 +1605,9 @@ dependencies = [
     { name = "typing-extensions", marker = "extra == 'extra-10-dace-alloy-amdgpu' or extra == 'extra-10-dace-alloy-bench' or extra != 'extra-10-dace-alloy-dace' or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dace-extended') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev-amd') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev-nvidia') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-nvgpu')" },
     { name = "z3-solver", marker = "extra == 'extra-10-dace-alloy-amdgpu' or extra == 'extra-10-dace-alloy-bench' or extra != 'extra-10-dace-alloy-dace' or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dace-extended') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev-amd') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev-nvidia') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-nvgpu')" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/c3/63/58cd22973dfbbc179a3b1f8e32746ba84ba37db7f845568955483be11ee4/dace_extended-1.2.1.tar.gz", hash = "sha256:bdc930980f85316c87248cbd833accf0c2de8cfc3798a410c9f095d25b616950", size = 9907446, upload-time = "2026-12-30T08:55:42.073Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b5/b8/9e2bb2e829ba73ff389882dc1c30d0204b0f03424d693a4ba4b5b4f426ae/dace_extended-1.2.1.post1.tar.gz", hash = "sha256:5d4f377ac292dd0ea694782123a2caf6e3ec271e37acd28eb421d009050c4d44", size = 9909329, upload-time = "2026-12-30T18:05:19.47Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/79/df/efc4050a035a02a3bab60bce007bfcda7b7993804baee56ad3f911fe2329/dace_extended-1.2.1-py3-none-any.whl", hash = "sha256:714b2f27e5621c575820ccb7db5510b03983776b7d659ee718ff7bb875509cfd", size = 10875959, upload-time = "2026-12-30T08:55:38.096Z" },
+    { url = "https://files.pythonhosted.org/packages/36/d3/cc6cdc1a1c7517e8a5db4872c16543bfc17320de901e4cc3b48985119dc5/dace_extended-1.2.1.post1-py3-none-any.whl", hash = "sha256:1c3003856247ba14d7ace5b06461e117518e5a3f5d411fd4427b91d995340220", size = 10876044, upload-time = "2026-12-30T18:05:16.899Z" },
 ]
 
 [[package]]
@@ -2164,7 +2164,7 @@ wheels = [
 [[package]]
 name = "hpcagent-agent"
 version = "1.2.1"
-source = { registry = "https://pypi.org/simple" }
+source = { git = "https://github.com/spcl/HPCAgent-Bench.git?subdirectory=agent&rev=e22b2a99c37bf9fb7149f7316c167f19b884759e#e22b2a99c37bf9fb7149f7316c167f19b884759e" }
 dependencies = [
     { name = "anyio", marker = "extra == 'extra-10-dace-alloy-amdgpu' or extra == 'extra-10-dace-alloy-bench' or extra != 'extra-10-dace-alloy-dace' or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dace-extended') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev-amd') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev-nvidia') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-nvgpu')" },
     { name = "mcp", marker = "extra == 'extra-10-dace-alloy-amdgpu' or extra == 'extra-10-dace-alloy-bench' or extra != 'extra-10-dace-alloy-dace' or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dace-extended') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev-amd') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev-nvidia') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-nvgpu')" },
@@ -2173,15 +2173,11 @@ dependencies = [
     { name = "pydantic-settings", marker = "extra == 'extra-10-dace-alloy-amdgpu' or extra == 'extra-10-dace-alloy-bench' or extra != 'extra-10-dace-alloy-dace' or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dace-extended') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev-amd') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev-nvidia') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-nvgpu')" },
     { name = "pyyaml", marker = "extra == 'extra-10-dace-alloy-amdgpu' or extra == 'extra-10-dace-alloy-bench' or extra != 'extra-10-dace-alloy-dace' or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dace-extended') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev-amd') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev-nvidia') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-nvgpu')" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/3e/dd/0d868352e18212370b49183edf2c1b43ada341117fd74f1ca6cf2a82e9fa/hpcagent_agent-1.2.1.tar.gz", hash = "sha256:c860e866cec9b06e7211a6ccc8ca1c5fb55530e773dfabdb4af7388213a46cfa", size = 289991, upload-time = "2026-12-30T15:23:21.101Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/cc/4a/99ba7e4cd7e3cbd150191e2eb0766abfadab13540bc6b571c9a884506d8b/hpcagent_agent-1.2.1-py3-none-any.whl", hash = "sha256:017ad51ed762557a9e0718a43cde361968a6cb1b66a70c5bf84274c99e31a4b1", size = 352377, upload-time = "2026-12-30T15:23:16.123Z" },
-]
 
 [[package]]
 name = "hpcagent-bench"
 version = "1.2.1"
-source = { registry = "https://pypi.org/simple" }
+source = { git = "https://github.com/spcl/HPCAgent-Bench.git?rev=e22b2a99c37bf9fb7149f7316c167f19b884759e#e22b2a99c37bf9fb7149f7316c167f19b884759e" }
 dependencies = [
     { name = "accelerate", marker = "extra == 'extra-10-dace-alloy-amdgpu' or extra == 'extra-10-dace-alloy-bench' or extra != 'extra-10-dace-alloy-dace' or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dace-extended') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev-amd') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev-nvidia') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-nvgpu')" },
     { name = "annotated-types", marker = "extra == 'extra-10-dace-alloy-amdgpu' or extra == 'extra-10-dace-alloy-bench' or extra != 'extra-10-dace-alloy-dace' or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dace-extended') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev-amd') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev-nvidia') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-nvgpu')" },
@@ -2227,10 +2223,6 @@ dependencies = [
     { name = "tree-sitter", marker = "extra == 'extra-10-dace-alloy-amdgpu' or extra == 'extra-10-dace-alloy-bench' or extra != 'extra-10-dace-alloy-dace' or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dace-extended') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev-amd') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev-nvidia') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-nvgpu')" },
     { name = "tree-sitter-language-pack", marker = "extra == 'extra-10-dace-alloy-amdgpu' or extra == 'extra-10-dace-alloy-bench' or extra != 'extra-10-dace-alloy-dace' or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dace-extended') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev-amd') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev-nvidia') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-nvgpu')" },
     { name = "uvicorn", marker = "extra == 'extra-10-dace-alloy-amdgpu' or extra == 'extra-10-dace-alloy-bench' or extra != 'extra-10-dace-alloy-dace' or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dace-extended') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev-amd') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-dev-nvidia') or (extra == 'extra-10-dace-alloy-dace' and extra == 'extra-10-dace-alloy-nvgpu')" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/3d/f1/df9467e042470f6d49b8278abdcadb9440810c9276b8f6e7e84efde9ed05/hpcagent_bench-1.2.1.tar.gz", hash = "sha256:c448892466ca08d357ee62de437c19cc871a505a4fe96b31b5743a004a12b460", size = 9491429, upload-time = "2026-12-30T15:23:23.107Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/8f/6c/c9933095ebc917ec122984717ee94cc2146600c2edd5e34569cafadfda3d/hpcagent_bench-1.2.1-py3-none-any.whl", hash = "sha256:a2bd65748fb65145eb6f2bef12f78ae77b8fb6a48dc960deda7daab8edf556cf", size = 9117474, upload-time = "2026-12-30T15:23:18.345Z" },
 ]
 
 [package.optional-dependencies]
