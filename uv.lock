@@ -1368,7 +1368,7 @@ sdist = { url = "https://files.pythonhosted.org/packages/b5/6d/504cb18a600c988e2
 
 [[package]]
 name = "dace-alloy"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "." }
 dependencies = [
     { name = "dace-relayout" },
