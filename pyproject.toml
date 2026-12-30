@@ -43,7 +43,7 @@ dace = ["dace>=2.0.0b2", "dace-relayout[dace]>=0.8.0"]
 dace-extended = ["dace-extended>=1.2.1", "dace-relayout[dace-extended]>=0.8.0"]
 # Manifest inputs (fuzzed sizes, initializers) and the tolerance band come from HPCAgent-Bench, which runs on DaCe
 # extended.
-bench = ["dace-alloy[dace-extended]", "hpcagent-bench>=1.2.0", "hpcagent-agent>=1.2.0"]
+bench = ["dace-alloy[dace-extended]", "hpcagent-bench[dace-extended]>=1.2.1", "hpcagent-agent>=1.2.1"]
 # Alloy's own MCP server (alloy-mcp, alloy/mcpserver.py): its tools for any MCP client, outside the bench.
 mcp = ["mcp>=2.3,<3"]
 # alloy.hb_plugin.pages converts the vendor PDFs of the docs-md reference (a maintainer step, not the plugin at run time).
