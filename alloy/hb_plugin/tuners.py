@@ -82,7 +82,8 @@ class AlloyToolStub(FlavorOptimizer):
         from alloy.hb_plugin.tools.alloy import SWEEP_TIMEOUT_S, request
 
         judge = JudgeClient(rank=judge_rank(), timeout=SWEEP_TIMEOUT_S)
-        result = json.loads(judge.post("/alloy/speculative", request({"kernel": task.kernel})))["result"]
+        body = request({"kernel": task.kernel}, task.language.text)  # the harness sets no $LANGUAGE
+        result = json.loads(judge.post("/alloy/speculative", body))["result"]
         folder = str(result["folder"])
         subprocess.run(["make", "-C", folder], check=True, capture_output=True)  # as an agent would
         library = str(pathlib.Path(folder) / str(result["builds"]))

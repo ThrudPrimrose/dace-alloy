@@ -61,12 +61,12 @@ SWEEP_TIMEOUT_S = 4 * 3600
 HINTS = Hints(read_only=False, destructive=False, idempotent=True, open_world=False)
 
 
-def request(payload: dict[str, Any]) -> dict[str, Any]:
-    """The body of a mode's request: the tool's arguments, the task and this episode."""
+def request(payload: dict[str, Any], language: str) -> dict[str, Any]:
+    """The body of a mode's request: the tool's arguments, the task with its language, and this episode."""
     return {
         **payload,
         "kernel": http_json.assigned_kernel(payload),
-        "language": http_json.task_language(),  # hip takes Alloy's GPU path
+        "language": language,  # hip takes Alloy's GPU path
         **http_json.identity_fields(),
         "rank": http_json.judge_rank(),
         "tokens": http_json.transcript_tokens(),
@@ -75,7 +75,7 @@ def request(payload: dict[str, Any]) -> dict[str, Any]:
 
 def poster(mode: str) -> Callable[[dict[str, Any]], dict[str, Any]]:
     def run(payload: dict[str, Any]) -> dict[str, Any]:
-        data = json.dumps(request(payload)).encode("utf-8")
+        data = json.dumps(request(payload, http_json.task_language())).encode("utf-8")
         answer: dict[str, Any] = http_json.call_json(f"{http_json.judge_base()}/alloy/{mode}", data, SWEEP_TIMEOUT_S)
         return answer
 
