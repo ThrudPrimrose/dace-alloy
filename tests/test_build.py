@@ -11,6 +11,7 @@ import pytest
 from dace.sdfg import nodes
 
 from alloy import configuration_matrix
+from alloy.backend import build as build_module
 from alloy.backend import runtime, sweep
 from alloy.backend.build import compile_candidate, compile_source, masked_lines, parse_remarks, render
 from alloy.backend.candidates import Candidate
@@ -90,6 +91,24 @@ def test_a_parallel_sweep_marks_each_duplicate_against_the_first_candidate_in_ca
             assert built.duplicate_of == ("" if owner == built.name else owner), built.name
             duplicates += bool(built.duplicate_of)
     assert duplicates > 0, "the sweep built no duplicate, so its order went untested"
+
+
+def test_a_scope_whose_defaults_all_fail_raises_with_their_errors(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Reproducer (never remove): when no plain rendering compiled, a reassociated intrinsic build became the reference
+    and the other candidates were verified against it."""
+    rendered = build_module.render
+
+    def plain_fails(scope: scopes.Scope, candidate: Candidate, matrix: configuration_matrix.Matrix) -> str:
+        if not candidate.intrinsic:
+            raise ValueError("no plain rendering")
+        return rendered(scope, candidate, matrix)
+
+    monkeypatch.setattr(build_module, "render", plain_fails)
+
+    with pytest.raises(RuntimeError, match=r"(?s)no default build compiled.*c_gcc_strict.*no plain rendering"):
+        sweep.run(outlined(), gcc_only(tmp_path), tmp_path / "out")
 
 
 @pytest.mark.parametrize(

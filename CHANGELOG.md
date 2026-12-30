@@ -2,6 +2,13 @@
 
 # Changelog
 
+## Unreleased
+
+**Fixes**
+
+- **Reference build.** Only a compiler's default build can be the reference. When every default failed, Alloy took the
+  next build that compiled, even one with reordered sums. Alloy now stops and shows the compile errors.
+
 ## 0.3.0 (2026-12-30)
 
 **Breaking changes**

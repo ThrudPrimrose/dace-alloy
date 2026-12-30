@@ -28,13 +28,15 @@ class ScopeReport:
     intrinsics: str = ""
 
 
-def reference_first(builds: list[Build]) -> list[Build]:
-    """``builds`` with the first that compiled in front: it is the reference every other candidate is judged against
-    (a C++ tasklet cannot render in the C default, and the C++ builds then carry the scope)."""
-    index = next((i for i, b in enumerate(builds) if b.archive is not None), None)
-    if index is None:
-        raise RuntimeError(f"no candidate built: {builds[0].error if builds else 'empty sweep'}")
-    return [builds[index], *builds[:index], *builds[index + 1 :]]
+def reference_of(defaults: list[Build]) -> Build:
+    """The first of the compilers' ``defaults`` that compiled: the reference every other candidate is judged against
+    (a C++ tasklet cannot render in the C default, and the C++ default then carries the scope). A candidate that
+    rounds differently never stands in for it, so a scope whose defaults all fail raises with their errors."""
+    reference = next((b for b in defaults if b.archive is not None), None)
+    if reference is None:
+        errors = "\n".join(f"{b.name}: {b.error}" for b in defaults)
+        raise RuntimeError(f"no default build compiled, so nothing can be verified:\n{errors or 'empty sweep'}")
+    return reference
 
 
 def run(
@@ -92,10 +94,10 @@ def swept_scope(
     facts = prune.facts(scope, ranges)
     natives = [c for c in candidates if prune.is_native(c)]
     first = dict(zip(natives, built(natives), strict=True))
+    reference = reference_of(list(first.values()))
     if reference_only:
-        return ScopeReport(scope, (reference_first(list(first.values()))[0],))
+        return ScopeReport(scope, (reference,))
     if source is not None:
-        reference = reference_first(list(first.values()))[0]
         once: dict[str, str] = {}
         builds = edited(reference, candidates, source, matrix, folder, pool)
         return ScopeReport(scope, tuple(deduplicated(b, once) for b in builds))
@@ -109,8 +111,8 @@ def swept_scope(
     later = second | dict(zip(kept, built(kept), strict=True))
     pruned = pruned + pruned_vector
     seen: dict[str, str] = {}
-    ordered = [first.get(c) or later[c] for c in candidates if c in first or c in later]
-    kept_builds = tuple(deduplicated(b, seen) for b in reference_first(ordered))
+    others = [first.get(c) or later[c] for c in candidates if (c in first or c in later) and c != reference.candidate]
+    kept_builds = tuple(deduplicated(b, seen) for b in [reference, *others])
     return ScopeReport(scope, kept_builds, tuple(pruned), offered.note)
 
 
