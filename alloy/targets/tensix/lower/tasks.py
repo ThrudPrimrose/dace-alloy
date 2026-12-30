@@ -4,6 +4,8 @@
 receives), DaCe's vectorizer at one Tensix tile (1024 lanes), the sweep's placement on the task's arrays, and the
 Tensix kernel split."""
 
+from collections.abc import Mapping
+
 import dace
 from dace import placement
 from dace.transformation.passes.vectorization.config import VectorizeConfig
@@ -21,20 +23,24 @@ BANKS = dace.symbol("NB")
 
 
 def tile_sdfg(name: str) -> tuple[dace.SDFG, dict[str, float]]:
-    """Bench kernel ``name`` vectorized to tile nodes of one Tensix tile, and its numeric scalars (the bench's init)."""
+    """Kernel ``name`` vectorized to tile nodes of one Tensix tile, and its numeric scalars (the bench's init)."""
     from hpcagent_bench.precision import Precision
     from hpcagent_bench.spec import KERNELS, BenchSpec
 
-    from alloy.hb_plugin.adapter import pipeline_sdfg
+    from alloy.hb_plugin.adapter import canonical_sdfg, pipeline_sdfg
+    from alloy.hb_plugin.study_sums import SUMS
 
-    full = next(k for k in KERNELS if k.rsplit("/", 1)[-1] == name)
-    spec = BenchSpec.load(full)
-    sdfg = pipeline_sdfg(spec, "canon_cpu", Precision.FP32)
+    scalars: Mapping[str, object] = {}
+    if name in SUMS:
+        sdfg = canonical_sdfg(SUMS[name].program)
+    else:
+        spec = BenchSpec.load(next(k for k in KERNELS if k.rsplit("/", 1)[-1] == name))
+        sdfg = pipeline_sdfg(spec, "canon_cpu", Precision.FP32)
+        scalars = spec.init.scalars if spec.init else {}
     # the ISA only names the CPU fallback: the split spells every compute tile node in its Tensix code
     config = VectorizeConfig(widths=(LANES,), target_isa=ISA.SCALAR, assume_even=True)
     VectorizeCPUMultiDim(config).apply_pass(sdfg, {})
-    init = spec.init.scalars if spec.init else {}
-    return sdfg, {k: float(v) for k, v in init.items() if not isinstance(v, bool)}
+    return sdfg, {k: float(v) for k, v in scalars.items() if isinstance(v, int | float) and not isinstance(v, bool)}
 
 
 def place(desc: dace.data.Data, kind: str, cores: int) -> placement.Placement:

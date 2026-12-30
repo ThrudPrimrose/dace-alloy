@@ -6,19 +6,20 @@ A kernel is admitted when its canonical NumPy form is a sequence of full-range l
 ``X[i, j, ...]`` from reads at the same index (the nest's own variables, in order), using only operations the Tensix
 table holds, or reduce such an expression into one value (``acc = acc + e`` or ``acc = max(acc, e)``). It reads at
 most three input arrays (an output read in place counts) and writes one. The task keeps the bench's input domains and
-scalars. :data:`TOOL_OPS` names the operations, so the host evaluates one program in torch (the float64 reference)
+scalars. The study's three sums come from :mod:`alloy.hb_plugin.study_sums`. :data:`TOOL_OPS` names the operations, so the host evaluates one program in torch (the float64 reference)
 and in ttnn (the stock-op baseline). ``python -m alloy.hb_plugin.eval_set`` prints the admitted tasks as JSON."""
 
 import ast
 import contextlib
 import dataclasses
+import inspect
 import json
 import math
 import pathlib
 import random
 import re
 import sys
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping, Sequence
 
 import hpcagent_bench
 import yaml
@@ -28,6 +29,8 @@ from hpcagent_bench.spec import KERNELS, BenchSpec
 from hpcagent_bench.support.distributions.domain import RawDomain
 from hpcagent_bench.support.distributions.domain import parse as parse_domain
 from hpcagent_bench.tags import kernel_keys
+
+from alloy.hb_plugin.study_sums import SUMS
 
 __all__ = ["DEV", "Task", "admit", "admitted", "draw", "main", "pool"]
 
@@ -278,7 +281,12 @@ def interval(raw: RawDomain) -> tuple[float, float]:
 
 
 def admit(name: str) -> Task:
-    """The task of bench kernel ``name``, or :class:`Refused` with where it leaves the host contract."""
+    """The task of kernel ``name``, or :class:`Refused` with where it leaves the host contract."""
+    if name in SUMS:
+        kept = SUMS[name]
+        (source,) = ast.parse(inspect.getsource(kept.program.f)).body
+        assert isinstance(source, ast.FunctionDef)
+        return as_task(name, source, {}, [a.arg for a in source.args.args], dict(kept.domains))
     spec = BenchSpec.load(name)
     source = BENCHMARKS / spec.relative_path / f"{spec.module_name}_numpy.py"
     module = ast.parse(source.read_text())
@@ -288,22 +296,32 @@ def admit(name: str) -> Task:
     init = spec.init
     scalars = module_constants(module)
     scalars |= {k: float(v) for k, v in (init.scalars if init else {}).items()}
+    return as_task(spec.short_name, fn, scalars, spec.array_args, init.domains if init else {})
+
+
+def as_task(
+    name: str,
+    fn: ast.FunctionDef,
+    scalars: dict[str, float],
+    array_args: Sequence[str],
+    domains: Mapping[str, RawDomain],
+) -> Task:
+    """The task ``name`` of the kernel ``fn``, whose inputs the host draws from ``domains``."""
     program, written, read, reduces = [], set[str](), set[str](), False
     for target, expression, arrays, reduced in statements(fn, scalars):
         read |= arrays - written  # an array read before this program writes it is an input
         written.add(target)
         reduces |= reduced
         program.append(f"{target} = {expression}")
-    outputs = written & {*spec.array_args, RETURNED}
+    outputs = written & {*array_args, RETURNED}
     if len(outputs) != 1:
         raise Refused(f"writes {len(outputs)} arrays, the contract one")
-    inputs = sorted(read & set(spec.array_args))
+    inputs = sorted(read & set(array_args))
     if not 1 <= len(inputs) <= MAX_INPUTS:
         raise Refused(f"reads {len(inputs)} arrays, the contract one to {MAX_INPUTS}")
-    domains = init.domains if init else {}
     bounds = tuple((a, *interval(domains.get(a))) for a in inputs)
     kind = "reduce" if reduces else "map"
-    return Task(spec.short_name, kind, bounds, outputs.pop(), tuple(without_copies(program)))
+    return Task(name, kind, bounds, outputs.pop(), tuple(without_copies(program)))
 
 
 def admitted() -> tuple[list[Task], dict[str, str]]:
@@ -316,7 +334,7 @@ def admitted() -> tuple[list[Task], dict[str, str]]:
             refused[short] = "dev kernel"
             continue
         try:
-            task = admit(name)
+            task = admit(short if short in SUMS else name)
         except (Refused, SyntaxError, OSError) as err:
             refused[short] = str(err)
             continue

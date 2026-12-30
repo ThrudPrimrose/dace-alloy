@@ -3,18 +3,23 @@
 """The Tensix eval set: which bench kernels the host contract runs, as whole-array programs."""
 
 import ast
+import dataclasses
+import json
+import pathlib
 
 import pytest
 
 from alloy.hb_plugin import eval_set
 from alloy.hb_plugin.eval_set import Refused, Task, admit
 
+ROOT = pathlib.Path(__file__).parents[1]
+
 
 @pytest.mark.parametrize(
     ("kernel", "kind", "inputs", "program"),
     [
         ("tsvc_2_s1351", "map", ["b", "c"], ("a = (b + c)",)),
-        ("tsvc_2_vsumr", "reduce", ["a"], ("sum_out = sum(a)",)),  # s = sum(a); sum_out = s
+        ("tsvc_2_s311", "reduce", ["a"], ("sum_out = sum(a)",)),
         ("transc_log_sincos_sum", "reduce", ["t", "x"], ("out = sum(((log(x) * cos(t)) + sin(t)))",)),
         ("mat_scaled_add", "map", ["A", "B"], ("B = (B + (2.0 * A))",)),  # 2-D, the bench's scalar alpha
         ("tsvc_2_s1112", "map", ["b"], ("a = (b + 1.0)",)),  # a reversed loop
@@ -39,6 +44,7 @@ def test_an_input_keeps_the_benchs_domain() -> None:
     ("kernel", "why"),
     [
         ("tsvc_2_s1113", "nest's index"),  # a[i] = a[LEN_1D // 2] + b[i]
+        ("tsvc_2_vsumr", "not"),  # one sum per row
         ("icon_aes_graupel", "not"),  # helpers and np.where, not the Tensix table
     ],
 )
@@ -54,6 +60,19 @@ def test_the_set_holds_no_dev_kernel_and_one_kernel_per_program() -> None:
     assert not names & eval_set.DEV
     assert refused["tsvc_2_vpv"] == "the same program as tsvc_2_s1351"  # a = a + b in place, as a = b + c
     assert len({eval_set.shape_of(t) for t in tasks}) == len(tasks)
+
+
+def test_the_admitted_tasks_are_the_frozen_tasks_of_the_study() -> None:
+    # Reproducer: bench 1.2.1 changed the three sums to row sums, and the study lost them.
+    frozen = json.loads((ROOT / "agents" / "tensix" / "agents" / "tasks.json").read_text())
+
+    sut = [dataclasses.asdict(t) for t in eval_set.admitted()[0]]
+
+    assert json.loads(json.dumps(sut)) == frozen
+
+
+def test_a_temporary_copied_into_the_output_is_the_output() -> None:
+    assert eval_set.without_copies(["s = sum(a)", "sum_out = s"]) == ["sum_out = sum(a)"]
 
 
 def test_two_kernels_differing_only_in_domain_are_two_tasks() -> None:
