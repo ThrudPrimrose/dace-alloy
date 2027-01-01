@@ -102,8 +102,11 @@ def generated(mode: str, program: str, out: str, manifest: str | None, finite_in
             raise ValueError(f"{edited}: no scopes/<symbol>.c or .cpp, the layout of a best/ folder")
     plan = inputs.load(pathlib.Path(manifest), program if ":" in program else None) if manifest else None
     swept = configuration_matrix.load(pathlib.Path(matrix)) if matrix else None
-    result = api.generate(loaded(program), pathlib.Path(out), manifest=plan, matrix=swept, mode=Mode(mode),
-                          finite_inputs=finite_inputs, running=running, sources=sources)  # fmt: skip
+    try:
+        result = api.generate(loaded(program), pathlib.Path(out), manifest=plan, matrix=swept, mode=Mode(mode),
+                              finite_inputs=finite_inputs, running=running, sources=sources)  # fmt: skip
+    except api.DefaultsFailed as err:  # caught in the worker: the server itself does not import DaCe
+        raise ToolError(f"alloy_{mode}: {err}") from err
     best = pathlib.Path(out) / "best"
     return {
         "report": str(result.report),

@@ -2,6 +2,51 @@
 
 # Changelog
 
+## Unreleased
+
+**Fixes**
+
+- **`avx512_fp16`.** Reductions, scans, math functions and loop skeletons now use the AVX-512 code. Before, the lookup
+  gave code that did not compile, or failed with a bare name.
+- **Two-stage kernels.** `ask-all` checks the copies of a two-stage list against the 64x64 kernel it returns. It took
+  128-row copies before and refused the right ones.
+- **Error bounds.** `ask` refuses `--max-ulp` and `--max-abs` where no math kernel can hold them. It ignored them on
+  GPU math functions, products and copies.
+- **GPU math functions.** `ask` checks the space, shape and types of their operands.
+- **Layouts.** `ask` refuses operands in different layouts on SoftHier and Tensix, and in every copy. It answered as if
+  the layouts were equal. A Tensix tile call takes row-major tiles only. A SoftHier copy of a part does too.
+- **Tensix reductions.** `dim=row` takes 32 rows at most, and `dim=col` takes 32 columns. More tiles mixed their rows.
+- **Tensix `pow`.** It needs `x`, checks the tile shapes and counts every tile.
+- **Tensix products.** `c` has the type of the inputs. The mixed case never ran.
+- **Fast-math flags.** `--flags` knows the nvcc flags and `-ffp-model`. It also splits at spaces. An unknown spelling
+  kept the answer verified.
+- **TMA copies.** A 128-row copy carries the check of the 128x128 kernel.
+- **Waits and fences.** `ask-all` no longer crashes on a list without a product or copy.
+- **SoftHier math.** `ask` refuses f64. No check ever built it.
+- **Checked defaults.** Profile mode checks the default builds before it links them. It raises an error if they
+  disagree with DaCe. The bench plugin then delivers the plain program and records why.
+- **Edited units.** A rerun removes a scope's old unit in the other language. Alloy refuses a scope with two units.
+- **Resumed timings.** New timing settings or tolerances start the timing over.
+- **Final failures.** The report drops a build that fails at the final size.
+- **icx.** Alloy no longer claims that nothing vectorizes when icx reports nothing.
+- **Running sizes.** Speculative mode refuses missing and unknown sizes.
+- **Report reasons.** The report says why defaults run and which scopes the deadline skipped.
+- **Verified mode.** It no longer times.
+- **f32 ranges.** The range proof respects f32 overflow.
+- **Advice.** Alloy no longer calls explicit vector code scalar.
+- **Minimum and maximum of products.** Alloy checks the row it uses.
+- **C integer types.** The C frontend keeps C's integer widths. Casts to `int64_t` widen. Narrow operands compute as
+  `int`.
+- **C logic.** `&&` and `||` give 0 or 1.
+- **C helpers.** An inlined helper converts its value to its return type.
+- **C temporaries.** The frontend refuses a temporary whose size the kernel changes later.
+- **GPU tool records.** The episode record hashes the host and device sources.
+- **Dropped picks.** The episode record says why Alloy delivered the plain program.
+- **SoftHier gate.** `prepare` clears each case folder first.
+- **GPU row checks.** A compile-only machine keeps a failed run.
+- **Tensix tasks.** The eval set refuses partial loops and non-neutral starts.
+- **Removed.** The unused memory-bandwidth estimate, `compiler_spelling` and `kernels_for` had no user.
+
 ## 0.3.1 (2026-12-30)
 
 **Fixes**

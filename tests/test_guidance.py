@@ -8,8 +8,12 @@ from typing import Any
 import dace
 import pytest
 
+from alloy import configuration_matrix
+from alloy.backend.candidates import Candidate
 from alloy.evaluate.verify import Verdict
 from alloy.guidance import advisable_isa, guidance, scope_dtype, scope_reason
+
+MATRIX = configuration_matrix.load()
 
 
 def wave_sdfg(dtype: dace.typeclass = dace.float64) -> dace.SDFG:  # pyright: ignore[reportArgumentType] -- test double
@@ -33,10 +37,12 @@ def scope(calls_libm: bool = True, sdfg: dace.SDFG | None = None) -> Any:
 
 
 def build(
-    name: str = "good", error: str = "", vectorized: int = 1, missed: tuple[str, ...] = (), fp_level: str = ""
-) -> Any:
+    name: str = "good", error: str = "", vectorized: int = 1, missed: tuple[str, ...] = (), fp_level: str = "",
+    intrinsic: str = "", tail: str = "",
+) -> Any:  # fmt: skip
     remarks = SimpleNamespace(vectorized=vectorized, missed=missed)
-    return SimpleNamespace(name=name, error=error, remarks=remarks, candidate=SimpleNamespace(fp_level=fp_level))
+    candidate = Candidate("c", "gcc", fp_level=fp_level, intrinsic=intrinsic, tail=tail)
+    return SimpleNamespace(name=name, error=error, remarks=remarks, candidate=candidate)
 
 
 def report(*builds: object, calls_libm: bool = False) -> Any:
@@ -49,31 +55,40 @@ GOOD, BAD = Verdict("exact"), Verdict("fail")
 def test_a_clean_scope_needs_no_hand() -> None:
     rep = report(build())
 
-    assert scope_reason(rep, {"good": GOOD}, rep.builds[0]) == ""
+    assert scope_reason(rep, {"good": GOOD}, rep.builds[0], MATRIX) == ""
 
 
 def test_every_failed_build_is_the_reason() -> None:
     rep = report(build(error="#error no SVE call\nmore"))
 
-    assert scope_reason(rep, {}, None) == "every candidate failed to build: #error no SVE call"
+    assert scope_reason(rep, {}, None, MATRIX) == "every candidate failed to build: #error no SVE call"
 
 
 def test_no_verified_candidate_is_the_reason() -> None:
-    assert "no candidate passed verification" in scope_reason(report(build()), {"good": BAD}, None)
+    assert "no candidate passed verification" in scope_reason(report(build()), {"good": BAD}, None, MATRIX)
 
 
 def test_a_scalar_winner_names_what_the_compiler_missed() -> None:
     rep = report(build(vectorized=0, missed=("a loop-carried dependence",)))
 
-    assert scope_reason(rep, {"good": GOOD}, rep.builds[0]) == (
+    assert scope_reason(rep, {"good": GOOD}, rep.builds[0], MATRIX) == (
         "the chosen build vectorized no loop: a loop-carried dependence"
     )
+
+
+@pytest.mark.parametrize("explicit", [{"intrinsic": "avx2"}, {"tail": "sve_intrinsics"}])
+def test_an_explicit_vector_winner_is_not_called_scalar(explicit: dict[str, str]) -> None:
+    """Reproducer (never remove): a winner of intrinsic tasklets or explicit SVE loops was said to vectorize no loop,
+    because the remarks count the auto-vectorizer's loops only."""
+    rep = report(build(vectorized=0, **explicit))  # type: ignore[arg-type]
+
+    assert scope_reason(rep, {"good": GOOD}, rep.builds[0], MATRIX) == ""
 
 
 def test_a_libm_scope_points_at_kernels() -> None:
     rep = report(build(), calls_libm=True)
 
-    assert "inlined kernel" in scope_reason(rep, {"good": GOOD}, rep.builds[0])
+    assert "inlined kernel" in scope_reason(rep, {"good": GOOD}, rep.builds[0], MATRIX)
 
 
 def test_the_lane_follows_the_scope() -> None:
@@ -89,7 +104,7 @@ def test_the_widest_covered_isa_is_advised() -> None:
 def test_the_advice_carries_the_reason_and_the_scopes_kernels() -> None:
     rep = report(build(), calls_libm=True)
 
-    texts = guidance([rep], {"s0": {"good": GOOD}}, {"s0": rep.builds[0]}, ("avx2",))
+    texts = guidance([rep], {"s0": {"good": GOOD}}, {"s0": rep.builds[0]}, ("avx2",), MATRIX)
 
     assert "Reason: the scope calls libm" in texts["s0"]
     assert "`kernel avx2 sin f64`" in texts["s0"]
@@ -98,11 +113,11 @@ def test_the_advice_carries_the_reason_and_the_scopes_kernels() -> None:
 def test_a_clean_program_has_no_advice() -> None:
     rep = report(build())
 
-    assert guidance([rep], {"s0": {"good": GOOD}}, {"s0": rep.builds[0]}, ("avx2",)) == {}
+    assert guidance([rep], {"s0": {"good": GOOD}}, {"s0": rep.builds[0]}, ("avx2",), MATRIX) == {}
 
 
 def test_a_host_outside_the_table_has_no_advice() -> None:
-    assert guidance([report(build(error="x"))], {}, {}, ()) == {}
+    assert guidance([report(build(error="x"))], {}, {}, (), MATRIX) == {}
 
 
 @pytest.mark.parametrize(
@@ -119,6 +134,6 @@ def test_a_host_outside_the_table_has_no_advice() -> None:
 def test_the_build_and_its_inputs_pick_the_kernel(fp_level: str, finite: bool, level: str) -> None:
     rep = report(build(fp_level=fp_level), calls_libm=True)
 
-    texts = guidance([rep], {"s0": {"good": GOOD}}, {"s0": rep.builds[0]}, ("avx2",), finite_inputs=finite)
+    texts = guidance([rep], {"s0": {"good": GOOD}}, {"s0": rep.builds[0]}, ("avx2",), MATRIX, finite_inputs=finite)
 
     assert f"take {level}" in texts["s0"]

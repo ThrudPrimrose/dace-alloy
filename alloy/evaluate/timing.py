@@ -88,14 +88,36 @@ class ReferenceFailed(RuntimeError):
 
 
 @pydantic.dataclasses.dataclass(slots=True, frozen=True, config=RECORD)
+class ScreenSettings:
+    """What a screened time and verdict depend on besides the program and the sizes."""
+
+    reps: int
+    cpus: tuple[int, ...]
+    grading: Grading
+
+
+@pydantic.dataclasses.dataclass(slots=True, frozen=True, config=RECORD)
+class FinalSettings:
+    """What a scope's finished timing depends on besides its screen; ``sizes`` are those it was asked to run at."""
+
+    reps: int
+    cpus: tuple[int, ...]
+    top: int
+    sizes: Parameters
+
+
+@pydantic.dataclasses.dataclass(slots=True, frozen=True, config=RECORD)
 class Checkpoint:
-    """``timing/<symbol>.json``: the variants screened so far at ``sizes``, each with the ``alloy.stamp`` of the program it
-    timed, and the scope's finished timing once there is one. A resumed run times only the variants not in it."""
+    """``timing/<symbol>.json``: the variants screened so far at ``sizes`` under ``settings``, each with the
+    ``alloy.stamp`` of the program it timed, and the scope's finished timing with its settings once there is one. A
+    resumed run times only the variants not in it, and nothing measured under other settings counts."""
 
     sizes: Parameters
+    settings: ScreenSettings
     stamps: dict[str, str]
     screen: dict[str, Measured]
     timing: ScopeTiming | None = None
+    final_settings: FinalSettings | None = None
 
 
 @dataclass(slots=True, frozen=True)
@@ -297,17 +319,19 @@ def stamp_of(folder: pathlib.Path) -> str:
     return stamp.read_text() if stamp.is_file() else ""
 
 
-def resumed(path: pathlib.Path, sizes: Parameters, stamps: dict[str, str]) -> Checkpoint:
-    """The checkpoint at ``path`` cut to the variants whose program is unchanged, or an empty one at ``sizes``."""
-    empty = Checkpoint(sizes, {}, {})
+def resumed(path: pathlib.Path, sizes: Parameters, settings: ScreenSettings, stamps: dict[str, str]) -> Checkpoint:
+    """The checkpoint at ``path`` cut to the variants whose program is unchanged, or an empty one at ``sizes`` when
+    there is none or it was measured at other sizes or settings."""
+    empty = Checkpoint(sizes, settings, {}, {})
     if not path.is_file():
         return empty
     kept = validated_json(Checkpoint, path)
-    if dict(kept.sizes) != dict(sizes):
+    if dict(kept.sizes) != dict(sizes) or kept.settings != settings:
         return empty
     same = [n for n in kept.screen if stamps.get(n) and kept.stamps.get(n) == stamps[n]]
     timing = kept.timing if set(same) == set(stamps) else None
-    return Checkpoint(sizes, {n: stamps[n] for n in same}, {n: kept.screen[n] for n in same}, timing)
+    screen = {n: kept.screen[n] for n in same}
+    return Checkpoint(sizes, settings, {n: stamps[n] for n in same}, screen, timing, kept.final_settings)
 
 
 def screened(
@@ -317,7 +341,8 @@ def screened(
     """Every variant screened in chunks of the reference and ``chunk`` candidates, each chunk saved to ``path`` as it
     finishes. ``None`` when ``deadline`` passes first."""
     stamps = {n: stamp_of(f) for n, f in variants.folders.items()}
-    done = resumed(path, draw.sizes, stamps)
+    settings = ScreenSettings(reps, cpus, variants.grading)
+    done = resumed(path, draw.sizes, settings, stamps)
     left = [n for n in variants.folders if n != REFERENCE and n not in done.screen]
     # a scope with no candidate left still screens its reference once
     starts = range(0, len(left), chunk) if left else range(int(REFERENCE not in done.screen))
@@ -329,7 +354,7 @@ def screened(
             dataclasses.replace(variants, folders={n: variants.folders[n] for n in part}), draw, length, cpus, reps
         )
         screen = {**done.screen, **measured}
-        done = Checkpoint(draw.sizes, {n: stamps[n] for n in screen}, screen)
+        done = Checkpoint(draw.sizes, settings, {n: stamps[n] for n in screen}, screen)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(dumped_json(done))
     return done
@@ -370,8 +395,11 @@ def time_scope(
     except ReferenceFailed:  # grown past what the reference runs (ls3df_scf's Lb 21 -> 54 timed out): the preset
         screen_sizes = final_sizes = preset
         done = screen_at(preset)
-    if done is None or done.timing is not None:
-        return None if done is None else done.timing
+    if done is None:
+        return None
+    settings = FinalSettings(t.final_reps, cores, t.top, final_sizes)
+    if done.timing is not None and done.final_settings == settings:
+        return done.timing
     screen = {n: done.screen[n] for n in variants.folders}
     ranked = sorted((n for n in screen if n != REFERENCE and screen[n].verdict.ok), key=lambda n: screen[n].median)
     keep = [REFERENCE, *ranked[: t.top]]
@@ -382,7 +410,7 @@ def time_scope(
         final_sizes = preset
         final = measure(top, inputs.at(manifest, preset), length(linker, preset), cores, t.final_reps)
     timing = ScopeTiming(screen, final, winner_of(final, ranked[: t.top]), screen_sizes, final_sizes)
-    path.write_text(dumped_json(dataclasses.replace(done, timing=timing)))
+    path.write_text(dumped_json(dataclasses.replace(done, timing=timing, final_settings=settings)))
     return timing
 
 
@@ -420,14 +448,7 @@ def time_program(
     }
     candidates = frozenset(b.candidate for b in winners.values())
     archives = {symbol: b.archive for symbol, b in winners.items() if b.archive}
-    variants = Variants(
-        {"dace_default": linker.compile_default(), "alloy_full": linker.compile(archives, "alloy_full", candidates)},
-        {"dace_default": "exact", "alloy_full": "band"},
-        "",
-        manifest.outputs,
-        frozenset(manifest.outputs),  # alloy-full mixes FP levels per scope: compare every output by band
-        inputs.grading(manifest),
-    )
+    variants = against_default(linker, manifest, "alloy_full", linker.compile(archives, "alloy_full", candidates))
     t, original = linker.matrix.timing, linker.program.original
     sizes = stage_sizes(original, original, manifest, t.final_cache_factor, t.max_program_cache_factor, grow_only=True)
     cores = machine.physical_cores()
@@ -437,6 +458,24 @@ def time_program(
         sizes = preset_size(original, original, manifest, t.max_program_cache_factor)
         program = measure(variants, inputs.at(manifest, sizes), length(linker, sizes), cores, t.final_reps)
     return Timings(scopes, ProgramTiming(program, sizes))
+
+
+def against_default(linker: Linker, manifest: Manifest, name: str, folder: pathlib.Path) -> Variants:
+    """The program in ``folder`` as variant ``name`` against DaCe's default codegen."""
+    return Variants(
+        {"dace_default": linker.compile_default(), name: folder},
+        {"dace_default": "exact", name: "band"},
+        "",
+        manifest.outputs,
+        frozenset(manifest.outputs),  # the scopes mix FP levels: compare every output by band
+        inputs.grading(manifest),
+    )
+
+
+def defaults_verdict(linker: Linker, verification: Verification, manifest: Manifest, sizes: dict[str, Any]) -> Verdict:
+    """The verdict at ``sizes`` on the program of every scope's default build against DaCe's default codegen."""
+    variants = against_default(linker, manifest, "alloy_defaults", verification.reference)
+    return check(variants, inputs.at(manifest, sizes), length(linker, sizes))["alloy_defaults"]
 
 
 def winning_build(rep: ScopeReport, winner: str) -> Build:

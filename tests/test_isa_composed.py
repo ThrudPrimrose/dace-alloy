@@ -93,3 +93,16 @@ def test_an_rvv_answer_over_n_elements_is_a_vsetvl_loop_without_a_remainder() ->
     assert isinstance(sut, Feasible)
     assert "size_t vl = __riscv_vsetvl_e32m1((size_t)(100 - i));" in sut.code and "i += (int64_t)vl;" in sut.code
     assert sut.setup["build"].startswith("riscv64-linux-gnu-gcc")
+
+
+def test_an_avx512_fp16_reduction_or_scan_over_two_registers_joins_them_like_avx512() -> None:
+    """Reproducer (never remove): the fp16 target joined 512-bit registers in 256-bit variables, and its scan raised a
+    KeyError."""
+    for op in ("reduce_add", "scan_add"):
+        operands = {"x": Operand("vector", "f32", (32,))}
+
+        sut, plain = (ask(Request(isa, op, operands), verify=False) for isa in ("avx512_fp16", "avx512"))
+
+        assert isinstance(sut, Feasible) and isinstance(plain, Feasible), sut
+        assert sut.code == plain.code and sut.steps == plain.steps
+        assert "__m512 " in sut.code

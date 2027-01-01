@@ -86,7 +86,7 @@ Picking the Winner
 **Profile mode** times each scope inside the running program (:mod:`alloy.evaluate.timing`):
 
 1. It picks sizes larger than the last cache and pins one thread to each core.
-2. It times all candidates briefly. You can stop here and resume later.
+2. It times all candidates briefly. You can stop here and resume later. New timing settings start over.
 3. It times the best ones again on all cores.
 4. It keeps the reference unless a candidate wins clearly. :doc:`measurement` defines a clear win.
 
@@ -97,7 +97,11 @@ Picking the Winner
 3. It keeps the reference unless the predicted gain exceeds ``timing.speculative_margin``.
 4. It can split a loop that needs too many registers (:mod:`alloy.heuristics.fission`).
 
-Alloy then verifies all picks together. Every scope returns to its default if that program fails.
+Give speculative mode the sizes you run at with ``running``. Alloy refuses a list that misses a size.
+
+Alloy then verifies all picks together. Every scope returns to its default if that program fails. The report gives the
+reason. Profile mode compares with DaCe's own build, so it also checks the program of the defaults. Alloy raises an
+error if that program fails too.
 
 Report
 ------

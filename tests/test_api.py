@@ -3,22 +3,25 @@
 import dataclasses
 import math
 import pathlib
+import re
 
 import dace
 import numpy as np
 import pytest
 
 from alloy import api
-from alloy.backend.build import Build
-from alloy.backend.candidates import one_factor_at_a_time
+from alloy.backend.build import Build, Remarks
+from alloy.backend.candidates import Candidate, one_factor_at_a_time
 from alloy.backend.sweep import ScopeReport
 from alloy.evaluate import timing
+from alloy.evaluate.link import Linker
 from alloy.evaluate.timing import Measured, ProgramTiming, ScopeTiming, Timings
-from alloy.evaluate.verify import Verdict
+from alloy.evaluate.verify import Status, Verdict, Verification
 from alloy.frontend import scopes
+from alloy.frontend.inputs import Manifest
 from alloy.heuristics import predict
 from alloy.mode import Mode
-from helpers import REDUCTIONS, SCALE_MANIFEST, gcc_and_clang, gcc_only, load_program, write_manifest
+from helpers import MATRIX, REDUCTIONS, SCALE_MANIFEST, gcc_and_clang, gcc_only, load_program, write_manifest
 
 N = dace.symbol("N")
 
@@ -179,6 +182,102 @@ def test_what_best_links_is_the_build_the_timing_names(tmp_path: pathlib.Path, m
     sut, (rep,) = profile_run(tmp_path, monkeypatch, Verdict("pass"))
 
     assert_best_is(sut, {rep.scope.symbol: last_distinct_build(rep)})
+
+
+@pytest.mark.parametrize("winner", [0, 1], ids=["the defaults won", "another build won"])
+def test_defaults_that_disagree_with_dace_are_never_linked(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch, winner: int
+) -> None:
+    """Reproducer (never remove): when the winners failed together, the unchecked defaults were linked, even when they
+    were the program that had just failed."""
+    linker, rep, verification, manifest = two_builds(tmp_path)
+    monkeypatch.setattr(timing, "defaults_verdict", lambda *_: Verdict("fail", detail="out: outside the band"))
+    timings = timings_won_by(rep, winner, Verdict("fail", detail="out: outside the band"))
+
+    with pytest.raises(api.DefaultsFailed, match="outside the band"):
+        api.timed_winners(linker, [rep], timings, verification, manifest)
+
+
+@pytest.mark.parametrize(("full", "defaults"), [("fail", "pass"), ("ungradeable", "ungradeable")])
+def test_defaults_that_replace_the_timed_winners_come_with_the_reason(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch, full: Status, defaults: Status
+) -> None:
+    """Reproducer (never remove): profile mode replaced its winners by the defaults and the report gave no reason."""
+    linker, rep, verification, manifest = two_builds(tmp_path)
+    monkeypatch.setattr(timing, "defaults_verdict", lambda *_: Verdict(defaults))
+
+    sut = api.timed_winners(linker, [rep], timings_won_by(rep, 1, Verdict(full, detail="why")), verification, manifest)
+
+    assert sut == ({rep.scope.symbol: rep.builds[0]}, f"{full} why")
+
+
+def two_builds(tmp_path: pathlib.Path) -> tuple[Linker, ScopeReport, Verification, Manifest]:
+    """``scale``'s scope with a default build and another one, neither compiled."""
+    manifest = write_manifest(tmp_path, "scale", SCALE_MANIFEST)
+    program = scopes.outline(load_program(f"{REDUCTIONS}:scale").to_sdfg(), MATRIX.libm_calls)
+    candidates = (Candidate("c", "gcc"), Candidate("c", "gcc", fp_level="contract"))
+    builds = tuple(
+        Build(c, c.name(MATRIX), tmp_path / "v0.c", tmp_path / "lib.a", (), c.name(MATRIX), Remarks(1, ()))
+        for c in candidates
+    )
+    verification = Verification({}, frozenset(), {}, tmp_path)
+    return Linker(program, MATRIX, tmp_path / "out"), ScopeReport(program.scopes[0], builds), verification, manifest
+
+
+def timings_won_by(rep: ScopeReport, winner: int, full: Verdict) -> Timings:
+    """Timings whose winner is ``rep``'s build number ``winner``, with ``full`` as alloy-full's verdict."""
+    measured = Measured(1e-3, 1e-3, 1e-3, full)
+    name = rep.builds[winner].name if winner else timing.REFERENCE
+    scope_timing = ScopeTiming({}, {}, name, {"N": 64}, {"N": 64})
+    return Timings({rep.scope.symbol: scope_timing}, ProgramTiming({"alloy_full": measured}, {"N": 64}))
+
+
+def test_verified_mode_times_nothing(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Reproducer (never remove): verified mode with a manifest ran the full timing."""
+    linker, rep, verification, manifest = two_builds(tmp_path)
+    timed: list[object] = []
+    monkeypatch.setattr(timing, "time_program", lambda *args: timed.append(args))
+
+    sut = api.selected(
+        Mode.VERIFIED, linker.program, [rep], verification, linker, MATRIX, manifest, None,
+        finite_inputs=False, time_locally=True,
+    )  # fmt: skip
+
+    assert (sut, timed) == (({}, None, None, ""), [])
+
+
+@pytest.mark.parametrize("with_manifest", [False, True])
+def test_running_sizes_that_miss_a_size_are_refused_before_the_sweep(
+    tmp_path: pathlib.Path, with_manifest: bool
+) -> None:
+    """Reproducer (never remove): a misspelled running size was ignored, and the builds were ranked at another size."""
+    manifest = write_manifest(tmp_path, "scale", SCALE_MANIFEST) if with_manifest else None
+    sdfg, out = load_program(f"{REDUCTIONS}:scale").to_sdfg(), tmp_path / "out"
+
+    with pytest.raises(ValueError, match=re.escape("missing ['N'], unknown ['n']")):
+        api.generate(sdfg, out, manifest=manifest, mode=Mode.SPECULATIVE, running={"n": 16})
+
+    assert not out.exists()
+
+
+def test_a_declared_size_the_program_does_not_use_is_no_unknown_size(tmp_path: pathlib.Path) -> None:
+    text = SCALE_MANIFEST.replace("    N: 512\n", "    N: 512\n    T: 3\n").replace("[64, 512]", "[64, 512]\n    T: 3")
+    manifest = write_manifest(tmp_path, "scale", text)
+    program = scopes.outline(load_program(f"{REDUCTIONS}:scale").to_sdfg(), MATRIX.libm_calls)
+
+    api.check_running(program, manifest, {"N": 16, "T": 3})
+    with pytest.raises(ValueError, match=re.escape("missing [], unknown ['T']")):
+        api.check_running(program, None, {"N": 16, "T": 3})
+
+
+def test_an_edited_scope_with_two_units_is_refused(tmp_path: pathlib.Path) -> None:
+    """Reproducer (never remove): the .cpp unit of a scope silently won over the .c unit the agent had edited."""
+    (tmp_path / "scopes").mkdir()
+    for name in ("s0.c", "s0.cpp", "s1.c"):
+        (tmp_path / "scopes" / name).write_text("")
+
+    with pytest.raises(ValueError, match="s0 has a .c and a .cpp unit"):
+        api.edited_units(tmp_path)
 
 
 def test_winners_the_whole_program_refuses_give_way_to_the_reference(

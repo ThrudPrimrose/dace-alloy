@@ -711,3 +711,34 @@ def test_a_typed_row_looked_up_without_a_type_lists_the_types_it_has(capsys: pyt
     code = main(["lookup", "softhier", "mma"])
 
     assert code == 2 and "name an element type: lookup softhier mma <dtype>, one of f16" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("op", ["add", "pow"])
+def test_operands_in_two_layouts_are_refused_and_in_one_layout_are_answered(op: str) -> None:
+    """Reproducer (never remove): SoftHier paired wrong elements of a row-major and a column-major matrix."""
+    rows, columns = shared("f32", 64, 64), Operand("shared", "f32", (64, 64), "col_major")
+
+    mixed = ask(Request("softhier", op, {"x": rows, "y": columns}), verify=False)
+    same = ask(Request("softhier", op, {"x": columns, "y": columns}), verify=False)
+
+    assert isinstance(mixed, Infeasible) and mixed.why is Why.LAYOUT, mixed
+    assert mixed.nearest == ("x shared:f32:64x64, y shared:f32:64x64",)
+    assert isinstance(same, Feasible), same
+
+
+def test_a_copy_of_a_part_of_a_column_major_matrix_is_refused() -> None:
+    """Reproducer (never remove): a copy of 32 rows of a column-major matrix moved its first 32 columns."""
+    operands = {"src": Operand("global", "f16", (64, 64), "col_major"),
+                "dst": Operand("shared", "f16", (32, 64), "col_major")}  # fmt: skip
+
+    answer = ask(Request("softhier", "copy", operands), verify=False)
+
+    assert isinstance(answer, Infeasible) and answer.why is Why.LAYOUT, answer
+
+
+def test_an_f64_math_function_is_refused_with_the_types_that_were_checked() -> None:
+    """Reproducer (never remove): an f64 math answer claimed a compile that no check ever ran."""
+    answer = ask(Request("softhier", "exp", {"x": shared("f64", 300)}), verify=False)
+
+    assert isinstance(answer, Infeasible) and answer.why is Why.ELEMENT_TYPE, answer
+    assert answer.nearest == ("x shared:f32:300", "x shared:f16:300")

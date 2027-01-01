@@ -110,3 +110,34 @@ def test_a_temporary_updated_in_place_in_a_loop_is_read_back_as_itself() -> None
         ("t", "(t + b)", {"t", "b"}, False),
         ("c", "t", {"t"}, False),
     ]
+
+
+SHAPES = {"a": ["n"], "b": ["n"], "out": ["1"]}
+
+
+@pytest.mark.parametrize(
+    ("body", "why"),
+    [
+        ("    for i in range(n - 1):\n        a[i] = b[i]\n", r"loops to n - 1 over a, declared as \(n\)"),
+        ("    s = 1.0\n    for i in range(n):\n        s = s + b[i]\n    out[0] = s\n", "s starts from 1.0"),
+        ("    s = 0.0\n    for i in range(n):\n        s = max(s, b[i])\n    out[0] = s\n", "s starts from 0.0"),
+    ],
+)
+def test_a_partial_loop_and_a_start_the_program_leaves_out_are_refused(body: str, why: str) -> None:
+    """Reproducer (never remove): a loop to ``n - 1`` became a whole-array statement, and a start value was dropped."""
+    (fn,) = ast.parse(f"def k(a, b, out, n):\n{body}").body
+    assert isinstance(fn, ast.FunctionDef)
+
+    with pytest.raises(Refused, match=why):
+        eval_set.as_task("k", fn, {}, SHAPES, {})
+
+
+def test_a_whole_loop_and_a_neutral_start_are_admitted() -> None:
+    (fn,) = ast.parse(
+        "def k(b, out, n):\n    s = 0.0\n    for i in range(n):\n        s = s + b[i]\n    out[0] = s\n"
+    ).body
+    assert isinstance(fn, ast.FunctionDef)
+
+    sut = eval_set.as_task("k", fn, {}, SHAPES, {})
+
+    assert (sut.kind, sut.program) == ("reduce", ("out = sum(b)",))

@@ -4,6 +4,7 @@
 the reasons the rest dropped out, the scope x build config verdict with the chosen candidate and full argv, and a
 ``report.json`` that loads back exactly and refuses anything else."""
 
+import dataclasses
 import json
 import math
 import pathlib
@@ -92,6 +93,22 @@ def test_a_scope_lists_its_k_fastest_correct_variants_against_its_baseline(tmp_p
     assert sut.tree.kind == Kind.SDFG
 
 
+def test_a_variant_that_fails_at_the_final_size_is_dropped(tmp_path: pathlib.Path) -> None:
+    """Reproducer (never remove): only the screen was read, so a build that failed at the final size ranked first as
+    verified."""
+    _, rep = scope_and_builds(tmp_path)
+    fastest = rep.builds[2]
+    nan = Measured(median=math.nan, low=math.nan, high=math.nan, verdict=FAILED)
+    timing = dataclasses.replace(timed(rep), final={"reference": ms(4e-3), fastest.name: nan}, winner="reference")
+
+    sut = report.scope_record(rep, verdicts(rep), timing, MATRIX, k=3)
+    row = report.matrix_row(rep, verdicts(rep), timing, MATRIX)
+
+    assert [v.name for v in sut.top] == [rep.builds[i].name for i in (1, 3, 0)]
+    assert sut.dropped == {"fail": 2, "duplicate": 1, "build_failed": 1}
+    assert row.cells[fastest.candidate.config_name(MATRIX)] == "fail"
+
+
 def test_the_verdict_matrix_has_each_configs_fastest_variant_and_the_chosen_one(tmp_path: pathlib.Path) -> None:
     _, rep = scope_and_builds(tmp_path)
     timing = Timings(
@@ -163,6 +180,18 @@ def test_the_report_says_why_the_defaults_replaced_the_picks(tmp_path: pathlib.P
     sut = report.assemble(Mode.SPECULATIVE, program, [rep], MATRIX, predicted={}, fallback="crash signal 11")
 
     assert "every scope runs its default: crash signal 11" in report.markdown(sut)
+
+
+def test_the_report_names_the_scopes_the_deadline_left_untimed(tmp_path: pathlib.Path) -> None:
+    """Reproducer (never remove): a scope past the deadline showed "-" for every time, with no reason."""
+    program, rep = scope_and_builds(tmp_path)
+    whole = ProgramTiming(variants={"dace_default": ms(6e-3), "alloy_full": ms(6e-3)}, sizes={"N": 128})
+
+    late = report.assemble(Mode.PROFILE, program, [rep], MATRIX, timing=Timings(scopes={}, program=whole))
+
+    line = f"Not timed before the deadline, each runs its default: {rep.scope.symbol}"
+    assert line in report.markdown(late)
+    assert "Not timed before the deadline" not in report.markdown(a_report(tmp_path))
 
 
 def test_the_verdict_renders_the_full_compile_and_link_argv(tmp_path: pathlib.Path) -> None:

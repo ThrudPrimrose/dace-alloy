@@ -202,8 +202,7 @@ def tail_reason(candidate: Candidate, matrix: Matrix, f: Facts, host_isas: tuple
 
 def reason(candidate: Candidate, matrix: Matrix, f: Facts, vectorizes: bool, host_isas: tuple[str, ...]) -> str:
     """Why ``candidate`` is not worth building, or ``""``."""
-    # vector code without the vectorizer: explicit SVE loops, or intrinsic tasklets
-    explicit = bool(candidate.intrinsic) or (bool(candidate.tail) and matrix.tails[candidate.tail].render == "sve")
+    explicit = candidate.explicit(matrix)
     vector_cell = is_vector_cell(candidate)
     if vector_cell and not explicit and not vectorizes:
         return "nothing vectorizes"
@@ -221,8 +220,8 @@ def prune(
     candidates: list[Candidate], matrix: Matrix, f: Facts, built: list[Build], host_isas: tuple[str, ...]
 ) -> tuple[list[Candidate], list[Pruned]]:
     """``candidates`` split into those to build and those pruned, given the builds so far: a vector cell is pruned
-    only when none of ``built`` vectorized a loop."""
-    vectorizes = any(b.remarks.vectorized > 0 for b in built)
+    only when every one of ``built`` reports that it vectorized no loop."""
+    vectorizes = any(b.remarks.vectorized != 0 for b in built)  # UNKNOWN_LOOPS may hide a vectorized loop
     keep: list[Candidate] = []
     pruned: list[Pruned] = []
     for c in candidates:

@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 
 from alloy.backend import sweep
-from alloy.backend.build import Build, Remarks
+from alloy.backend.build import UNKNOWN_LOOPS, Build, Remarks
 from alloy.backend.candidates import Candidate, flips
 from alloy.frontend import scopes
 from alloy.heuristics import prune
@@ -133,6 +133,13 @@ def test_when_no_compiler_vectorizes_every_vector_cell_but_explicit_sve_loops_is
     assert sut["isa avx512"] == "nothing vectorizes"
     assert sut["tail full_mask on avx512"] == "nothing vectorizes"
     assert "tail sve_intrinsics on sve" not in sut
+
+
+def test_a_compiler_without_vectorization_remarks_keeps_the_vector_cells() -> None:
+    """Reproducer (never remove): icx prints no remark, and its unknown loop count was read as "nothing vectorizes"."""
+    sut = pruned_reasons(only_scope(axpy), vectorized=UNKNOWN_LOOPS)
+
+    assert "nothing vectorizes" not in sut.values()
 
 
 def test_tails_are_pruned_only_where_the_vector_length_divides_every_trip_count() -> None:

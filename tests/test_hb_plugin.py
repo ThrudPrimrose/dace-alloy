@@ -63,7 +63,8 @@ def test_every_scope_gets_several_verified_variants(tmp_path: pathlib.Path) -> N
     assert sut.scopes
     assert sut.verification is not None
     for rep in sut.scopes:
-        variants = bench.verified(rep, sut.verification.verdicts[rep.scope.symbol])
+        verdicts = sut.verification.verdicts[rep.scope.symbol]
+        variants = [b for b in rep.builds[1:] if b.name in verdicts and verdicts[b.name].ok and not b.duplicate_of]
         assert len(variants) >= 2, f"{rep.scope.symbol}: {[b.name for b in variants]}"
 
 

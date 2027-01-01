@@ -47,12 +47,19 @@ from hpcagent_bench.spec import RUNGS, BenchSpec
 from alloy import api, configuration_matrix, gpu, gpu_build, machine
 from alloy.backend import intrinsics
 from alloy.backend.build import Build
-from alloy.backend.sweep import ScopeReport
 from alloy.configuration_matrix import Matrix
 from alloy.evaluate.link import Linker
-from alloy.evaluate.verify import Verdict
 from alloy.frontend import inputs, scopes
-from alloy.hb_plugin.episode import PLAIN, EpisodeScope, EpisodeSeconds, Keep, episode, keep_episode, scope_record
+from alloy.hb_plugin.episode import (
+    PLAIN,
+    EpisodeScope,
+    EpisodeSeconds,
+    Keep,
+    Outcome,
+    episode,
+    keep_episode,
+    scope_record,
+)
 from alloy.mode import Mode
 
 __all__ = [
@@ -75,7 +82,6 @@ __all__ = [
     "running_sizes",
     "stub_time",
     "target_of",
-    "verified",
 ]
 
 #: Repetitions the judge times a stub over (one input).
@@ -109,10 +115,11 @@ def scope_records(
     result: api.Result,
     matrix: Matrix,
     delivered: dict[str, Build] | None,
+    outcome: Outcome,
     timed: dict[str, dict[str, float]] | None = None,
 ) -> tuple[EpisodeScope, ...]:
-    """Every scope's record of ``result``: ``delivered`` the build per scope (``None``: the plain program), ``timed``
-    the stub ns per scope and build name."""
+    """Every scope's record of ``result``: ``delivered`` the build per scope (``None``: the plain program, for the
+    reason ``outcome``), ``timed`` the stub ns per scope and build name."""
     verdicts = result.verification.verdicts if result.verification is not None else {}
     predicted = result.predictions or {}
     return tuple(
@@ -123,6 +130,7 @@ def scope_records(
             verdicts.get(rep.scope.symbol, {}),
             (timed or {}).get(rep.scope.symbol, {}),
             predicted.get(rep.scope.symbol),
+            outcome,
         )
         for rep in result.scopes
     )
@@ -163,15 +171,6 @@ def canonical_sdfg(program: DaceProgram) -> dace.SDFG:
     sdfg = program.to_sdfg(simplify=PARSE_SIMPLIFY)
     pipe.transform(sdfg, PipelineContext(device=dace.dtypes.DeviceType.CPU))
     return sdfg
-
-
-def verified(rep: ScopeReport, verdicts: dict[str, Verdict]) -> list[Build]:
-    """``rep``'s builds other than its reference that verified, in Alloy's build order."""
-    return [
-        build
-        for build in rep.builds[1:]
-        if build.name in verdicts and verdicts[build.name].ok and not build.duplicate_of
-    ]
 
 
 def fast_size(token: str) -> Preset | None:
@@ -337,15 +336,28 @@ def optimize(
     score_cost = time.monotonic() - scoring
     generating = time.monotonic()
     # Alloy's own timer, as the alloy_profile tool's, stopped in time to grade the pick
-    result = generated(sdfg, spec, task.precision, matrix, out, time_locally=True, deadline=deadline - score_cost)
+    try:
+        result = generated(sdfg, spec, task.precision, matrix, out, time_locally=True, deadline=deadline - score_cost)
+    except api.DefaultsFailed as failed:
+        print(f"alloy: {task.kernel}: the plain program is delivered: {failed}", file=sys.stderr, flush=True)
+        generate = time.monotonic() - generating
+        submission = plain(task, spec, pipeline, deliver)
+        note = Outcome.DEFAULTS_FAILED.plain_note()
+        program = EpisodeScope("program", "pipeline", PLAIN[0], note, {}, None)
+        record_episode(keep, Mode.PROFILE.value, task, started, generate, score_cost, scopes=(program,))
+        return submission
     generate = time.monotonic() - generating
     linker = Linker(result.program, matrix, out)
     references = {rep.scope.symbol: rep.builds[0] for rep in result.scopes}
     chosen = {**references, **(result.winners or {})}
     picking = time.monotonic()
-    delivered = None
-    if chosen != references and plain_grade is not None and deadline - time.monotonic() > score_cost:
-        delivered = graded_pick(
+    if chosen != references and plain_grade is None:
+        outcome = Outcome.NOT_GRADED
+    elif chosen != references and deadline - time.monotonic() <= score_cost:
+        outcome = Outcome.DEADLINE
+        print(f"alloy: {task.kernel}: the pick is {outcome.value}", file=sys.stderr, flush=True)
+    else:
+        outcome = graded_pick(
             judge,
             chosen,
             references,
@@ -354,6 +366,7 @@ def optimize(
             task.kernel,
             baseline=plain_grade,
         )
+    delivered = chosen if outcome is Outcome.KEPT else None
     score = score_cost + time.monotonic() - picking
     # every deliver builds the same .so path, so the returned library is built last
     submission = delivery(task, spec, pipeline, linker, delivered, deliver)
@@ -369,7 +382,7 @@ def optimize(
         generate,
         score,
         sum(map(len, timed.values())),  # every variant the timer measured, the reference among them
-        scope_records(result, matrix, delivered, timed),
+        scope_records(result, matrix, delivered, outcome, timed),
     )
     return submission
 
@@ -417,7 +430,7 @@ def speculative(
     chosen = {**references, **(result.winners or {})}
     judge = judge_client()
     scoring = time.monotonic()
-    delivered = graded_pick(
+    outcome = graded_pick(
         judge,
         chosen,
         references,
@@ -425,10 +438,11 @@ def speculative(
         lambda: plain(task, spec, pipeline, deliver),
         task.kernel,
     )
+    delivered = chosen if outcome is Outcome.KEPT else None
     score = time.monotonic() - scoring
     # every deliver builds the same .so path, so the returned library is built last
     submission = delivery(task, spec, pipeline, linker, delivered, deliver)
-    records = scope_records(result, matrix, delivered)
+    records = scope_records(result, matrix, delivered, outcome)
     record_episode(keep, Mode.SPECULATIVE.value, task, started, generate, score, 0, records)
     return submission
 
@@ -441,13 +455,12 @@ def graded_pick[B](
     plain_program: Callable[[], Submission],
     kernel: str,
     baseline: ScorePreview | None = None,
-) -> dict[str, B] | None:
-    """``chosen`` if ``/score`` grades it correct and no slower than ``plain_program`` (graded here, or its grade
-    ``baseline`` when given). Else ``None``, the plain program (:func:`plain`). A pick of every reference is no
-    pick."""
+) -> Outcome:
+    """What ``/score`` says of ``chosen`` beside ``plain_program`` (graded here, or its grade ``baseline`` when
+    given). A pick of every reference is no pick."""
     if chosen == references:
-        return None
-    return chosen if faster_correct(judge, lambda: build(chosen), baseline or plain_program, kernel) else None
+        return Outcome.NO_PICK
+    return graded(judge, lambda: build(chosen), baseline or plain_program, kernel)
 
 
 def grade(judge: JudgeClient, submission: Submission, kernel: str) -> ScorePreview | None:
@@ -459,17 +472,21 @@ def grade(judge: JudgeClient, submission: Submission, kernel: str) -> ScorePrevi
         return None
 
 
-def faster_correct(
+def graded(
     judge: JudgeClient, pick: Callable[[], Submission], baseline: Callable[[], Submission] | ScorePreview, kernel: str
-) -> bool:
-    """Whether ``pick`` grades correct and no slower than ``baseline`` (a program to grade, or its grade). Without
-    both grades the plain program is kept, the library that is safe without one. A submission that does not build
-    raises. The pick is graded first: the baseline may build into the .so they share."""
-    graded = grade(judge, pick(), kernel)
-    if graded is None or not graded.correct:
-        return False
+) -> Outcome:
+    """``KEPT`` when ``pick`` grades correct and no slower than ``baseline`` (a program to grade, or its grade), else
+    why not. Without both grades the plain program is kept, the library that is safe without one. A submission that
+    does not build raises. The pick is graded first: the baseline may build into the .so they share."""
+    found = grade(judge, pick(), kernel)
+    if found is None:
+        return Outcome.NOT_GRADED
+    if not found.correct:
+        return Outcome.WRONG
     reference = grade(judge, baseline(), kernel) if callable(baseline) else baseline
-    return reference is not None and (not reference.correct or graded.speedup >= reference.speedup)
+    if reference is None:
+        return Outcome.NOT_GRADED
+    return Outcome.KEPT if not reference.correct or found.speedup >= reference.speedup else Outcome.SLOWER
 
 
 #: A GPU image -> the dialect of its device: the bench's GPU form is rendered in it (``dace_emit.device_units``) and
@@ -657,8 +674,9 @@ def profile_gpu(task: Task, pipeline: str, keep: Keep, folder: pathlib.Path | No
         best = best if best is not None else timed(program)
         if best is not None and seconds < best:
             best, chosen, build_name = seconds, library, result.candidate.name
-    kept = faster_correct(judge, lambda: chosen, lambda: default, task.kernel)
-    note = f"profiled, device build {build_name}" if kept else "graded slower or wrong: the pipeline's blocks"
+    outcome = graded(judge, lambda: chosen, lambda: default, task.kernel)
+    kept = outcome is Outcome.KEPT
+    note = f"profiled, device build {build_name}" if kept else f"{outcome.value}: the pipeline's blocks"
     record_episode(keep, "gpu-profile", task, started, stubs=len(costs), scopes=gpu_scopes(shapes, kept, note))
     return chosen if kept else default
 
@@ -693,7 +711,7 @@ def speculative_gpu(task: Task, pipeline: str, keep: Keep, folder: pathlib.Path 
             note = f"speculated, device build {build_name}"
             record_episode(keep, "gpu-speculative", task, started, scopes=gpu_scopes(blocks, True, note))
             return chosen
-        reason = "graded wrong"
+        reason = Outcome.WRONG.value
     except (OSError, RuntimeError, ValueError) as exc:  # no compiler report, or a judge that does not answer
         print(f"alloy: {spec.short_name}: speculated threadblocks dropped: {exc}", file=sys.stderr, flush=True)
         reason = f"dropped: {exc}"

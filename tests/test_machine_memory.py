@@ -1,59 +1,13 @@
 # Copyright 2026 ETH Zurich and the Alloy authors.
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Main-memory bandwidth: measured by a parallel copy, with the installed modules' theoretical peak from a saved
-``dmidecode -t 17`` recorded beside it."""
+"""Main-memory bandwidth, measured by a parallel copy."""
 
 import concurrent.futures
-import pathlib
 import time
 
 import pytest
 
 from alloy import machine
-
-TWO_DDR5_MODULES_ONE_EMPTY_SLOT = """# dmidecode 3.6
-Handle 0x0010, DMI type 17, 92 bytes
-Memory Device
-\tTotal Width: 64 bits
-\tData Width: 64 bits
-\tSize: 16 GB
-\tType: DDR5
-\tSpeed: 6400 MT/s
-\tConfigured Memory Speed: 5600 MT/s
-
-Handle 0x0011, DMI type 17, 92 bytes
-Memory Device
-\tData Width: 64 bits
-\tSize: No Module Installed
-\tSpeed: Unknown
-
-Handle 0x0012, DMI type 17, 92 bytes
-Memory Device
-\tData Width: 64 bits
-\tSize: 16 GB
-\tSpeed: 5600 MT/s
-"""
-
-
-def test_the_peak_sums_each_installed_modules_configured_speed_times_its_width() -> None:
-    sut = machine.theoretical_bandwidth(TWO_DDR5_MODULES_ONE_EMPTY_SLOT)
-
-    assert sut == 2 * 5600e6 * 8
-
-
-def test_a_listing_without_a_module_gives_no_peak() -> None:
-    assert machine.theoretical_bandwidth("# dmidecode 3.6\nNo SMBIOS nor DMI entry point found.\n") is None
-
-
-def test_a_saved_dmidecode_listing_is_read_from_the_user_cache(
-    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    saved = tmp_path / "alloy" / "dmidecode-17.txt"
-    saved.parent.mkdir()
-    saved.write_text(TWO_DDR5_MODULES_ONE_EMPTY_SLOT)
-    monkeypatch.setattr("platformdirs.user_cache_path", lambda: tmp_path)
-
-    assert machine.memory_devices_text() == TWO_DDR5_MODULES_ONE_EMPTY_SLOT
 
 
 def test_threads_that_ask_at_once_share_one_bandwidth_measurement(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -65,7 +19,6 @@ def test_threads_that_ask_at_once_share_one_bandwidth_measurement(monkeypatch: p
         time.sleep(0.05)
         return float(len(measured))
 
-    monkeypatch.setattr(machine, "memory_devices_text", lambda: "")
     monkeypatch.setattr(machine, "stream_bandwidth", stream)
     machine.measured_bandwidth.cache_clear()
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
@@ -74,15 +27,3 @@ def test_threads_that_ask_at_once_share_one_bandwidth_measurement(monkeypatch: p
 
     assert sut == [1.0, 1.0, 1.0, 1.0]
     assert len(measured) == 1
-
-
-def test_the_bandwidth_is_measured_even_where_the_firmware_lists_a_peak(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Memory bandwidth uses the measured stream copy even when a readable DMI table lists a theoretical peak, keeping
-    the speculative model's memory cap consistent across hosts."""
-    monkeypatch.setattr(machine, "memory_devices_text", lambda: TWO_DDR5_MODULES_ONE_EMPTY_SLOT)
-    monkeypatch.setattr(machine, "measured_bandwidth", lambda: 5.0e10)
-
-    sut = machine.memory_bandwidth()
-
-    assert sut.source == "stream" and sut.bytes_per_second == 5.0e10
-    assert sut.peak == machine.theoretical_bandwidth(TWO_DDR5_MODULES_ONE_EMPTY_SLOT)

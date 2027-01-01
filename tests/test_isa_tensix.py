@@ -747,3 +747,59 @@ def test_tensix_pow_is_feasible_as_exp_of_y_log_x(y: str, multiply: str, capsys:
     out = capsys.readouterr().out
     assert code == 0 and "tensix pow: feasible" in out and multiply in out
     assert "alloy_log_f32_face" in out and "alloy_exp_f32_face" in out
+
+
+@pytest.mark.parametrize(("dim", "strip"), [("row", (32, 64)), ("col", (64, 32))])
+def test_a_reduction_per_row_or_column_takes_one_strip_of_tiles(dim: str, strip: tuple[int, int]) -> None:
+    """Reproducer (never remove): a reduction per row of a 64x64 operand mixed row r with row r + 32."""
+    from alloy.isa.ask import Feasible, Infeasible, Operand, Request, Why, ask
+
+    square, one = ({"x": Operand("tile_register", "f32", shape)} for shape in ((64, 64), strip))
+
+    refused = ask(Request("tensix", "reduce_add", square, dim=dim), verify=False)
+    answer = ask(Request("tensix", "reduce_add", one, dim=dim), verify=False)
+
+    assert isinstance(refused, Infeasible) and refused.why is Why.SHAPE, refused
+    assert refused.nearest == (f"x tile_register:f32:{strip[0]}x{strip[1]}",)
+    assert isinstance(answer, Feasible) and answer.steps[1].count == 2, answer
+
+
+def test_a_tile_call_refuses_a_column_major_operand() -> None:
+    """Reproducer (never remove): a tile call on a row-major and a column-major operand paired wrong elements."""
+    from alloy.isa.ask import Infeasible, Operand, Request, Why, ask
+
+    operands = {"a": Operand("tile_register", "f32", (64, 64)),
+                "b": Operand("tile_register", "f32", (64, 64), "col_major")}  # fmt: skip
+
+    answer = ask(Request("tensix", "add", operands), verify=False)
+
+    assert isinstance(answer, Infeasible) and answer.why is Why.LAYOUT, answer
+
+
+def test_pow_checks_its_tiles_and_counts_them() -> None:
+    """Reproducer (never remove): pow took any shape, answered one tile for all, and did not need x."""
+    from alloy.isa.ask import Feasible, Infeasible, Invalid, Operand, Request, Why, ask
+
+    def tile(*shape: int) -> Operand:
+        return Operand("tile_register", "f32", shape)
+
+    whole = ask(Request("tensix", "pow", {"x": tile(64, 64), "y": tile(64, 64)}), verify=False)
+    partial = ask(Request("tensix", "pow", {"x": tile(48, 48), "y": Operand("register", "f32", (1,))}), verify=False)
+    unequal = ask(Request("tensix", "pow", {"x": tile(64, 64), "y": tile(32, 32)}), verify=False)
+    baseless = ask(Request("tensix", "pow", {"y": tile(32, 32)}), verify=False)
+
+    assert isinstance(whole, Feasible) and {step.count for step in whole.steps} == {4}, whole
+    assert isinstance(partial, Infeasible) and partial.why is Why.SHAPE, partial
+    assert isinstance(unequal, Invalid) and unequal.why is Why.CHAIN, unequal
+    assert isinstance(baseless, Invalid) and baseless.why is Why.OPERANDS, baseless
+
+
+def test_a_product_into_another_type_than_its_inputs_is_refused() -> None:
+    """Reproducer (never remove): an f32 product into a bf16 c carried the check of the f32 product."""
+    from alloy.isa.ask import Infeasible, Operand, Request, Why, ask
+
+    tile, half = (Operand("tile_register", dtype, (32, 32)) for dtype in ("f32", "bf16"))
+
+    answer = ask(Request("tensix", "mma", {"a": tile, "b": tile, "c": half}), verify=False)
+
+    assert isinstance(answer, Infeasible) and answer.why is Why.ELEMENT_TYPE, answer

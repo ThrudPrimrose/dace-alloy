@@ -10,7 +10,10 @@ import dace
 import numpy
 import pytest
 
+from alloy import tilelower
+from alloy.gate import Case
 from alloy.targets.softhier.lower import program, storage
+from alloy.targets.softhier.lower.gate import run
 
 
 @dace.program
@@ -134,3 +137,23 @@ def test_rooted_collective_reads_its_root_from_a_register_scalar() -> None:
     code = program.generate(bcast.sdfg())
     assert "dsh_bcast(y, x, 4096, r);" in code
     assert "__dsh_l1_0_r" not in code
+
+
+def test_a_case_that_no_longer_lowers_leaves_no_earlier_program_to_run(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Reproducer (never remove): a reused gate folder ran the earlier program of a case that no longer lowers."""
+
+    def refused() -> dace.SDFG:
+        raise tilelower.Unsupported("no lowering")
+
+    earlier = tmp_path / "vector_add"
+    earlier.mkdir()
+    for name in ("build_run.sh", "build_run.log", "gvsoc.out"):
+        (earlier / name).write_text("earlier")
+    monkeypatch.setattr(run, "all_cases", lambda: [Case("vector add", refused, {}, {}, 0.0)])
+    monkeypatch.setattr(run, "PLANTED", {})
+
+    run.prepare(tmp_path)
+
+    assert [path.name for path in earlier.iterdir()] == ["lowering_error.txt"]

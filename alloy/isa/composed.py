@@ -13,7 +13,7 @@ import pathlib
 import subprocess
 import tempfile
 
-from alloy.isa.table import Entry, Table
+from alloy.isa.table import ALIASES, Entry, Table
 from alloy.isa.validate import HEADERS, arm_frame, c_compiler, c_flags, emulated, host_can_run, rvv_frame, x86_frame
 
 __all__ = ["checked", "program"]
@@ -52,6 +52,7 @@ def row(entry: Entry) -> str:
 def program(isa: str, op: str, dtype: str, n: int, table: Table) -> str:
     """``op`` over ``n`` elements of ``x`` as a C function ``alloy_composed``: a reduction returns its scalar, a scan
     writes ``y``. On AVX2, AVX-512 and NEON ``n`` is a whole number of registers; SVE takes any ``n``."""
+    isa = ALIASES.get(isa, isa)  # avx512_fp16 joins its registers like avx512
     if isa == "rvv":
         return rvv_program(op, dtype, n, table)
     frame = arm_frame(isa, dtype) if isa in ("neon", "sve") else x86_frame(isa, dtype)

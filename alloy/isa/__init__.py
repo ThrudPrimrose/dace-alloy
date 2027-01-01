@@ -6,7 +6,7 @@ table that spells it (``intrinsics.toml``), both directions — ``lookup`` for w
 
 from alloy.isa.hints import advice, tasklet_hints
 from alloy.isa.ops import OPS, AbstractOp
-from alloy.isa.schedules import compiler_spelling, legal, skeleton
+from alloy.isa.schedules import legal, skeleton
 from alloy.isa.table import (
     ALIASES,
     DTYPES,
@@ -38,7 +38,6 @@ __all__ = [
     "Verdict",
     "advice",
     "candidates_for",
-    "compiler_spelling",
     "host_can_run",
     "legal",
     "load",

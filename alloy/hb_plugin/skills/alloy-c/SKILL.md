@@ -53,7 +53,7 @@ unless both operands are provably non-negative.
 | `a pointer into an array (pointer arithmetic)`, `a pointer dereference or address (pointer arithmetic)`, `a pointer to a pointer` | index the whole array: `A[(i)*(M) + j]`, not `p = A + i*M; p[j]` |
 | `a pointer read before it holds a malloc'd array` | allocate before the first use |
 | `a recursive helper function`, `a helper function that computes its value in statements`, `a helper call on part of an array (pointer arithmetic)`, `a helper that stores to a scalar parameter`, `a helper that stores to an array its scalar argument reads`, `a return inside a helper function`, `a helper whose local names are the caller's` | inline the helper by hand |
-| `a kernel that stores to an extent of its arrays` | copy the extent into a local variable and change that |
+| `a kernel that stores to an extent of its arrays` | give the changing size a new local that no array is declared or allocated with, and change that |
 | `sizeof of something other than a type, an element or a local array` | write `n * sizeof(T)` |
 | `a call to a function outside math.h and BLAS`, `a call through a function pointer` | inline it or use a math.h or BLAS call |
 | `a name that is no array, scalar or constant (a global or a macro)` | pass it as a parameter, or declare it `constexpr` |
