@@ -1987,9 +1987,8 @@ def copy_check(target: str, verify: bool, dtype: str, rows: int = 64) -> Check |
     found = tile.verify(tile.plan(target, rows, rows, k, dtype, "f64" if dtype == "f64" else "f32"))
     if found.verified == "failed":
         return None
-    return Check(
-        found.verified, f"the {target} {rows}x{rows}x{k} {dtype} tile program that runs this copy: {found.detail}"
-    )  # type: ignore[arg-type]
+    basis = f"the {target} {rows}x{rows}x{k} {dtype} tile program that runs this copy: {found.detail}"
+    return Check(found.verified, basis)  # type: ignore[arg-type]
 
 
 def covering(src: Operand, box: tuple[int, ...], width: int, dtype: str) -> tuple[int, int]:
