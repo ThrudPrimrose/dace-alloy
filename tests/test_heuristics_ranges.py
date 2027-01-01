@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """A rung above ``strict`` is built only where the declared input ranges prove each libm call's contract."""
 
+import math
+
 import dace
 import numpy as np
 import pytest
@@ -35,6 +37,12 @@ def exp_in_place(a: dace.float64[N]) -> None:
         a[i] = np.exp(a[i])
 
 
+@dace.program
+def log_of_f32_square(a: dace.float32[N], out: dace.float32[N]) -> None:
+    for i in dace.map[0:N]:
+        out[i] = np.log(a[i] * a[i])
+
+
 def gap(program: dace.program, declared: dict[str, Interval]) -> str:  # pyright: ignore[reportGeneralTypeIssues] -- test double
     (scope,) = scopes.outline(program.to_sdfg(), MATRIX.libm_calls).scopes
     return dict(prune.facts(scope, declared).rung_gaps)["relaxed"]
@@ -49,6 +57,25 @@ def test_log_of_an_input_declared_in_one_to_two_takes_the_rung_and_one_reaching_
 def test_exp_of_a_difference_takes_the_rung_when_the_difference_of_the_ranges_is_in_the_contract() -> None:
     assert gap(exp_of_difference, {"a": Interval(-10.0, 10.0), "b": Interval(0.0, 5.0)}) == ""
     assert "spans [-1000, 1000]" in gap(exp_of_difference, {"a": Interval(0.0, 1000.0), "b": Interval(0.0, 1000.0)})
+
+
+def test_an_f32_product_that_overflows_is_outside_a_finite_contract() -> None:
+    """Reproducer (never remove): the proof took f64's largest value for f32 too, so log of an f32 square that
+    overflows to infinity took the relaxed rung."""
+    assert gap(log_of_f32_square, {"a": Interval(1.0, 1e15)}) == ""
+    assert "spans [1, inf]" in gap(log_of_f32_square, {"a": Interval(1.0, 1e30)})
+
+
+def test_an_f32_value_that_overflows_stays_infinite_through_a_root() -> None:
+    """Reproducer (never remove): sqrt(a * a) brought an overflowed f32 square back into the finite range."""
+    sdfg = dace.SDFG("rooted")
+    for name in ("a", "out"):
+        sdfg.add_array(name, [1], dace.float32)
+    tasklet_state(sdfg, "use", {"x": "a[0]"}, "r = math.log(math.sqrt(x * x))", "out[0]")
+
+    _, calls = ranges.scope_ranges(sdfg, {"a": Interval(1.0, 1e30)})
+
+    assert {fn: args for _, fn, args in calls}["log"] == (Interval(1.0, math.inf),)
 
 
 def test_an_undeclared_input_leaves_the_argument_unproven() -> None:

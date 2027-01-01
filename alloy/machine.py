@@ -21,7 +21,6 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
 import numpy as np
-import platformdirs
 
 #: Threads per verification child: comparisons stay multithreaded, so a parallel reduction shows its nondeterminism.
 CHILD_THREADS = 4
@@ -186,48 +185,10 @@ STREAM_BYTES_PER_THREAD = 64 << 20
 
 @dataclass(slots=True, frozen=True)
 class Bandwidth:
-    """Main-memory bandwidth as a parallel copy sustains it (``stream``), and the installed modules' theoretical peak
-    from ``dmidecode`` where the DMI tables are readable (``None`` otherwise), recorded beside it. The model reads the
-    measured value on every host, so its cap means the same on each."""
+    """Main-memory bandwidth as a parallel copy sustains it (``stream``)."""
 
     bytes_per_second: float
     source: str
-    peak: float | None = None
-
-
-def memory_devices_file() -> pathlib.Path:
-    """Where a saved ``dmidecode -t 17`` is read from: reading the DMI tables needs root."""
-    return platformdirs.user_cache_path() / "alloy" / "dmidecode-17.txt"
-
-
-@functools.lru_cache(maxsize=4, typed=True)
-def memory_devices_text_at(saved: pathlib.Path) -> str:
-    if saved.is_file():
-        return saved.read_text()
-    try:
-        run = subprocess.run(["dmidecode", "-t", "17"], capture_output=True, text=True, check=False, timeout=30)
-    except FileNotFoundError:
-        return ""
-    return run.stdout if run.returncode == 0 else ""
-
-
-def memory_devices_text() -> str:
-    return memory_devices_text_at(memory_devices_file())
-
-
-def theoretical_bandwidth(text: str) -> float | None:
-    """The installed modules' peak in bytes per second, or ``None`` when no module lists a speed and a width."""
-    total = 0.0
-    for device in text.split("Memory Device")[1:]:
-        if re.search(r"^\s*Size:\s*No Module Installed", device, re.MULTILINE):
-            continue
-        speed = re.search(r"^\s*Configured (?:Memory|Clock) Speed:\s*(\d+)\s*MT/s", device, re.MULTILINE) or re.search(
-            r"^\s*Speed:\s*(\d+)\s*MT/s", device, re.MULTILINE
-        )
-        width = re.search(r"^\s*Data Width:\s*(\d+)\s*bits", device, re.MULTILINE)
-        if speed is not None and width is not None:
-            total += int(speed.group(1)) * 1e6 * int(width.group(1)) / 8
-    return total or None
 
 
 #: The share of the available memory the copy measurement may hold, sources and targets together.
@@ -267,7 +228,7 @@ def memory_bandwidth() -> Bandwidth:
     # a cache does not serialize a miss: threads measuring at once run against each other and read low
     with MEASURING:
         measured = measured_bandwidth()
-    return Bandwidth(measured, "stream", theoretical_bandwidth(memory_devices_text()))
+    return Bandwidth(measured, "stream")
 
 
 @dataclass(slots=True, frozen=True)

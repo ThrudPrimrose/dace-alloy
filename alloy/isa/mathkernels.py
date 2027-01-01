@@ -34,7 +34,6 @@ __all__ = [
     "error_text",
     "functions",
     "kernel",
-    "kernels_for",
     "ladder",
     "needs_ieee",
     "level_for",
@@ -400,17 +399,13 @@ def level_for(fp_level: str, *, finite_inputs: bool) -> str:
 
 
 def target_of(isa: str) -> str:
-    """The primitive set of ``isa``: AVX-512 at 256 bits has no 256-bit set of its own and runs the AVX2 one."""
-    return "avx2" if isa == "avx512_256" else isa
+    """The primitive set of ``isa``: AVX-512 at 256 bits has no 256-bit set of its own and runs the AVX2 one, and
+    avx512_fp16 runs the AVX-512 one."""
+    return {"avx512_256": "avx2", "avx512_fp16": "avx512"}.get(isa, isa)
 
 
 def spelled(fn: str, dtype: str, level: str, isa: str) -> Spelled:
     return render(kernel(fn, dtype, level), target_of(isa))
-
-
-def kernels_for(fn: str, dtype: str, isa: str) -> tuple[Spelled, ...]:
-    """The strict, relaxed and fast kernels of ``fn``."""
-    return tuple(spelled(fn, dtype, level, isa) for level in LEVELS)
 
 
 def cheapest(fn: str, dtype: str, isa: str, *, max_ulp: float | None = None, max_abs: float | None = None) -> Spelled:

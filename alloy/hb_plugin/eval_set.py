@@ -4,7 +4,8 @@
 
 A kernel is admitted when its canonical NumPy form is a sequence of full-range loop nests whose statements write
 ``X[i, j, ...]`` from reads at the same index (the nest's own variables, in order), using only operations the Tensix
-table holds, or reduce such an expression into one value (``acc = acc + e`` or ``acc = max(acc, e)``). It reads at
+table holds, or reduce such an expression into one value (``acc = acc + e`` or ``acc = max(acc, e)``) from the
+operation's neutral start. Each loop's bound is the extent the manifest declares for the axis it indexes. It reads at
 most three input arrays (an output read in place counts) and writes one. The task keeps the bench's input domains and
 scalars. The study's three sums come from :mod:`alloy.hb_plugin.study_sums`. :data:`TOOL_OPS` names the operations, so the host evaluates one program in torch (the float64 reference)
 and in ttnn (the stock-op baseline). ``python -m alloy.hb_plugin.eval_set`` prints the admitted tasks as JSON."""
@@ -19,7 +20,7 @@ import pathlib
 import random
 import re
 import sys
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping
 
 import hpcagent_bench
 import yaml
@@ -62,13 +63,22 @@ class Task:
     program: tuple[str, ...]
 
 
+def axes(e: ast.expr) -> list[ast.expr]:
+    """The items of a subscript or a shape: one per axis."""
+    return e.elts if isinstance(e, ast.Tuple) else [e]
+
+
+def index_of(access: ast.Subscript) -> list[str | None]:
+    """The variable ``access`` names on each axis, None where it is no plain name."""
+    return [n.id if isinstance(n, ast.Name) else None for n in axes(access.slice)]
+
+
 def element(e: ast.expr, index: list[str], scalars: dict[str, float], arrays: set[str]) -> str:
     """``e`` as a whole-array expression: ``X[i, j]`` at the nest's own index becomes ``X``."""
     if isinstance(e, ast.Constant) and isinstance(e.value, int | float) and not isinstance(e.value, bool):
         return repr(float(e.value))
     if isinstance(e, ast.Subscript) and isinstance(e.value, ast.Name):
-        names = e.slice.elts if isinstance(e.slice, ast.Tuple) else [e.slice]
-        if [n.id if isinstance(n, ast.Name) else None for n in names] != index:
+        if index_of(e) != index:
             raise Refused(f"{ast.unparse(e)}: an access not at the nest's index {index}")
         arrays.add(e.value.id)
         return e.value.id
@@ -93,8 +103,8 @@ def element(e: ast.expr, index: list[str], scalars: dict[str, float], arrays: se
     raise Refused(f"{ast.unparse(e)}: not an element expression of the Tensix table")
 
 
-def full_range(loop: ast.For, extents: dict[str, str]) -> str:
-    """The loop variable of a loop over a whole axis, forward or reversed. Records the axis bound."""
+def full_range(loop: ast.For) -> tuple[str, str]:
+    """The variable and the bound of a loop from 0 to its bound, forward or reversed."""
     if not (isinstance(loop.target, ast.Name) and isinstance(loop.iter, ast.Call) and not loop.orelse):
         raise Refused(f"line {loop.lineno}: not a plain range loop")
     func, args = loop.iter.func, [ast.unparse(a) for a in loop.iter.args]
@@ -108,16 +118,31 @@ def full_range(loop: ast.For, extents: dict[str, str]) -> str:
         bound = args[0].removesuffix(" - 1")
     else:
         raise Refused(f"line {loop.lineno}: range({', '.join(args)}) does not cover a whole axis")
-    extents[loop.target.id] = bound
-    return loop.target.id
+    return loop.target.id, bound
 
 
-def nest(loop: ast.For, extents: dict[str, str]) -> tuple[list[str], list[ast.stmt]]:
-    index, body = [full_range(loop, extents)], loop.body
+def nest(loop: ast.For) -> tuple[list[tuple[str, str]], list[ast.stmt]]:
+    """The variable and the bound of each loop of the perfect nest from ``loop`` down, and the innermost body."""
+    ranges, body = [full_range(loop)], loop.body
     while len(body) == 1 and isinstance(body[0], ast.For):
-        index.append(full_range(body[0], extents))
+        ranges.append(full_range(body[0]))
         body = body[0].body
-    return index, body
+    return ranges, body
+
+
+def refuse_partial_loops(fn: ast.FunctionDef, shapes: Mapping[str, list[str]]) -> None:
+    """Refuse a nest whose bounds are not the declared extents (``shapes``) of every array it indexes: the task's
+    program runs over whole arrays."""
+    for loop in (st for st in fn.body if isinstance(st, ast.For)):
+        ranges, body = nest(loop)
+        index, bounds = [r[0] for r in ranges], [r[1] for r in ranges]
+        for access in (n for st in body for n in ast.walk(st) if isinstance(n, ast.Subscript)):
+            name = ast.unparse(access.value)
+            if name in shapes and index_of(access) == index and shapes[name] != bounds:
+                raise Refused(
+                    f"line {loop.lineno}: loops to {', '.join(bounds)} over {name}, declared as "
+                    f"({', '.join(shapes[name])})"
+                )
 
 
 def accumulator(target: ast.expr) -> str | None:
@@ -170,12 +195,12 @@ class Indexed(ast.NodeTransformer):
         return ast.copy_location(ast.Subscript(ast.Name(node.id, ast.Load()), at, node.ctx), node)
 
 
-def per_element(body: list[ast.stmt], index: list[str], zeroed: set[str]) -> list[ast.stmt]:
+def per_element(body: list[ast.stmt], index: list[str], starts: Mapping[str, float]) -> list[ast.stmt]:
     """``body`` with each scalar it assigns (not an accumulator) made an array over the nest."""
     temps = {
         b.targets[0].id
         for b in body
-        if isinstance(b, ast.Assign) and isinstance(b.targets[0], ast.Name) and b.targets[0].id not in zeroed
+        if isinstance(b, ast.Assign) and isinstance(b.targets[0], ast.Name) and b.targets[0].id not in starts
     }
     return [Indexed(temps, index).visit(b) for b in body] if temps else body
 
@@ -185,7 +210,7 @@ RETURNED = "out"
 
 def statements(fn: ast.FunctionDef, scalars: dict[str, float]) -> Iterator[tuple[str, str, set[str], bool]]:
     """(target, expression, arrays read, reduces) per statement of the program."""
-    zeroed: set[str] = set()
+    starts: dict[str, float] = {}
     for st in map(plain, fn.body):
         if isinstance(st, ast.Expr) and isinstance(st.value, ast.Constant):
             continue  # the docstring
@@ -194,8 +219,8 @@ def statements(fn: ast.FunctionDef, scalars: dict[str, float]) -> Iterator[tuple
             if isinstance(value, ast.Call) and isinstance(value.func, ast.Attribute) and value.func.attr == "empty":
                 continue  # a temporary's allocation
             acc = accumulator(target)
-            if acc is not None and isinstance(value, ast.Constant):
-                zeroed.add(acc)  # the accumulator's start
+            if acc is not None and isinstance(value, ast.Constant) and isinstance(value.value, int | float):
+                starts[acc] = float(value.value)
                 continue
             if isinstance(target, ast.Subscript) and acc is not None and isinstance(value, ast.Name):
                 yield acc, value.id, {value.id}, False  # out[0] = s
@@ -211,22 +236,26 @@ def statements(fn: ast.FunctionDef, scalars: dict[str, float]) -> Iterator[tuple
             continue
         if not isinstance(st, ast.For):
             raise Refused(f"line {st.lineno}: {ast.unparse(st).splitlines()[0]} is neither a loop nest nor setup")
-        yield from loop_statements(st, zeroed, scalars)
+        yield from loop_statements(st, starts, scalars)
 
 
 def loop_statements(
-    st: ast.For, zeroed: set[str], scalars: dict[str, float]
+    st: ast.For, starts: Mapping[str, float], scalars: dict[str, float]
 ) -> Iterator[tuple[str, str, set[str], bool]]:
     """(target, expression, arrays read, reduces) per assignment of the loop nest ``st``. An assignment to an
-    accumulator in ``zeroed`` reduces."""
-    index, body = nest(st, {})
-    for inner in per_element(body, index, zeroed):
+    accumulator in ``starts`` reduces from that value."""
+    ranges, body = nest(st)
+    index = [r[0] for r in ranges]
+    for inner in per_element(body, index, starts):
         if not (isinstance(inner, ast.Assign) and len(inner.targets) == 1):
             raise Refused(f"line {inner.lineno}: not one assignment")
         target, arrays = inner.targets[0], set[str]()
         acc = accumulator(target)
-        if acc is not None and acc in zeroed:
-            yield acc, reduction(inner, acc, index, scalars, arrays), arrays, True
+        if acc is not None and acc in starts:
+            reduced = reduction(inner, acc, index, scalars, arrays)
+            if starts[acc] != (0.0 if reduced.startswith("sum(") else -math.inf):
+                raise Refused(f"line {inner.lineno}: {acc} starts from {starts[acc]}, which {reduced} leaves out")
+            yield acc, reduced, arrays, True
             continue
         name = element(target, index, scalars, set())
         yield name, element(inner.value, index, scalars, arrays), arrays, False
@@ -286,7 +315,12 @@ def admit(name: str) -> Task:
         kept = SUMS[name]
         (source,) = ast.parse(inspect.getsource(kept.program.f)).body
         assert isinstance(source, ast.FunctionDef)
-        return as_task(name, source, {}, [a.arg for a in source.args.args], dict(kept.domains))
+        shapes = {
+            a.arg: [ast.unparse(size) for size in axes(a.annotation.slice)]
+            for a in source.args.args
+            if isinstance(a.annotation, ast.Subscript)
+        }
+        return as_task(name, source, {}, shapes, dict(kept.domains))
     spec = BenchSpec.load(name)
     source = BENCHMARKS / spec.relative_path / f"{spec.module_name}_numpy.py"
     module = ast.parse(source.read_text())
@@ -296,27 +330,35 @@ def admit(name: str) -> Task:
     init = spec.init
     scalars = module_constants(module)
     scalars |= {k: float(v) for k, v in (init.scalars if init else {}).items()}
-    return as_task(spec.short_name, fn, scalars, spec.array_args, init.domains if init else {})
+    declared = init.shapes if init else {}
+    # an array without a declared shape has no extents, so a loop over it is refused
+    shapes = {
+        name: [ast.unparse(size) for size in axes(ast.parse(declared.get(name, "()"), mode="eval").body)]
+        for name in spec.array_args
+    }
+    return as_task(spec.short_name, fn, scalars, shapes, init.domains if init else {})
 
 
 def as_task(
     name: str,
     fn: ast.FunctionDef,
     scalars: dict[str, float],
-    array_args: Sequence[str],
+    shapes: Mapping[str, list[str]],
     domains: Mapping[str, RawDomain],
 ) -> Task:
-    """The task ``name`` of the kernel ``fn``, whose inputs the host draws from ``domains``."""
+    """The task ``name`` of the kernel ``fn``: its array arguments with their declared extents (``shapes``), and the
+    domains the host draws its inputs from."""
     program, written, read, reduces = [], set[str](), set[str](), False
     for target, expression, arrays, reduced in statements(fn, scalars):
         read |= arrays - written  # an array read before this program writes it is an input
         written.add(target)
         reduces |= reduced
         program.append(f"{target} = {expression}")
-    outputs = written & {*array_args, RETURNED}
+    refuse_partial_loops(fn, shapes)
+    outputs = written & {*shapes, RETURNED}
     if len(outputs) != 1:
         raise Refused(f"writes {len(outputs)} arrays, the contract one")
-    inputs = sorted(read & set(array_args))
+    inputs = sorted(read & shapes.keys())
     if not 1 <= len(inputs) <= MAX_INPUTS:
         raise Refused(f"reads {len(inputs)} arrays, the contract one to {MAX_INPUTS}")
     bounds = tuple((a, *interval(domains.get(a))) for a in inputs)

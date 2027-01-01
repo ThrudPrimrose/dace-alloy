@@ -28,9 +28,16 @@ def slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
 
 
+def cleared(folder: pathlib.Path) -> pathlib.Path:
+    """``folder`` without what an earlier gate left in it, whose program and logs would pass for this one's."""
+    if folder.exists():
+        shutil.rmtree(folder)
+    return folder
+
+
 def prepare(root: pathlib.Path) -> None:
     for case in all_cases():
-        folder = root / slug(case.name)
+        folder = cleared(root / slug(case.name))
         try:
             sdfg = case.sdfg()
             program.write_folder(folder, sdfg, tilelower.lower(sdfg, "softhier"), case.inputs)
@@ -40,8 +47,8 @@ def prepare(root: pathlib.Path) -> None:
             (folder / "lowering_error.txt").write_text(traceback.format_exc())
             print(f"{case.name}: LOWERING FAILED\n{traceback.format_exc()}")
     for name, (source, call, wrong) in PLANTED.items():
-        src, dst = root / slug(source), root / slug(name)
-        shutil.copytree(src, dst, dirs_exist_ok=True)
+        src, dst = root / slug(source), cleared(root / slug(name))
+        shutil.copytree(src, dst)
         kernels = (dst / "kernels.cpp").read_text()
         assert call in kernels, f"{source}: no {call} to plant over"
         (dst / "kernels.cpp").write_text(kernels.replace(call, wrong))

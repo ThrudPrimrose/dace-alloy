@@ -123,7 +123,8 @@ class Plan:
             found |= expression_ops(value)
             if w.reduce:
                 found |= {w.reduce, "zero" if w.reduce == "reduce_add" else "broadcast"}
-                found.add("fma" if fused and isinstance(w.value, Op) and w.value.op == "mul" else REDUCTIONS[w.reduce])
+                summed = w.reduce == "reduce_add" and isinstance(w.value, Op) and w.value.op == "mul"
+                found.add("fma" if fused and summed else REDUCTIONS[w.reduce])
         return frozenset(found)
 
 

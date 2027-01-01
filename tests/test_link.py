@@ -183,6 +183,19 @@ def test_best_builds_with_make_into_a_library_that_computes_the_program(tmp_path
     np.testing.assert_allclose(arrays["out"], arrays["a"].sum(axis=1), rtol=1e-12)
 
 
+def test_best_keeps_one_unit_per_scope_when_a_rerun_changes_the_language(tmp_path: pathlib.Path) -> None:
+    """Reproducer (never remove): a rerun left the earlier winner's .cpp beside the new .c, and a sweep of the edited
+    folder took the stale one."""
+    program = scopes.outline(load_program(f"{REDUCTIONS}:scale").to_sdfg(), MATRIX.libm_calls)
+    (scope,) = program.scopes
+    linker = Linker(program, MATRIX, tmp_path)
+    for language in ("cpp", "c"):
+        winner = build(scope, Candidate(language, "gcc"), MATRIX, tmp_path / language, {})
+        linker.write_best({scope.symbol: winner})
+
+    assert [unit.name for unit in (tmp_path / "best" / "scopes").iterdir()] == [f"{scope.symbol}.c"]
+
+
 def test_an_edited_best_makefile_rebuilds_every_archive_and_the_library(tmp_path: pathlib.Path) -> None:
     program = scopes.outline(load_program(f"{REDUCTIONS}:row_sum").to_sdfg(), MATRIX.libm_calls)
     winners = {r.symbol: build(r, Candidate("c", "gcc"), MATRIX, tmp_path / r.symbol, {}) for r in program.scopes}

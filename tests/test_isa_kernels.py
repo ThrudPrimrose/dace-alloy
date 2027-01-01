@@ -15,6 +15,7 @@ import pytest
 from alloy import configuration_matrix
 from alloy.isa import load
 from alloy.isa.__main__ import main
+from alloy.isa.ask import Feasible, Operand, Request, ask
 from alloy.isa.hints import kernel_summary
 from alloy.isa.mathcheck import Measured, inside, judged, kernel_ids, measure, validate_kernel
 from alloy.isa.mathkernels import (
@@ -26,7 +27,6 @@ from alloy.isa.mathkernels import (
     contracted,
     functions,
     kernel,
-    kernels_for,
     ladder,
     libraries,
     needs_ieee,
@@ -133,7 +133,7 @@ def test_the_strict_cold_path_calls_scalar_libm() -> None:
 
 def test_the_levels_get_cheaper() -> None:
     for fn in functions():
-        counts = [s.intrinsics for s in kernels_for(fn, "f64", "avx512")]
+        counts = [spelled(fn, "f64", level, "avx512").intrinsics for level in LEVELS]
         assert counts[0] >= counts[1] >= counts[2], fn
 
 
@@ -591,3 +591,14 @@ def test_validate_everything_renders_kernels_only_for_targets_with_a_primitive_t
     assert {"avx2", "avx512", "neon", "sve", "rvv", "scalar"} <= targets
     fn, dtype, level, _ = kernel_ids()[0]
     assert validate_kernel(fn, dtype, level, "avx512", samples=64).ok is not False
+
+
+@pytest.mark.parametrize("bound", [None, 4.0])
+def test_the_avx512_fp16_target_runs_the_avx512_kernels(bound: float | None) -> None:
+    """Reproducer (never remove): a math function on avx512_fp16 was refused with the bare name of the target."""
+    request = Request("avx512_fp16", "exp", {"x": Operand("vector", "f32", (16,))}, max_ulp=bound)
+
+    sut = ask(request, verify=False)
+
+    assert isinstance(sut, Feasible), sut
+    assert sut.steps[0].spelling.startswith("alloy_exp_f32_") and "_mm512_" in sut.code

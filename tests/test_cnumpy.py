@@ -488,3 +488,124 @@ def test_macros_parameters_and_extents_follow_c() -> None:
     assert a[8] == 2.0
     with pytest.raises(cnumpy.Refused, match="extent"):
         lifted("void k(double *a, int64_t N) { N -= 5; a[0] = N / 2; }", binding("k", A, N))
+
+
+def test_a_cast_to_int64_widens_before_the_product() -> None:
+    """Reproducer (never remove): ``(int64_t)a[i] * b[i]`` lost its cast, so the product of two int32 wrapped."""
+    source = """
+    void k(const int32_t *restrict a, const int32_t *restrict b, int64_t *restrict o, const int64_t N) {
+      int64_t s = 0;
+      for (int64_t i = 0; i < N; ++i) s += (int64_t)a[i] * b[i];
+      o[0] = s;
+    }"""
+    bound = binding("k", ("a", "ptr_int32", ["N"]), ("b", "ptr_int32", ["N"]), ("o", "ptr_int64", ["1"]), N)
+    _, kernel = lifted(source, bound)
+    a, o = np.array([2**30, 3], dtype=np.int32), np.zeros(1, dtype=np.int64)
+
+    kernel(a, a, o, 2)
+
+    assert o[0] == 2**60 + 9
+
+
+@pytest.mark.parametrize(
+    ("expression", "expected"),
+    [
+        ("a[i] + b[i]", [300, 10]),
+        ("a[i] << 8", [51200, 768]),
+        ("b[i] - a[i]", [-100, 4]),
+        ("-a[i]", [-200, -3]),
+        ("(a[i] > 5) + (b[i] > 5)", [2, 1]),
+        ("(a[i] > 5 ? a[i] : b[i]) + b[i]", [300, 14]),
+    ],
+)
+def test_narrow_operands_and_comparisons_compute_as_int(expression: str, expected: list[int]) -> None:
+    """Reproducer (never remove): uint8 operands wrapped at 256, and the sum of two comparisons stopped at 1."""
+    source = (
+        "void k(const uint8_t *restrict a, const uint8_t *restrict b, int32_t *restrict o, const int64_t N) {"
+        f" for (int64_t i = 0; i < N; ++i) o[i] = {expression}; }}"
+    )
+    bound = binding("k", ("a", "ptr_uint8", ["N"]), ("b", "ptr_uint8", ["N"]), ("o", "ptr_int32", ["N"]), N)
+    _, kernel = lifted(source, bound)
+    o = np.zeros(2, dtype=np.int32)
+
+    kernel(np.array([200, 3], dtype=np.uint8), np.array([100, 7], dtype=np.uint8), o, 2)
+
+    np.testing.assert_array_equal(o, expected)
+
+
+def test_an_int64_sum_of_narrow_elements_keeps_its_width() -> None:
+    """Reproducer (never remove): ``s += a[i]`` turned an int64 ``s`` into a uint8, which wrapped at 256."""
+    source = """
+    void k(const uint8_t *restrict a, int64_t *restrict o, const int64_t N) {
+      int64_t s = 0;
+      for (int64_t i = 0; i < N; ++i) { if (a[i] > 0) { s += a[i]; } }
+      o[0] = s;
+    }"""
+    _, kernel = lifted(source, binding("k", ("a", "ptr_uint8", ["N"]), ("o", "ptr_int64", ["1"]), N))
+    o = np.zeros(1, dtype=np.int64)
+
+    kernel(np.array([200, 100], dtype=np.uint8), o, 2)
+
+    assert o[0] == 300
+
+
+@pytest.mark.parametrize(("operator", "expected"), [("&&", [1, 1, 0, 0]), ("||", [1, 1, 1, 0])])
+@pytest.mark.parametrize("first", [0, 1])
+def test_a_logical_operator_gives_0_or_1(operator: str, expected: list[int], first: int) -> None:
+    """Reproducer (never remove): ``a[i] && b[i]`` stored ``b[i]`` in a loop that is no whole-array statement."""
+    source = (
+        "void k(const int64_t *restrict a, const int64_t *restrict b, int64_t *restrict o, const int64_t N) {"
+        f" for (int64_t i = {first}; i < N; ++i) o[i] = a[i] {operator} b[i]; }}"
+    )
+    bound = binding("k", ("a", "ptr_int64", ["N"]), ("b", "ptr_int64", ["N"]), ("o", "ptr_int64", ["N"]), N)
+    _, kernel = lifted(source, bound)
+    o = np.zeros(4, dtype=np.int64)
+
+    kernel(np.array([4, 2, 0, 0]), np.array([5, 6, 7, 0]), o, 4)
+
+    np.testing.assert_array_equal(o[first:], expected[first:])
+
+
+def test_a_temporary_sized_by_a_name_the_kernel_changes_is_refused() -> None:
+    """Reproducer (never remove): ``n = n / 2`` after ``malloc(n)`` made the loop up to ``n`` sum the whole array."""
+    source = """
+    void k(double *a, int64_t N) {
+      int64_t n = N;
+      double *t = (double *)malloc(SIZE * sizeof(double));
+      for (int64_t i = 0; i < N; ++i) t[i] = a[i];
+      n = n / 2;
+      double s = 0.0;
+      for (int64_t i = 0; i < n; ++i) s += t[i];
+      a[0] = s;
+    }"""
+
+    with pytest.raises(cnumpy.Refused, match="extent"):
+        lifted(source.replace("SIZE", "n"), binding("k", A, N))
+
+    _, kernel = lifted(source.replace("SIZE", "N"), binding("k", A, N))
+    a = np.array([1.0, 2.0, 3.0, 4.0])
+    kernel(a, 4)
+    assert a[0] == 3.0
+
+
+def test_a_helpers_value_takes_its_return_type() -> None:
+    """Reproducer (never remove): an inlined helper that returns ``int64_t`` kept the fraction of its double value."""
+    source = """
+    static int64_t cell(double x) { return x * 10.0; }
+    void k(double *a, int64_t N) { for (int64_t i = 0; i < N; ++i) a[i] = (double)cell(a[i]); }"""
+    _, kernel = lifted(source, binding("k", A, N))
+    a = np.array([2.73, -2.73])
+
+    kernel(a, 2)
+
+    np.testing.assert_array_equal(a, [27.0, -27.0])
+
+
+def test_a_blas_call_with_int32_extents_keeps_its_matrix_form() -> None:
+    source = """void k(double *G, double *x, double *y, int32_t N) {
+      cblas_dgemv(CblasRowMajor, CblasNoTrans, (blasint)(N), (blasint)(N), 1.0, G, (blasint)(N), x, 1, 0.0, y, 1); }"""
+    bound = binding("k", ("G", "ptr_double", ["N", "N"]), ("x", "ptr_double", ["N"]), ("y", "ptr_double", ["N"]),
+                    ("N", "int32", []))  # fmt: skip
+    module, _ = lifted(source, bound)
+
+    assert "y[:] = G @ x" in module

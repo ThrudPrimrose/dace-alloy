@@ -11,6 +11,7 @@ from dace import dtypes
 
 from alloy.backend.build import Build
 from alloy.backend.sweep import ScopeReport
+from alloy.configuration_matrix import Matrix
 from alloy.evaluate.verify import Verdict
 from alloy.frontend.scopes import Scope
 from alloy.isa.hints import advice
@@ -23,12 +24,13 @@ __all__ = ["advisable_isa", "guidance", "scope_dtype", "scope_reason"]
 ADVISED = ("avx512", "avx2", "sve", "neon")
 
 
-def scope_reason(rep: ScopeReport, verdicts: Mapping[str, Verdict], winner: Build | None) -> str:
+def scope_reason(rep: ScopeReport, verdicts: Mapping[str, Verdict], winner: Build | None, matrix: Matrix) -> str:
     """Determine why a scope may benefit from manual optimization, or return ``""`` if none applies.
 
     :param rep: Scope build report.
     :param verdicts: Candidate verification verdicts for the scope.
     :param winner: Selected winning build, if any.
+    :param matrix: Configuration matrix the builds come from.
     :return: Human-readable reason string, or ``""``.
     """
     built = [b for b in rep.builds if not b.error]
@@ -37,7 +39,8 @@ def scope_reason(rep: ScopeReport, verdicts: Mapping[str, Verdict], winner: Buil
         return f"every candidate failed to build: {first}"
     if verdicts and not any(verdicts[b.name].ok for b in built if b.name in verdicts):
         return "no candidate passed verification, so the chosen build falls back to the matrix default"
-    if winner is not None and winner.remarks.vectorized == 0:
+    # remarks count the auto-vectorizer's loops only: explicit vector code may leave it none
+    if winner is not None and winner.remarks.vectorized == 0 and not winner.candidate.explicit(matrix):
         missed = f": {winner.remarks.missed[0]}" if winner.remarks.missed else ""
         return f"the chosen build vectorized no loop{missed}"
     if rep.scope.calls_libm:
@@ -69,6 +72,7 @@ def guidance(
     verdicts: Mapping[str, Mapping[str, Verdict]],
     winners: Mapping[str, Build],
     host_isas: tuple[str, ...],
+    matrix: Matrix,
     *,
     finite_inputs: bool = False,
 ) -> dict[str, str]:
@@ -78,6 +82,7 @@ def guidance(
     :param verdicts: Per-scope candidate verification verdicts.
     :param winners: Selected winning builds per scope symbol.
     :param host_isas: Available host ISAs.
+    :param matrix: Configuration matrix the builds come from.
     :param finite_inputs: Whether inputs are declared finite.
     :return: Mapping from scope symbol to rendered advice text.
     """
@@ -88,7 +93,7 @@ def guidance(
     texts = {}
     for rep in reports:
         symbol = rep.scope.symbol
-        reason = scope_reason(rep, verdicts.get(symbol, {}), winners.get(symbol))
+        reason = scope_reason(rep, verdicts.get(symbol, {}), winners.get(symbol), matrix)
         if reason:
             winner = winners.get(symbol)
             fp_level = winner.candidate.fp_level if winner is not None else ""

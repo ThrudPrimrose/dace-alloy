@@ -14,7 +14,7 @@ from alloy.backend.build import Remarks
 from alloy.backend.candidates import Candidate
 from alloy.evaluate.verify import Verdict
 from alloy.hb_plugin import episode
-from alloy.hb_plugin.episode import EpisodeSeconds, axes, scope_record
+from alloy.hb_plugin.episode import EpisodeSeconds, Outcome, axes, scope_record
 from alloy.heuristics.predict import Prediction
 
 MATRIX = configuration_matrix.load()
@@ -134,6 +134,14 @@ def test_the_plain_program_records_no_axes_and_an_untimed_search_no_default() ->
         {},
         None,
     )
+
+
+@pytest.mark.parametrize("outcome", [Outcome.SLOWER, Outcome.WRONG, Outcome.NOT_GRADED, Outcome.DEADLINE])
+def test_the_plain_program_in_place_of_a_pick_records_the_reason(outcome: Outcome) -> None:
+    """Reproducer (never remove): every dropped pick had the note ``the plain program``, whatever the reason."""
+    sut = scope_record(REPORT, MATRIX, None, VERDICTS, {}, outcome=outcome)  # type: ignore[arg-type]
+
+    assert (sut.chosen, sut.note) == ("none", f"the plain program: {outcome.value}")
 
 
 def test_a_record_over_the_cap_keeps_every_delivered_build_and_says_it_is_truncated() -> None:

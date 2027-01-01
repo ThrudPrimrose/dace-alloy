@@ -207,6 +207,8 @@ class Linker:
         scopes = []
         for symbol, b in winners.items():
             source = f"scopes/{symbol}{b.source.suffix}"
+            for language in self.matrix.languages.values():  # an earlier run's winner may be in another language
+                (best / "scopes" / f"{symbol}.{language.suffix}").unlink(missing_ok=True)
             shutil.copyfile(b.source, best / source)
             compiler = self.matrix.compilers[b.candidate.compiler].executables[b.candidate.language]
             scopes.append(BestScope(symbol, b.name, compiler, b.flags, source, self.private_archive(b, compiler)))

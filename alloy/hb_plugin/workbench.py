@@ -35,7 +35,7 @@ from alloy.hb_plugin.adapter import (
 from alloy.hb_plugin.episode import file_hash
 from alloy.mode import Mode
 
-__all__ = ["CodegenAnswer", "CodegenRequest", "codegen"]
+__all__ = ["CodegenAnswer", "CodegenRequest", "codegen", "source_units"]
 
 #: The bench pipeline whose output Alloy renders: the canonical parallel form, on the CPU or the GPU.
 PIPELINE = "canon_cpu"
@@ -81,6 +81,15 @@ class CodegenAnswer(pydantic.BaseModel):
     advice: dict[str, str] = {}
     #: SHA-256 of the library the judge built from a scratch copy of ``folder`` (empty when nothing was built).
     checked_sha256: str = ""
+
+
+def source_units(answer: CodegenAnswer, language: str) -> tuple[str, ...]:
+    """The source files an answer to a ``language`` task holds in its folder: the host and device units of a GPU form,
+    else every scope's source and the program calling them."""
+    if language in GPU_LANGUAGES:
+        suffix = DEVICE_SUFFIX[language]
+        return f"program.{suffix}", f"device.{suffix}"
+    return (*(scope.source for scope in answer.scopes), "program.c")
 
 
 def checked_build(best: pathlib.Path, library: str) -> str:

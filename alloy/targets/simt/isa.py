@@ -293,9 +293,12 @@ def verdicts_text(found: list[Verdict]) -> str:
 
 def merged(new: Verdict, old: Verdict | None) -> Verdict:
     """``new`` with the runs of ``old`` on other GPUs of its dialect kept beside it (an MI250X's and an MI300A's run of
-    one HIP row): correct only if every run is, at the worst error of them."""
-    if old is None or new.ok is None or old.ok is None:
+    one HIP row): correct only if every run is, at the worst error of them. A row this machine only compiled keeps
+    ``old``'s runs, a failed one too."""
+    if old is None or old.ok is None:
         return new
+    if new.ok is None:
+        return old
     runs = new.basis.split("; ")
     others = [part for part in old.basis.split("; ") if part.startswith("ran on ") and part not in runs]
     if not others:
@@ -314,12 +317,6 @@ def verify() -> list[Verdict]:
         for row in rows()
         for dialect in DIALECTS
     ]
-    # a row this machine can only compile keeps the verdict of the machine that ran it
-    found = [
-        kept[v.op, v.dialect] if v.ok is None and (v.op, v.dialect) in kept and kept[v.op, v.dialect].ok else v
-        for v in found
-    ]
-    # a row run here keeps its runs on the dialect's other GPUs
     found = [merged(v, kept.get((v.op, v.dialect))) for v in found]
     VERDICTS_PATH.write_text(verdicts_text(found))
     verdict_files.load.cache_clear()

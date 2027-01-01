@@ -10,7 +10,7 @@ axpy expression, the loop shape comes from here."""
 from alloy.isa.table import ALIASES, DTYPES, WIDTH_KNOBS, Table, load
 from alloy.isa.validate import REPORT_ERROR, Verdict, c_flags, compile_run, emulated, host_can_run, track_error
 
-__all__ = ["SCHEDULES", "compiler_spelling", "legal", "skeleton", "verify"]
+__all__ = ["SCHEDULES", "legal", "skeleton", "verify"]
 
 #: Every schedule the table knows, most conservative first.
 SCHEDULES = ("scalar", "scalar_remainder", "masked_remainder", "full_mask", "sve_intrinsics", "rvv_vsetvl")
@@ -32,21 +32,8 @@ def legal(isa: str, schedule: str, table: Table | None = None) -> str:
     return f"{schedule} is not offered on {isa} (legal there: {', '.join(target.schedules)})"
 
 
-def compiler_spelling(schedule: str, compiler: str, table: Table | None = None) -> str:
-    """How to ask ``compiler`` (gcc, clang) for this schedule: flags and/or pragma. Raises KeyError
-    for an unknown schedule or a compiler the table has no spelling for."""
-    table = table or load()
-    if schedule not in table.schedule_info:
-        raise KeyError(f"{schedule!r}: unknown schedule (one of: {', '.join(table.schedule_info)})")
-    info = table.schedule_info[schedule]
-    spelling = {"gcc": info.gcc, "clang": info.clang}.get(compiler, "")
-    if not spelling:
-        raise KeyError(f"{schedule}: no {compiler!r} spelling (one of: gcc, clang)")
-    return spelling
-
-
 def family_of(isa: str) -> str:
-    return {"avx2": "x86", "avx512": "x86"}.get(isa, isa)
+    return {"avx2": "x86", "avx512": "x86"}.get(ALIASES.get(isa, isa), isa)
 
 
 def applied(template: str, mapping: dict[str, str]) -> str:

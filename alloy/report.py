@@ -149,7 +149,7 @@ class Final:
     matrix: tuple[MatrixRow, ...]
     commands: Commands | None
     program: ProgramRecord | None
-    #: Why the picks were replaced by the defaults, empty when they were kept.
+    #: Why every scope runs its default (the program of the picks did not pass), empty when the picks were kept.
     fallback: str = ""
 
 
@@ -206,7 +206,8 @@ def drop_reason(rep: ScopeReport, b: Build, verdict: Verdict | None, timing: Sco
         return "not_screened"
     if timing is not None and not timing.screen[timing_key(rep, b)].verdict.ok:
         return timing.screen[timing_key(rep, b)].verdict.status
-    return None
+    final = timing.final.get(timing_key(rep, b)) if timing is not None else None  # only the top ones are re-timed
+    return final.verdict.status if final is not None and not final.verdict.ok else None
 
 
 def ranked(
@@ -504,7 +505,7 @@ def verdict_lines(v: Final) -> list[str]:
     ]
     lines.append("")
     if v.fallback:
-        lines += [f"The predicted picks failed together, every scope runs its default: {v.fallback}", ""]
+        lines += [f"The program of the picks did not pass, every scope runs its default: {v.fallback}", ""]
     if v.program is not None:
         p = v.program
         lines += [
@@ -530,6 +531,9 @@ def markdown(r: Report) -> str:
     lines += [f"OpenMP runtime: {r.openmp_runtime}", ""]
     lines += [f"Skipped compiler {name}: {reason}" for name, reason in r.skipped_compilers.items()]
     lines += [""] if r.skipped_compilers else []
+    untimed = [s.symbol for s in r.scopes if r.timing is not None and s.symbol not in r.timing.scopes]
+    if untimed:
+        lines += [f"Not timed before the deadline, each runs its default: {', '.join(untimed)}", ""]
     lines += vectorization_lines(r.vectorization)
     for s in r.scopes:
         lines += scope_lines(s)

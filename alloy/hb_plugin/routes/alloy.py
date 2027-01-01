@@ -35,7 +35,7 @@ from hpcagent_bench.plugin_api import (
 from alloy.api import NotAScope, NothingToGenerate, edited_units
 from alloy.hb_plugin.adapter import running_sizes
 from alloy.hb_plugin.episode import ToolCall, append_tool_call, file_hash
-from alloy.hb_plugin.workbench import CodegenAnswer, CodegenRequest, codegen
+from alloy.hb_plugin.workbench import CodegenAnswer, CodegenRequest, codegen, source_units
 from alloy.isa import query
 from alloy.machine import pin_worker
 from alloy.mode import Mode
@@ -73,6 +73,11 @@ def isa_query(body: Mapping[str, object]) -> Outcome:
         return HTTPStatus.INTERNAL_SERVER_ERROR, JudgeError(error=error, cause=JUDGE_FAULT_CAUSE), None
 
 
+def task_language(body: Mapping[str, object]) -> str:
+    """The task language a tool's request names, C when it names none."""
+    return str(body.get("language") or "c")
+
+
 def generate(judge: Judge, request: RouteRequest, spelled: str) -> Outcome | None:
     """Alloy in mode ``spelled`` on the request's kernel. ``None`` when no device slot was granted (the judge has
     answered)."""
@@ -87,7 +92,7 @@ def generate(judge: Judge, request: RouteRequest, spelled: str) -> Outcome | Non
             return None
         # each call answers from a folder of its own: a repeat never pulls the files from under a running one
         folder = tempfile.mkdtemp(prefix="run", dir=parent)
-        language = str(request.body.get("language") or "c")
+        language = task_language(request.body)
         sources: dict[str, str] = {}
         if spelled == SWEEP:
             try:
@@ -140,10 +145,10 @@ def copied_units(request: RouteRequest, into: pathlib.Path) -> dict[str, str]:
     return copies
 
 
-def answered_units(answer: CodegenAnswer) -> dict[str, str]:
-    """The SHA-256 of every source unit an answer returns: each scope's source and the program calling them."""
+def answered_units(answer: CodegenAnswer, language: str) -> dict[str, str]:
+    """The SHA-256 of every source unit an answer to a ``language`` task returns (:func:`source_units`)."""
     best = pathlib.Path(answer.folder)
-    return {unit: file_hash(best / unit) for unit in (*(scope.source for scope in answer.scopes), "program.c")}
+    return {unit: file_hash(best / unit) for unit in source_units(answer, language)}
 
 
 def tool_call(tool: str, body: Mapping[str, object], seconds: float, outcome: Outcome) -> ToolCall:
@@ -153,7 +158,7 @@ def tool_call(tool: str, body: Mapping[str, object], seconds: float, outcome: Ou
         key: str(value)[:ARGUMENT_CHARS] for key, value in body.items() if isinstance(value, str | int | float | list)
     }
     library = answer.checked_sha256 if answer is not None else ""  # what make builds from the answered folder
-    units = answered_units(answer) if answer is not None else {}
+    units = answered_units(answer, task_language(body)) if answer is not None else {}
     return ToolCall(tool, arguments, seconds, status == HTTPStatus.OK, library, units)
 
 
@@ -168,10 +173,10 @@ def serve(judge: Judge, request: RouteRequest) -> None:
     outcome = isa_query(request.body) if spelled == ISA else generate(judge, request, spelled)
     if outcome is None:
         return None
-    call = tool_call(f"alloy_{spelled}", request.body, time.monotonic() - started, outcome)
+    tool, seconds = f"alloy_{spelled}", time.monotonic() - started
     try:
-        append_tool_call(agent_root(request.episode_id), call)
+        append_tool_call(agent_root(request.episode_id), tool_call(tool, request.body, seconds, outcome))
     except (OSError, ValueError) as exc:  # a flat-layout run has no episode folder; the answer still goes out
-        print(f"alloy: tool call {call.tool} not recorded: {exc}", file=sys.stderr, flush=True)
+        print(f"alloy: tool call {tool} not recorded: {exc}", file=sys.stderr, flush=True)
     judge.reply(outcome[0], outcome[1])
     return None

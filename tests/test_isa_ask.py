@@ -1950,3 +1950,116 @@ def test_a_softhier_math_kernel_reads_only_what_fits_the_tcdm(space: Space, n: i
     sut = ask(Request("softhier", "exp", {"x": Operand(space, "f32", (n,))}))
 
     assert isinstance(sut, Infeasible) and sut.why is why
+
+
+WIDE_STAGED = "mma a=shared:f16:128x128:row_major:b128 b=shared:f16:128x128:col_major:b128 c=register:f32:128x128"
+
+
+def staged(rows: int) -> list[Request]:
+    """A two-stage list for a 128x128x128 product whose copies fill boxes of ``rows`` rows."""
+    copy = f"copy src=global:f16:128x128 dst=shared:f16:{rows}x64:row_major:b128"
+    return requests("sm90", copy, copy, f"{copy} stage=1", f"{copy} stage=1", WIDE_STAGED)
+
+
+def test_a_two_stage_list_takes_the_boxes_and_states_the_steps_of_the_64x64_kernel() -> None:
+    """Reproducer (never remove): a two-stage list took the 128-row boxes of the one-stage kernel, refused the 64-row
+    boxes its program loads, and stated the one-stage steps."""
+    sut, tall = (ask_all(staged(rows), verify=False) for rows in (64, 128))
+
+    assert isinstance(sut, Combined), sut
+    spelled = " ".join(step.spelling for step in sut.answers[4].steps)
+    assert "alloy_gemm_64x64_2stage" in sut.answers[4].code
+    assert "m64n64k16" in spelled and "m64n128" not in spelled and "is a grid of 2 x 2 thread blocks" in spelled
+    assert isinstance(tall, Infeasible) and tall.why is Why.COMBINE, tall
+
+
+def test_a_two_stage_list_with_a_partial_k_block_still_says_how_the_stages_alternate() -> None:
+    """Reproducer (never remove): a partial last K block replaced the two-stage step of the answer."""
+    copy = "copy src=global:f16:64x72 dst=shared:f16:64x64:row_major:b128"
+    mma = "mma a=shared:f16:64x72:row_major:b128 b=shared:f16:72x64:col_major:b128 c=register:f32:64x64"
+
+    sut = ask_all(requests("sm90", copy, copy, f"{copy} stage=1", f"{copy} stage=1", mma), verify=False)
+
+    assert isinstance(sut, Combined), sut
+    steps = [step.spelling for step in sut.answers[4].steps]
+    assert any(s.startswith("two stages") for s in steps) and sum(s.startswith("partial tiles") for s in steps) == 1
+
+
+@pytest.mark.parametrize("request_", [
+    Request("sm90", "exp", {"x": Operand("register", "f32")}, max_ulp=0.5),
+    Request("gfx942", "exp", {"x": Operand("register", "f32")}, max_abs=1e-9),
+    Request("sm90", "mma", TILE, max_ulp=1.0),
+    Request("sm90", "copy", {"src": GLOBAL, "dst": B128}, max_ulp=1.0),
+    Request("avx2", "load", {"src": Operand("global", "f32", (8,)), "dst": Operand("vector", "f32", (8,))},
+            max_ulp=1.0),
+    Request("softhier", "add", {"x": Operand("shared", "f32", (64,))}, max_ulp=1.0),
+])  # fmt: skip
+def test_an_error_bound_no_math_kernel_holds_is_invalid_instead_of_dropped(request_: Request) -> None:
+    """Reproducer (never remove): a bound on a device math call, a product or a move was ignored."""
+    sut = answered(request_)
+
+    assert isinstance(sut, Invalid) and sut.why is Why.BOUND, sut
+
+
+@pytest.mark.parametrize(("op", "operands", "why"), [
+    ("exp", {"x": Operand("shared", "f32", (64, 64))}, Why.SHAPE),
+    ("exp", {"x": Operand("shared", "f32", (32,))}, Why.SPACE),
+    ("add", {"a": Operand("register", "f32"), "b": Operand("register", "f64")}, Why.MIXED_TYPES),
+])  # fmt: skip
+def test_a_plain_device_call_refuses_operands_a_thread_cannot_take(
+    op: str, operands: dict[str, Operand], why: Why
+) -> None:
+    """Reproducer (never remove): a device math call or a plain operator took any space, shape and mix of types."""
+    sut = answered(Request("sm90", op, operands))
+
+    assert not isinstance(sut, Feasible) and sut.why is why, sut
+
+
+def test_a_plain_device_call_over_whole_warps_runs_once_per_warp_of_elements() -> None:
+    sut = answered(Request("sm90", "exp", {"x": Operand("register", "f32", (128,))}))
+
+    assert isinstance(sut, Feasible) and [(s.spelling, s.count) for s in sut.steps] == [("expf(x)", 4)], sut
+
+
+@pytest.mark.parametrize(("target", "src", "dst"), [
+    ("avx2", Operand("global", "f32", (8, 8), "col_major"), Operand("vector", "f32", (8, 8))),
+    ("tensix", Operand("global", "f32", (64, 64)), Operand("shared", "f32", (64, 64), "col_major")),
+    ("tensix", Operand("shared", "f32", (64, 64), "col_major"), Operand("remote", "f32", (64, 64))),
+])  # fmt: skip
+def test_a_copy_between_two_layouts_is_refused(target: str, src: Operand, dst: Operand) -> None:
+    """Reproducer (never remove): a copy from one layout into another was answered as a plain move."""
+    sut = answered(Request(target, "copy", {"src": src, "dst": dst}))
+
+    assert isinstance(sut, Infeasible) and sut.why is Why.LAYOUT and "transpose" in sut.fix, sut
+
+
+@pytest.mark.parametrize(("target", "flags", "named"), [
+    ("sm90", "-O3,-use_fast_math", "asked with -use_fast_math"), ("avx2", "-O3 -ffast-math", "asked with -ffast-math"),
+])  # fmt: skip
+def test_a_fast_math_flag_makes_an_answer_unverified_in_any_toolkits_spelling(
+    target: str, flags: str, named: str
+) -> None:
+    """Reproducer (never remove): nvcc's fast-math flag, and flags separated by spaces, left the answer verified."""
+    space: Space = "register" if target == "sm90" else "vector"
+    x = Operand(space, "f32", () if target == "sm90" else (8,))
+
+    sut = answered(Request(target, "reduce_add", {"x": x}, flags=flags))
+
+    assert isinstance(sut, Feasible) and sut.check.status == "unverified" and named in sut.check.basis, sut
+
+
+def test_a_128_row_tma_copy_carries_the_check_of_the_128x128_kernel(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Reproducer (never remove): a 128-row copy carried the check of the 64x64 kernel, which loads 64-row boxes."""
+    seen = recording(monkeypatch)
+
+    sut = ask(Request("sm90", "copy", {"src": GLOBAL, "dst": BLOCK}))
+
+    assert isinstance(sut, Feasible) and seen == [("sm90", 128, 128, 64)]
+    assert "128x128x64" in sut.check.basis
+
+
+def test_a_list_of_only_waits_and_fences_is_answered() -> None:
+    """Reproducer (never remove): a list without a product raised an IndexError when it held only waits and fences."""
+    sut = ask_all(requests("sm90", "fence kind=proxy", "wait on=mbarrier"), verify=False)
+
+    assert isinstance(sut, Combined) and "requests 0, 1 are checked alone" in sut.check.basis, sut

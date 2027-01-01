@@ -76,15 +76,15 @@
         "complexity": 21
       },
       {
-        "name": "assignment",
-        "complexity": 22
-      },
-      {
         "name": "canonical_range",
         "complexity": 24
       },
       {
         "name": "expression",
+        "complexity": 25
+      },
+      {
+        "name": "is_integer",
         "complexity": 27
       },
       {
@@ -94,10 +94,6 @@
       {
         "name": "symbolic",
         "complexity": 30
-      },
-      {
-        "name": "is_integer",
-        "complexity": 35
       }
     ]
   },
@@ -117,7 +113,7 @@
     "functions": [
       {
         "name": "element",
-        "complexity": 30
+        "complexity": 26
       },
       {
         "name": "statements",
@@ -197,7 +193,7 @@
       },
       {
         "name": "softhier_copy",
-        "complexity": 35
+        "complexity": 34
       }
     ]
   },

@@ -22,7 +22,7 @@ import enum
 import math
 import pathlib
 import re
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from typing import Literal, get_args
 
 from pydantic import ConfigDict
@@ -244,8 +244,8 @@ class Request:
     dim: str = ""
     #: Maximum absolute error bound for an approximated math function.
     max_abs: float | None = None
-    #: The caller's compiler flags, comma-separated: floating-point flags other than the tested ones make the answer
-    #: ``unverified`` (:func:`flag_checked`).
+    #: The caller's compiler flags, separated by commas or spaces: floating-point flags other than the tested ones make
+    #: the answer ``unverified`` (:func:`flag_checked`).
     flags: str = ""
 
     @property
@@ -437,7 +437,7 @@ def repeated(answer: Answer, request: Request, count: int, table: Table, isa: st
             "it once; the lanes combine in another order than a scalar left fold"
         )
     elif request.op in SCANS:
-        carry = (LAST_LANE[isa, dtype], table.entry(isa, SCANS[request.op], dtype).intrinsic)
+        carry = (LAST_LANE[ALIASES.get(isa, isa), dtype], table.entry(isa, SCANS[request.op], dtype).intrinsic)
         steps = (*(dataclasses.replace(s, count=count) for s in answer.steps),
                  *(Step("vector", c, count - 1) for c in carry))  # fmt: skip
         note = (
@@ -459,11 +459,33 @@ def bad(request: Request | None, why: Why, reason: str, *expected: str) -> Inval
 def holds(operand: Operand, layout: str, swizzle: str) -> bool:
     """Whether ``operand`` is laid out as the named ``layout`` and ``swizzle``: the same index map in relayout's algebra
     (:mod:`alloy.isa.layouts`), so two spellings of one map agree; by name for an operand that is not 2-D."""
+    if not operand.relayout and (operand.layout, operand.swizzle) == (layout, swizzle):
+        return True
     mine = layouts.index_map(operand.shape, operand.dtype, operand.layout, operand.swizzle, operand.relayout)
     want = layouts.index_map(operand.shape, operand.dtype, layout, swizzle)
-    if mine is None or want is None:
-        return not operand.relayout and (operand.layout, operand.swizzle) == (layout, swizzle)
-    return mine == want
+    return mine is not None and mine == want
+
+
+def one_order(operands: Iterable[Operand]) -> bool:
+    """Whether the 2-D ``operands`` store their elements in one order: one spelling, or one index map."""
+    tiles = [o for o in operands if len(o.shape) >= 2]
+    if len({(o.layout, o.swizzle, o.relayout) for o in tiles}) <= 1:
+        return True
+    maps = {layouts.index_map(o.shape, o.dtype, o.layout, o.swizzle, o.relayout) for o in tiles}
+    return len(maps) == 1 and None not in maps
+
+
+def plainly(request: Request) -> str:
+    """The operands of ``request`` as a nearest request names them, each row-major without a swizzle."""
+    return spell(**{name: Operand(o.space, o.dtype, o.shape) for name, o in request.operands.items()})
+
+
+def two_orders(request: Request) -> Infeasible | None:
+    """The refusal of 2-D operands that store their elements in different orders, or None."""
+    if one_order(request.operands.values()):
+        return None
+    return no(request, Why.LAYOUT, f"{request.target} {request.op} takes its operands in one layout: it does not "
+              "transpose", plainly(request), fix="transpose the data into one layout first")  # fmt: skip
 
 
 def swizzled(operand: Operand) -> bool:
@@ -510,11 +532,12 @@ def ask(request: Request, verify: bool = True) -> Answer:
     return flag_checked(request, answer)
 
 
-#: Flags that change floating-point results (sign of zero, NaN and Inf handling, reassociation, contraction): a test
-#: record holds only under the ones it was built with.
+#: Flags of gcc, clang and nvcc that change floating-point results (sign of zero, NaN and Inf handling, subnormals,
+#: reassociation, contraction): a test record holds only under the ones it was built with.
 FP_FLAG = re.compile(
-    r"-(Ofast|ffast-math|funsafe-math-optimizations|ffinite-math-only|fno-signed-zeros|freciprocal-math"
-    r"|fassociative-math|ffp-contract=\w+|fno-honor-\w+|fcx-limited-range)"
+    r"--?(Ofast|ffast-math|funsafe-math-optimizations|ffinite-math-only|fno-signed-zeros|freciprocal-math"
+    r"|fassociative-math|ffp-contract=[\w-]+|ffp-model=\w+|fno-honor-\w+|fcx-limited-range"
+    r"|use_fast_math|ftz=\w+|prec-div=\w+|prec-sqrt=\w+|fmad=\w+)"
 )
 #: The floating-point flags each target's tests were built with (SoftHier: the SDK's own -ffast-math, softhier.FLAGS).
 TESTED_FP_FLAGS: dict[str, frozenset[str]] = {"softhier": frozenset(f for f in softhier.FLAGS if FP_FLAG.fullmatch(f))}
@@ -527,7 +550,7 @@ def flag_list(flags: frozenset[str]) -> str:
 def flag_checked(request: Request, answer: Answer) -> Answer:
     """``answer`` under the caller's flags: its test record holds when the floating-point flags match the tested ones
     (or the caller names none), else a feasible answer is ``unverified`` and says which flags differ."""
-    asked = frozenset(f for f in map(str.strip, request.flags.split(",")) if FP_FLAG.fullmatch(f))
+    asked = frozenset(f for f in re.split(r"[,\s]+", request.flags) if FP_FLAG.fullmatch(f))
     tested = TESTED_FP_FLAGS.get(request.target, frozenset())
     if not isinstance(answer, Feasible) or not request.flags or asked == tested:
         return answer
@@ -684,16 +707,11 @@ def bounded_answer(request: Request) -> Answer | None:
             "Tensix SFPI rungs are bounded in ulp; ask with max_ulp",
             "the request with max_ulp",
         )
-    if request.target == "tensix" and (found := tensix_math(request)):
-        return found
-    if request.bounded and request.op not in functions():
-        return bad(
-            request,
-            Why.BOUND,
-            f"max_ulp/max_abs selects a rung of a math kernel; {request.op} is exact",
-            "the request without max_ulp or max_abs",
-        )
-    return None
+    return tensix_math(request) if request.target == "tensix" else None
+
+
+#: The operations that never select a math kernel's rung, so an error bound on them is refused.
+RUNGLESS = (OPS.keys() | {"mma", "copy", "wait", "fence", "barrier"}) - set(functions())
 
 
 def misnamed(request: Request) -> Answer | None:
@@ -706,8 +724,18 @@ def misnamed(request: Request) -> Answer | None:
     return None
 
 
-def answered(request: Request, verify: bool) -> Answer:
+def refused_outright(request: Request) -> Answer | None:
+    """The refusal of a request no dispatch can answer: an unknown target or unit, or a bound on a rungless op."""
     if (refused := misnamed(request)) is not None:
+        return refused
+    if request.bounded and request.op in RUNGLESS:
+        return bad(request, Why.BOUND, f"max_ulp/max_abs selects a rung of a math kernel; {request.op} is exact or has "
+                   "one accuracy", "the request without max_ulp or max_abs")  # fmt: skip
+    return None
+
+
+def answered(request: Request, verify: bool) -> Answer:
+    if (refused := refused_outright(request)) is not None:
         return refused
     if any(o.space == "remote" for o in request.operands.values()):
         return remote_answer(request)
@@ -950,40 +978,37 @@ def strip_mined(answer: Answer, n: int, dtype: str) -> Answer:
 def scalable(answer: Answer, request: Request, n: int, table: Table, dtype: str) -> Answer:
     """``answer`` for one SVE register, as the loop over ``n`` elements: blocks of the run-time lane count under the
     svwhilelt predicate, no remainder. A reduction combines the blocks lane-wise into an accumulator (the _m form keeps
-    its masked-off lanes) and reduces once; a scan adds the carry of the block before."""
+    its masked-off lanes) and reduces once; a scan adds the carry of the block before. :func:`joined` writes the code of
+    both."""
     if not isinstance(answer, Feasible):
         return answer
-    lanes, vector, scalar, bits = SVE_TYPES[dtype]
+    lanes = SVE_TYPES[dtype][0]
     mask = table.entry("sve", "gen_mask", dtype).intrinsic
-    head = f"for (int64_t i = 0; i < {n}; i += {lanes}) {{\n  svbool_t pg = {mask}(i, {n});\n"
     each = f"each block of {lanes} lanes: "
     loop = (f"{n} elements: a loop over blocks of {lanes} lanes (the run-time vector length) under pg = {mask}(i, N); "
             "no remainder loop")  # fmt: skip
     if request.op in REDUCTIONS:
-        load_, fill = (table.entry("sve", name, dtype).intrinsic for name in ("load", "broadcast"))
+        load_ = table.entry("sve", "load", dtype).intrinsic
         combine = table.entry("sve", REDUCTIONS[request.op], dtype).intrinsic.replace("_x", "_m")
         reduce_ = table.entry("sve", request.op, dtype).intrinsic
         reduced = (Step("vector", f"{each}{mask}(i, N)"), Step("vector", f"{each}{load_}"),
                  Step("vector", f"{each}{combine} into the accumulator (_m: its masked-off lanes stay)"),
                  Step("vector", reduce_))  # fmt: skip
-        code = (f"{vector} acc = {fill}({IDENTITY[request.op]});\n{head}  acc = {combine}(pg, acc, {load_}(pg, x + i));"
-                f"\n}}\n{scalar} s = {reduce_}(svptrue_{bits}(), acc);")  # fmt: skip
         note = f"{loop}; the lanes combine in another order than a scalar left fold"
-        return dataclasses.replace(answer, steps=reduced, code=code, notes=(*answer.notes, note))
+        return dataclasses.replace(answer, steps=reduced, notes=(*answer.notes, note))
     steps: tuple[Step, ...] = (
         Step("vector", f"{each}{mask}(i, N)"),
         *(Step("vector", each + s.spelling) for s in answer.steps),
     )
-    before, statements = per_block(answer)
-    body = "".join(f"  {line}\n" for line in statements.splitlines())
-    after = ""
     if request.op in SCANS:
         carry = LAST_LANE["sve", dtype].replace(", t)", ", v)")
         add = table.entry("sve", SCANS[request.op], dtype).intrinsic
         steps += (Step("vector", f"{each}{add}(pg, v, c)"), Step("vector", f"{each}{carry}"))
-        before = f"{vector} c = {table.entry('sve', 'broadcast', dtype).intrinsic}(0);\n"
-        after = f"  v = {add}(pg, v, c);  // the carry of the blocks before\n  c = {carry};\n"
-    code = f"{before}{head}  // the operands of block i, loaded under pg; then\n{body}{after}}}"
+        return dataclasses.replace(answer, steps=steps, notes=(*answer.notes, loop))
+    before, statements = per_block(answer)
+    body = "".join(f"  {line}\n" for line in statements.splitlines())
+    code = (f"{before}for (int64_t i = 0; i < {n}; i += {lanes}) {{\n  svbool_t pg = {mask}(i, {n});\n"
+            f"  // the operands of block i, loaded under pg; then\n{body}}}")  # fmt: skip
     return dataclasses.replace(answer, steps=steps, code=code, notes=(*answer.notes, loop))
 
 
@@ -1045,11 +1070,12 @@ def cpu_setup(isa: str, dtype: str, table: Table, entry: Entry | None = None) ->
 def math_kernel(request: Request, isa: str, dtype: str, verify: bool) -> Answer:
     """The rung of the function with the fewest intrinsics within ``max_ulp`` / ``max_abs`` (the strict rung without a
     bound); ``verify`` runs the kernel gate (``mathcheck.validate_kernel``) on it."""
+    target = target_of(isa)
     try:
         if request.max_ulp is None and request.max_abs is None:
-            spelled = render(kernel(request.op, dtype, "strict"), target_of(isa))
+            spelled = render(kernel(request.op, dtype, "strict"), target)
         else:
-            spelled = cheapest(request.op, dtype, target_of(isa), max_ulp=request.max_ulp, max_abs=request.max_abs)
+            spelled = cheapest(request.op, dtype, target, max_ulp=request.max_ulp, max_abs=request.max_abs)
     except KeyError as exc:
         return no(request, Why.NO_RUNG, str(exc.args[0]))
     k = spelled.kernel
@@ -1066,7 +1092,7 @@ def math_kernel(request: Request, isa: str, dtype: str, verify: bool) -> Answer:
     if verify:
         from alloy.isa.mathcheck import validate_kernel
 
-        verdict = validate_kernel(k.fn, dtype, k.level, isa)
+        verdict = validate_kernel(k.fn, dtype, k.level, target)
         if verdict.ok is False:
             return no(request, Why.CHECK_FAILED, f"the {k.level} kernel failed its check: {verdict.detail}")
         status: Literal["run", "compiled", "unverified"] = (
@@ -1172,6 +1198,20 @@ def thread_op(request: Request) -> Answer:
 FAST_FORM = {"exp": "exp_fast", "log": "log_fast", "sin": "sin_fast", "cos": "cos_fast", "pow": "pow_fast"}
 
 
+def device_steps(
+    request: Request, dialect: str, dtype: str, call: str
+) -> tuple[tuple[Step, ...], tuple[str, ...]] | Answer:
+    """The steps of a plain call on GPU threads and the note on how they spread, or the refusal of its operands. The
+    call takes the operands of a lane row and spreads over a warp like one."""
+    if request.bounded:
+        return bad(request, Why.BOUND, f"max_ulp/max_abs selects a rung of a math kernel; the device's {request.op} "
+                   "has the one accuracy its vendor states", "the request without max_ulp or max_abs")  # fmt: skip
+    if why := mixed(request):
+        return bad(request, Why.MIXED_TYPES, why, spell(x=Operand("register", dtype)))
+    row = simt.Row(op=request.op, kind="lane", cuda=call, hip=call, ref="", tol=0.0, dtype=dtype)
+    return off_register(request, row, dialect) or over_warp(request, row, dialect, Step("thread", call))
+
+
 def device_math(request: Request, dialect: str) -> Answer:
     """A math function on a GPU thread: the vendor's device math library call (CUDA's libdevice, ROCm's OCML), which
     the table does not restate; its accuracy is the vendor's documented one."""
@@ -1190,8 +1230,12 @@ def device_math(request: Request, dialect: str) -> Answer:
         + (f": ask {request.target} {fast} for that row" if fast in rows else ""),
     )
     arguments = ", ".join(("x", "y")[: 2 if request.op in ("pow", "atan2", "hypot", "fmod") else 1])
-    return Feasible(request, "thread", (Step("thread", f"{call}({arguments})"),), {"build": gpu_build(request.target)},
-                    f"y = {call}({arguments});", Check("unverified", f"the {library} call, not a table row"), notes)  # fmt: skip
+    found = device_steps(request, dialect, dtype, f"{call}({arguments})")
+    if not isinstance(found, tuple):
+        return found
+    steps, spread = found
+    return Feasible(request, "thread", steps, {"build": gpu_build(request.target)}, f"y = {call}({arguments});",
+                    Check("unverified", f"the {library} call, not a table row"), (*notes, *spread))  # fmt: skip
 
 
 #: Elementwise ops a GPU thread writes as plain C, in their f32 form (f64 drops the f of sqrtf, fabsf, fmaxf, fminf).
@@ -1216,8 +1260,12 @@ def device_scalar(request: Request, dialect: str) -> Answer:
         if request.op in ("add", "max", "min")
         else "Alloy's table has no row for it",
     )
-    return Feasible(request, "thread", (Step("thread", form),), {"build": gpu_build(request.target)}, f"y = {form};",
-                    Check("unverified", "plain C, not a table row"), notes)  # fmt: skip
+    found = device_steps(request, dialect, dtype, form)
+    if not isinstance(found, tuple):
+        return found
+    steps, spread = found
+    return Feasible(request, "thread", steps, {"build": gpu_build(request.target)}, f"y = {form};",
+                    Check("unverified", "plain C, not a table row"), (*notes, *spread))  # fmt: skip
 
 
 def block_reduction_fix(op: str) -> str:
@@ -1456,10 +1504,10 @@ def tile_call(request: Request) -> Answer:
     if refusal := unchained(request, shapes, one):
         return refusal
     shape = next(iter(shapes), (32, 32))
-    if refused := untiled(request, shape, one.dtype):
+    row = found[0]
+    if refused := untileable(request, row, shape, dtype):
         return refused
     tiles = (shape[0] // 32) * (shape[1] // 32)
-    row = found[0]
     if row.kind == "scan" and shape[1] > 32:  # first = (i == 0) restarts the total only at the top of one column
         return no(request, Why.SHAPE, "the checked scan runs down one column of tiles (cumsum_tile with first set "
                   "on its top tile); a wider shape needs first set at the top of every column, which is not checked",
@@ -1491,6 +1539,34 @@ def untiled(request: Request, shape: tuple[int, ...], dtype: str) -> Infeasible 
     )
     return no(request, Why.SHAPE, reason, *near, fix=pad_hint(request.op, "the data to whole 32x32 tiles"),
               block=(32, 32))  # fmt: skip
+
+
+def untileable(request: Request, row: tensix.Row, shape: tuple[int, ...], dtype: str) -> Infeasible | None:
+    """The refusal of operands the tile call of ``row`` cannot take: a partial tile, another layout than row-major, or
+    a reduction per row or column over more than one strip of tiles; None."""
+    return untiled(request, shape, dtype) or not_row_major(request) or mixed_strips(request, row, shape, dtype)
+
+
+def mixed_strips(request: Request, row: tensix.Row, shape: tuple[int, ...], dtype: str) -> Infeasible | None:
+    """The refusal of a reduction per row (column) over more than 32 rows (columns), or None: every tile reduces into
+    one DST tile, which holds 32 values."""
+    across = {"reduce_add_row": 0, "reduce_max_row": 0, "reduce_add_col": 1, "reduce_max_col": 1}.get(row.op)
+    if across is None or shape[across] <= 32:
+        return None
+    kept, strip = ("row", (32, shape[1])) if across == 0 else ("column", (shape[0], 32))
+    return no(request, Why.SHAPE, f"the checked {row.op} gives 32 values, one per {kept} of one tile: it adds or "
+              f"compares {kept} i of every tile, so {shape[across]} {kept}s mix",
+              spell(x=Operand("tile_register", dtype, strip)), fix=f"ask one strip of 32 {kept}s at a time",
+              block=(32, 32))  # fmt: skip
+
+
+def not_row_major(request: Request) -> Infeasible | None:
+    """The refusal of a Tensix tile operand that is not plainly row-major, or None."""
+    for name, o in request.operands.items():
+        if len(o.shape) == 2 and not holds(o, "row_major", "none"):
+            return no(request, Why.LAYOUT, f"a Tensix tile call reads {name} row_major, without a swizzle",
+                      plainly(request), fix=f"hold {name} row_major")  # fmt: skip
+    return None
 
 
 def tensix_compute_scaffolding(kind: str) -> str:
@@ -1578,15 +1654,27 @@ def tensix_pow(request: Request, dtype: str) -> Answer:
     if not rung_log or not rung_exp:
         return no(request, Why.ELEMENT_TYPE, f"Tensix pow is composed from the f32 SFPI rungs, not {dtype}",
                   spell(x=one, y=one))  # fmt: skip
+    if "x" not in request.operands:
+        return bad(request, Why.OPERANDS, "Tensix pow takes the base x and the exponent y", spell(x=one, y=one))
+    if why := mixed(request):
+        return bad(request, Why.MIXED_TYPES, why, spell(x=one, y=one))
     y = request.operands.get("y")
     scalar_y = y is not None and y.space == "register" and y.shape in ((), (1,))
     if y is None or any(o.space != "tile_register" for n, o in request.operands.items() if not (n == "y" and scalar_y)):
         return no(request, Why.SPACE, "Tensix pow takes x as a tile and y as a tile or one f32 (--y 0.68)",
                   spell(x=one, y=one), fix=INTO_SPACE["tensix"])  # fmt: skip
+    shapes = {o.shape for o in request.operands.values() if o.space == "tile_register" and o.shape}
+    if refusal := unchained(request, shapes, one):
+        return refusal
+    shape = next(iter(shapes), (32, 32))
+    if refused := untiled(request, shape, one.dtype) or not_row_major(request):
+        return refused
+    tiles = (shape[0] // 32) * (shape[1] // 32)
     log_, exp_ = rung_log[0], rung_exp[0]
-    times_y = (Step("sfpu", POW_SCALAR),) if scalar_y else (Step("unpack", POW_STEPS[2]), Step("sfpu", POW_STEPS[3]))
-    steps = (Step("unpack", POW_STEPS[0]), Step("sfpu", log_.init), Step("sfpu", log_.call), *times_y,
-             Step("sfpu", exp_.init), Step("sfpu", exp_.call))  # fmt: skip
+    times_y = (("sfpu", POW_SCALAR),) if scalar_y else (("unpack", POW_STEPS[2]), ("sfpu", POW_STEPS[3]))
+    calls = (("unpack", POW_STEPS[0]), ("sfpu", log_.init), ("sfpu", log_.call), *times_y, ("sfpu", exp_.init),
+             ("sfpu", exp_.call))  # fmt: skip
+    steps = tuple(Step(unit, call, tiles) for unit, call in calls)
     setup = sfpi_setup()
     setup["header"] += (
         ' #include "compute_kernel_api/eltwise_unary/binop_with_scalar.h" (mul_unary_tile)'
@@ -1836,10 +1924,10 @@ def mma(request: Request, verify: bool) -> Answer:
     return Feasible(request, unit, steps, dict(found.descriptors), found.program, check, notes)
 
 
-def block_grid(target: str, m: int, n: int, k: int, dtype: str) -> str:
+def block_grid(target: str, m: int, n: int, k: int, dtype: str, stages: int = 1) -> str:
     """The first step of a GPU mma whose C is larger than one thread block's tile, so the answer never passes a grid
     of blocks off as one block holding all of C; ``""`` when one block covers C."""
-    bm, bn = tile.gpu_block(target, m, n, k, dtype)
+    bm, bn = tile.gpu_block(target, m, n, k, dtype, stages)
     if m <= bm and n <= bn:
         return ""
     return (
@@ -1861,6 +1949,9 @@ def tensix_mma(request: Request, m: int, n: int, k: int, nearest: tuple[str, ...
             f"Tensix computes {', '.join(tensix.dtypes())}, not {a.dtype} into {c.dtype}",
             *nearest,
         )
+    if c.dtype != a.dtype:
+        return no(request, Why.ELEMENT_TYPE, f"the checked Tensix product packs c in the type of its inputs, "
+                  f"{a.dtype}, not {c.dtype}", *nearest)  # fmt: skip
     if misplaced_ := misplaced("tensix", a, b, c):
         return no(request, *misplaced_[:2], *nearest, fix=misplaced_[2])
     row = next(r for r in tensix.rows() if r.op == "mma")
@@ -1887,16 +1978,17 @@ def tensix_mma(request: Request, m: int, n: int, k: int, nearest: tuple[str, ...
     return Feasible(request, "fpu", steps, setup, code, check, notes)
 
 
-def copy_check(target: str, verify: bool, dtype: str = "f16") -> Check | None:
-    """The check of a GPU copy: the copy has no program of its own, so it is the check of the smallest tile program
-    that runs it (None when that program failed)."""
+def copy_check(target: str, verify: bool, dtype: str, rows: int = 64) -> Check | None:
+    """The check of a GPU copy of a ``rows``-row box: the copy has no program of its own, so it is the check of the
+    smallest tile program that runs it (None when that program failed)."""
     if not verify:
         return Check("unverified", f"runs inside the {target} tile program; not checked (verify off)")
     k = tile.k_block(dtype)
-    found = tile.verify(tile.plan(target, 64, 64, k, dtype, "f64" if dtype == "f64" else "f32"))
+    found = tile.verify(tile.plan(target, rows, rows, k, dtype, "f64" if dtype == "f64" else "f32"))
     if found.verified == "failed":
         return None
-    return Check(found.verified, f"the {target} 64x64x{k} {dtype} tile program that runs this copy: {found.detail}")  # type: ignore[arg-type]
+    basis = f"the {target} {rows}x{rows}x{k} {dtype} tile program that runs this copy: {found.detail}"
+    return Check(found.verified, basis)  # type: ignore[arg-type]
 
 
 def covering(src: Operand, box: tuple[int, ...], width: int, dtype: str) -> tuple[int, int]:
@@ -1971,6 +2063,8 @@ def tensix_copy(request: Request, src: Operand, dst: Operand) -> Answer:
                    *nearest)  # fmt: skip
     if src.shape != dst.shape or len(dst.shape) != 2 or any(e % TENSIX_TILE for e in dst.shape):
         return no(request, Why.SHAPE, "a Tensix copy moves whole 32 x 32 tiles, the same box on both sides", *nearest)
+    if refused := two_orders(request):
+        return refused
     tiles = dst.shape[0] * dst.shape[1] // TENSIX_TILE**2
     if {src.space, dst.space} == {"shared", "tile_register"}:
         if dst.dtype not in tensix.dtypes():
@@ -2021,6 +2115,15 @@ def tensix_copy(request: Request, src: Operand, dst: Operand) -> Answer:
                     completion)  # fmt: skip
 
 
+def converting(request: Request, src: Operand, dst: Operand, nearest: tuple[str, ...]) -> Answer | None:
+    """The refusal of a copy that would convert the element type or transpose, or None."""
+    if src.dtype != dst.dtype:
+        return bad(
+            request, Why.MIXED_TYPES, f"a copy converts nothing: src is {src.dtype}, dst is {dst.dtype}", *nearest
+        )
+    return two_orders(request)
+
+
 def cpu_copy(request: Request, src: Operand, dst: Operand) -> Answer:
     """A CPU copy is a vector load (memory to a register) or a store (a register to memory) of one register."""
     in_register = {"vector", "register"}
@@ -2034,10 +2137,8 @@ def cpu_copy(request: Request, src: Operand, dst: Operand) -> Answer:
     if register.space not in in_register or memory.space != "global":
         return no(request, Why.SPACE, f"a CPU copy loads global memory into a register or stores it back, not {src.space} to "
                   f"{dst.space}", *nearest)  # fmt: skip
-    if src.dtype != dst.dtype:
-        return bad(
-            request, Why.MIXED_TYPES, f"a copy converts nothing: src is {src.dtype}, dst is {dst.dtype}", *nearest
-        )
+    if refused := converting(request, src, dst, nearest):
+        return refused
     op = "load" if dst is register else "store"
     moved_, held = math.prod(register.shape), math.prod(memory.shape)
     if register.shape and memory.shape and held < moved_:
@@ -2128,7 +2229,7 @@ def tma_copy(request: Request, src: Operand, dst: Operand, source: Operand, veri
     signature = "void alloy_copy_tma(void* tile, const CUtensorMap* map, uint64_t* bar, int k0, int row0)"
     code = device_code(gpu_helpers("sm90"), signature, issue)
     setup["build"] = gpu_build("sm90")
-    if (check := copy_check("sm90", verify, dtype)) is None:
+    if (check := copy_check("sm90", verify, dtype, rows)) is None:
         return no(request, Why.CHECK_FAILED, "the sm90 tile program that runs this copy failed its check")
     return Feasible(request, "tma", steps, setup, code, check)
 
@@ -2283,7 +2384,8 @@ def two_stage(request: Request, answer: Feasible, verify: bool) -> Answer:
         found = tile.verify(found)
         if found.verified == "failed":
             return no(request, Why.CHECK_FAILED, f"the two-stage tile program failed its check: {found.detail}")
-    steps = (*answer.steps, Step(answer.unit, found.steps[-1]))  # the one-stage steps, then how the stages alternate
+    grid = block_grid(request.target, m, n, k, a.dtype, stages=2)
+    steps = tuple(Step(answer.unit, s) for s in ((grid, *found.steps) if grid else found.steps))
     return dataclasses.replace(answer, steps=steps, setup=dict(found.descriptors), code=found.program,
                                check=Check(found.verified, found.detail))  # type: ignore[arg-type]  # fmt: skip
 
@@ -2298,8 +2400,9 @@ def carried(copy: Feasible, mma_check: Check, mma: int) -> Feasible:
 
 def combined_basis(requests: Sequence[Request], answers: list[Feasible], fed: dict[int, str], mmas: list[int]) -> str:
     """Which of the kernel's requests one program checks together (the mma, the copies it is fed by, the waits and
-    fences), and which alone."""
-    together = set(fed) | set(mmas[:1]) | {i for i, r in enumerate(requests) if r.op in ("wait", "fence")}
+    fences), and which alone: without an mma no program runs them together."""
+    waits = {i for i, r in enumerate(requests) if r.op in ("wait", "fence")}
+    together: set[int] = set(fed) | set(mmas) | waits if mmas else set()
     if len(requests) == 1:
         return answers[0].check.basis
     if len(together) == len(requests):
@@ -2469,6 +2572,11 @@ def b_source(target: str, b: Operand, bn: int) -> tuple[str, tuple[int, int], tu
     return ("B", (k, n), (kb, kb)) if b_rows(target, b) else ("Bt", (n, k), (bn, kb))
 
 
+def stages_of(requests: Sequence[Request]) -> int:
+    """The shared-memory stages of the tile kernel a list runs: two when a copy names a stage other than 0."""
+    return 2 if any(r.stage for r in requests) else 1
+
+
 def feeds(requests: Sequence[Request], j: int) -> dict[int, str] | Infeasible:
     """Which mma input each copy into shared memory fills, by the copy's index: the tile program of mma ``j`` loads
     A as BM rows of 64 from the M x K matrix and Bt as BN rows of 64 from the N x K one, or B as boxes of one K block
@@ -2477,7 +2585,7 @@ def feeds(requests: Sequence[Request], j: int) -> dict[int, str] | Infeasible:
     target, mma_ = requests[j].target, requests[j]
     a, b = mma_.operands["a"], mma_.operands["b"]
     m, k, n = a.shape[0], a.shape[1], b.shape[1]
-    bm, bn = tile.gpu_block(target, m, n, k, a.dtype)
+    bm, bn = tile.gpu_block(target, m, n, k, a.dtype, stages_of(requests))
     kb = tile.k_block(a.dtype)
     swizzle = MMA_OPERANDS[target][1]
     b_name, b_whole, b_box = b_source(target, b, bn)
@@ -2601,12 +2709,17 @@ def softhier_math(request: Request) -> Answer:
     dtype = dtype_of(request) if request.operands else "f32"
     if why := mixed(request):
         return bad(request, Why.MIXED_TYPES, why, spell(x=Operand("shared", dtype)))
+    if dtype not in ("f32", "f16"):
+        return no(request, Why.ELEMENT_TYPE, f"the checked SoftHier math kernels compute f32 and f16, not {dtype}",
+                  *(spell(**{name: dataclasses.replace(o, dtype=d) for name, o in request.operands.items()})
+                    for d in ("f32", "f16")))  # fmt: skip
+    if refused := two_orders(request):
+        return refused
     n = max((math.prod(o.shape) for o in request.operands.values()), default=1)
     if refused := outside_tcdm(request, dtype, n):
         return refused
-    lanes = "f32" if dtype == "f16" else dtype  # f16 data: the f32 kernel on widened elements (softhier_f16_math)
-    rungs = [
-        k for k in ladder(request.op, lanes) if not needs_ieee(k) and not LIBM_CALL.search(render(k, "rvv").source)
+    rungs = [  # f16 data: the f32 kernel on widened elements (softhier_f16_math)
+        k for k in ladder(request.op, "f32") if not needs_ieee(k) and not LIBM_CALL.search(render(k, "rvv").source)
     ]
     if not rungs:
         return no(request, Why.NO_RUNG, f"no {request.op} {dtype} kernel builds under -ffast-math without a libm call, "
@@ -2725,7 +2838,7 @@ def softhier_vector(request: Request) -> Answer:
         return no(request, Why.NO_ROW, f"no SoftHier row for {request.op}",
                   *(f"softhier {op}" for op in dict.fromkeys(related or [r.op for r in spatz])))  # fmt: skip
     row = rows[0]
-    if request.bounded:
+    if request.bounded:  # also covers the rows that are no catalog op, which the central refusal does not see
         return bad(request, Why.BOUND, "max_ulp/max_abs selects a rung of a math kernel; a SoftHier row has one accuracy",
                    "the request without max_ulp")  # fmt: skip
     found = spatz_extent(request, row)
@@ -2765,7 +2878,7 @@ def spatz_extent(request: Request, row: softhier.Row) -> int | Answer:
             return no(request, Why.SPACE, f"the Spatz row loads and stores the cluster's TCDM (shared), not "
                       f"{operand.space}", spell(x=Operand("shared", dtype, operand.shape or (1024,))), fix=fix)  # fmt: skip
     shapes = {o.shape for o in request.operands.values()}
-    if refusal := unchained(request, shapes, Operand("shared", dtype, (1024,))):
+    if refusal := unchained(request, shapes, Operand("shared", dtype, (1024,))) or two_orders(request):
         return refusal
     n = max(math.prod(s) for s in shapes)
     if n < 1:
@@ -2794,7 +2907,7 @@ def softhier_copy_refusal(request: Request, near: str) -> Answer | None:
                   spell(src=Operand("shared", src.dtype, (4096,)), dst=Operand("remote", src.dtype, (4096,))))  # fmt: skip
     if src.dtype not in SOFTHIER_BYTES:
         return no(request, Why.ELEMENT_TYPE, f"no element size for {src.dtype}", near)
-    if swizzled(src) or swizzled(dst) or src.layout != dst.layout:
+    if swizzled(src) or swizzled(dst) or not one_order((src, dst)):
         return no(request, Why.SWIZZLE if swizzled(src) or swizzled(dst) else Why.LAYOUT,
                   "iDMA copies bytes in order: no swizzle, no transpose", near)  # fmt: skip
     size = SOFTHIER_BYTES[src.dtype]
@@ -2802,6 +2915,19 @@ def softhier_copy_refusal(request: Request, near: str) -> Answer | None:
     if math.prod(tcdm.shape or (1,)) * size > softhier.config()["cluster_tcdm_size"]:
         return no(request, Why.SHAPE, f"{tcdm.spelled()} does not fit the cluster's TCDM "
                   f"({softhier.config()['cluster_tcdm_size'] // 1024} KiB)", near)  # fmt: skip
+    return None
+
+
+def no_block_of_rows(request: Request, small: Operand, large: Operand, near: str) -> Infeasible | None:
+    """The refusal of a partial copy whose ``small`` side is no block of rows of the row-major matrix ``large``, or
+    None."""
+    block, matrix = small.shape, large.shape
+    if len(block) != 2 or len(matrix) != 2 or block[0] > matrix[0] or block[1] > matrix[1]:
+        return no(request, Why.SHAPE, f"a copy of a part moves a block of rows of a row-major matrix, both named "
+                  f"rows x cols: {small.spelled()} is no block of {large.spelled()}", near)  # fmt: skip
+    if not all(holds(o, "row_major", "none") for o in (small, large)):
+        return no(request, Why.LAYOUT, "the checked copy of a part strides over the rows of a row-major matrix",
+                  near, fix="name both sides row_major with their extents swapped")  # fmt: skip
     return None
 
 
@@ -2827,9 +2953,8 @@ def softhier_copy(request: Request) -> Answer:
     else:
         small, large = sorted((src, dst), key=lambda o: math.prod(o.shape or (1,)))
         block, matrix = tuple(small.shape), tuple(large.shape)
-        if len(block) != 2 or len(matrix) != 2 or block[0] > matrix[0] or block[1] > matrix[1]:
-            return no(request, Why.SHAPE, f"a copy of a part moves a block of rows of a row-major matrix, both named "
-                      f"rows x cols: {small.spelled()} is no block of {large.spelled()}", near)  # fmt: skip
+        if (refused := no_block_of_rows(request, small, large, near)) is not None:
+            return refused
         if remote:
             return no(request, Why.SHAPE, "the checked copy between clusters moves the whole operand in one run",
                       spell(src=Operand(src.space, src.dtype, large.shape), dst=Operand(dst.space, src.dtype, large.shape)))  # fmt: skip
@@ -2912,6 +3037,8 @@ def collective_operands(request: Request, src_space: str, dst_space: str, near: 
                   f"{dst_space}, not {src.space} to {dst.space}", near)  # fmt: skip
     if src.shape != dst.shape:
         return no(request, Why.SHAPE, f"src and dst hold one shape, not {src.spelled()} and {dst.spelled()}", near)
+    if refused := two_orders(request):
+        return refused
     return (src if src_space == "shared" else dst), math.prod(src.shape or (1,))
 
 

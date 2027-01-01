@@ -548,16 +548,16 @@ int main(void) {{
 """
 
 
-def gpu_block(target: str, m: int, n: int, k: int, in_type: str = "f16") -> tuple[int, int]:
+def gpu_block(target: str, m: int, n: int, k: int, in_type: str = "f16", stages: int = 1) -> tuple[int, int]:
     """The (BM, BN) block of the tile kernel an ``m x n x k`` product runs on ``target``: on sm90 the first of
-    ``ranked``, on CDNA the largest that divides M and N. Each block loads K in blocks of 128 bytes of a row: A as BM
-    rows and Bt as BN rows."""
+    ``ranked``, on CDNA the largest that divides M and N; the two-stage kernels are 64 x 64 only. Each block loads K in
+    blocks of 128 bytes of a row: A as BM rows and Bt as BN rows."""
     tiles, kb = GPU_TILES[target], k_block(in_type)
     if target == "sm90":  # TMA zero-fills boxes past the edge and the kernel guards C: any M and N, K in 16-byte rows
         if k * GPU_BYTES[in_type] % 16:
             raise KeyError(f"sm90: K x {GPU_BYTES[in_type]} bytes a multiple of 16 (the tensor map's row stride) for "
                            f"{in_type}; got {m}x{n}x{k}")  # fmt: skip
-        return ranked(target, m, n, k, in_type)[0].block
+        return (64, 64) if stages == 2 else ranked(target, m, n, k, in_type)[0].block
     fitting = [(bm, bn) for bm, bn in tiles if m % bm == 0 and n % bn == 0]
     if not fitting or k % kb:
         legal = ", ".join(f"{bm}x{bn} blocks" for bm, bn in tiles)
@@ -610,12 +610,10 @@ def gpu_plan(
     if b_rows and (in_type not in ("f16", "bf16") or n * GPU_BYTES[in_type] % 16):
         raise KeyError(f"B as K rows of N is f16 or bf16 with N x 2 bytes a multiple of 16; got {target} {in_type} "
                        f"{m}x{n}x{k}: hold Bt (N rows of K)")  # fmt: skip
-    bm, bn = gpu_block(target, m, n, k, in_type)
+    bm, bn = gpu_block(target, m, n, k, in_type, stages)
     if stages == 2 and (in_type == "f64" or m % 64 or n % 64):
         raise KeyError(f"{target}: the two-stage kernel is 64 x 64 per block, M and N multiples of 64, input types "
                        f"{', '.join(dict.fromkeys(i for i, _ in TYPES[target] if i != 'f64'))}; got {m}x{n}x{k} {in_type}")  # fmt: skip
-    if stages == 2:
-        bm, bn = 64, 64
     if in_type == "f64":
         return cdna_f64_plan(target, m, n, k)
     steps, layout, descriptors = gpu_steps(target, bm, bn, k, in_type, b_rows, acc_type)

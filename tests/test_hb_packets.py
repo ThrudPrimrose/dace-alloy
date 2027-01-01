@@ -5,9 +5,11 @@ from plain C/C++ translation units (no DaCe runtime) by a Makefile the agent can
 correct. The ``alloy`` CI job runs it."""
 
 import contextlib
+import hashlib
 import json
 import pathlib
 import subprocess
+import sys
 import threading
 import urllib.request
 from collections.abc import Generator, Iterator
@@ -26,7 +28,9 @@ from hpcagent_bench.harness.routes import ROUTES, RouteRequest
 from hpcagent_bench.harness.sandbox import AGENT_FOLDERS_LOG, AgentFolderLine
 from hpcagent_bench.plugin_api import ServiceConfig, make_server
 
+from alloy.hb_plugin.workbench import CodegenAnswer
 from alloy.jsontype import Json
+from alloy.mode import Mode
 from helpers import SMALL_GRADES, bench_config
 
 KERNEL = "tsvc_2_vpv"
@@ -133,6 +137,21 @@ def recorded_calls(folder: pathlib.Path) -> list[dict[str, object]]:
     data = plugin_records.found(folder)["alloy"].data
     assert isinstance(data, dict) and isinstance(data["tools"], list)
     return [c for c in data["tools"] if isinstance(c, dict)]  # pyright: ignore[reportReturnType] -- test double
+
+
+def test_a_gpu_answer_records_the_hash_of_each_source_it_wrote(tmp_path: pathlib.Path) -> None:
+    """Reproducer (never remove): a GPU answer recorded an empty hash of a ``program.c`` it never wrote."""
+    plugins.load()
+    answered_units = sys.modules[ROUTES["alloy"].handler.__module__].answered_units
+    answer = CodegenAnswer(mode=Mode.SPECULATIVE, folder=str(tmp_path), make="", builds="", workspace_bytes="0",
+                           scopes=(), report="")  # fmt: skip
+    sources = {"program.hip": b"host", "device.hip": b"device"}
+    for name, source in sources.items():
+        (tmp_path / name).write_bytes(source)
+
+    assert answered_units(answer, "hip") == {n: hashlib.sha256(s).hexdigest() for n, s in sources.items()}
+    with pytest.raises(FileNotFoundError):
+        answered_units(answer, "c")
 
 
 @pytest.mark.parametrize("packet", ["alloy-profile", "alloy-speculative", "alloy"])

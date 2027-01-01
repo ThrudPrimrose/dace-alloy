@@ -16,7 +16,7 @@ import itertools
 import math
 import re
 import sys
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 
 import dace
@@ -34,6 +34,8 @@ BIG = sys.float_info.max
 ROUNDS = 8
 #: The smallest positive normal per dtype.
 NORMAL = {"f64": sys.float_info.min, "f32": 1.1754943508222875e-38}
+#: The largest finite value per dtype.
+LARGEST = {"f64": BIG, "f32": 3.4028234663852886e38}
 
 
 @dataclass(slots=True, frozen=True)
@@ -51,6 +53,16 @@ class Interval:
 
     def unbounded(self) -> bool:
         return math.isinf(self.lo) or math.isinf(self.hi)
+
+    def computed(self, largest: float) -> "Interval":
+        """The range as arithmetic whose largest finite value is ``largest`` leaves it: an end past that overflows."""
+        lo, hi = (math.copysign(math.inf, v) if abs(v) > largest else v for v in (self.lo, self.hi))
+        return Interval(lo, hi)
+
+    def clipped(self, largest: float) -> "Interval":
+        """The finite values of the range that do not exceed ``largest``."""
+        lo, hi = (min(max(v, -largest), largest) for v in (self.lo, self.hi))
+        return Interval(lo, hi)
 
     def text(self) -> str:
         return f"[{self.lo:.6g}, {self.hi:.6g}]"
@@ -95,15 +107,15 @@ def contract(text: str, dtype: str) -> Interval | None:
         return None
     rest = ", ".join(parts[1:])
     if not rest:
-        return Interval(-BIG, BIG)
+        return Interval(-LARGEST[dtype], LARGEST[dtype])
     if rest == "positive, normal":
-        return Interval(NORMAL[dtype], BIG)
+        return Interval(NORMAL[dtype], LARGEST[dtype])
     if (m := BOUND.match(rest)) is not None:
         return Interval(-float(m.group(1)), float(m.group(1)))
     if (m := SPAN.match(rest)) is not None:
         return Interval(float(m.group(1)), float(m.group(2)))
     if (m := ABOVE.match(rest)) is not None:
-        return Interval(math.nextafter(float(m.group(1)), math.inf), BIG)
+        return Interval(math.nextafter(float(m.group(1)), math.inf), LARGEST[dtype])
     raise ValueError(f"contract {text!r} is in no form the range proof reads")
 
 
@@ -171,14 +183,22 @@ def call_name(func: ast.expr) -> str:
 
 @dataclass(slots=True)
 class Evaluation:
-    """One tasklet's evaluation: the range of every name it binds, and each libm call's argument ranges."""
+    """One tasklet's evaluation: the range of every name it binds, each libm call's argument ranges, and the largest
+    finite value of its arithmetic."""
 
     names: dict[str, Interval | None]
     calls: list[tuple[str, tuple[Interval | None, ...]]]
+    largest: float = BIG
 
 
 def expression(e: ast.expr, ev: Evaluation) -> Interval | None:
     """``e``'s range, ``None`` when unproven."""
+    x = exact(e, ev)
+    return None if x is None else x.computed(ev.largest)
+
+
+def exact(e: ast.expr, ev: Evaluation) -> Interval | None:
+    """``e``'s range before its own operation overflows, ``None`` when unproven."""
     if isinstance(e, ast.Constant) and isinstance(e.value, int | float) and not isinstance(e.value, bool):
         return Interval(float(e.value), float(e.value))
     if isinstance(e, ast.Name):
@@ -280,11 +300,12 @@ def unary(name: str, x: Interval) -> Interval | None:
     return None
 
 
-def evaluate(tasklet: nodes.Tasklet, inputs: dict[str, Interval | None]) -> Evaluation | None:
-    """The tasklet's statements in order from its inputs' ranges; ``None`` for a tasklet the proof cannot read."""
+def evaluate(tasklet: nodes.Tasklet, inputs: dict[str, Interval | None], largest: float) -> Evaluation | None:
+    """The tasklet's statements in order from its inputs' ranges, in arithmetic up to ``largest``; ``None`` for a
+    tasklet the proof cannot read."""
     if tasklet.language != dace.Language.Python:
         return None
-    ev = Evaluation(dict(inputs), [])
+    ev = Evaluation(dict(inputs), [], largest)
     for statement in ast.parse(tasklet.code.as_string).body:
         if isinstance(statement, ast.Assign):
             value = expression(statement.value, ev)
@@ -304,6 +325,11 @@ def unread_calls(tasklet: nodes.Tasklet) -> list[tuple[nodes.Tasklet, str, tuple
     return [(tasklet, fn, (None,)) for fn in approximation.called_functions(tasklet.code.as_string)]
 
 
+def largest_value(sdfg: dace.SDFG, containers: Iterable[str]) -> float:
+    """The largest finite value arithmetic on ``containers`` holds: f32's as soon as one of them is f32."""
+    return LARGEST["f32" if any(sdfg.arrays[name].dtype == dace.float32 for name in containers) else "f64"]
+
+
 def tasklet_ranges(
     state: dace.SDFGState, node: nodes.Tasklet, known: Mapping[str, Interval | None]
 ) -> tuple[list[tuple[nodes.Tasklet, str, tuple[Interval | None, ...]]], list[tuple[str, Interval | None]]] | None:
@@ -312,12 +338,13 @@ def tasklet_ranges(
     reads = [(e.dst_conn, e.data.data) for e in state.in_edges(node) if e.dst_conn and e.data.data]
     if any(name not in known for _, name in reads):
         return None
-    ev = evaluate(node, {conn: known[name] for conn, name in reads})
     out_targets = [
         (e.src_conn, target)
         for e in state.out_edges(node)
         if (target := state.memlet_path(e)[-1].data.data) is not None  # pyright: ignore[reportUnnecessaryComparison] -- DaCe types it without None
     ]
+    largest = largest_value(state.sdfg, [name for _, name in (*reads, *out_targets)])
+    ev = evaluate(node, {conn: known[name] for conn, name in reads}, largest)
     if ev is None:
         return unread_calls(node), [(target, None) for _, target in out_targets]
     writes = [
@@ -347,7 +374,9 @@ def starting(
     sources = ((e.dst.data, s.memlet_path(e)[0].src) for s, e in writes)
     unproven |= {name for name, source in sources if not isinstance(source, nodes.Tasklet | nodes.AccessNode)}
     known: dict[str, Interval | None] = {
-        name: ranges.get(name) for name, desc in sdfg.arrays.items() if not desc.transient and name not in written
+        name: ranges[name].clipped(largest_value(sdfg, [name])) if name in ranges else None
+        for name, desc in sdfg.arrays.items()
+        if not desc.transient and name not in written
     }
     return known | dict.fromkeys(unproven)
 

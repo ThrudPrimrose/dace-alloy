@@ -3,6 +3,7 @@
 """An Alloy flavor's record of one episode, kept as the bench's plugin record (``plugin_records/alloy.json``, archived
 with the grade): what each scope delivered and along which axes, and what its search built, verified and timed."""
 
+import enum
 import hashlib
 import json
 import pathlib
@@ -31,6 +32,7 @@ __all__ = [
     "EpisodeScope",
     "EpisodeSeconds",
     "Keep",
+    "Outcome",
     "ScopeSearch",
     "ToolCall",
     "append_tool_call",
@@ -49,6 +51,23 @@ BUDGET = CAP_BYTES - 1024
 FASTEST = 5
 #: ``(chosen, note)`` of every scope when the plain program, no scope outlined, is delivered.
 PLAIN = ("none", "the plain program")
+
+
+class Outcome(enum.StrEnum):
+    """What came of an episode's pick. Every member but ``KEPT`` delivers the plain program."""
+
+    KEPT = "graded no slower"
+    NO_PICK = "no pick beside the defaults"
+    SLOWER = "graded slower"
+    WRONG = "graded wrong"
+    NOT_GRADED = "not graded: the judge gave no grade"
+    DEADLINE = "not graded: no time left"
+    DEFAULTS_FAILED = "Alloy's default builds failed the check"
+
+    def plain_note(self) -> str:
+        """The note of a scope that runs the plain program: with the reason when a pick was dropped."""
+        return PLAIN[1] if self is Outcome.NO_PICK else f"{PLAIN[1]}: {self.value}"
+
 
 #: Keeps a record of a schema version: :meth:`hpcagent_bench.harness.optimizers.FlavorOptimizer.keep_record`.
 Keep = Callable[[int, pydantic.JsonValue], pathlib.Path]
@@ -165,9 +184,11 @@ def scope_record(
     verdicts: Mapping[str, Verdict],
     timed: Mapping[str, float],
     predicted: Mapping[str, Prediction] | None = None,
+    outcome: Outcome = Outcome.NO_PICK,
 ) -> EpisodeScope:
-    """The record of ``rep``'s scope: ``delivered`` its build (``None``: the plain program), ``verdicts`` and ``timed``
-    (stub ns) by build name, ``predicted`` its predictions in speculative mode."""
+    """The record of ``rep``'s scope: ``delivered`` its build (``None``: the plain program, for the reason
+    ``outcome``), ``verdicts`` and ``timed`` (stub ns) by build name, ``predicted`` its predictions in speculative
+    mode."""
     reference = rep.builds[0]
     distinct = [build for build in rep.builds[1:] if build.archive is not None and not build.duplicate_of]
     axes_of = {build.name: axes(build.candidate, matrix) for build in rep.builds}
@@ -187,7 +208,7 @@ def scope_record(
         offered=len(rep.builds) - 1 + len(rep.pruned),
         pruned=len(rep.pruned),
     )
-    chosen, note = PLAIN if delivered is None else (delivered.name, delivered.candidate.note)
+    chosen, note = (PLAIN[0], outcome.plain_note()) if delivered is None else (delivered.name, delivered.candidate.note)
     delivered_axes = {} if delivered is None else axes(delivered.candidate, matrix)
     return EpisodeScope(rep.scope.symbol, reference.name, chosen, note, delivered_axes, search)
 
@@ -237,7 +258,8 @@ class ToolCall:
 
 
 def file_hash(path: pathlib.Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else ""
+    """The SHA-256 of the file at ``path``, which must exist."""
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 #: One lock per episode folder: the judge serves an episode's tool calls on threads of one process.

@@ -88,6 +88,10 @@ class Candidate:
         """How the scope's loops are rendered: ``"sve"`` for explicit SVE loops, empty for the auto-vectorizer."""
         return matrix.tails[self.tail].render if self.tail else ""
 
+    def explicit(self, matrix: Matrix) -> bool:
+        """Whether its code is vector code without the vectorizer: intrinsic tasklets or explicit SVE loops."""
+        return bool(self.intrinsic) or self.render(matrix) == "sve"
+
     def config_name(self, matrix: Matrix) -> str:
         """The build configuration, everything but the source: the column of the scope's runtime matrix."""
         level, model = self.resolved(matrix)

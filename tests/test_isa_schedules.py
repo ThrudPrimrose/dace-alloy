@@ -167,24 +167,15 @@ def test_the_rvv_skeleton_runs_under_qemu_when_the_host_has_it(dtype: str) -> No
 
 
 def test_every_schedule_spells_how_to_ask_each_compiler() -> None:
-    from alloy.isa.schedules import compiler_spelling
+    info = TABLE.schedule_info
 
-    assert compiler_spelling("scalar", "gcc", TABLE) == "-fno-tree-vectorize"
-    assert "vect-partial-vector-usage=0" in compiler_spelling("scalar_remainder", "gcc", TABLE)
-    assert "vect-partial-vector-usage=1" in compiler_spelling("masked_remainder", "gcc", TABLE)
-    assert "vect-partial-vector-usage=2" in compiler_spelling("full_mask", "gcc", TABLE)
-    assert "no masked epilogue" in compiler_spelling("masked_remainder", "clang", TABLE)
-    assert "vectorize_width" in compiler_spelling("scalar_remainder", "clang", TABLE)
-    assert "armv8-a+sve" in compiler_spelling("sve_intrinsics", "gcc", TABLE)
-
-
-def test_an_unknown_compiler_or_schedule_names_the_choices() -> None:
-    import pytest
-
-    from alloy.isa.schedules import compiler_spelling
-
-    with pytest.raises(KeyError, match="unknown schedule"):
-        compiler_spelling("wibble", "gcc", TABLE)
+    assert info["scalar"].gcc == "-fno-tree-vectorize"
+    assert "vect-partial-vector-usage=0" in info["scalar_remainder"].gcc
+    assert "vect-partial-vector-usage=1" in info["masked_remainder"].gcc
+    assert "vect-partial-vector-usage=2" in info["full_mask"].gcc
+    assert "no masked epilogue" in info["masked_remainder"].clang
+    assert "vectorize_width" in info["scalar_remainder"].clang
+    assert "armv8-a+sve" in info["sve_intrinsics"].gcc
 
 
 def test_the_cli_verifies_a_skeleton() -> None:
@@ -214,13 +205,6 @@ def test_the_full_mask_count_cannot_truncate_to_32_bits() -> None:
     assert "N - i < 16 ? N - i : 16" in skeleton(TABLE, "avx512", "full_mask", "f32")
 
 
-def test_a_compiler_spelling_names_a_compiler_not_any_field() -> None:
-    from alloy.isa.schedules import compiler_spelling
-
-    with pytest.raises(KeyError, match="no 'title' spelling"):
-        compiler_spelling("scalar", "title", TABLE)
-
-
 @pytest.mark.parametrize("name", ["scalar_remainder", "masked_remainder", "full_mask"])
 def test_gcc_accepts_the_spelling_of_a_schedule(name: str, tmp_path: pathlib.Path) -> None:
     source = tmp_path / "k.c"
@@ -244,3 +228,10 @@ def test_clang_accepts_the_spelling_of_a_masked_loop(tmp_path: pathlib.Path) -> 
     )
 
     assert run.returncode == 0, run.stderr
+
+
+def test_an_avx512_fp16_skeleton_is_the_avx512_loop() -> None:
+    """Reproducer (never remove): a skeleton for avx512_fp16 raised a KeyError with the bare name of the target."""
+    sut = skeleton(TABLE, "avx512_fp16", "full_mask", "f32")
+
+    assert sut.replace("avx512_fp16/", "avx512/") == skeleton(TABLE, "avx512", "full_mask", "f32")

@@ -62,7 +62,7 @@ The unit tests need no toolchain. The gate runs every program of ``alloy/gate`` 
 .. code-block:: bash
 
    gate=alloy/targets/softhier/lower/gate
-   python -m alloy.targets.softhier.lower.gate.run prepare out/gate                     # generate the programs
+   python -m alloy.targets.softhier.lower.gate.run prepare out/gate                     # clear each case, generate it
    $gate/slurm.sh out/gate my-cluster /scratch/me/gate /scratch/me/softhier-v1.sif      # build and run them
    python -m alloy.targets.softhier.lower.gate.run check out/gate                       # compare with NumPy
 

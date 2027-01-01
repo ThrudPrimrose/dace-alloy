@@ -16,6 +16,7 @@ from alloy import machine
 from alloy.backend import build
 from alloy.heuristics import predict, ranges
 from alloy.isa import mathcheck, mathkernels
+from alloy.targets.simt import isa as simt
 
 
 def test_ranges_sinh_negative_overflow_does_not_invert_interval() -> None:
@@ -181,3 +182,11 @@ def test_build_write_source_does_not_cross_dedup_languages(tmp_path: pathlib.Pat
     assert p_c.suffix == ".c"
     assert p_cpp.suffix == ".cpp"
     assert p_c != p_cpp
+
+
+def test_a_compile_only_check_keeps_the_failed_run_of_another_machine() -> None:
+    """Reproducer (never remove): a machine without the GPU replaced a failed HIP run with ``compiled, not run``."""
+    failed = simt.Verdict("fma", "hip", "ran on gfx942", ok=False, rel=0.5)
+    compiled = simt.Verdict("fma", "hip", "compiled for gfx90a, gfx942, not run (no such GPU here)")
+
+    assert simt.merged(compiled, failed) == failed

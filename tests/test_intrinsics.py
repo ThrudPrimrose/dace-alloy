@@ -169,6 +169,13 @@ def test_a_fused_tasklet_binds_the_fma_rows_operands_by_its_semantics(lookup: st
     assert sut.stores == {"__out0": ("z", ("i",))}
 
 
+def test_a_minimum_of_products_needs_the_min_row_it_calls() -> None:
+    """Reproducer (never remove): a fused minimum of products listed the fma row, so its min row ran unchecked."""
+    sut = plan(Write("s", ("0",), Op("mul", (X, Y)), "reduce_min")).rows(fused=True)
+
+    assert sut == {"load", "store", "broadcast", "mul", "min", "reduce_min"}
+
+
 def test_an_sve_tasklet_loops_over_the_block_under_the_gen_mask_predicate() -> None:
     sut = intrinsics.tasklets(plan(Write("z", ("i",), Op("add", (X, Y)))), Spelling("sve", "f64", load(), False))
 

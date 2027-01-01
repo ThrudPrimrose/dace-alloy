@@ -20,25 +20,23 @@ from hpcagent_bench.harness.task import Task
 from hpcagent_bench.precision import Precision
 from hpcagent_bench.spec import BenchSpec
 
-from alloy import gpu, gpu_build, machine
-from alloy.evaluate.verify import Verdict
+from alloy import api, gpu, gpu_build, machine
 from alloy.gpu_build import GpuCandidate, GpuCompiler
 from alloy.hb_plugin import adapter, episode
 from alloy.hb_plugin.adapter import (
     fast_size,
-    faster_correct,
+    graded,
     graded_pick,
     pipeline_sdfg,
     rendered,
     stub_time,
-    verified,
 )
+from alloy.hb_plugin.episode import Outcome
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
 class Fake:
     name: str
-    duplicate_of: str = ""
 
 
 def always() -> bool:
@@ -51,7 +49,7 @@ def test_a_pick_is_compared_to_the_plain_programs_grade_when_it_is_given_without
 
     sut = graded_pick(judge, {"r": Fake("pick")}, {"r": Fake("ref")}, library_of, lambda: BASE, "k", plain_grade)  # pyright: ignore[reportArgumentType] -- test double
 
-    assert sut is not None and sut["r"].name == "pick"
+    assert sut is Outcome.KEPT
 
 
 def test_a_cpu_stub_time_is_the_elapsed_time_of_the_graded_thread_count() -> None:
@@ -126,22 +124,23 @@ PICK = Submission(language=Language.C, source="pick")
 BASE = Submission(language=Language.C, source="base")
 
 
-PICK_CASES: list[tuple[dict[str, tuple[bool, float] | None], bool]] = [
-    ({"pick": (True, 2.0), "base": (True, 1.0)}, True),
-    ({"pick": (True, 0.5), "base": (True, 1.0)}, False),
-    ({"pick": (False, 9.0), "base": (True, 1.0)}, False),
-    ({"pick": None, "base": (True, 1.0)}, False),
-    ({"pick": (True, 0.5), "base": (False, 1.0)}, True),
+PICK_CASES: list[tuple[dict[str, tuple[bool, float] | None], Outcome]] = [
+    ({"pick": (True, 2.0), "base": (True, 1.0)}, Outcome.KEPT),
+    ({"pick": (True, 0.5), "base": (True, 1.0)}, Outcome.SLOWER),
+    ({"pick": (False, 9.0), "base": (True, 1.0)}, Outcome.WRONG),
+    ({"pick": None, "base": (True, 1.0)}, Outcome.NOT_GRADED),
+    ({"pick": (True, 2.0), "base": None}, Outcome.NOT_GRADED),
+    ({"pick": (True, 0.5), "base": (False, 1.0)}, Outcome.KEPT),
 ]
 
 
 @pytest.mark.parametrize(("scores", "expected"), PICK_CASES)
 def test_a_pick_replaces_the_references_only_when_it_is_correct_and_no_slower(
-    scores: dict[str, tuple[bool, float] | None], expected: bool
+    scores: dict[str, tuple[bool, float] | None], expected: Outcome
 ) -> None:
     judge = Judge(scores)
 
-    assert faster_correct(judge, lambda: PICK, lambda: BASE, "k") is expected  # pyright: ignore[reportArgumentType] -- test double
+    assert graded(judge, lambda: PICK, lambda: BASE, "k") is expected  # pyright: ignore[reportArgumentType] -- test double
 
 
 def test_the_pick_is_graded_before_the_baseline_overwrites_the_library_they_share() -> None:
@@ -153,7 +152,7 @@ def test_the_pick_is_graded_before_the_baseline_overwrites_the_library_they_shar
 
     judge = Judge({"pick": (True, 2.0), "base": (True, 1.0)})
 
-    assert faster_correct(judge, lambda: build("pick"), lambda: build("base"), "k")  # pyright: ignore[reportArgumentType] -- test double
+    assert graded(judge, lambda: build("pick"), lambda: build("base"), "k") is Outcome.KEPT  # pyright: ignore[reportArgumentType] -- test double
 
 
 def test_a_pick_that_does_not_build_raises_instead_of_reading_as_slower() -> None:
@@ -161,15 +160,15 @@ def test_a_pick_that_does_not_build_raises_instead_of_reading_as_slower() -> Non
         raise RuntimeError("the linker failed")
 
     with pytest.raises(RuntimeError, match="the linker failed"):
-        faster_correct(Judge({}), broken, lambda: BASE, "k")  # pyright: ignore[reportArgumentType] -- test double
+        graded(Judge({}), broken, lambda: BASE, "k")  # pyright: ignore[reportArgumentType] -- test double
 
 
-PROFILE_CASES = [((True, 0.53), "base"), ((True, 2.0), "pick")]
+PROFILE_CASES = [((True, 0.53), Outcome.SLOWER), ((True, 2.0), Outcome.KEPT)]
 
 
 @pytest.mark.parametrize(("pick", "expected"), PROFILE_CASES)
 def test_profile_delivers_its_stub_timed_pick_only_when_the_judge_grades_it_no_slower(
-    pick: tuple[bool, float], expected: str
+    pick: tuple[bool, float], expected: Outcome
 ) -> None:
     """A stub is timed at the fast size while the graded run is larger: a pick slower than the references at the graded
     size falls back to the baseline."""
@@ -180,10 +179,10 @@ def test_profile_delivers_its_stub_timed_pick_only_when_the_judge_grades_it_no_s
 
     sut = graded_pick(judge, {"r": Fake("pick")}, {"r": Fake("ref")}, build, lambda: BASE, "k")  # pyright: ignore[reportArgumentType] -- test double
 
-    assert (sut["r"].name if sut is not None else "base") == expected
+    assert sut is expected
 
 
-PLAIN_CASES = [((True, 1.2), None), ((True, 2.0), "pick")]
+PLAIN_CASES = [((True, 1.2), Outcome.SLOWER), ((True, 2.0), Outcome.KEPT)]
 
 
 def library_of(selection: dict[str, Fake]) -> Submission:
@@ -192,39 +191,21 @@ def library_of(selection: dict[str, Fake]) -> Submission:
 
 @pytest.mark.parametrize(("pick", "expected"), PLAIN_CASES)
 def test_a_pick_is_delivered_only_when_no_slower_than_the_plain_program(
-    pick: tuple[bool, float], expected: str | None
+    pick: tuple[bool, float], expected: Outcome
 ) -> None:
     """The per-scope references build at the strict level, slower than the plain program alloy_none delivers: a
-    pick that beats them must still be no slower than the plain program, otherwise ``None`` is delivered."""
+    pick that beats them must still be no slower than the plain program, otherwise the plain program is delivered."""
     judge = Judge({"pick": pick, "ref": (True, 1.0), "base": (True, 1.5)})
 
     sut = graded_pick(judge, {"r": Fake("pick")}, {"r": Fake("ref")}, library_of, lambda: BASE, "k")  # pyright: ignore[reportArgumentType] -- test double
 
-    assert (sut["r"].name if sut is not None else None) == expected
+    assert sut is expected
 
 
 def test_a_pick_of_every_reference_delivers_the_plain_program_ungraded() -> None:
     judge = Judge({})
 
-    assert graded_pick(judge, {"r": Fake("ref")}, {"r": Fake("ref")}, library_of, lambda: BASE, "k") is None  # pyright: ignore[reportArgumentType] -- test double
-
-
-def test_a_failed_verdict_is_not_offered_to_the_stub_ranking() -> None:
-    builds = [Fake("good"), Fake("wrong")]
-    rep = dataclasses.make_dataclass("Rep", [("builds", list)])([Fake("ref"), *builds])
-
-    sut = verified(rep, {"good": Verdict("pass"), "wrong": Verdict("fail")})
-
-    assert [b.name for b in sut] == ["good"]
-
-
-def test_a_duplicate_build_is_not_offered_to_the_stub_ranking() -> None:
-    builds = [Fake("first"), Fake("again", duplicate_of="first")]
-    rep = dataclasses.make_dataclass("Rep", [("builds", list)])([Fake("ref"), *builds])
-
-    sut = verified(rep, {"first": Verdict("pass"), "again": Verdict("pass")})
-
-    assert [b.name for b in sut] == ["first"]
+    assert graded_pick(judge, {"r": Fake("ref")}, {"r": Fake("ref")}, library_of, lambda: BASE, "k") is Outcome.NO_PICK  # pyright: ignore[reportArgumentType] -- test double
 
 
 def test_a_run_ranks_at_the_sizes_its_preset_grades_and_a_fuzzed_run_at_its_anchor() -> None:
@@ -396,6 +377,75 @@ def test_a_crash_of_alloys_timing_fails_the_profile_episode(
 
     with pytest.raises(RuntimeError, match="the reference crashed"):
         adapter.optimize(task, "canon", lambda *args: BASE, lambda schema, data: tmp_path)
+
+
+PLAIN_GRADE = ScorePreview(correct=True, speedup=1.0, native_ns=1, baseline_ns=1, baseline="c", speedups={})
+
+
+@pytest.mark.parametrize(
+    ("plain_grade", "expected"),
+    [(None, Outcome.NOT_GRADED), (PLAIN_GRADE, Outcome.DEADLINE)],
+    ids=["judge", "deadline"],
+)
+def test_a_pick_that_was_never_graded_is_recorded_so(
+    plain_grade: ScorePreview | None, expected: Outcome, monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    """Reproducer (never remove): a pick without a grade was recorded as one that graded slower."""
+    told: list[Outcome] = []
+    scope = SimpleNamespace(scope=SimpleNamespace(symbol="s0"), builds=[Fake("ref")])
+    result = SimpleNamespace(program=None, scopes=[scope], winners={"s0": Fake("pick")}, timings=None)
+
+    def records(found: object, matrix: object, delivered: object, outcome: Outcome, timed: object) -> tuple[()]:
+        assert delivered is None
+        told.append(outcome)
+        return ()
+
+    monkeypatch.setattr(adapter, "budget", lambda spec: 0.0)
+    monkeypatch.setattr(adapter, "pipeline_sdfg", lambda *args: None)
+    monkeypatch.setattr(adapter, "nothing_to_generate", lambda *args: False)
+    monkeypatch.setattr(adapter, "scratch_folder", lambda spec: tmp_path)
+    monkeypatch.setattr(adapter, "judge_client", lambda: None)
+    monkeypatch.setattr(adapter, "grade", lambda *args: plain_grade)
+    monkeypatch.setattr(adapter, "plain", lambda *args: BASE)
+    monkeypatch.setattr(adapter, "generated", lambda *args, **kwargs: result)
+    monkeypatch.setattr(adapter, "Linker", lambda *args: None)
+    monkeypatch.setattr(adapter, "scope_records", records)
+
+    sut = adapter.optimize(
+        Task("tsvc_2_vpv", SourceMode.ANY, Language.C), "canon", lambda *args: BASE, lambda schema, data: tmp_path
+    )
+
+    assert sut is BASE and told == [expected]
+
+
+def test_defaults_that_fail_the_check_deliver_the_plain_program_with_their_reason(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    """Reproducer (never remove): ``DefaultsFailed`` ended the episode, so it delivered no program at all."""
+    kept: list[object] = []
+
+    def failed(*_: object, **__: object) -> object:
+        raise api.DefaultsFailed("the default build of every scope disagrees with DaCe's default build")
+
+    def keep(schema: int, data: object) -> pathlib.Path:
+        kept.append(data)
+        return tmp_path
+
+    monkeypatch.setattr(adapter, "pipeline_sdfg", lambda *args: None)
+    monkeypatch.setattr(adapter, "nothing_to_generate", lambda *args: False)
+    monkeypatch.setattr(adapter, "scratch_folder", lambda spec: tmp_path)
+    monkeypatch.setattr(adapter, "judge_client", lambda: None)
+    monkeypatch.setattr(adapter, "grade", lambda *args: None)
+    monkeypatch.setattr(adapter, "plain", lambda *args: BASE)
+    monkeypatch.setattr(adapter, "generated", failed)
+
+    sut = adapter.optimize(Task("tsvc_2_vpv", SourceMode.ANY, Language.C), "canon", lambda *args: BASE, keep)
+
+    assert sut is BASE
+    (data,) = kept
+    assert isinstance(data, dict)
+    ((chosen, note),) = [(scope["chosen"], scope["note"]) for scope in data["scopes"]]
+    assert (chosen, note) == ("none", "the plain program: Alloy's default builds failed the check")
 
 
 def test_a_kernels_manifest_is_found_where_its_folder_and_module_names_differ() -> None:
